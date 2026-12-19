@@ -216,7 +216,8 @@ Placement panel, as Revit's) starts another; a click on an eave that a fascia of
 error colour and takes it off. Revit's help says a restarted fascia doesn't mitre with others; in Revit 2027 it does when
 its type and origin match, and BIMCraft follows Revit as tested. Left out: gutters, soffits, rake fascias and their cornice
 returns, a fascia's end cuts (Vertical, Horizontal, Perpendicular), fascias on roofs by extrusion and on shaped roofs, a
-placed fascia picked on its own (its Properties), and IFC.
+placed fascia picked on its own (its Properties). In IFC each fascia is a product of its own covering its roof
+([IFC exchange](ifc-exchange.md#fascias)).
 
 At a square corner of two compound walls, one core runs through and the other stops on it (`walls/compound.rs`). It takes
 two walls and nothing else joined there, ending at the same point square to each other, straight, on their centre lines,
