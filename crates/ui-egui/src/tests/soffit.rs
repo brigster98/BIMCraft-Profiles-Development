@@ -170,15 +170,18 @@ fn a_soffits_sketch_lines_show_padlocks_that_a_click_opens_and_shuts() {
     // Each selected line's reference, the roof edge it lies along, shown dashed.
     assert_eq!(h.state().soffit_references().len(), 4);
     let locks = h.state().soffit_padlocks();
-    let shut: Vec<bool> = locks.iter().map(|(_, _, shut)| *shut).collect();
+    let shut: Vec<bool> = locks.iter().map(|k| k.shut).collect();
     assert_eq!(shut, vec![true, false, false, false], "picked shut, Lock off and drawn open: {locks:?}");
     // The north line's padlock clicked shut, the south's clicked open.
-    let at = |h: &Harness<BimApp>, i: usize| h.state().soffit_padlocks().iter().find(|(j, ..)| *j == i).map(|(_, q, _)| *q).unwrap();
+    let at = |h: &Harness<BimApp>, i: usize| h.state().soffit_padlocks().iter().find(|k| k.line == i).map(|k| k.at).unwrap();
+    // Off the loop, away from the building: the south eave's below it on the screen, the north eave's above.
+    assert!(at(&h, 0).y > h.state().screen(P2(4000.0, -600.0)).y && at(&h, 2).y < h.state().screen(P2(4000.0, 6600.0)).y);
     let north = at(&h, 2);
     click_at(&mut h, north);
     let south = at(&h, 0);
     click_at(&mut h, south);
-    let shut: Vec<bool> = h.state().soffit_padlocks().iter().map(|(_, _, shut)| *shut).collect();
+    let shut: Vec<bool> = h.state().soffit_padlocks().iter().map(|k| k.shut).collect();
+    assert!(h.state().soffit_padlocks().iter().all(|k| k.roof), "each along a roof's edge");
     assert_eq!(shut, vec![false, false, true, false]);
     assert!(h.state().sketch.as_ref().is_some_and(|sk| sk.lines.len() == 4), "a padlock's click draws nothing");
     press(&mut h, "Finish Edit Mode");
@@ -219,15 +222,22 @@ fn soffit_shots() {
         for p in [P2(4000.0, 6600.0), P2(-600.0, 3000.0)] {
             click(&mut h, p);
         }
-        // A line selected: its padlock, shut, and the roof edge it lies along, dashed.
+        // Two lines selected: the south one picked, its padlock shut; the east one opened, as a drawn line comes in. Each
+        // with the roof edge it lies along dashed.
         h.state_mut().tool = Tool::Modify;
         if let Some(sk) = h.state_mut().sketch.as_mut() {
-            sk.picked = [0].into();
+            if let Some(g) = sk.lines.get(1).map(|l| l.guid) {
+                sk.locked.remove(&g);
+            }
+            sk.picked = [0, 1].into();
         }
         hover_plan(&mut h, P2(4000.0, 2000.0));
         let shot = h.render().unwrap();
         let _ = shot.save(std::path::Path::new(&folder).join(format!("soffit-padlock-{name}.png")));
         if let Some(sk) = h.state_mut().sketch.as_mut() {
+            if let Some(g) = sk.lines.get(1).map(|l| l.guid) {
+                sk.locked.insert(g);
+            }
             sk.picked.clear();
         }
         h.state_mut().tool = Tool::SketchPick;
@@ -235,6 +245,11 @@ fn soffit_shots() {
         for p in [P2(4000.0, -20.0), P2(8020.0, 3000.0), P2(4000.0, 6020.0), P2(-20.0, 3000.0)] {
             click(&mut h, p);
         }
+        // Pick Walls: the line just picked on the west wall's outer face, its padlock shut, the face dashed; Lock on the
+        // Options Bar.
+        hover_plan(&mut h, P2(-1500.0, 1500.0));
+        let shot = h.render().unwrap();
+        let _ = shot.save(std::path::Path::new(&folder).join(format!("soffit-pickwalls-{name}.png")));
         type_into(&mut h, "Height Offset From Level:", "2800");
         // A slope arrow drawn across the west eave: Boundary Line / Slope Arrow at the head of Draw.
         h.state_mut().tool = Tool::SlopeArrow(None);

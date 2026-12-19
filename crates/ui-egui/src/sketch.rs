@@ -654,6 +654,19 @@ impl Sketch {
     }
 }
 
+/// A soffit sketch line's padlock, as Revit shows it: the line, where on the screen it stands, whether it is shut, and whether
+/// what the line lies along is a roof's edge (else a wall's face).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Padlock {
+    pub line: usize,
+    pub at: Pos2,
+    pub shut: bool,
+    pub roof: bool,
+}
+
+/// How near a click to a padlock's middle opens or shuts it, pixels: a 22 px target.
+pub(crate) const PADLOCK_REACH: f32 = 11.0;
+
 /// Whether `x`, on the line through `a` and `b`, lies between them.
 fn on(x: P2, a: P2, b: P2) -> bool {
     geom::dist_to_segment(x, a, b) <= 1e-6 * a.dist(b).max(1.0)
@@ -1507,21 +1520,34 @@ impl BimApp {
     /// A soffit's sketch padlocks, as Revit's: on the line just picked and the lines selected, each straight one lying along a
     /// roof's edge or a wall's face (one it could lock to), where on the screen its padlock stands, beside the line's middle,
     /// and whether it is shut.
-    pub(crate) fn soffit_padlocks(&self) -> Vec<(usize, Pos2, bool)> {
+    pub(crate) fn soffit_padlocks(&self) -> Vec<Padlock> {
         let Some(sk) = self.sketch.as_ref().filter(|_| self.sketching_soffit()) else { return Vec::new() };
         let m = &self.session.model;
         let shown = self.soffit_lines_shown();
+        // The sketch's middle on the screen: a padlock stands on the side of its line away from it, off the loop, clear of the
+        // building's lines and the context toolbar inside.
+        let ends: Vec<Pos2> = sk.lines.iter().flat_map(|l| [self.screen(l.curve.start()), self.screen(l.curve.end())]).collect();
+        let middle = ends.iter().fold(vec2(0.0, 0.0), |acc, q| acc + q.to_vec2()) / ends.len().max(1) as f32;
         sk.lines
             .iter()
             .enumerate()
             .filter(|(i, _)| shown.contains(i))
             .filter_map(|(i, l)| {
-                if l.curve.kind() != "line" || bimcraft_core::soffit::locks_of(m, &sk.lines, &[i]).is_empty() {
+                if l.curve.kind() != "line" {
                     return None;
                 }
+                let lock = bimcraft_core::soffit::locks_of(m, &sk.lines, &[i]).into_iter().next()?;
                 let (a, b) = (self.screen(l.curve.start()), self.screen(l.curve.end()));
                 let along = b - a;
-                (along.length() >= 24.0).then(|| (i, a + along * 0.5 + along.normalized().rot90() * 14.0, sk.locked.contains(&l.guid)))
+                if along.length() < 24.0 {
+                    return None;
+                }
+                let mid = a + along * 0.5;
+                let mut n = along.normalized().rot90();
+                if n.dot(mid.to_vec2() - middle) < 0.0 {
+                    n = -n;
+                }
+                Some(Padlock { line: i, at: mid + n * 14.0, shut: sk.locked.contains(&l.guid), roof: lock.edge.is_some() })
             })
             .collect()
     }
@@ -1551,7 +1577,7 @@ impl BimApp {
 
     /// A click at `at` on one of a soffit sketch's padlocks opens or shuts it: whether it was on one.
     pub(crate) fn padlock_click(&mut self, at: Pos2) -> bool {
-        let Some(i) = self.soffit_padlocks().into_iter().find(|(_, q, _)| q.distance(at) <= 8.0).map(|(i, ..)| i) else {
+        let Some(i) = self.soffit_padlocks().into_iter().find(|k| k.at.distance(at) <= PADLOCK_REACH).map(|k| k.line) else {
             return false;
         };
         let Some(sk) = &mut self.sketch else { return false };
