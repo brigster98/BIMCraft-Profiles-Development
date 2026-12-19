@@ -181,7 +181,7 @@ impl WallSweep {
 
 /// Why wall `w`'s sweeps can't be, if they can't: too many, a number out of the model's limits, a wall that isn't straight and
 /// upright, a profile that isn't a profile family of the project's or a type it hasn't, a material the library hasn't.
-pub(crate) fn check(m: &Model, w: &Wall, who: &str) -> Result<(), String> {
+pub fn check(m: &Model, w: &Wall, who: &str) -> Result<(), String> {
     if w.sweeps.is_empty() {
         return Ok(());
     }
@@ -263,6 +263,34 @@ pub(super) fn run(m: &Model, id: Id, w: &Wall, s: &WallSweep, index: Option<&Ind
     // Along the wall's own way: start to end.
     let (a, b) = if (b - a).dot(w.end - w.start) >= 0.0 { (a, b) } else { (b, a) };
     Some(match s.face {
+        SweepFace::Exterior => (b, a),
+        SweepFace::Interior => (a, b),
+    })
+}
+
+/// The line of wall `id`'s `face` a sweep runs along, from its end at the wall's start to its end at the wall's end: what a
+/// sweep's height and offsets are measured from, as [`run_length`] measures it. None for no such wall, or a wall with no face
+/// there.
+pub fn face_run(m: &Model, id: Id, face: SweepFace) -> Option<(P2, P2)> {
+    let w = m.wall(id)?;
+    let probe = WallSweep {
+        id: Default::default(),
+        guid: Default::default(),
+        profile: String::new(),
+        type_name: String::new(),
+        face,
+        height: 0.0,
+        offset: 0.0,
+        flip: false,
+        material: String::new(),
+        returns: SweepReturns::default(),
+        vertical: false,
+        along: 0.0,
+        start_offset: 0.0,
+        end_offset: 0.0,
+    };
+    let (a, b) = run(m, id, w, &probe, None)?;
+    Some(match face {
         SweepFace::Exterior => (b, a),
         SweepFace::Interior => (a, b),
     })
