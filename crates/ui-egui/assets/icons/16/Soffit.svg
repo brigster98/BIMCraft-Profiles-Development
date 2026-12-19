@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
 <title>Soffit</title>
 <g fill="none" stroke="#353535" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
-<path d="M2.5 7.5 13 1.5 M2.5 9.5 13 3.5 M2.5 7.5v2 M2.5 9.5h2v3.5h-2z M4.5 12h7.5 M12 9v5.5" fill="none" stroke-width="1.45"/>
+<path d="M2.5 7.5 13 1.5 M2.5 9.5 13 3.5 M2.5 7.5v2 M2.5 9.5h2v3.5h-2z M4.5 12h7.5 M12 9v4.5" fill="none" stroke-width="1.45"/>
 </g>
 </svg>

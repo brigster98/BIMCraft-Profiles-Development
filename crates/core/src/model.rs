@@ -13795,8 +13795,8 @@ impl Model {
                 crate::sketch::check(&who, e.sketch().map_or(&[][..], Vec::as_slice))?;
                 coord(&format!("{who} offset"), so.offset)?;
                 coord(&format!("{who} slope"), so.slope)?;
-                if so.slope.abs() >= 90.0 {
-                    return Err(format!("{who}: its slope is {}°; a soffit slopes less than 90°", so.slope));
+                if so.slope.abs() > MAX_SLOPE {
+                    return Err(format!("{who}: its slope must be from -{MAX_SLOPE}° to {MAX_SLOPE}°, as a roof's"));
                 }
                 if let Some(a) = so.arrow {
                     point(&format!("{who} arrow"), a[0])?;
@@ -15600,7 +15600,9 @@ impl<'a> Tally<'a> {
 }
 
 pub(crate) fn coord(what: &str, v: f64) -> Result<(), String> {
-    if v.is_finite() && v.abs() <= MAX_COORD { Ok(()) } else { Err(format!("{what}: {v} is not a usable number")) }
+    // A huge number said in full is hundreds of digits: said with its exponent instead.
+    let said = if v.abs() >= 1e15 { format!("{v:e}") } else { format!("{v}") };
+    if v.is_finite() && v.abs() <= MAX_COORD { Ok(()) } else { Err(format!("{what}: {said} is not a usable number in mm")) }
 }
 
 /// Whether `b` is a section box: usable numbers, and some room between its planes on each axis.

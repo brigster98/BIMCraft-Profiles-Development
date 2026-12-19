@@ -269,7 +269,9 @@ fn rows(category: &str) -> &'static [Row] {
             ("Constraints", "level", "Level", Level),
             ("Constraints", "offset", msg!("Height Offset From Level"), Length),
             ("Dimensions", "slope", "Slope", Slope),
+            ("Dimensions", "perimeter_m", "Perimeter", MetresShown),
             ("Dimensions", "area_m2", "Area", AreaShown),
+            ("Dimensions", "volume_m3", "Volume", VolumeShown),
             ("Dimensions", "thickness", "Thickness", LengthShown),
         ],
         "ceiling" => &[

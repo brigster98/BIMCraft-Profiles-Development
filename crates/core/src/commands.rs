@@ -5952,10 +5952,14 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
         }
         Element::Soffit(so) => {
             extra.insert("thickness".into(), json!(m.soffit_thickness(so)));
-            extra.insert(
-                "area_m2".into(),
-                json!(m2(geom::area(&so.boundary).abs() - so.openings.iter().map(|o| geom::area(o).abs()).sum::<f64>())),
-            );
+            let net = geom::area(&so.boundary).abs() - so.openings.iter().map(|o| geom::area(o).abs()).sum::<f64>();
+            extra.insert("area_m2".into(), json!(m2(net)));
+            // Revit's Perimeter: round its outline and its openings; its Volume: plumb under its top, so its plan area by
+            // its thickness across the slope.
+            let perimeter = std::iter::once(&so.boundary).chain(&so.openings).map(|r| geom::perimeter(r)).sum::<f64>();
+            extra.insert("perimeter_m".into(), json!((perimeter / 10.0).round() / 100.0));
+            let rise = m.soffit_slabs(so).first().map_or(0.0, |(_, rise)| *rise);
+            extra.insert("volume_m3".into(), json!((net * rise / 1e6).round() / 1e3));
         }
         Element::Ceiling(cl) => {
             planar_quantities(m, id, &mut extra);
@@ -13341,16 +13345,29 @@ fn property_line(s: &mut Session, p: &Value) -> R {
 
 /// The sketch lines `p` gives a soffit by: its `sketch`, or its `loops` of picks; the slope a line says it defines, taken off
 /// the line as the arrow it stands for.
-fn soffit_lines(c: &str, m: &Model, p: &Value) -> Result<Option<Vec<SketchLine>>, String> {
+fn soffit_lines(c: &str, m: &Model, p: &Value) -> Result<Option<(Vec<SketchLine>, Vec<usize>)>, String> {
     let loops: Option<Vec<Vec<crate::soffit::Pick>>> =
         shaped(c, p, "loops", "a list of loops, each a list of picks: {roof, edge}, {wall, face?} or [[x,y],[x,y]]")?;
-    let lines = match (sketch_param(c, p, "sketch", &[])?, loops) {
+    let (lines, picked) = match (sketch_param(c, p, "sketch", &[])?, loops) {
         (Some(_), Some(_)) => return Err(bad(c, "give the outline as `sketch` or as `loops` of picks, not both")),
-        (Some(l), None) => l,
+        (Some(l), None) => {
+            let picked = soffit_picked(c, p, l.len())?;
+            (l, picked)
+        }
         (None, Some(loops)) => crate::soffit::lines_of_loops(m, &loops, &|v| element_id(c, m, v)).map_err(|e| bad(c, e))?,
         (None, None) => return Ok(None),
     };
-    Ok(Some(lines))
+    Ok(Some((lines, picked)))
+}
+
+/// The sketch lines `picked` says were made by Pick Roof Edges or Pick Walls, by their place in a sketch of `n` lines: the ones
+/// a soffit locks, as Revit does.
+fn soffit_picked(c: &str, p: &Value, n: usize) -> Result<Vec<usize>, String> {
+    let picked: Vec<usize> = shaped(c, p, "picked", "a list of the sketch's line numbers")?.unwrap_or_default();
+    match picked.iter().find(|i| **i >= n) {
+        Some(i) => Err(bad(c, format!("`picked` names line {i}; the sketch has {n}"))),
+        None => Ok(picked),
+    }
 }
 
 /// A slope, degrees, and the arrow it rises along.
@@ -13377,7 +13394,7 @@ fn soffit_slope_line(c: &str, lines: Vec<SketchLine>, outline: &[P2]) -> Result<
 /// Roof: Soffit: a soffit sketched, or picked on roof edges and walls, its picked lines locked to them.
 fn soffit(s: &mut Session, p: &Value) -> R {
     let c = "soffit";
-    only(c, p, &["sketch", "loops", "boundary", "openings", "level", "type", "offset", "slope", "arrow"])?;
+    only(c, p, &["sketch", "loops", "picked", "boundary", "openings", "level", "type", "offset", "slope", "arrow"])?;
     // A project from before soffits has no soffit type: it gets the one a new project has.
     if s.model.types.soffit.is_empty() {
         s.model_mut().types.soffit.insert(crate::soffit::DEFAULT_TYPE.into(), crate::soffit::default_type());
@@ -13389,7 +13406,11 @@ fn soffit(s: &mut Session, p: &Value) -> R {
     if drawn.is_some() && ["boundary", "openings"].iter().any(|k| !absent(p.get(*k))) {
         return Err(bad(c, "give the outline as `sketch` or `loops`, or as `boundary` with `openings`, not both"));
     }
-    let (mut boundary, openings, sketch, said) = match drawn {
+    if drawn.is_none() && !absent(p.get("picked")) {
+        return Err(bad(c, "`picked` names lines of a `sketch`"));
+    }
+    let picked = drawn.as_ref().map(|(_, k)| k.clone()).unwrap_or_default();
+    let (mut boundary, openings, sketch, said) = match drawn.map(|(lines, _)| lines) {
         Some(lines) => {
             let r = sketch::solve_one(&lines)
                 .map_err(|e| bad(c, format!("the sketch isn't one outline: {}", sketch::say(&e, &sketch::namer(&lines)))))?;
@@ -13408,7 +13429,10 @@ fn soffit(s: &mut Session, p: &Value) -> R {
     };
     let slope = num(c, p, "slope")?.or(said.map(|(s, _)| s)).unwrap_or(0.0);
     let offset = num(c, p, "offset")?.unwrap_or(0.0);
-    let locks = crate::soffit::locks_of(m, &sketch);
+    if slope.abs() > MAX_SLOPE {
+        return Err(bad(c, format!("`slope` must be from -{MAX_SLOPE}° to {MAX_SLOPE}°")));
+    }
+    let locks = crate::soffit::locks_of(m, &sketch, &picked);
     let area = m2(geom::area(&boundary) - openings.iter().map(|o| geom::area(o).abs()).sum::<f64>());
     let so = crate::soffit::Soffit {
         type_name,
@@ -20844,9 +20868,13 @@ fn edit_boundary(s: &mut Session, p: &Value) -> R {
             Element::Floor(Floor { boundary: r.outer, openings: r.holes, sketch: lines, shape, ..f })
         }
         Element::Ceiling(x) => Element::Ceiling(Ceiling { boundary: r.outer, openings: r.holes, sketch: lines, ..x }),
-        // A soffit's lines are locked again to the roof edges and wall faces they lie along now.
+        // A soffit's lines that were locked, and those `picked` now, are locked again to the roof edges and wall faces they lie
+        // along now; a line kept is known by its GUID.
         Element::Soffit(x) => {
-            let locks = crate::soffit::locks_of(m, &lines);
+            let was: Vec<Guid> = x.locks.iter().filter_map(|k| x.sketch.get(k.line)).map(|l| l.guid).filter(|g| !g.is_nil()).collect();
+            let mut picked = soffit_picked(c, p, lines.len())?;
+            picked.extend(lines.iter().enumerate().filter(|(_, l)| was.contains(&l.guid)).map(|(i, _)| i));
+            let locks = crate::soffit::locks_of(m, &lines, &picked);
             Element::Soffit(crate::soffit::Soffit { boundary: r.outer, openings: r.holes, sketch: lines, locks, ..x })
         }
         Element::Shaft(sh) => Element::Shaft(Shaft { boundary: r.outer, openings: r.holes, sketch: lines, ..sh }),

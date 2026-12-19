@@ -217,12 +217,16 @@ Revit's Pick Roof Edges and Pick Walls, each loop a list of picks (`{roof, edge}
 trimmed to meet the next (`soffit::lines_of_loops`), so the roof's edges and the walls' outer faces make a ring with the
 house as its hole. It slopes as a floor does: `slope` degrees along a slope `arrow`, or a sketch line with `defines_slope`
 and `slope`, made into an arrow from its middle square across it into the outline (`soffit::arrow_of`); its slab is its
-thickness plumb under its top, so thicker in plan by 1 / cos of the slope. As Revit's picked lines are locked, any straight
-sketch line that lies along a roof's edge or a wall's face (not its centre line) is locked to it (`Soffit::locks`,
-`soffit::locks_of`, on a new soffit and after Edit Boundary), and after every command (`soffit::keep`, from the engine) a
-locked line is moved onto where its host is now and its neighbours run on along themselves to meet it again, so the soffit
-follows the roof and walls it was picked on; undo takes both back together. A soffit moved or redrawn by the command keeps
-only the locks that still hold, and a host deleted leaves its line where it was, unlocked. `modify` changes its type, level,
+thickness plumb under its top, so thicker in plan by 1 / cos of the slope, and its slope is at most `MAX_SLOPE`, as a roof's.
+As Revit locks only the lines Pick Roof Edges and Pick Walls make, a line is locked only when it was picked (each pick of
+`loops` but a drawn line; with `sketch`, the lines `picked` names by number) and lies along a roof's edge or a wall's face,
+not its centre line (`Soffit::locks`, `soffit::locks_of`); Edit Boundary keeps the locks of the lines it keeps (by their GUID)
+and adds those `picked` names, and `modify {locks}` takes locks off, as Revit's padlock opens. After every command
+(`soffit::keep`, from the engine) a locked line is moved onto where its host is now and its neighbours run on along
+themselves to meet it again, so the soffit follows the roof and walls it was picked on; undo takes both back together. A
+soffit moved or redrawn by the command keeps only the locks that still hold, a host deleted leaves its line where it was,
+unlocked, and a roof given more or fewer edges (which numbers them anew) lets go of each lock whose line isn't on its edge
+number any more. `elements` gives its `thickness`, `area_m2`, `perimeter_m` (its outline and openings) and `volume_m3`. `modify` changes its type, level,
 offset, slope and arrow; `type {category: "soffit"}` makes a type; move, rotate, mirror, scale, Change Base Level, copy and
 Insert from File take it; groups don't (it follows its hosts). A floor plan draws its outline in the cut pen where the cut
 passes through it and seen below the cut, down to the view depth; a ceiling plan draws it over the cut up to the range's
@@ -230,10 +234,12 @@ top; the 3D view draws its slab in the ceiling colour; IFC writes an `IfcCoverin
 its covering quantities; schedules list it as "soffit". In the desktop, Roof: Soffit (under Roof, after Roof: Fascia) opens
 Create Soffit Boundary at once in a plan or a ceiling plan, with the Draw panel, Pick Walls and Pick Roof Edges: the roof
 edge nearest the pointer (`soffit::roof_edge_near`, any edge, eave or rake) lights along its whole length in the
-pre-selection colour, a 6 px strip with a halo and no halftone, and a click puts a line on it. The Options Bar has the
+pre-selection colour, a 6 px strip with a halo and no halftone, and a click puts a line on it; Finish sends the Pick Walls
+lines and each line that is a roof's whole edge as `picked`. The Options Bar has the
 Height Offset From Level and the Type Selector the soffit types; Finish makes it, and Edit Boundary redraws it. Left out:
-Room Bounding, Perimeter and Volume in Properties, Join Geometry with walls and roofs, a lock on a curved wall or a curved
-line, and picking in the 3D view.
+Room Bounding, a padlock on each locked line in the sketch, Draw's Boundary Line and Slope Arrow split, Join Geometry with
+walls and roofs, a lock on a curved wall or a curved line, and picking in the 3D view. Whether Revit's Height Offset From
+Level sets a soffit's top or its underside is still to check in Revit; here it is its top, as a floor's.
 
 At a square corner of two compound walls, one core runs through and the other stops on it (`walls/compound.rs`). It takes
 two walls and nothing else joined there, ending at the same point square to each other, straight, on their centre lines,

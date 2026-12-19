@@ -93,7 +93,7 @@ fn a_soffit_is_picked_on_the_roofs_edges_and_the_walls_faces_and_locked_to_them(
 }
 
 #[test]
-fn a_sketched_soffits_lines_on_a_roofs_edge_or_a_walls_face_lock_on_their_own() {
+fn a_sketched_soffit_locks_only_the_lines_picked_on_a_roof_or_a_wall_as_revit_does() {
     let (mut s, _, roof) = house();
     // Drawn lines: one along the roof's south edge and three that lie on nothing.
     let sketch = json!([
@@ -102,11 +102,40 @@ fn a_sketched_soffits_lines_on_a_roofs_edge_or_a_walls_face_lock_on_their_own() 
         {"start": [4300, -300], "end": [-300, -300]},
         {"start": [-300, -300], "end": [-300, -600]}
     ]);
-    let r = run(&mut s, "soffit", json!({"sketch": sketch, "offset": 2800}));
+    // Drawn, not picked: nothing is locked, even the line along the roof's edge.
+    let drawn = id_of(&run(&mut s, "soffit", json!({"sketch": sketch, "offset": 2800})));
+    assert!(soffit(&s.model, drawn).locks.is_empty());
+    assert!((geom::area(&soffit(&s.model, drawn).boundary) - 4600.0 * 300.0).abs() < 1.0);
+    // Picked (Pick Roof Edges' line, say): it is locked; a picked line on nothing isn't.
+    let r = run(&mut s, "soffit", json!({"sketch": sketch, "offset": 2800, "picked": [0, 1]}));
     let so = soffit(&s.model, id_of(&r));
     assert_eq!(so.locks.len(), 1, "{:?}", so.locks);
     assert_eq!((so.locks[0].line, so.locks[0].edge, so.locks[0].host), (0, Some(0), s.model.guid(roof)));
-    assert!((geom::area(&so.boundary) - 4600.0 * 300.0).abs() < 1.0);
+    // Unlocked, as Revit's padlock opens: its locks are `modify`'s to change.
+    let id = id_of(&r);
+    run(&mut s, "modify", json!({"id": id, "locks": []}));
+    assert!(soffit(&s.model, id).locks.is_empty());
+    let e = err(&mut s, "soffit", json!({"sketch": sketch, "picked": [4]}));
+    assert!(e.contains("line 4"), "{e}");
+}
+
+#[test]
+fn a_roof_given_another_edge_lets_go_of_the_locks_whose_edges_were_numbered_anew() {
+    let (mut s, walls, roof) = house();
+    let id = id_of(&run(&mut s, "soffit", json!({"loops": [roof_loop(roof), wall_loop(&walls, "exterior-finish")], "offset": 2800})));
+    let before = soffit(&s.model, id).boundary.clone();
+    // A point added in the roof's south edge: its edges after it are numbered one on.
+    run(&mut s, "modify", json!({"id": roof, "boundary": [[-600, -600], [2000, -600], [4600, -600], [4600, 4600], [-600, 4600]]}));
+    let so = soffit(&s.model, id);
+    for k in &so.locks {
+        let Some(e) = k.edge else { continue };
+        let Some(Element::Roof(r)) = s.model.elements.get(roof) else { panic!("no roof") };
+        let (a, b) = r.edges().nth(e).unwrap();
+        let l = &so.sketch[k.line];
+        let off = |p: P2| ((b - a).cross(p - a) / a.dist(b)).abs();
+        assert!(off(l.curve.start()) < 1.0 && off(l.curve.end()) < 1.0, "lock {k:?} names an edge its line isn't on");
+    }
+    assert_eq!(so.boundary, before, "the outline stays where it was");
 }
 
 #[test]
@@ -189,6 +218,11 @@ fn a_soffit_has_a_layered_type_of_its_own() {
     // A floor's type isn't a soffit's.
     let e = err(&mut s, "soffit", json!({"boundary": strip, "type": "Generic - 300mm"}));
     assert!(e.contains("Generic - 300mm"), "{e}");
+    // Properties: its Perimeter and Volume, as Revit lists them.
+    let listed = run(&mut s, "elements", json!({"category": "soffit"}));
+    let e = listed["elements"].as_array().and_then(|a| a.iter().find(|e| e["id"].as_u64() == Some(id as u64))).unwrap();
+    assert_eq!(e["perimeter_m"].as_f64(), Some(11.6), "{e}");
+    assert_eq!(e["volume_m3"].as_f64(), Some(0.059), "5.2 m by 0.6 m by 19 mm: {e}");
 }
 
 #[test]
@@ -257,7 +291,7 @@ fn a_soffit_refuses_what_cant_be() {
     );
     assert!(e.contains("exterior-finish"), "{e}");
     let strip = json!([[-600, -600], [4600, -600], [4600, 0], [-600, 0]]);
-    let e = err(&mut s, "soffit", json!({"boundary": strip, "slope": 90, "arrow": [[0, -600], [0, 0]]}));
+    let e = err(&mut s, "soffit", json!({"boundary": strip, "slope": 76, "arrow": [[0, -600], [0, 0]]}));
     assert!(e.contains("slope"), "{e}");
     let e = err(&mut s, "soffit", json!({"boundary": strip, "offset": 1e300}));
     assert!(!e.is_empty());

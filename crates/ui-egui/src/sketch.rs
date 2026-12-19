@@ -639,6 +639,23 @@ fn on(x: P2, a: P2, b: P2) -> bool {
     geom::dist_to_segment(x, a, b) <= 1e-6 * a.dist(b).max(1.0)
 }
 
+/// The lines of a soffit's sketch made by Pick Walls or Pick Roof Edges, by their place: the ones the soffit locks. A Pick Roof
+/// Edges line is a roof's whole edge, end to end.
+pub(crate) fn soffit_picked(m: &Model, sk: &Sketch) -> Vec<usize> {
+    sk.lines
+        .iter()
+        .enumerate()
+        .filter(|(i, l)| {
+            let (a, b) = (l.curve.start(), l.curve.end());
+            let on_roof = l.curve.kind() == "line"
+                && bimcraft_core::soffit::roof_edge_near(m, (a + b) * 0.5, TOL)
+                    .is_some_and(|(.., [p, q])| (p.dist(a) <= TOL && q.dist(b) <= TOL) || (p.dist(b) <= TOL && q.dist(a) <= TOL));
+            sk.picks.contains_key(i) || on_roof
+        })
+        .map(|(i, _)| i)
+        .collect()
+}
+
 /// The face of wall `id` a Pick Walls click at `at` takes: the side the cursor is on (its left is the exterior one), or,
 /// on the location line, the side of an earlier pick of the same wall, and the interior side when there is none. `core`
 /// takes the core face rather than the finish.
@@ -984,6 +1001,10 @@ impl BimApp {
             Of::PropertyLine(level) => ("property_line", json!({"level": level, "sketch": lines})),
             Of::Region { view, .. } => {
                 ("filled_region", json!({"view": view, "sketch": lines, "type": sk.region.0, "line_style": sk.region.1}))
+            }
+            // A soffit's lines picked on roofs and walls are locked, as Revit's picked lines are.
+            Of::Edit(id) if matches!(m.elements.get(id), Some(Element::Soffit(_))) => {
+                ("edit_boundary", json!({"id": id, "sketch": lines, "picked": soffit_picked(m, sk)}))
             }
             Of::Edit(id) => ("edit_boundary", json!({"id": id, "sketch": lines})),
             // Its outline and holes as the wall's profile; the wall's own rectangle, none.

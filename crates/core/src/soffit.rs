@@ -148,11 +148,13 @@ fn faces_of(m: &Model, w: &Wall) -> Vec<walls::Face> {
     FACES.into_iter().filter(|f| !f.is_core() || core).collect()
 }
 
-/// The locks of `sketch`'s lines: each straight line that lies along a roof's edge or a wall's face, locked to it.
-pub fn locks_of(m: &Model, sketch: &[SketchLine]) -> Vec<Lock> {
+/// The locks of `sketch`'s lines `picked` (made by Pick Roof Edges or Pick Walls, as Revit locks only those): each straight one
+/// that lies along a roof's edge or a wall's face, locked to it.
+pub fn locks_of(m: &Model, sketch: &[SketchLine], picked: &[usize]) -> Vec<Lock> {
     sketch
         .iter()
         .enumerate()
+        .filter(|(i, _)| picked.contains(i))
         .filter_map(|(i, l)| {
             let (host, edge, face) = host_of(m, straight(l)?)?;
             Some(Lock { line: i, host, edge, face })
@@ -268,6 +270,19 @@ pub(crate) fn keep(s: &mut crate::engine::Session, before: &Model) {
         }
         let mut next = so.clone();
         next.locks.retain(|k| carrier(m, k).is_some());
+        // A roof given more or fewer edges numbers them anew: a lock whose line no longer lies along its edge number lets go,
+        // rather than follow another edge.
+        next.locks.retain(|k| {
+            let renumbered = k.edge.is_some()
+                && match (
+                    m.elements.id(k.host).and_then(|id| m.elements.get(id)),
+                    before.elements.id(k.host).and_then(|id| before.elements.get(id)),
+                ) {
+                    (Some(Element::Roof(now)), Some(Element::Roof(was))) => now.edges().count() != was.edges().count(),
+                    _ => false,
+                };
+            !renumbered || (next.sketch.get(k.line).and_then(straight).zip(carrier(m, k)).is_some_and(|(l, c)| lies_on(l, c)))
+        });
         // The command moved or redrew the soffit itself: what it left off its hosts is no longer locked to them.
         let was = before.elements.get(id);
         if was.is_some_and(|w| w != &Element::Soffit(so.clone())) {
@@ -422,13 +437,15 @@ pub struct WallPick {
 }
 
 /// The sketch lines loops of picks make, as Pick Roof Edges and Pick Walls with the lines trimmed to meet: each pick the line
-/// it lies on, from where it crosses the one before in its loop to where it crosses the one after.
+/// it lies on, from where it crosses the one before in its loop to where it crosses the one after; and which of them were picked
+/// on a roof or a wall rather than drawn.
 pub fn lines_of_loops(
     m: &Model,
     loops: &[Vec<Pick>],
     id_of: &dyn Fn(&serde_json::Value) -> Result<Id, String>,
-) -> Result<Vec<SketchLine>, String> {
+) -> Result<(Vec<SketchLine>, Vec<usize>), String> {
     let mut out = Vec::new();
+    let mut picked = Vec::new();
     for (n, picks) in loops.iter().enumerate() {
         if picks.len() < 3 || picks.len() > crate::model::MAX_POINTS {
             return Err(format!("loop {n} has {} picks; a loop closes with 3 to {}", picks.len(), crate::model::MAX_POINTS));
@@ -480,11 +497,14 @@ pub fn lines_of_loops(
             }
             corners.push(x);
         }
-        for i in 0..k {
+        for (i, pick) in picks.iter().enumerate() {
+            if !matches!(pick, Pick::Line(_)) {
+                picked.push(out.len());
+            }
             out.push(SketchLine::new(corners[(i + k - 1) % k], corners[i]));
         }
     }
-    Ok(out)
+    Ok((out, picked))
 }
 
 /// The roof edge nearest plan point `p`, within `within` mm: the roof, the edge's number (as `Roof::edges` numbers them) and its
