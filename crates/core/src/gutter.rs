@@ -127,10 +127,12 @@ fn origin(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>) ->
         }
         GutterOn::Fascia => {
             let all = crate::fascia::corners(m, r, k);
-            let outer = || all.iter().copied().fold(None, |b: Option<(f64, f64)>, q| match b {
-                Some(b) if b.0 > q.0 + TOL || ((b.0 - q.0).abs() <= TOL && b.1 >= q.1) => Some(b),
-                _ => Some(q),
-            });
+            let outer = || {
+                all.iter().copied().fold(None, |b: Option<(f64, f64)>, q| match b {
+                    Some(b) if b.0 > q.0 + TOL || ((b.0 - q.0).abs() <= TOL && b.1 >= q.1) => Some(b),
+                    _ => Some(q),
+                })
+            };
             corner.and_then(|c| all.get(c).copied()).or_else(outer).unwrap_or((0.0, eave))
         }
     }
@@ -265,7 +267,8 @@ pub fn host_at(
         }
         for k in crate::fascia::eaves(m, r) {
             let corners = crate::fascia::corners(m, r, k).len();
-            let hosts = [(GutterOn::Bottom, None), (GutterOn::Top, None)].into_iter().chain((0..corners).map(|c| (GutterOn::Fascia, Some(c))));
+            let hosts =
+                [(GutterOn::Bottom, None), (GutterOn::Top, None)].into_iter().chain((0..corners).map(|c| (GutterOn::Fascia, Some(c))));
             for (on, corner) in hosts {
                 let Some([p, q]) = host_line(m, rid, k, on, corner) else { continue };
                 let (p, q) = (cam.project(p), cam.project(q));

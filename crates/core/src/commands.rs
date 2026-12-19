@@ -2973,26 +2973,31 @@ pub static ALL: &[Command] = &[
         "fascia",
         msg!("Roof: Fascia"),
         &[],
-        "{roof: id, edges?: [edge, …], profile, type, horizontal?, vertical?, at?: bottom|top, flip?, material?} runs a profile \
+        "{roof: id, edges?: [edge, …], profile, type, horizontal?, vertical?, at?: bottom|top, flip?, upside_down?, angle?, \
+         material?, mark?} runs a profile \
          family's type (`family {category: profile}`) along a roof's level eaves, as Revit's Roof: Fascia: `edges` numbered as \
          `gables` numbers them (edge i from point i to the next, the courtyards' after the boundary's), every level eave when \
          left out; a gable's upright edge is a rake, refused. Its origin sits on the roof's outer edge at the underside of its \
-         build-up (`at: top`, at its top), moved `horizontal` mm out from the edge and `vertical` mm up; the profile's +x \
+         build-up (`at: top`, at its top: Revit's two edges of an eave), moved `horizontal` mm out from the edge and `vertical` mm up; the profile's +x \
          points out from the roof and +y up, so a cornice drawn under its origin hangs under the deck. `flip` mirrors it \
-         across its y axis; `material` (else the roof's look). It follows the roof. Where two fascias' runs meet end to end, \
-         on one roof or two, they mitre when they are the same (profile, type, offsets, at, flip) and their origins meet \
+         across its y axis (Revit's Flip About Vertical Axis), `upside_down` across its x axis (Flip About Horizontal Axis), \
+         `angle` turns it that many degrees about its origin (-360 to 360, counter-clockwise); `material` (else the roof's \
+         look); `mark`, Revit's Mark, a note of up to 256 characters. It follows the roof. Where two fascias' runs meet end to end, \
+         on one roof or two, they mitre when they are the same (profile, type, offsets, at, flips, angle) and their origins meet \
          (the same x, y and z); else each end is cut square. There is no join switch. Each fascia gets its own id and GUID, \
-         as a part (`elements` shows them in `fascias`). Returns {roof, fascia: its index in the roof's `fascias`, edges}",
+         as a part (`elements` shows them in `fascias`). Returns {roof, fascia: its index in the roof's `fascias`, edges, \
+         length: mm along its origin, out to its mitres (Revit's Length)}",
         fascia,
     ),
     edit(
         "fascia_modify",
         msg!("Modify Fascia"),
         &[],
-        "{roof: id, fascia, edges?, profile?, type?, horizontal?, vertical?, at?, flip?, material?} changes a roof's fascia \
+        "{roof: id, fascia, edges?, profile?, type?, horizontal?, vertical?, at?, flip?, upside_down?, angle?, material?, \
+         mark?} changes a roof's fascia \
          `fascia` (its index in the roof's `fascias`, 0 first, or its own id or GUID): a key left out is kept; `edges` sets \
          the eaves it runs along again (Revit's Add/Remove Segments), `material: \"\"` gives it the roof's look again. \
-         Returns {roof, fascia, edges}",
+         Returns {roof, fascia, edges, length}",
         fascia_modify,
     ),
     edit(
@@ -3007,29 +3012,32 @@ pub static ALL: &[Command] = &[
         "gutter",
         msg!("Roof: Gutter"),
         &[],
-        "{roof: id, edges?: [edge, …], profile, type, on?: fascia|edge, horizontal?, vertical?, angle?, flip?, material?} runs a \
-         profile family's type (`family {category: profile}`) along a roof's level eaves, as Revit's Roof: Gutter: `edges` \
-         numbered as `gables` numbers them, every level eave when left out; a gable's upright edge is a rake, refused. It \
-         hangs off the fascia on each edge (`on: fascia`, the default): its origin on the outer top corner of the first of \
-         the roof's fascias that runs there (the farthest out and highest its profile reaches), so it follows the fascia's \
-         size and offsets; on an edge with no fascia, or `on: edge`, at the roof's outer edge at the underside of its \
-         build-up. Then moved `horizontal` mm out and `vertical` mm up; the profile's +x points out from the roof and +y up. \
-         `angle` turns the profile about its origin (degrees, -360 to 360, counter-clockwise looking along the run), `flip` \
-         mirrors it across its y axis, `material` (else the roof's look). Where two gutters' runs meet end to end, on one \
-         roof or two, they mitre when they are the same (profile, type, on, offsets, angle, flip) and their origins meet \
-         (the same x, y and z); else each end is cut square. A gutter never mitres with a fascia or a wall sweep, and \
-         there is no join switch. Each gutter gets its own id and GUID, as a part (`elements` shows them in `gutters`). \
-         Returns {roof, gutter: its index in the roof's `gutters`, edges}",
+        "{roof: id, edges?: [edge, …], profile, type, on?: bottom|top|fascia, corner?, horizontal?, vertical?, angle?, flip?, \
+         upside_down?, material?, mark?} runs a profile family's type (`family {category: profile}`) along a roof's level \
+         eaves, as Revit's Roof: Gutter: `edges` numbered as `gables` numbers them, every level eave when left out; a \
+         gable's upright edge is a rake, refused. It hangs on the horizontal edge it is given, as Revit hangs a gutter on \
+         the edge clicked: the roof's edge at the underside of its build-up (`on: bottom`, the default) or at its top \
+         (`top`), or an edge of the fascia that runs along each eave (`fascia`): `corner`, the number of a corner of the \
+         fascia's outline (each corner is an edge along the eave), else its outermost. It follows the roof and the \
+         fascia, and where that fascia or corner is gone it hangs at the roof's underside. Then moved `horizontal` mm \
+         out and `vertical` mm up; the profile's +x points out from the roof and +y up. `angle` turns the profile about \
+         its origin (degrees, -360 to 360, counter-clockwise looking along the run), `flip` mirrors it across its y axis \
+         and `upside_down` across its x axis, `material` (else the roof's look), `mark`. Where two gutters' runs meet end \
+         to end, on one roof or two, they mitre when they are the same (profile, type, on, corner, offsets, angle, \
+         flips) and their origins meet (the same x, y and z); else each end is cut square. A gutter never mitres with a \
+         fascia or a wall sweep, and there is no join switch. Each gutter gets its own id and GUID, as a part \
+         (`elements` shows them in `gutters`). Returns {roof, gutter: its index in the roof's `gutters`, edges, length}",
         gutter,
     ),
     edit(
         "gutter_modify",
         msg!("Modify Gutter"),
         &[],
-        "{roof: id, gutter, edges?, profile?, type?, on?, horizontal?, vertical?, angle?, flip?, material?} changes a roof's \
-         gutter `gutter` (its index in the roof's `gutters`, 0 first, or its own id or GUID): a key left out is kept; \
-         `edges` sets the eaves it runs along again (Revit's Add/Remove Segments), `material: \"\"` gives it the roof's look \
-         again. Returns {roof, gutter, edges}",
+        "{roof: id, gutter, edges?, profile?, type?, on?, corner?, horizontal?, vertical?, angle?, flip?, upside_down?, \
+         material?, mark?} changes a roof's gutter `gutter` (its index in the roof's `gutters`, 0 first, or its own id or \
+         GUID): a key left out is kept; `edges` sets the eaves it runs along again (Revit's Add/Remove Segments), `corner: \
+         null` its fascia's outermost corner again, `material: \"\"` the roof's look again. Returns {roof, gutter, edges, \
+         length}",
         gutter_modify,
     ),
     edit(
@@ -28254,7 +28262,7 @@ fn fascia_triangles(c: &str, m: &Model, id: Id) -> Result<(), String> {
 /// their origins meet.
 fn fascia(s: &mut Session, p: &Value) -> R {
     let c = "fascia";
-    only(c, p, &["roof", "edges", "profile", "type", "horizontal", "vertical", "at", "flip", "material"])?;
+    only(c, p, &["roof", "edges", "profile", "type", "horizontal", "vertical", "at", "flip", "upside_down", "angle", "material", "mark"])?;
     let id = element_id(c, &s.model, p.get("roof").unwrap_or(&Value::Null))?;
     let Some(Element::Roof(r)) = s.model.elements.get(id) else {
         return Err(bad(c, format!("{} {id} isn't a roof", s.model.elements.get(id).map_or("nothing", Element::category))));
@@ -28270,19 +28278,26 @@ fn fascia(s: &mut Session, p: &Value) -> R {
         vertical: num(c, p, "vertical")?.unwrap_or(0.0),
         at: fascia_at(c, p, crate::fascia::FasciaAt::Bottom)?,
         flip: flag(c, p, "flip")?,
+        upside_down: flag(c, p, "upside_down")?,
+        angle: num(c, p, "angle")?.unwrap_or(0.0),
         material: string(c, p, "material")?.unwrap_or_default(),
+        mark: string(c, p, "mark")?.unwrap_or_default(),
     };
     let (id, r) = fascia_roof(c, s, p)?;
     r.fascias.push(f);
     let n = r.fascias.len() - 1;
     fascia_triangles(c, &s.model, id)?;
-    Ok(json!({"roof": id, "fascia": n, "edges": edges}))
+    Ok(json!({"roof": id, "fascia": n, "edges": edges, "length": crate::fascia::length(&s.model, id, n)}))
 }
 
 /// Modify Fascia: a fascia's eaves, profile, offsets, flip and material changed, the rest kept.
 fn fascia_modify(s: &mut Session, p: &Value) -> R {
     let c = "fascia_modify";
-    only(c, p, &["roof", "fascia", "edges", "profile", "type", "horizontal", "vertical", "at", "flip", "material"])?;
+    only(
+        c,
+        p,
+        &["roof", "fascia", "edges", "profile", "type", "horizontal", "vertical", "at", "flip", "upside_down", "angle", "material", "mark"],
+    )?;
     let id = element_id(c, &s.model, p.get("roof").unwrap_or(&Value::Null))?;
     let Some(Element::Roof(r)) = s.model.elements.get(id) else {
         return Err(bad(c, format!("{} {id} isn't a roof", s.model.elements.get(id).map_or("nothing", Element::category))));
@@ -28312,8 +28327,17 @@ fn fascia_modify(s: &mut Session, p: &Value) -> R {
     if p.get("flip").is_some_and(|v| !v.is_null()) {
         f.flip = flag(c, p, "flip")?;
     }
+    if p.get("upside_down").is_some_and(|v| !v.is_null()) {
+        f.upside_down = flag(c, p, "upside_down")?;
+    }
+    if let Some(v) = num(c, p, "angle")? {
+        f.angle = v;
+    }
     if let Some(v) = string(c, p, "material")? {
         f.material = v;
+    }
+    if let Some(v) = string(c, p, "mark")? {
+        f.mark = v;
     }
     let edges = f.edges.clone();
     let (id, r) = fascia_roof(c, s, p)?;
@@ -28321,7 +28345,7 @@ fn fascia_modify(s: &mut Session, p: &Value) -> R {
         *slot = f;
     }
     fascia_triangles(c, &s.model, id)?;
-    Ok(json!({"roof": id, "fascia": n, "edges": edges}))
+    Ok(json!({"roof": id, "fascia": n, "edges": edges, "length": crate::fascia::length(&s.model, id, n)}))
 }
 
 /// Remove Fascia: take one of a roof's fascias off.
@@ -28365,18 +28389,37 @@ fn gutter_edges(c: &str, m: &Model, id: Id, r: &crate::model::Roof, v: Option<&V
     Ok(out)
 }
 
-/// A gutter's `on`: what it hangs off.
+/// A gutter's `on`: the edge it hangs on.
 fn gutter_on(c: &str, p: &Value, was: crate::gutter::GutterOn) -> Result<crate::gutter::GutterOn, String> {
     use crate::gutter::GutterOn;
     match string(c, p, "on")?.as_deref() {
         None => Ok(was),
+        Some("bottom") => Ok(GutterOn::Bottom),
+        Some("top") => Ok(GutterOn::Top),
         Some("fascia") => Ok(GutterOn::Fascia),
-        Some("edge") => Ok(GutterOn::Edge),
-        Some(other) => Err(bad(c, format!("`on` is \"fascia\" (the fascia on each eave) or \"edge\" (the roof's edge), not {other:?}"))),
+        Some(other) => Err(bad(
+            c,
+            format!(
+                "`on` is \"bottom\" or \"top\" (the roof's edge at its underside or top) or \"fascia\" (an edge of the fascia there), not {other:?}"
+            ),
+        )),
     }
 }
 
 /// Which of roof `id`'s gutters `v` names: its index in the roof's `gutters` (0 first), or its own id or GUID.
+/// A gutter's `corner`: a corner of its fascia's outline, or none (`null`) for the outermost; `was` when left out.
+fn gutter_corner(c: &str, p: &Value, was: Option<usize>) -> Result<Option<usize>, String> {
+    match p.get("corner") {
+        None => Ok(was),
+        Some(Value::Null) => Ok(None),
+        Some(v) => v
+            .as_u64()
+            .filter(|k| *k <= crate::model::MAX_POINTS as u64)
+            .map(|k| Some(k as usize))
+            .ok_or_else(|| bad(c, format!("`corner` is the number of a corner of the fascia's outline, from 0, not {v}"))),
+    }
+}
+
 fn gutter_named(c: &str, id: Id, r: &crate::model::Roof, v: Option<&Value>) -> Result<usize, String> {
     let count = r.gutters.len();
     let missing = || bad(c, "`gutter`, its index in the roof's `gutters` or its own id or GUID, is required");
@@ -28410,11 +28453,15 @@ fn gutter_triangles(c: &str, m: &Model, id: Id) -> Result<(), String> {
     Ok(())
 }
 
-/// Roof: Gutter: a profile family's type hung off the fascia along a roof's level eaves, its ends mitred with the same
-/// gutter wherever their origins meet.
+/// Roof: Gutter: a profile family's type hung along a roof's level eaves on the edge given (the roof's or a fascia's), its
+/// ends mitred with the same gutter wherever their origins meet.
 fn gutter(s: &mut Session, p: &Value) -> R {
     let c = "gutter";
-    only(c, p, &["roof", "edges", "profile", "type", "on", "horizontal", "vertical", "angle", "flip", "material"])?;
+    only(
+        c,
+        p,
+        &["roof", "edges", "profile", "type", "on", "corner", "horizontal", "vertical", "angle", "flip", "upside_down", "material", "mark"],
+    )?;
     let id = element_id(c, &s.model, p.get("roof").unwrap_or(&Value::Null))?;
     let Some(Element::Roof(r)) = s.model.elements.get(id) else {
         return Err(bad(c, format!("{} {id} isn't a roof", s.model.elements.get(id).map_or("nothing", Element::category))));
@@ -28426,24 +28473,46 @@ fn gutter(s: &mut Session, p: &Value) -> R {
         profile: string(c, p, "profile")?.ok_or_else(|| bad(c, "`profile`, a profile family's name, is required"))?,
         type_name: string(c, p, "type")?.ok_or_else(|| bad(c, "`type`, the profile family's type, is required"))?,
         edges: edges.clone(),
-        on: gutter_on(c, p, crate::gutter::GutterOn::Fascia)?,
+        on: gutter_on(c, p, crate::gutter::GutterOn::Bottom)?,
+        corner: gutter_corner(c, p, None)?,
         horizontal: num(c, p, "horizontal")?.unwrap_or(0.0),
         vertical: num(c, p, "vertical")?.unwrap_or(0.0),
         angle: num(c, p, "angle")?.unwrap_or(0.0),
         flip: flag(c, p, "flip")?,
+        upside_down: flag(c, p, "upside_down")?,
         material: string(c, p, "material")?.unwrap_or_default(),
+        mark: string(c, p, "mark")?.unwrap_or_default(),
     };
     let (id, r) = fascia_roof(c, s, p)?;
     r.gutters.push(g);
     let n = r.gutters.len() - 1;
     gutter_triangles(c, &s.model, id)?;
-    Ok(json!({"roof": id, "gutter": n, "edges": edges}))
+    Ok(json!({"roof": id, "gutter": n, "edges": edges, "length": crate::gutter::length(&s.model, id, n)}))
 }
 
-/// Modify Gutter: a gutter's eaves, host, profile, offsets, angle, flip and material changed, the rest kept.
+/// Modify Gutter: a gutter's eaves, edge, profile, offsets, angle, flips, material and mark changed, the rest kept.
 fn gutter_modify(s: &mut Session, p: &Value) -> R {
     let c = "gutter_modify";
-    only(c, p, &["roof", "gutter", "edges", "profile", "type", "on", "horizontal", "vertical", "angle", "flip", "material"])?;
+    only(
+        c,
+        p,
+        &[
+            "roof",
+            "gutter",
+            "edges",
+            "profile",
+            "type",
+            "on",
+            "corner",
+            "horizontal",
+            "vertical",
+            "angle",
+            "flip",
+            "upside_down",
+            "material",
+            "mark",
+        ],
+    )?;
     let id = element_id(c, &s.model, p.get("roof").unwrap_or(&Value::Null))?;
     let Some(Element::Roof(r)) = s.model.elements.get(id) else {
         return Err(bad(c, format!("{} {id} isn't a roof", s.model.elements.get(id).map_or("nothing", Element::category))));
@@ -28464,6 +28533,7 @@ fn gutter_modify(s: &mut Session, p: &Value) -> R {
         g.type_name = v;
     }
     g.on = gutter_on(c, p, g.on)?;
+    g.corner = gutter_corner(c, p, g.corner)?;
     if let Some(v) = num(c, p, "horizontal")? {
         g.horizontal = v;
     }
@@ -28476,8 +28546,14 @@ fn gutter_modify(s: &mut Session, p: &Value) -> R {
     if p.get("flip").is_some_and(|v| !v.is_null()) {
         g.flip = flag(c, p, "flip")?;
     }
+    if p.get("upside_down").is_some_and(|v| !v.is_null()) {
+        g.upside_down = flag(c, p, "upside_down")?;
+    }
     if let Some(v) = string(c, p, "material")? {
         g.material = v;
+    }
+    if let Some(v) = string(c, p, "mark")? {
+        g.mark = v;
     }
     let edges = g.edges.clone();
     let (id, r) = fascia_roof(c, s, p)?;
@@ -28485,7 +28561,7 @@ fn gutter_modify(s: &mut Session, p: &Value) -> R {
         *slot = g;
     }
     gutter_triangles(c, &s.model, id)?;
-    Ok(json!({"roof": id, "gutter": n, "edges": edges}))
+    Ok(json!({"roof": id, "gutter": n, "edges": edges, "length": crate::gutter::length(&s.model, id, n)}))
 }
 
 /// Remove Gutter: take one of a roof's gutters off.

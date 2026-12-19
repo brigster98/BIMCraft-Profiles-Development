@@ -1,6 +1,6 @@
-//! Roof: Gutter in the 3D view: the eave under the cursor lights on the fascia there with the gutter a click adds, halftone;
-//! clicks add eaves to the roof's gutter of that profile, and a click on an eave that has it takes it off. In plan it says
-//! where it works; it is offered under Roof in the Build panel, after Fascia.
+//! Roof: Gutter in the 3D view: the edge under the cursor (a fascia's or the roof's) lights along its length, with no
+//! halftone; clicks hang the gutter on it and add eaves to it, a click on an eave that has it takes it off, and Restart
+//! Gutter starts another. In plan it says where it works; it is offered under Roof in the Build panel, after Fascia.
 use super::*;
 use bimcraft_core::gutter::GutterOn;
 
@@ -37,8 +37,9 @@ fn gutter_lights_the_fascia_or_eave_under_the_cursor_and_clicks_add_and_take_off
     let z = h.state().session.model.roof_eave_height(&the_roof(&h));
     // On the south fascia's outer top edge: that edge lights, its whole length, and nothing of the gutter is drawn.
     let at = hover(&mut h, [4000.0, -100.0, z]);
-    let (line, on, removing) = h.state().gutter_lit().expect("the fascia's edge lit");
+    let (line, on, corner, removing) = h.state().gutter_lit().expect("the fascia's edge lit");
     assert_eq!((on, removing), (GutterOn::Fascia, false));
+    assert!(corner.is_some(), "one corner of the fascia's outline");
     assert!(line.iter().all(|q| (q[1] + 100.0).abs() < 1e-6 && (q[2] - z).abs() < 1e-6), "{line:?}");
     assert!((line[0][0] - line[1][0]).abs() > 7999.0, "along the whole eave");
     let undo = h.state().session.history().len();
@@ -53,17 +54,20 @@ fn gutter_lights_the_fascia_or_eave_under_the_cursor_and_clicks_add_and_take_off
     assert_eq!((g.len(), g[0].edges.clone()), (1, vec![0, 1]));
     // Back on the south fascia, which has it: it lights to say a click takes it off.
     let at = hover(&mut h, [4000.0, -100.0, z]);
-    assert_eq!(h.state().gutter_lit().map(|g| g.2), Some(true), "it says it would take it off");
+    assert_eq!(h.state().gutter_lit().map(|g| g.3), Some(true), "it says it would take it off");
     click_at(&mut h, at);
     assert_eq!(the_roof(&h).gutters[0].edges, vec![1]);
-    // The north eave has no fascia: the roof's edge lights, and the click hangs a gutter on it.
+    // The north eave has no fascia: the roof's edge at its underside lights, and after Restart Gutter the click hangs a new
+    // gutter on it.
+    press(&mut h, "Restart Gutter");
     let at = hover(&mut h, [4000.0, 6000.0, z]);
-    let (line, on, _) = h.state().gutter_lit().expect("the roof's edge lit");
-    assert!(line.iter().all(|q| (q[1] - 6000.0).abs() < 1e-6), "{line:?}");
+    let (line, on, corner, _) = h.state().gutter_lit().expect("the roof's edge lit");
+    assert_eq!((on, corner), (GutterOn::Bottom, None));
+    assert!(line.iter().all(|q| (q[1] - 6000.0).abs() < 1e-6 && (q[2] - z).abs() < 1e-6), "{line:?}");
     click_at(&mut h, at);
     let g = the_roof(&h).gutters;
     assert_eq!(g.len(), 2);
-    assert_eq!((g[1].edges.clone(), g[1].on), (vec![2], on));
+    assert_eq!((g[1].edges.clone(), g[1].on), (vec![2], GutterOn::Bottom));
 }
 
 #[test]

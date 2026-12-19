@@ -174,18 +174,21 @@ it, as in Revit, and the sweep runs between the two, but the two ends never meet
 a sweep picked takes that sweep off, never the wall (`wall_sweep_remove`).
 
 A roof by footprint can carry fascias along its level eaves (Revit's Roof: Fascia; `fascia.rs`): `Roof::fascias` holds each
-as `{profile, type, edges, horizontal?, vertical?, at?: bottom|top, flip?, material?}`, a profile family of the project of
+as `{profile, type, edges, horizontal?, vertical?, at?: bottom|top, flip?, upside_down?, angle?, material?, mark?}`, a profile family of the project of
 one of its types (the same profiles wall sweeps use), run along the footprint's `edges`, numbered as `gables` numbers them.
 Its origin sits on the roof's outer edge, plumb, at the underside of its build-up (`roof_eave_height`, where the overhang has
-already taken it), or at its top with `at: top`; moved `horizontal` mm out from the edge and `vertical` mm up, the
-profile's +x out from the roof and +y up, mirrored when `flip`. So a cornice drawn under its origin hangs under the deck
+already taken it), or at its top with `at: top`, Revit's two edges of an eave (`fascia::ORIGINS`); moved `horizontal` mm out from the edge and `vertical` mm up, the
+profile's +x out from the roof and +y up, mirrored across y when `flip` (Revit's Flip About Vertical Axis) and across x
+when `upside_down` (Flip About Horizontal Axis), and turned `angle` degrees about its origin (Revit's Angle, -360 to 360);
+`mark` is Revit's Mark, and `fascia` and `fascia_modify` return its `length` along its origin out to its mitres
+(`fascia::length`, Revit's Length). So a cornice drawn under its origin hangs under the deck
 and the deck and its finish run over it, as when a roof type is the deck with its finish on top and the roof's lines are
 drawn to the exterior face of stud. Only level eaves take one: a gable's upright edge is a rake, and a roof by extrusion or
 a shaped flat roof has none yet (`fascia::not_an_eave`). `fascia {roof, edges?, …}` adds one (every level eave when `edges`
 is left out), `fascia_modify` changes its edges (Revit's Add/Remove Segments), profile, offsets, `at`, flip or material,
 and `fascia_remove` takes it off; each is a part of its roof (`HasPart`, listed as "fascia") named by its index, its id or its
 GUID. Two runs mitre where one ends and the other starts when they are the same fascia, the same profile family and type,
-offsets, `at` and flip, and their origins are at the same x, y and z, on one roof or on two (`fascia::meeting`, over the
+offsets, `at`, flips and angle, and their origins are at the same x, y and z, on one roof or on two (`fascia::meeting`, over the
 roofs, which the lookup keeps as a rare kind): that is the only rule, as in Revit, with no join switch; anything else is cut
 square to the run. Nothing lines roofs up for the user, so two roofs' fascias meet only where their eaves do. A roof edited
 under a fascia (an edge made a gable, a footprint with fewer edges) is no error: the runs on edges that aren't level eaves
@@ -196,28 +199,35 @@ numbers past the model, an edge named twice or none, a profile that isn't a prof
 hasn't, and a material the library hasn't; a roof's fascias together make at most `MAX_FASCIA_TRIANGLES`. A rename of the
 profile follows, and Purge keeps a profile a fascia uses. In the desktop, Roof: Fascia (under Roof on the ribbon, a row of
 the Build panel's list) works in a 3D view (`orbit/fascias.rs`): the level eave nearest the cursor, within 10 pixels
-(`fascia::eave_at`), lights in the accent with the fascia a click adds halftone under it, mitred with what is there
-(`fascia::preview`); a click adds it to the roof's fascia of the profile picked in the Options Bar (Under Deck or Top of
-Roof), or starts one, and a click on an eave that has it already lights it in the error colour and takes it off. Left out:
+(`fascia::eave_at`), over both of the eave's lines (its underside and its top, as Revit offers a roof edge's two),
+lights along the whole eave in the pre-selection colour, as Revit lights what a click picks, with no halftone; the first click starts a fascia of the profile picked in the Options Bar on that line and
+the clicks after it add their eaves to it on that roof, until Restart Fascia (the Placement panel, as Revit's) starts
+another; a click on an eave that a fascia of that profile has already lights it in the error colour and takes it off.
+Revit's help says a restarted fascia doesn't mitre with others; in Revit 2027 it does when its type and origin match, and
+BIMCraft follows Revit as tested. Left out:
 soffits, rake fascias and their cornice returns, a fascia's end cuts (Vertical, Horizontal, Perpendicular), fascias
 on roofs by extrusion and on shaped roofs, IFC and schedules.
 
 Gutters (Revit's Roof: Gutter; `gutter.rs`) run along a roof's level eaves as fascias do, from the same profile families,
-and hang off the fascia there: `Roof::gutters` holds each, its profile and type, the edges it runs along, what it hangs `on`
-(`fascia`, the default, or `edge`), its `horizontal` and `vertical` offsets, its `angle` (the profile turned about its origin,
-counter-clockwise looking along the run, -360° to 360°), `flip` and material. On a fascia, its origin is the outer top
-corner of the first of the roof's fascias along that edge: the farthest out and the highest its placed profile reaches
-(`fascia::outer_top`), so it moves with the fascia's type and offsets and stays when the fascia is taken off, back on the
-roof's edge at the underside of its build-up, where it hangs with `on: edge`. `gutter`, `gutter_modify` and `gutter_remove`
-work as the fascia's three (each gutter a part, "gutter", named by its index, id or GUID). Two gutter runs mitre only when
-they are the same gutter (profile, type, `on`, offsets, angle and flip) and their origins meet at the same x, y and z, the
-fascia under each counted (`gutter::meeting`): a gutter never mitres with a fascia or a wall sweep, and a gutter on a fascia
-stops square where the next eave has none. There is no join switch, as in Revit. They draw, cut and are checked as fascias
-are (`gutter::check`, `MAX_GUTTERS`, `MAX_GUTTER_TRIANGLES`). In the desktop, Roof: Gutter is the row after Fascia under
-Roof (`orbit/gutters.rs`): the eave nearest the cursor lights where the gutter would hang (`gutter::host_line`), with the
-gutter halftone; clicks add eaves to the roof's gutter of the picked profile or take them off, and the Options Bar's Hang On
-picks Fascia or Roof Edge. How Revit's gutters behave, from its public help, is in the project's research notes. Left out:
-downspouts (to be sized by `storm_size`), end caps, gutters on model lines, soffits and sloped edges, IFC and schedules.
+and hang on the horizontal edge given, as Revit hangs a gutter on the edge clicked: `on: bottom` (the default), the roof's
+edge at the underside of its build-up, the user's practice of fascia and gutter fixed under the deck; `top`, its edge at
+the top of its build-up; or `fascia`, an edge of the fascia that runs along that eave, `corner` naming a corner of its placed
+outline (`fascia::corners`; each corner is an edge along the eave), its outermost (the highest of those) when none. A
+gutter on a fascia moves with the fascia's type, offsets, angle and flips, and where that fascia or corner is gone it hangs
+at the roof's underside. `Roof::gutters` holds each with its profile and type, edges, `horizontal` and `vertical` offsets,
+`angle` (-360° to 360°), `flip` and `upside_down` (Revit's flips about the vertical and horizontal axes, as a fascia's),
+material and `mark`. `gutter`, `gutter_modify` and `gutter_remove` work as the fascia's three (each gutter a part,
+"gutter", named by its index, id or GUID), and the first two return its `length` (`gutter::length`, along its eaves).
+Two gutter runs mitre only when they are the same gutter (profile, type, `on`, `corner`, offsets, angle and flips) and
+their origins meet at the same x, y and z (`gutter::meeting`): a gutter never mitres with a fascia or a wall sweep, and one
+on a fascia stops square where the next eave has none. There is no join switch, as in Revit. They draw, cut and are
+checked as fascias are (`gutter::check`, `MAX_GUTTERS`, `MAX_GUTTER_TRIANGLES`). In the desktop, Roof: Gutter is the row
+after Fascia under Roof (`orbit/gutters.rs`): the edge nearest the cursor (`gutter::host_at`), a roof's eave at its
+underside or top or any edge of a fascia, lights along its whole length in the pre-selection colour, as Fascia's does,
+with no halftone; the first click starts a gutter of the profile picked in the Options Bar on that edge and the clicks
+after add their eaves to it, until Restart Gutter (the Placement panel); a click on an eave that a gutter of that profile
+and edge has already lights it in the error colour and takes it off. Left out: downspouts (to be sized by `storm_size`),
+end caps, gutters on model lines, soffits and sloped edges, IFC and schedules.
 
 At a square corner of two compound walls, one core runs through and the other stops on it (`walls/compound.rs`). It takes
 two walls and nothing else joined there, ending at the same point square to each other, straight, on their centre lines,
