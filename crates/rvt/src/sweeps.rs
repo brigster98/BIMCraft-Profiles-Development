@@ -3,14 +3,15 @@
 //! The record's reference lists name the walls a sweep runs along and its profile (rvt-rs RE-69, docs/rvt-provenance.md); what the
 //! sweep looks like is the solid its graphics draw where it stands, which `generic.rs` reads. The placement Revit keeps in the
 //! sweep's own object is not read (what its fields mean is no finding yet), so the profile and the placement are recovered from the
-//! solid: cut square to its run on the wall it lies along, the cut is its profile, its origin at the wall's face and the cut's
-//! lowest point; how far it is off the face and up from the wall's base, and where it starts and stops along the face, are where
-//! the solid lies. The sweep made so is built and held to Revit's solid (each side of the two boxes within [`BOX_TOL`], the volume
-//! within [`VOLUME_TOL`]); one that isn't, or that the reader can't describe so, comes in as `generic.rs` brings it in, as its
-//! shape, with a note saying why.
+//! solid: cut square to each face of a named wall it stands out of, the cut is its profile, its origin at the wall's face and the
+//! cut's lowest point; how far it is off the face and up from the wall's base, and where it starts and stops along the face, are
+//! where the solid lies. One along several walls is a sweep on each, which mitre where they meet. The sweeps made so are built
+//! together and each Revit sweep held to its solid (each side of the two boxes within [`BOX_TOL`], and upright cuts along it and
+//! near its ends within [`AREA_TOL`]); one that isn't, or that the reader can't describe so, comes in as `generic.rs` brings it
+//! in, as its shape, with a note saying why.
 //!
-//! Left out for now: a sweep along more than one wall, a vertical sweep, a return, a sweep Revit runs over a door or window (Cut by
-//! Inserts off), and a curved, slanted or profiled wall's. Each falls back with its reason.
+//! Left out for now: a vertical sweep, a return, a sweep Revit runs over a door or window (Cut by Inserts off), and a curved,
+//! slanted or profiled wall's. Each falls back with its reason.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -32,8 +33,8 @@ pub(crate) const OST_REVEALS: i64 = -2_000_182;
 
 /// How far, mm, each side of the box round a rebuilt sweep may be from Revit's.
 const BOX_TOL: f64 = 2.0;
-/// How far its volume may be from Revit's, as a share of Revit's.
-const VOLUME_TOL: f64 = 0.01;
+/// How far what a cut through it holds may be from what the same cut through Revit's holds, as a share of the larger.
+const AREA_TOL: f64 = 0.02;
 /// The most triangles of a sweep's solid read here.
 const MAX_TRIANGLES: usize = 200_000;
 /// The most corners a recovered profile may have: the lines a sketch may hold.
@@ -49,6 +50,8 @@ const INTO_FACE: f64 = 1.0;
 const MAX_DEPTH: f64 = 3000.0;
 /// The grid a recovered profile's corners are put on, mm.
 const GRID: f64 = 0.01;
+/// How close the sizes of two cuts must be for them to be of one profile, mm.
+const SAME_SIZE: f64 = 1.0;
 /// How close two profiles' corners must be to be the same profile, mm.
 const SAME: f64 = 0.1;
 
@@ -79,6 +82,8 @@ struct Candidate {
     id: u32,
     tris: Vec<[P3; 3]>,
     on: Vec<(Id, WallSweep)>,
+    /// Where it is held to Revit's solid: upright cuts square to its faces, each a point on the face and the way out of it.
+    stations: Vec<(P2, P2)>,
     /// The profile family and material it names, made for it (to take back if it falls back).
     family: String,
     name: String,
@@ -111,7 +116,7 @@ pub(crate) fn import(cx: &mut Import, f: &Facts, g: &Gathered) -> BTreeSet<u32> 
             .zip(&at)
             .map(|(c, here)| {
                 let built: Vec<[P3; 3]> = here.iter().flat_map(|(w, i)| built_sweep(&cx.model, *w, *i)).collect();
-                same_solid(&built, &c.tris).err()
+                same_solid(&built, &c.tris, &c.stations).err()
             })
             .collect();
         if verdicts.iter().all(Option::is_none) {
@@ -222,7 +227,23 @@ fn derive(cx: &mut Import, g: &Gathered, r: &Record, profiles: &mut Profiles, ta
     let (family, flip, new) = profiles.find(&name, &rings, taken);
     let material = material_of(g, r).unwrap_or_default();
     let mut on: Vec<(Id, WallSweep)> = Vec::new();
-    for c in carriers.iter().filter(|c| same_outline(&c.rings, &rings)) {
+    let mut stations: Vec<(P2, P2)> = Vec::new();
+    // The other faces it runs along with the same profile, by its size (each cut's corners can differ by how its curves were
+    // faceted; what the rebuilt sweeps are is held to Revit's solid after).
+    let size = |r: &[Vec<P2>]| {
+        let x = r.iter().flatten().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+        let y = r.iter().flatten().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+        P2(x, y)
+    };
+    let own = size(&rings);
+    for c in carriers.iter().filter(|c| size(&c.rings).dist(own) <= SAME_SIZE) {
+        // Cut along its stretch, and a quarter and three quarters of its width in from each end (its mitres, returns, end cuts).
+        let (lo, hi) = (c.lo.0, c.hi.0);
+        let mut at: Vec<f64> = [0.1, 0.3, 0.5, 0.7, 0.9].iter().map(|f| lo + (hi - lo) * f).collect();
+        if hi - lo > 2.0 * width {
+            at.extend([lo + 0.25 * width, lo + 0.75 * width, hi - 0.75 * width, hi - 0.25 * width]);
+        }
+        stations.extend(at.into_iter().map(|t| (c.frame.a + c.frame.d * t, c.frame.n)));
         let Some(Element::Wall(w)) = cx.model.elements.get(c.wall) else { continue };
         let base = cx.model.own_base(w);
         // Where it starts and stops along the face: at an end it reaches (within its width), none.
@@ -275,7 +296,7 @@ fn derive(cx: &mut Import, g: &Gathered, r: &Record, profiles: &mut Profiles, ta
         }
         return Err(why);
     }
-    Ok(Candidate { id: r.id, tris, on, family, name, material: fresh_material.then_some(material) })
+    Ok(Candidate { id: r.id, tris, on, stations, family, name, material: fresh_material.then_some(material) })
 }
 
 /// A face a sweep runs along, where it runs on it: the cut square to it there (each ring's corners from the profile's origin), how
@@ -345,24 +366,8 @@ impl Frame {
         let (lo, hi) = self.span(&standing);
         let at = self.cut_at(&standing, (hi.1 - lo.1).max(1.0))?;
         let loops = bimcraft_core::view3d::cut_upright(tris, self.a + self.d * at, self.n)?;
-        let mut rings: Vec<Vec<P2>> = loops
-            .into_iter()
-            .filter(|l| l.iter().all(|p| p.0 >= -INTO_FACE && p.0 <= MAX_DEPTH))
-            .map(|l| simplify(tidy(&l)))
-            .filter(|l| l.len() >= 3)
-            .collect();
-        if rings.is_empty() {
-            return None;
-        }
-        let out = rings.iter().flatten().map(|p| p.0).fold(f64::INFINITY, f64::min);
-        let bottom = rings.iter().flatten().map(|p| p.1).fold(f64::INFINITY, f64::min);
-        let top = rings.iter().flatten().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
-        let width = rings.iter().flatten().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max) - out;
-        for ring in &mut rings {
-            for p in ring.iter_mut() {
-                *p = snap(P2(p.0 - out, p.1 - bottom));
-            }
-        }
+        let loops: Vec<Vec<P2>> = loops.into_iter().filter(|l| l.iter().all(|p| p.0 >= -INTO_FACE && p.0 <= MAX_DEPTH)).collect();
+        let (rings, out, bottom, top, width) = profile_rings(&loops)?;
         // Its stretch on this face: the points within its profile's reach of it, past the face's ends by up to its width (a mitre).
         let mut along = (f64::INFINITY, f64::NEG_INFINITY);
         for p in tris.iter().flatten() {
@@ -409,10 +414,12 @@ impl Frame {
                 _ => merged.push((a, b)),
             }
         }
-        let keep = 2.0 * depth;
         merged
             .into_iter()
-            .map(|(a, b)| (a + keep, b - keep))
+            .map(|(a, b)| {
+                let keep = (2.0 * depth).min((b - a) / 3.0);
+                (a + keep, b - keep)
+            })
             .filter(|(a, b)| b - a > 1.0)
             .max_by(|x, y| (x.1 - x.0).total_cmp(&(y.1 - y.0)))
             .map(|(a, b)| (a + b) / 2.0)
@@ -449,10 +456,65 @@ fn tidy(ring: &[P2]) -> Vec<P2> {
     }
 }
 
-/// A ring with the corners left out that lie within [`FLAT`] of the line between their neighbours, the least off first, and then,
+/// A cut's profile rings, from the profile's origin, with the origin's out and up, the top, and the width.
+type Cut = (Vec<Vec<P2>>, f64, f64, f64, f64);
+
+/// The profile `loops` (a cut, (out, up)) are, as a profile family's outline takes it: each ring tidied and simplified, the least
+/// simplification that makes an outline the family takes (a ring simplified too little keeps lines under a millimetre, too much
+/// can cross itself), its corners from the profile's origin (the least out and the least up); with the origin's out and up, the
+/// top, and the width.
+fn profile_rings(loops: &[Vec<P2>]) -> Option<Cut> {
+    let mut last = None;
+    for flat in [FLAT, 3.0 * FLAT, 10.0 * FLAT] {
+        let mut rings: Vec<Vec<P2>> = loops.iter().map(|l| simplify(tidy(l), flat)).filter(|l| l.len() >= 3).collect();
+        if rings.is_empty() {
+            return None;
+        }
+        let out = rings.iter().flatten().map(|p| p.0).fold(f64::INFINITY, f64::min);
+        let bottom = rings.iter().flatten().map(|p| p.1).fold(f64::INFINITY, f64::min);
+        let top = rings.iter().flatten().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+        let width = rings.iter().flatten().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max) - out;
+        for ring in &mut rings {
+            for p in ring.iter_mut() {
+                *p = snap(P2(p.0 - out, p.1 - bottom));
+            }
+        }
+        let takes = profile_family(&rings, "profile").profile_regions("profile", &Default::default()).is_ok_and(|r| !r.is_empty());
+        last = Some((rings, out, bottom, top, width));
+        if takes {
+            break;
+        }
+    }
+    last
+}
+
+/// A profile family whose outline is `rings`, of one type, `name`.
+fn profile_family(rings: &[Vec<P2>], name: &str) -> Family {
+    let profile = rings
+        .iter()
+        .flat_map(|ring| {
+            (0..ring.len()).map(move |k| {
+                let (p, q) = (ring[k], ring[(k + 1) % ring.len()]);
+                FormLine {
+                    id: Default::default(),
+                    guid: Default::default(),
+                    curve: FormCurve::Line {
+                        start: [Expr::Number(p.0), Expr::Number(p.1)],
+                        end: [Expr::Number(q.0), Expr::Number(q.1)],
+                        turn: None,
+                    },
+                    axis: false,
+                }
+            })
+        })
+        .collect();
+    Family { category: Category::Profile, profile, types: BTreeMap::from([(name.to_string(), BTreeMap::new())]), ..Default::default() }
+}
+
+/// A ring with the corners left out that lie within `flat` of the line between their neighbours, the least off first, and then,
 /// while a line is shorter than [`SHORTEST`], the end of it that is least off its neighbours' line: what Revit's faceting of a
 /// curve leaves, drawn again as lines a profile family takes. What that changes is held to Revit's solid after (`same_solid`).
-fn simplify(mut ring: Vec<P2>) -> Vec<P2> {
+fn simplify(mut ring: Vec<P2>, flat: f64) -> Vec<P2> {
     let off = |r: &[P2], i: usize| {
         let n = r.len();
         let (a, b, c) = (r[(i + n - 1) % n], r[i], r[(i + 1) % n]);
@@ -463,7 +525,7 @@ fn simplify(mut ring: Vec<P2>) -> Vec<P2> {
     while ring.len() > 3 {
         let least = (0..ring.len()).map(|i| (i, off(&ring, i))).min_by(|x, y| x.1.total_cmp(&y.1));
         match least {
-            Some((i, d)) if d <= FLAT => {
+            Some((i, d)) if d <= flat => {
                 ring.remove(i);
             }
             _ => break,
@@ -530,30 +592,7 @@ impl Profiles {
         }
         let family = fresh(taken, name);
         self.made.entry(name.to_string()).or_default().push(Made { family: family.clone(), outline: rings.to_vec(), used: false });
-        let profile = rings
-            .iter()
-            .flat_map(|ring| {
-                (0..ring.len()).map(move |k| {
-                    let (p, q) = (ring[k], ring[(k + 1) % ring.len()]);
-                    FormLine {
-                        id: Default::default(),
-                        guid: Default::default(),
-                        curve: FormCurve::Line {
-                            start: [Expr::Number(p.0), Expr::Number(p.1)],
-                            end: [Expr::Number(q.0), Expr::Number(q.1)],
-                            turn: None,
-                        },
-                        axis: false,
-                    }
-                })
-            })
-            .collect();
-        let f = Family {
-            category: Category::Profile,
-            profile,
-            types: BTreeMap::from([(name.to_string(), BTreeMap::new())]),
-            ..Default::default()
-        };
+        let f = profile_family(rings, name);
         (family, false, Some(f))
     }
 
@@ -594,8 +633,9 @@ fn same_ring(a: &[P2], b: &[P2]) -> bool {
 }
 
 /// Why `built` (a rebuilt sweep's triangles) isn't Revit's solid `revit`, if it isn't: the boxes round them, side by side, and
-/// their volumes.
-fn same_solid(built: &[[P3; 3]], revit: &[[P3; 3]]) -> Result<(), String> {
+/// what upright cuts at `stations` cut of each. Revit's triangles don't all face the same way (its faces are drawn on their own),
+/// so what a cut holds is read from the loops the cut makes, not from the triangles' sides.
+fn same_solid(built: &[[P3; 3]], revit: &[[P3; 3]], stations: &[(P2, P2)]) -> Result<(), String> {
     if built.is_empty() {
         return Err("the sweep it would be doesn't build on its wall".into());
     }
@@ -605,11 +645,20 @@ fn same_solid(built: &[[P3; 3]], revit: &[[P3; 3]]) -> Result<(), String> {
                     aren't read yet)"
             .into());
     }
-    let (va, vb) = (volume(built).abs(), volume(revit).abs());
-    if vb.is_nan() || vb <= 0.0 || (va - vb).abs() > VOLUME_TOL * vb {
-        return Err("the sweep rebuilt from it doesn't hold what Revit's does (returns, end cuts and a sweep over a door or window \
-                    aren't read yet)"
-            .into());
+    let area = |tris: &[[P3; 3]], (p, u): (P2, P2)| {
+        bimcraft_core::view3d::cut_upright(tris, p, u).map(|loops| loops.iter().map(|l| bimcraft_core::geom::area(l).abs()).sum::<f64>())
+    };
+    for &st in stations {
+        let (x, y) = (area(built, st), area(revit, st));
+        let same = match (x, y) {
+            (Some(x), Some(y)) => (x - y).abs() <= AREA_TOL * x.max(y) + 1.0,
+            _ => false,
+        };
+        if !same {
+            return Err("the sweep rebuilt from it doesn't hold what Revit's does (returns, end cuts and a sweep over a door or window \
+                        aren't read yet)"
+                .into());
+        }
     }
     Ok(())
 }
@@ -623,13 +672,4 @@ fn extent(tris: &[[P3; 3]]) -> [f64; 6] {
         }
     }
     b
-}
-
-/// The volume a closed mesh holds (signed tetrahedra from the origin).
-fn volume(tris: &[[P3; 3]]) -> f64 {
-    tris.iter()
-        .map(|[a, b, c]| {
-            (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
-        })
-        .sum()
 }
