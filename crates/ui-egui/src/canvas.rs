@@ -3458,6 +3458,15 @@ impl BimApp {
             }
             let chain = sk.chain_members();
             sk.paint(&p, |q| pos(rect.min, view.px(q)), over, cursor, &self.sketch_lit(), &chain);
+            // A soffit's padlocks, as Revit's sketch shows them on the lines it could lock, and what those lines lie along,
+            // dashed in the pre-selection colour.
+            for [a, b] in self.soffit_references() {
+                let (a, b) = (pos(rect.min, view.px(a)), pos(rect.min, view.px(b)));
+                p.extend(Shape::dashed_line(&[a, b], Stroke::new(1.5, canvas_pal().hover), 8.0, 5.0));
+            }
+            for (_, at, shut) in self.soffit_padlocks() {
+                padlock(&p, at, shut, canvas_pal().hover);
+            }
             if let (Some(q), Some(c)) = (local, cursor) {
                 self.sketch_preview(&p, &view, rect.min, q, c, hovered);
             }
@@ -4111,6 +4120,13 @@ impl BimApp {
             } else {
                 self.curtain_grid_click();
             }
+            return;
+        }
+        // A soffit sketch's padlock clicked: opened or shut, nothing drawn.
+        if matches!(self.tool, Tool::Modify | Tool::SketchLine(_) | Tool::SketchPick | Tool::SketchPickRoof)
+            && self.sketch.is_some()
+            && self.padlock_click(self.canvas.screen(v.mm(at)))
+        {
             return;
         }
         // Walls' Outline's panel is open: its clicks pick walls before this (`canvas.rs`), so nothing reaches the tool.

@@ -248,8 +248,11 @@ pre-selection colour, a 6 px strip with a halo and no halftone, and a click puts
 Walls and Pick Roof Edges made as `picked` (a line drawn along an edge is not locked, as in Revit). Boundary Line and Slope
 Arrow head the Draw panel, as Revit's: Slope Arrow draws the sketch's arrow, tail then head, at the Options Bar's Slope, and
 Finish sends it as `arrow` and `slope` (Edit Boundary as a `modify` after). The Options Bar has the Height Offset From Level
-and the Type Selector the soffit types; Finish makes it, and Edit Boundary redraws it. Left out: Room Bounding, a padlock on
-each locked line in the sketch, Join Geometry with walls and roofs, a lock on a curved wall or a curved line, and picking in
+and the Type Selector the soffit types; Finish makes it, and Edit Boundary redraws it. Revit's sketch padlocks: the line
+just picked and each line selected that lies along a roof's edge or a wall's face shows a padlock beside its middle, shut
+when locked (Pick Roof Edges' and Pick Walls' lines come in shut while the Options Bar's Lock is on; a drawn line comes in
+open), and what it lies along drawn dashed (`soffit::reference_of`); a click opens or shuts it, Finish locks the shut ones,
+and Edit Boundary sends `picked` and `unlocked`. Left out: Room Bounding, Join Geometry with walls and roofs, a lock on a curved wall or a curved line, and picking in
 the 3D view.
 
 At a square corner of two compound walls, one core runs through and the other stops on it (`walls/compound.rs`). It takes

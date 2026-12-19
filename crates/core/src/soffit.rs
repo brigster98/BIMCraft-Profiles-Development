@@ -111,6 +111,13 @@ fn carrier(m: &Model, lock: &Lock) -> Option<[P2; 2]> {
     }
 }
 
+/// The roof edge or wall face sketch line `l` lies along, as two points along it: what it is locked or could be locked to, which
+/// the desktop shows dashed when the line is selected, as Revit shows a line's alignment.
+pub fn reference_of(m: &Model, l: &SketchLine) -> Option<[P2; 2]> {
+    let (host, edge, face) = host_of(m, straight(l)?)?;
+    carrier(m, &Lock { line: 0, host, edge, face })
+}
+
 /// The roof edge or wall face straight line `l` lies along, if one: what Pick Roof Edges or Pick Walls would have locked it to.
 /// Roofs' edges first, then the walls near it.
 fn host_of(m: &Model, l: [P2; 2]) -> Option<(Guid, Option<usize>, Option<String>)> {

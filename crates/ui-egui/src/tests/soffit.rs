@@ -138,6 +138,55 @@ fn a_soffits_sketch_draws_a_slope_arrow_and_finish_slopes_it() {
     assert_eq!(made[0].slope, 10.0);
 }
 
+/// Revit's sketch padlocks: a line along a roof's edge or a wall's face shows one when just picked or selected, shut on a picked
+/// line and open on a drawn one, with what it lies along dashed; a click opens or shuts it, and Finish locks the shut ones.
+/// Pick with the Options Bar's Lock off comes in open.
+#[test]
+fn a_soffits_sketch_lines_show_padlocks_that_a_click_opens_and_shuts() {
+    let mut h = app(HOUSE);
+    soffit_tool(&mut h);
+    press(&mut h, "Pick Roof Edges");
+    click(&mut h, P2(4000.0, -600.0));
+    // Lock off: the east edge comes in open.
+    h.state_mut().pick_lock = false;
+    click(&mut h, P2(8600.0, 3000.0));
+    h.state_mut().pick_lock = true;
+    let rest = [P2(8600.0, 6600.0), P2(-600.0, 6600.0), P2(-600.0, -600.0)];
+    if let Some(sk) = h.state_mut().sketch.as_mut() {
+        for w in rest.windows(2) {
+            sk.add(bimcraft_core::sketch::SketchLine::new(w[0], w[1]));
+        }
+    }
+    h.run();
+    // As Revit shows them: on the line just picked, and on the lines selected; nothing selected in Modify, none.
+    assert_eq!(h.state().soffit_padlocks().len(), 1, "the line last picked");
+    h.state_mut().tool = Tool::Modify;
+    assert!(h.state().soffit_padlocks().is_empty());
+    assert!(h.state().soffit_references().is_empty());
+    if let Some(sk) = h.state_mut().sketch.as_mut() {
+        sk.picked = (0..4).collect();
+    }
+    h.run();
+    // Each selected line's reference, the roof edge it lies along, shown dashed.
+    assert_eq!(h.state().soffit_references().len(), 4);
+    let locks = h.state().soffit_padlocks();
+    let shut: Vec<bool> = locks.iter().map(|(_, _, shut)| *shut).collect();
+    assert_eq!(shut, vec![true, false, false, false], "picked shut, Lock off and drawn open: {locks:?}");
+    // The north line's padlock clicked shut, the south's clicked open.
+    let at = |h: &Harness<BimApp>, i: usize| h.state().soffit_padlocks().iter().find(|(j, ..)| *j == i).map(|(_, q, _)| *q).unwrap();
+    let north = at(&h, 2);
+    click_at(&mut h, north);
+    let south = at(&h, 0);
+    click_at(&mut h, south);
+    let shut: Vec<bool> = h.state().soffit_padlocks().iter().map(|(_, _, shut)| *shut).collect();
+    assert_eq!(shut, vec![false, false, true, false]);
+    assert!(h.state().sketch.as_ref().is_some_and(|sk| sk.lines.len() == 4), "a padlock's click draws nothing");
+    press(&mut h, "Finish Edit Mode");
+    let made = soffits(&h);
+    assert_eq!(made.len(), 1, "{}", h.state().status.text);
+    assert_eq!(made[0].locks.iter().map(|k| (k.line, k.edge.is_some())).collect::<Vec<_>>(), vec![(2, true)], "{:?}", made[0].locks);
+}
+
 /// Screenshots of Roof: Soffit's sketch for a look (not a check), in Rev and BIMCraft, light and dark and Dark UI with a Light
 /// Canvas: `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui soffit_shots -- --ignored`.
 #[test]
@@ -169,6 +218,17 @@ fn soffit_shots() {
         let _ = shot.save(std::path::Path::new(&folder).join(format!("soffit-sketch-{name}.png")));
         for p in [P2(4000.0, 6600.0), P2(-600.0, 3000.0)] {
             click(&mut h, p);
+        }
+        // A line selected: its padlock, shut, and the roof edge it lies along, dashed.
+        h.state_mut().tool = Tool::Modify;
+        if let Some(sk) = h.state_mut().sketch.as_mut() {
+            sk.picked = [0].into();
+        }
+        hover_plan(&mut h, P2(4000.0, 2000.0));
+        let shot = h.render().unwrap();
+        let _ = shot.save(std::path::Path::new(&folder).join(format!("soffit-padlock-{name}.png")));
+        if let Some(sk) = h.state_mut().sketch.as_mut() {
+            sk.picked.clear();
         }
         h.state_mut().tool = Tool::SketchPick;
         h.run();

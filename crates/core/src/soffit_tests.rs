@@ -111,12 +111,27 @@ fn a_sketched_soffit_locks_only_the_lines_picked_on_a_roof_or_a_wall_as_revit_do
     let so = soffit(&s.model, id_of(&r));
     assert_eq!(so.locks.len(), 1, "{:?}", so.locks);
     assert_eq!((so.locks[0].line, so.locks[0].edge, so.locks[0].host), (0, Some(0), s.model.guid(roof)));
+    // What each line lies along, which a selected line shows dashed: the roof's whole edge; a line on nothing, nothing.
+    let [a, b] = crate::soffit::reference_of(&s.model, &so.sketch[0]).unwrap();
+    let ends = [P2(-600.0, -600.0), P2(4600.0, -600.0)];
+    assert!((a.dist(ends[0]) < 0.01 && b.dist(ends[1]) < 0.01) || (a.dist(ends[1]) < 0.01 && b.dist(ends[0]) < 0.01), "{a:?} {b:?}");
+    assert_eq!(crate::soffit::reference_of(&s.model, &so.sketch[2]), None);
     // Unlocked, as Revit's padlock opens: its locks are `modify`'s to change.
     let id = id_of(&r);
     run(&mut s, "modify", json!({"id": id, "locks": []}));
     assert!(soffit(&s.model, id).locks.is_empty());
     let e = err(&mut s, "soffit", json!({"sketch": sketch, "picked": [4]}));
     assert!(e.contains("line 4"), "{e}");
+    // Edit Boundary: a drawn line's padlock clicked shut locks it (`picked`), and a locked one clicked open frees it
+    // (`unlocked`), as Revit's sketch padlocks do.
+    let kept = &soffit(&s.model, id).sketch;
+    let lines: Vec<serde_json::Value> = kept.iter().map(|l| json!({"id": l.id, "start": l.curve.start(), "end": l.curve.end()})).collect();
+    run(&mut s, "edit_boundary", json!({"id": id, "sketch": lines, "picked": [0]}));
+    assert_eq!(soffit(&s.model, id).locks.len(), 1, "locked from the sketch");
+    run(&mut s, "edit_boundary", json!({"id": id, "sketch": lines, "unlocked": [0]}));
+    assert!(soffit(&s.model, id).locks.is_empty(), "unlocked from the sketch");
+    let e = err(&mut s, "edit_boundary", json!({"id": id, "sketch": lines, "unlocked": [9]}));
+    assert!(e.contains("line 9"), "{e}");
 }
 
 #[test]

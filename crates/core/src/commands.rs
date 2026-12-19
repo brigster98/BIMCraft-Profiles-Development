@@ -726,7 +726,8 @@ pub static ALL: &[Command] = &[
          wall and face while that sketch is open, never in the project: a command gives every line by its coordinates, and \
          `floor`'s `outline` takes their place. The outline must be simple, as `floor` says; a line that \
          crosses itself is found as two that cross are. A framing system's contour is one simple polygon with holes in it, and \
-         drawing it again lays its `auto/` members again inside it, as its plan grips do",
+         drawing it again lays its `auto/` members again inside it, as its plan grips do. A soffit's locked lines stay locked; \
+         `picked` (line numbers) locks more, as a padlock clicked shut, and `unlocked` lets go, as one clicked open",
         edit_boundary,
     ),
     edit(
@@ -13368,10 +13369,15 @@ fn soffit_lines(c: &str, m: &Model, p: &Value) -> Result<Option<PickedSketch>, S
 /// The sketch lines `picked` says were made by Pick Roof Edges or Pick Walls, by their place in a sketch of `n` lines: the ones
 /// a soffit locks, as Revit does.
 fn soffit_picked(c: &str, p: &Value, n: usize) -> Result<Vec<usize>, String> {
-    let picked: Vec<usize> = shaped(c, p, "picked", "a list of the sketch's line numbers")?.unwrap_or_default();
-    match picked.iter().find(|i| **i >= n) {
-        Some(i) => Err(bad(c, format!("`picked` names line {i}; the sketch has {n}"))),
-        None => Ok(picked),
+    soffit_lines_named(c, p, "picked", n)
+}
+
+/// The sketch's line numbers `key` names, each one the sketch has.
+fn soffit_lines_named(c: &str, p: &Value, key: &str, n: usize) -> Result<Vec<usize>, String> {
+    let named: Vec<usize> = shaped(c, p, key, "a list of the sketch's line numbers")?.unwrap_or_default();
+    match named.iter().find(|i| **i >= n) {
+        Some(i) => Err(bad(c, format!("`{key}` names line {i}; the sketch has {n}"))),
+        None => Ok(named),
     }
 }
 
@@ -20873,12 +20879,15 @@ fn edit_boundary(s: &mut Session, p: &Value) -> R {
             Element::Floor(Floor { boundary: r.outer, openings: r.holes, sketch: lines, shape, ..f })
         }
         Element::Ceiling(x) => Element::Ceiling(Ceiling { boundary: r.outer, openings: r.holes, sketch: lines, ..x }),
-        // A soffit's lines that were locked, and those `picked` now, are locked again to the roof edges and wall faces they lie
+        // A soffit's lines that were locked, and those `picked` now, but not those `unlocked`, are locked again to the roof edges and wall faces they lie
         // along now; a line kept is known by its GUID.
         Element::Soffit(x) => {
             let was: Vec<Guid> = x.locks.iter().filter_map(|k| x.sketch.get(k.line)).map(|l| l.guid).filter(|g| !g.is_nil()).collect();
             let mut picked = soffit_picked(c, p, lines.len())?;
+            // Those `unlocked` names are let go, as a padlock clicked open.
+            let unlocked = soffit_lines_named(c, p, "unlocked", lines.len())?;
             picked.extend(lines.iter().enumerate().filter(|(_, l)| was.contains(&l.guid)).map(|(i, _)| i));
+            picked.retain(|i| !unlocked.contains(i));
             let locks = crate::soffit::locks_of(m, &lines, &picked);
             Element::Soffit(crate::soffit::Soffit { boundary: r.outer, openings: r.holes, sketch: lines, locks, ..x })
         }

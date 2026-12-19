@@ -1003,6 +1003,8 @@ pub struct BimApp {
     pub(crate) pick_offset: String,
     /// Pick Walls' line on the other side of its wall, as Space flips it: its face mirrored across the wall.
     pub(crate) pick_flip: bool,
+    /// A soffit's Pick Walls and Pick Roof Edges: the Options Bar's Lock, whether a picked line comes in locked (Revit's default).
+    pub(crate) pick_lock: bool,
     /// Walls' Outline: the line of the walls the contour follows (their centre line, their interior or their exterior
     /// face), which component of a wall that face is (its finish or its core) and how far out from it the line lies.
     pub(crate) outline_side: crate::sketch::OutlineSide,
@@ -2385,6 +2387,7 @@ impl BimApp {
             pick_core: true,
             pick_offset: String::new(),
             pick_flip: false,
+            pick_lock: true,
             outline_side: crate::sketch::OutlineSide::Interior,
             outline_core: true,
             outline_offset: String::new(),
