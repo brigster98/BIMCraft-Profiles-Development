@@ -353,7 +353,24 @@ impl BimApp {
             Target::Wall => matches!(self.tool, Tool::Wall(_)),
             Target::Detail => matches!(self.tool, Tool::DetailLine(_)),
         };
+        let arrowing = soffit && matches!(self.tool, Tool::SlopeArrow(_));
         panel(ui, msg!("Draw"), |ui| {
+            // A soffit's Draw panel starts with Revit's Boundary Line and Slope Arrow, one over the other.
+            if soffit {
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    let tip = msg!("Boundary Line: sketch the soffit's outline, and any openings in it");
+                    if crate::stacked_button(ui, Icon::Line, msg!("Boundary Line"), !arrowing, tip).clicked() {
+                        self.leave_walls_outline();
+                        self.tool = Tool::SketchLine(Vec::new());
+                    }
+                    let tip = msg!("Slope Arrow: click its tail, then its head; the soffit rises toward it at the Options Bar's slope");
+                    if crate::stacked_button(ui, Icon::SlopeArrow, msg!("Slope Arrow"), arrowing, tip).clicked() {
+                        self.leave_walls_outline();
+                        self.tool = Tool::SlopeArrow(None);
+                    }
+                });
+            }
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 let half = shapes.len().div_ceil(2).max(1);
@@ -362,7 +379,7 @@ impl BimApp {
                     crate::clipboard::row(ui, |ui| {
                         ui.spacing_mut().item_spacing.x = 1.0;
                         for &s in row {
-                            let on = s == now && !picking_walls && !picking_roofs && drawing;
+                            let on = s == now && !picking_walls && !picking_roofs && !arrowing && drawing;
                             if small_button(ui, icon(s), s.label(), on, tip(s)).clicked() {
                                 self.set_shape(target, s);
                             }

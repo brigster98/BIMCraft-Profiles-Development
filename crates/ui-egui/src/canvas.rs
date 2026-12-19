@@ -4852,6 +4852,27 @@ impl BimApp {
             }
             // The selected floor's slope arrow, from its tail to its head; then Modify, the floor
             // still selected.
+            // A soffit's sketch: the arrow goes into the sketch, which Finish sends; Boundary Line again after it.
+            &Tool::SlopeArrow(tail) if self.sketching_soffit() => {
+                let p = self.snap_point(m, level, v, at, tail.as_slice(), mods.shift);
+                match tail {
+                    None => self.tool = Tool::SlopeArrow(Some(p)),
+                    Some(a) if a.dist(p) > TOL => {
+                        if number(&self.floor_slope).is_none_or(|s| !s.is_finite()) {
+                            self.status = Status {
+                                text: tf("slope arrow: `{}` is not a slope", &[&self.floor_slope]),
+                                error: true,
+                                folders: Vec::new(),
+                            };
+                        } else if let Some(sk) = &mut self.sketch {
+                            sk.arrow = Some([a, p]);
+                            self.status = Status::default();
+                            self.tool = Tool::SketchLine(Vec::new());
+                        }
+                    }
+                    Some(_) => {}
+                }
+            }
             &Tool::SlopeArrow(tail) => {
                 let p = self.snap_point(m, level, v, at, tail.as_slice(), mods.shift);
                 match (tail, self.selected_floor(), number(&self.floor_slope)) {

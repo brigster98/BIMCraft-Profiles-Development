@@ -179,10 +179,15 @@ fn a_soffit_slopes_by_its_arrow_or_by_a_slope_defining_line() {
     let strip = json!([[-600, -600], [4600, -600], [4600, 0], [-600, 0]]);
     // An arrow from the eave toward the wall: the soffit rises 10° from its tail.
     let id = id_of(&run(&mut s, "soffit", json!({"boundary": strip, "offset": 2600, "slope": 10, "arrow": [[0, -600], [0, 0]]})));
+    // Height Offset From Level is its underside's, as Revit's: the top is its 19 mm, plumb across the slope, over that.
+    let plumb = 19.0 / 10f64.to_radians().cos();
     let top = s.model.soffit_top(soffit(&s.model, id));
     let at = |y: f64| top.at(P2(0.0, y));
-    assert!((at(-600.0) - 2600.0).abs() < 0.01, "{}", at(-600.0));
-    assert!((at(0.0) - (2600.0 + 600.0 * 10f64.to_radians().tan())).abs() < 0.01, "{}", at(0.0));
+    assert!((at(-600.0) - (2600.0 + plumb)).abs() < 0.01, "{}", at(-600.0));
+    assert!((at(0.0) - (2600.0 + plumb + 600.0 * 10f64.to_radians().tan())).abs() < 0.01, "{}", at(0.0));
+    let bottom = s.model.soffit_slabs(soffit(&s.model, id)).first().map(|(ring, _)| ring.clone()).unwrap();
+    let under = bottom.iter().find(|p| (p[1] + 600.0).abs() < 0.01).map(|p| p[2]).unwrap();
+    assert!((under - 2600.0).abs() < 0.01, "the underside at the eave: {under}");
     // A sketch line said to define the slope: the arrow starts at its middle and runs square across it into the outline.
     let sketch = json!([
         {"start": [-600, -600], "end": [4600, -600], "defines_slope": true, "slope": 10},

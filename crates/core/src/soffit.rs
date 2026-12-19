@@ -25,7 +25,7 @@ const ON: f64 = 0.5;
 /// The most locks a soffit holds: one for each of its sketch's lines at most.
 pub const MAX_LOCKS: usize = crate::model::MAX_POINTS;
 
-/// A soffit: a slab under a roof's eaves, its top at its level and `offset` mm above it (Revit's Height Offset From Level),
+/// A soffit: a slab under a roof's eaves, its underside at its level and `offset` mm above it (Revit's Height Offset From Level),
 /// sloping `slope` degrees along its slope arrow, open through `openings`, drawn by `sketch`, with its lines locked to the roof
 /// edges and wall faces they were picked on.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -319,7 +319,18 @@ pub(crate) fn keep(s: &mut crate::engine::Session, before: &Model) {
 
 impl Model {
     /// A soffit's top and outline as a floor's: the floor geometry then gives its planes, its slab and its slope.
+    /// A soffit as the floor its top makes. Its Height Offset From Level is its underside's, as Revit's (a 4" soffit at
+    /// 10'-0" has its bottom face at 10'-0"): the top is a thickness, plumb across the slope, over it.
     pub fn soffit_as_floor(&self, so: &Soffit) -> Floor {
+        let mut f = self.soffit_underside(so);
+        let top = self.floor_top(&f);
+        let rise = self.soffit_thickness(so) * (1.0 + top.g.0 * top.g.0 + top.g.1 * top.g.1).sqrt();
+        f.offset += rise;
+        f
+    }
+
+    /// The floor a soffit's underside would be, at its Height Offset From Level.
+    fn soffit_underside(&self, so: &Soffit) -> Floor {
         Floor {
             imported: None,
             type_name: String::new(),
@@ -347,7 +358,7 @@ impl Model {
         self.types.soffit.get(&so.type_name).map_or(0.0, |x| x.thickness)
     }
 
-    /// A soffit's top: level at its level and offset, or rising along its slope arrow.
+    /// A soffit's top: its thickness over its underside, level or rising along its slope arrow.
     pub fn soffit_top(&self, so: &Soffit) -> walls::Plane {
         self.floor_top(&self.soffit_as_floor(so))
     }

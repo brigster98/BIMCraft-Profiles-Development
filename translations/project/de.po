@@ -189,7 +189,7 @@ msgstr ""
 msgid "Demand Factor"
 msgstr ""
 
-#: crates/core/src/commands.rs:21760
+#: crates/core/src/commands.rs:21763
 msgid "Dependent"
 msgstr "Abhängig"
 
@@ -207,7 +207,7 @@ msgid "Desk"
 msgstr "Schreibtisch"
 
 #: crates/core/src/commands/rebar_detail.rs:163
-#: crates/core/src/commands.rs:21553
+#: crates/core/src/commands.rs:21556
 msgid "Detail"
 msgstr ""
 
@@ -284,9 +284,9 @@ msgstr "Elektro Beleuchtung"
 msgid "Electrical Power"
 msgstr "Elektro Energie"
 
-#: crates/core/src/commands.rs:21392
-#: crates/core/src/commands.rs:21420
-#: crates/core/src/commands.rs:27537
+#: crates/core/src/commands.rs:21395
+#: crates/core/src/commands.rs:21423
+#: crates/core/src/commands.rs:27540
 msgid "Elevation"
 msgstr "Ansicht"
 
@@ -567,7 +567,7 @@ msgstr "Marke"
 msgid "Masking"
 msgstr "Maskierung"
 
-#: crates/core/src/commands.rs:15482
+#: crates/core/src/commands.rs:15485
 #: crates/core/src/schedule.rs:750
 msgid "Mass"
 msgstr "Volumenkörper"
@@ -598,7 +598,7 @@ msgid "Membrane"
 msgstr "Membran"
 
 #: crates/core/src/commands.rs:5788
-#: crates/core/src/commands.rs:25738
+#: crates/core/src/commands.rs:25741
 #: crates/core/src/curtain.rs:135
 #: crates/core/src/family.rs:4483
 #: crates/core/src/model.rs:9181
@@ -828,7 +828,7 @@ msgstr "Dachziegel"
 msgid "Roof: Fascia"
 msgstr ""
 
-#: crates/core/src/commands.rs:16895
+#: crates/core/src/commands.rs:16898
 msgid "Room"
 msgstr "Raum"
 
@@ -866,8 +866,8 @@ msgstr "Estrich"
 msgid "Seat Height"
 msgstr "Sitzhöhe"
 
-#: crates/core/src/commands.rs:21280
-#: crates/core/src/commands.rs:27536
+#: crates/core/src/commands.rs:21283
+#: crates/core/src/commands.rs:27539
 #: crates/core/src/schedule.rs:728
 #: crates/core/src/schedule.rs:747
 msgid "Section"
@@ -1067,7 +1067,7 @@ msgstr "Holz"
 msgid "Title"
 msgstr ""
 
-#: crates/core/src/commands.rs:13480
+#: crates/core/src/commands.rs:13483
 msgid "Toposolid"
 msgstr ""
 
@@ -1107,7 +1107,7 @@ msgstr "Unbegrenzte Höhe"
 msgid "Unclassified"
 msgstr ""
 
-#: crates/core/src/commands.rs:22133
+#: crates/core/src/commands.rs:22136
 msgid "Unnamed"
 msgstr "Unbenannt"
 

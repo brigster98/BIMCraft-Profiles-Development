@@ -133,6 +133,10 @@ pub struct Sketch {
     pub styled: bool,
     /// A ramp's sketch drawing its run lines (its start, its end, a landing's ends), not its sides.
     pub run: bool,
+    /// A soffit's slope arrow, tail then head, as Slope Arrow drew it (or its soffit had, for Edit Boundary).
+    pub arrow: Option<[P2; 2]>,
+    /// The lines Pick Roof Edges made, by GUID: only these lock to the roof, as in Revit, not one drawn along an edge.
+    pub roof_picked: BTreeSet<bimcraft_core::ids::Guid>,
     /// The plan it began in: the sketch belongs to it, and Finish Edit Mode makes its element there.
     pub plan: Sheet,
     /// The work plane a new one begun in the 3D view lies on (`workplane.rs`): what it makes stands on the level below it.
@@ -202,6 +206,8 @@ impl Sketch {
             region: (String::new(), None),
             styled: false,
             run: false,
+            arrow: None,
+            roof_picked: BTreeSet::new(),
             plan: Sheet::View3D,
             surface: None,
             history: Vec::new(),
@@ -621,6 +627,15 @@ impl Sketch {
             };
             p.add(Shape::line(shown.points().into_iter().map(&at).collect(), Stroke::new(width, colour)));
         }
+        // A soffit's slope arrow, in the sketch's colour, its head filled.
+        if let Some([tail, head]) = self.arrow {
+            let (a, b) = (at(tail), at(head));
+            p.line_segment([a, b], Stroke::new(2.0, SKETCH));
+            if a.distance(b) > 1.0 {
+                let (u, n) = ((b - a).normalized() * 12.0, (b - a).normalized().rot90() * 5.0);
+                p.add(Shape::convex_polygon(vec![b, b - u + n, b - u - n], SKETCH, Stroke::NONE));
+            }
+        }
         for l in self.picked.iter().filter_map(|&i| self.lines.get(i)) {
             for q in l.curve.handles() {
                 let r = Rect::from_center_size(at(moved(q)), vec2(8.0, 8.0));
@@ -639,21 +654,10 @@ fn on(x: P2, a: P2, b: P2) -> bool {
     geom::dist_to_segment(x, a, b) <= 1e-6 * a.dist(b).max(1.0)
 }
 
-/// The lines of a soffit's sketch made by Pick Walls or Pick Roof Edges, by their place: the ones the soffit locks. A Pick Roof
-/// Edges line is a roof's whole edge, end to end.
-pub(crate) fn soffit_picked(m: &Model, sk: &Sketch) -> Vec<usize> {
-    sk.lines
-        .iter()
-        .enumerate()
-        .filter(|(i, l)| {
-            let (a, b) = (l.curve.start(), l.curve.end());
-            let on_roof = l.curve.kind() == "line"
-                && bimcraft_core::soffit::roof_edge_near(m, (a + b) * 0.5, TOL)
-                    .is_some_and(|(.., [p, q])| (p.dist(a) <= TOL && q.dist(b) <= TOL) || (p.dist(b) <= TOL && q.dist(a) <= TOL));
-            sk.picks.contains_key(i) || on_roof
-        })
-        .map(|(i, _)| i)
-        .collect()
+/// The lines of a soffit's sketch made by Pick Walls or Pick Roof Edges, by their place: the ones the soffit locks. A line
+/// drawn along a roof's edge is not one, as in Revit.
+pub(crate) fn soffit_picked(sk: &Sketch) -> Vec<usize> {
+    sk.lines.iter().enumerate().filter(|(i, l)| sk.picks.contains_key(i) || sk.roof_picked.contains(&l.guid)).map(|(i, _)| i).collect()
 }
 
 /// The face of wall `id` a Pick Walls click at `at` takes: the side the cursor is on (its left is the exterior one), or,
@@ -771,6 +775,14 @@ impl BimApp {
         };
         let seen = lines.clone();
         let plan = self.sheet;
+        // Edit Boundary of a soffit starts with its slope arrow.
+        let arrow = match of {
+            Of::Edit(id) => match m.elements.get(id) {
+                Some(Element::Soffit(so)) => so.arrow,
+                _ => None,
+            },
+            _ => None,
+        };
         // Pick Walls starts on the core for a floor, as Revit's does, and on the finish for a roof; an edit of a floor
         // keeps the floor's. A new sketch starts again with no offset.
         self.pick_core = match of {
@@ -799,6 +811,8 @@ impl BimApp {
             region,
             styled,
             run: false,
+            arrow,
+            roof_picked: BTreeSet::new(),
             plan,
             surface: None,
             history: Vec::new(),
@@ -1004,7 +1018,7 @@ impl BimApp {
             }
             // A soffit's lines picked on roofs and walls are locked, as Revit's picked lines are.
             Of::Edit(id) if matches!(m.elements.get(id), Some(Element::Soffit(_))) => {
-                ("edit_boundary", json!({"id": id, "sketch": lines, "picked": soffit_picked(m, sk)}))
+                ("edit_boundary", json!({"id": id, "sketch": lines, "picked": soffit_picked(sk)}))
             }
             Of::Edit(id) => ("edit_boundary", json!({"id": id, "sketch": lines})),
             // Its outline and holes as the wall's profile; the wall's own rectangle, none.
@@ -1026,8 +1040,21 @@ impl BimApp {
             Some(Of::Profile(wall)) => Some(wall),
             _ => None,
         };
+        // A soffit's slope arrow drawn anew: its arrow and slope after its boundary.
+        let arrowed = match self.sketch.as_ref().map(|sk| sk.of) {
+            Some(Of::Edit(soffit)) => match self.session.model.elements.get(soffit) {
+                Some(Element::Soffit(so)) => {
+                    self.soffit_arrow().filter(|(a, _)| so.arrow != Some([P2(a[0][0], a[0][1]), P2(a[1][0], a[1][1])])).map(|a| (soffit, a))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
         // Solved, it may still be refused for what it makes (a shaft with a hole): the command says why.
         if let Some(made) = self.run(id, p) {
+            if let Some((soffit, (arrow, slope))) = arrowed {
+                self.run("modify", json!({"id": soffit, "arrow": arrow, "slope": slope}));
+            }
             self.sketch = None;
             self.tool = Tool::Modify;
             // The lines picked for a fillet were the sketch's: their places mean nothing in the next one.
@@ -1280,7 +1307,12 @@ impl BimApp {
                 if taken {
                     self.status = Status { text: t("That roof edge has its line already.").into(), error: true, folders: Vec::new() };
                 } else {
-                    sk.add(SketchLine::new(a, b));
+                    // A GUID of its own marks it as picked, through trims and grips, until it is deleted.
+                    let line = SketchLine { guid: bimcraft_core::ids::Guid::new(), ..SketchLine::new(a, b) };
+                    let guid = line.guid;
+                    if sk.add(line).is_some() {
+                        sk.roof_picked.insert(guid);
+                    }
                     self.status = Status::default();
                 }
             }
@@ -1839,6 +1871,12 @@ impl BimApp {
             } else {
                 self.outline_pending = false;
             }
+            return;
+        }
+        // A soffit's Slope Arrow: its slope, as a floor's slope arrow has.
+        if matches!(self.tool, Tool::SlopeArrow(_)) && self.sketching_soffit() {
+            let l = ui.label(t("Slope:"));
+            ui.add(TextEdit::singleline(&mut self.floor_slope).desired_width(48.0).hint_text("°")).labelled_by(l.id);
             return;
         }
         // A ceiling's or a shaft's own parameters, and a roof's, are on the Options Bar while the contour is drawn; Finish

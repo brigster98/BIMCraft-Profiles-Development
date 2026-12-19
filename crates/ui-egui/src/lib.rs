@@ -8976,6 +8976,12 @@ impl BimApp {
             Tool::DetailLine(_) => msg!(
                 "Click its next point; Enter finishes it, the first point again closes it; Tab steps length and angle; Backspace or Ctrl+Z takes back the last point and line; Q pins a guide. Esc cancels."
             ),
+            Tool::SlopeArrow(None) if self.sketching_soffit() => {
+                msg!("Click the slope arrow's tail: where the soffit's underside stays at its height offset.")
+            }
+            Tool::SlopeArrow(Some(_)) if self.sketching_soffit() => {
+                msg!("Click its head: the soffit rises toward it at the Options Bar's slope. Esc cancels.")
+            }
             Tool::SlopeArrow(None) => msg!("Click the slope arrow's tail: where the floor's top stays at its height offset."),
             Tool::SlopeArrow(Some(_)) => msg!("Click its head: the floor rises toward it at the Options Bar's slope. Esc cancels."),
             Tool::ModifySubElements => {

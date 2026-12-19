@@ -31,7 +31,7 @@ pub enum ContourTarget {
     Shaft { level: Id },
     /// A revision cloud in the view, its scallops and revision from the Options Bar.
     RevisionCloud { view: Id },
-    /// A roof soffit on the level, its top at the Options Bar's Height Offset; Pick Roof Edges' and Pick Walls' lines lock.
+    /// A roof soffit on the level, its underside at the Options Bar's Height Offset; Pick Roof Edges' and Pick Walls' lines lock.
     Soffit { level: Id },
     /// A roof on the level above the plan it is drawn in (the plan's own level on a work plane in 3D).
     Roof { level: Id },
@@ -97,7 +97,7 @@ impl BimApp {
 
     /// Finish Edit Mode on a contour: one common check of the lines, then only the command and parameters its target keeps.
     pub(crate) fn finish_contour(&mut self) {
-        let picked = self.sketch.as_ref().map(|sk| crate::sketch::soffit_picked(&self.session.model, sk)).unwrap_or_default();
+        let picked = self.sketch.as_ref().map(crate::sketch::soffit_picked).unwrap_or_default();
         let Some((target, lines, surface)) = self.sketch.as_ref().and_then(|sk| match sk.of {
             Of::Contour(draft) => Some((draft.target, sk.lines.clone(), sk.surface)),
             _ => None,
@@ -150,7 +150,11 @@ impl BimApp {
             }
             (ContourTarget::Soffit { level }, Contour::One(_)) => {
                 let Some(offset) = self.soffit_height() else { return };
-                let p = self.typed("soffit", json!({"level": level, "offset": offset, "sketch": lines_json, "picked": picked}));
+                let mut p = self.typed("soffit", json!({"level": level, "offset": offset, "sketch": lines_json, "picked": picked}));
+                if let Some((arrow, slope)) = self.soffit_arrow() {
+                    p["arrow"] = json!(arrow);
+                    p["slope"] = json!(slope);
+                }
                 if let Some(made) = self.run("soffit", p) {
                     self.contour_made(made["id"].as_u64(), None);
                 }
@@ -212,6 +216,13 @@ impl BimApp {
                 }
             },
         }
+    }
+
+    /// The slope arrow a soffit's sketch has, as `[[x,y],[x,y]]`, and the Options Bar's slope for it.
+    pub(crate) fn soffit_arrow(&self) -> Option<([[f64; 2]; 2], f64)> {
+        let [a, b] = self.sketch.as_ref()?.arrow?;
+        let slope = crate::properties::number(&self.floor_slope).filter(|s| s.is_finite())?;
+        Some(([[a.0, a.1], [b.0, b.1]], slope))
     }
 
     /// A soffit's Height Offset From Level, as its Options Bar has it; none, and the status says why, when it isn't a length.

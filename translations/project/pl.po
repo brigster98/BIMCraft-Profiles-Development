@@ -190,7 +190,7 @@ msgstr ""
 msgid "Demand Factor"
 msgstr ""
 
-#: crates/core/src/commands.rs:21760
+#: crates/core/src/commands.rs:21763
 msgid "Dependent"
 msgstr "Zależny"
 
@@ -208,7 +208,7 @@ msgid "Desk"
 msgstr "Biurko"
 
 #: crates/core/src/commands/rebar_detail.rs:163
-#: crates/core/src/commands.rs:21553
+#: crates/core/src/commands.rs:21556
 msgid "Detail"
 msgstr ""
 
@@ -285,9 +285,9 @@ msgstr "Instalacja oświetleniowa"
 msgid "Electrical Power"
 msgstr "Instalacja elektryczna – zasilanie"
 
-#: crates/core/src/commands.rs:21392
-#: crates/core/src/commands.rs:21420
-#: crates/core/src/commands.rs:27537
+#: crates/core/src/commands.rs:21395
+#: crates/core/src/commands.rs:21423
+#: crates/core/src/commands.rs:27540
 msgid "Elevation"
 msgstr "Widok elewacji"
 
@@ -568,7 +568,7 @@ msgstr "Oznaczenie"
 msgid "Masking"
 msgstr "Maskowanie"
 
-#: crates/core/src/commands.rs:15482
+#: crates/core/src/commands.rs:15485
 #: crates/core/src/schedule.rs:750
 msgid "Mass"
 msgstr "Bryła"
@@ -599,7 +599,7 @@ msgid "Membrane"
 msgstr "Membrana"
 
 #: crates/core/src/commands.rs:5788
-#: crates/core/src/commands.rs:25738
+#: crates/core/src/commands.rs:25741
 #: crates/core/src/curtain.rs:135
 #: crates/core/src/family.rs:4483
 #: crates/core/src/model.rs:9181
@@ -829,7 +829,7 @@ msgstr "Dachówki"
 msgid "Roof: Fascia"
 msgstr ""
 
-#: crates/core/src/commands.rs:16895
+#: crates/core/src/commands.rs:16898
 msgid "Room"
 msgstr "Pomieszczenie"
 
@@ -867,8 +867,8 @@ msgstr "Jastrych"
 msgid "Seat Height"
 msgstr "Wysokość siedziska"
 
-#: crates/core/src/commands.rs:21280
-#: crates/core/src/commands.rs:27536
+#: crates/core/src/commands.rs:21283
+#: crates/core/src/commands.rs:27539
 #: crates/core/src/schedule.rs:728
 #: crates/core/src/schedule.rs:747
 msgid "Section"
@@ -1068,7 +1068,7 @@ msgstr "Drewno"
 msgid "Title"
 msgstr ""
 
-#: crates/core/src/commands.rs:13480
+#: crates/core/src/commands.rs:13483
 msgid "Toposolid"
 msgstr ""
 
@@ -1108,7 +1108,7 @@ msgstr "Wysokość nieograniczona"
 msgid "Unclassified"
 msgstr ""
 
-#: crates/core/src/commands.rs:22133
+#: crates/core/src/commands.rs:22136
 msgid "Unnamed"
 msgstr "Bez nazwy"
 

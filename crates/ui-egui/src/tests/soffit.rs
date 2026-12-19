@@ -91,6 +91,53 @@ fn pick_roof_edges_lights_nothing_off_the_roofs_edges_and_a_click_there_says_so(
     assert!(h.state().sketch.as_ref().is_some_and(|sk| sk.lines.is_empty()));
 }
 
+/// Only Pick Roof Edges locks a line to the roof, as in Revit: a line drawn along a roof's edge stays where it is drawn.
+#[test]
+fn a_line_drawn_along_a_roof_edge_is_not_locked_only_a_picked_one_is() {
+    let mut h = app(HOUSE);
+    soffit_tool(&mut h);
+    press(&mut h, "Pick Roof Edges");
+    click(&mut h, P2(4000.0, -600.0));
+    // The other three edges drawn with Line, end to end on the roof's corners.
+    let corners = [P2(8600.0, -600.0), P2(8600.0, 6600.0), P2(-600.0, 6600.0), P2(-600.0, -600.0)];
+    if let Some(sk) = h.state_mut().sketch.as_mut() {
+        for w in corners.windows(2) {
+            sk.add(bimcraft_core::sketch::SketchLine::new(w[0], w[1]));
+        }
+    }
+    h.run();
+    press(&mut h, "Finish Edit Mode");
+    let made = soffits(&h);
+    assert_eq!(made.len(), 1, "{}", h.state().status.text);
+    assert_eq!(made[0].locks.len(), 1, "only the picked edge: {:?}", made[0].locks);
+}
+
+/// The soffit's sketch has Revit's Boundary Line and Slope Arrow: the arrow is drawn tail then head, at the Options Bar's
+/// slope, and Finish makes a soffit sloping along it; Boundary Line draws lines again.
+#[test]
+fn a_soffits_sketch_draws_a_slope_arrow_and_finish_slopes_it() {
+    let mut h = app(HOUSE);
+    soffit_tool(&mut h);
+    press(&mut h, "Pick Roof Edges");
+    for p in [P2(4000.0, -600.0), P2(8600.0, 3000.0), P2(4000.0, 6600.0), P2(-600.0, 3000.0)] {
+        click(&mut h, p);
+    }
+    press(&mut h, "Slope Arrow");
+    assert!(matches!(h.state().tool, Tool::SlopeArrow(None)), "{:?}: {}", h.state().tool, h.state().status.text);
+    assert!(h.state().sketching_soffit(), "the sketch stays open");
+    type_into(&mut h, "Slope:", "10");
+    click(&mut h, P2(4000.0, -300.0));
+    click(&mut h, P2(4000.0, 1000.0));
+    assert_eq!(h.state().sketch.as_ref().and_then(|sk| sk.arrow), Some([P2(4000.0, -300.0), P2(4000.0, 1000.0)]));
+    press(&mut h, "Boundary Line");
+    assert!(matches!(h.state().tool, Tool::SketchLine(_)), "{:?}", h.state().tool);
+    press(&mut h, "Finish Edit Mode");
+    let made = soffits(&h);
+    assert_eq!(made.len(), 1, "{}", h.state().status.text);
+    assert_eq!(made[0].arrow, Some([P2(4000.0, -300.0), P2(4000.0, 1000.0)]));
+    assert_eq!(made[0].slope, 10.0);
+}
+
 /// Screenshots of Roof: Soffit's sketch for a look (not a check), in Rev and BIMCraft, light and dark and Dark UI with a Light
 /// Canvas: `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui soffit_shots -- --ignored`.
 #[test]
@@ -129,6 +176,21 @@ fn soffit_shots() {
             click(&mut h, p);
         }
         type_into(&mut h, "Height Offset From Level:", "2800");
+        // A slope arrow drawn across the west eave: Boundary Line / Slope Arrow at the head of Draw.
+        h.state_mut().tool = Tool::SlopeArrow(None);
+        h.run();
+        click(&mut h, P2(-600.0, 2000.0));
+        click(&mut h, P2(-100.0, 2000.0));
+        h.state_mut().tool = Tool::SlopeArrow(None);
+        hover_plan(&mut h, P2(-1500.0, 1000.0));
+        let shot = h.render().unwrap();
+        let _ = shot.save(std::path::Path::new(&folder).join(format!("soffit-arrow-{name}.png")));
+        // The 3D shot is of a level soffit.
+        if let Some(sk) = h.state_mut().sketch.as_mut() {
+            sk.arrow = None;
+        }
+        h.state_mut().tool = Tool::SketchLine(Vec::new());
+        h.run();
         h.state_mut().finish_sketch();
         h.run();
         press(&mut h, "Default 3D View");
