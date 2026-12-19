@@ -17,7 +17,8 @@ This is new code, written from scratch. It does not reuse #728.
 ## Wall sweeps (`walls/sweeps.rs`)
 
 - `Wall.sweeps` holds a list of `{profile, type, face?: exterior|interior, height, offset?, flip?, material?}`. Each sweep is a part of its wall (`HasPart`, like a type's layers), with its own id and GUID; commands name a sweep by its index, its id or its GUID.
-- `wall_sweep {walls, profile, type, …}` adds the same sweep to each wall listed and reports each wall's index. `wall_sweep_remove {wall, sweep}` removes one.
+- `wall_sweep {walls, profile, type, …}` adds the same sweep to each wall listed and reports each wall's index. `wall_sweep_remove {wall, sweep}` removes one. `wall_sweep_set {wall, sweep, profile?, type?, face?, height?, offset?, flip?, material?, along?}` changes a placed sweep, as Revit's Wall Sweeps properties do (Offset From Wall is `offset`, Offset From Level is `height`), and the sweep keeps its id and GUID.
+- A sweep never floats. `wall_sweep` and `wall_sweep_set` refuse a horizontal sweep whose profile misses the wall's height, wholly above its top or below its base (`sweeps::on_wall`). A cornice sitting on the top or a band hanging under the base still counts as on the wall. If the wall is lowered later, a sweep it no longer reaches isn't built, and the next wall's sweep stops square there instead of mitring toward it. Raise the wall again and the sweep comes back.
 - A wall's edits carry its sweeps: Flip keeps each on the same face and at the same place; Mirror makes their image; Split gives each part what stands on it; Scale moves vertical sweeps and offsets as far along.
 - On a wall with an edited profile (Edit Profile), a sweep is built only where the outline covers its height. A vertical sweep stops at doors' and windows' heads and sills.
 - Doors and windows stop a sweep, as Revit's Cut by Inserts does. Where an opening's hole reaches the sweep's height, the sweep is built as a piece on each side, each cut square at the jamb. A sweep wholly above or below the opening runs on over it.
@@ -41,10 +42,12 @@ This is new code, written from scratch. It does not reuse #728.
 - **Place Wall Sweep** (`orbit/sweeps.rs`): in a 3D view the wall under the cursor shows the sweep a click would add, halftone, at the cursor's height on the face the cursor is on (`sweeps::preview`, the same mesh the wall will draw). The Options Bar picks the profile family and type (`sweeps::profiles`) and Horizontal or Vertical. A click runs `wall_sweep`, one undo step. In a section or an elevation the tool places on the face the cursor's ray meets first (`sweeps::wall_on_ray`), with the same preview. It only meets walls the view shows (the one under the cursor in the picture, else any the view doesn't hide), and each face as far as it really runs, past the location line at corners. The Placement panel has Horizontal, Vertical and Restart Wall Sweep: the height is kept from wall to wall until Restart.
 - **Modify | Wall Sweeps** (`orbit/sweep_edit.rs`, with `walls/sweep_ends.rs` in the core): clicking a sweep selects it alone and brings the contextual tab. Vertical sweeps can be clicked too, anywhere up the face where they stand.
   - Add/Remove Walls runs the same sweep onto another wall at the same height, or takes it off a wall that has it.
-  - Modify Returns shows a cutter cursor of our own, marks the free end nearest the cursor, and has Return Options: Straight Cut or Return, and the Angle.
+  - Modify Returns shows a cutter cursor of our own and marks the free end nearest the cursor. Its Return Options (Straight Cut or Return, and the Angle) sit in the Options Bar, as in Revit, so a short window can't hide the Angle.
+  - The Properties palette shows a selected sweep's own properties, as Revit's Wall Sweeps: its type as "Family : Type", Offset From Wall, Offset From Level (Distance Along Wall for a vertical one), Face, Flip and Material. Each change runs one `wall_sweep_set`.
   - A selected sweep has end grips: dragging one along the wall cuts the sweep back (`wall_sweep_extent`). As in Revit, an end can be dragged past the other one, and the sweep then runs between the two. Both ends on one point is refused.
   - Delete with a sweep picked removes that sweep, never the wall.
   - Modify Returns and Add/Remove Walls work in 3D views. In a section, their prompt says to open a 3D view.
+- In the 3D view, the view house and navigation bar now move below the Options Bar when a long bar (such as Place Wall Sweep's) would reach over the house.
 - New icons for the sweep tools, drawn for this PR.
 - Checked in both layouts (BIMCraft and the Revit-style one), each in Light, Dark, and Dark UI with a Light Canvas.
 
@@ -72,13 +75,13 @@ Placing in a section, on the face the cursor's ray meets first.
 
 ![Placing in a section, on the face the cursor's ray meets first.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/05-place-in-section.png)
 
-A sweep clicked: Modify | Wall Sweeps, with its end grips.
+A sweep clicked: Modify | Wall Sweeps, with its end grips and its own properties.
 
-![A sweep clicked: Modify | Wall Sweeps, with its end grips.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/06-modify-wall-sweeps.png)
+![A sweep clicked: Modify | Wall Sweeps, with its end grips and its own properties.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/06-modify-wall-sweeps.png)
 
-Modify Returns: Return Options (Straight Cut or Return, and the Angle), and the end under the cursor marked.
+Modify Returns: Return Options in the Options Bar (Straight Cut or Return, and the Angle), and the end under the cursor marked.
 
-![Modify Returns: Return Options (Straight Cut or Return, and the Angle), and the end under the cursor marked.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/07-modify-returns.png)
+![Modify Returns: Return Options in the Options Bar (Straight Cut or Return, and the Angle), and the end under the cursor marked.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/07-modify-returns.png)
 
 The cutter cursor, drawn for this PR.
 
@@ -103,7 +106,7 @@ Light, Dark, and Dark UI with a Light Canvas.
 ## Tests
 
 - `family_profile_tests.rs` (7 tests): volume, extents, offset, angle and flip, sizing by type, host formulas, save and read, and renaming a parameter.
-- `wall_sweep_tests.rs` (26 tests):
+- `wall_sweep_tests.rs` (29 tests):
   - mitres all the way round a room, and square cuts where origins don't meet
   - offset and flip
   - drawing in 3D, checked by comparing rendered pixels, including on layered walls
@@ -114,15 +117,16 @@ Light, Dark, and Dark UI with a Light Canvas.
   - plans: the cut outline, the seen footprint, and nothing drawn above the cut
   - save and read, renaming, and refusals
   - ids and GUIDs; flip, split, scale and mirror; edited profiles; curtain walls and empty profiles refused; a mitre only with a sweep that reaches the corner; a section's pick ignoring walls behind it
+  - `wall_sweep_set` changing a placed sweep by index, id or GUID, and its refusals; sweeps that would float refused; a lowered wall leaving its sweep unbuilt and its neighbour's end square
   - offsets measured along the face past the location line, and kept through a split; a shortened wall leaving a sweep unbuilt rather than refused; a section's pick skipping hidden walls and reaching a face's full run; the triangle limit; a profile refused as a component
 - `walls/sweep_ends.rs`: a vertical sweep picked where it stands.
 - `editor.rs`: a profile family's outline through the Family Editor and its undo; Edit Sweep on a profile family's sweep finishing.
 - `view3d_tools.rs`: Wall: Sweep shows the sweep halftone at the cursor and a click adds it, horizontal and vertical, in the 3D view and in a section.
-- `tests/sweep_edit.rs` (11 tests): Delete removing only the sweep; Modify Returns turning an end square again at 90°; an end grip dragged past the other; a click on a sweep brings Modify | Wall Sweeps; Modify Returns marks an end and a click returns it or cuts it straight, with the angle typed; Add/Remove Walls; Restart keeping the height; an end grip dragged; the ribbon's Vertical; the Wall drop-down.
+- `tests/sweep_edit.rs` (13 tests): Delete removing only the sweep; Modify Returns turning an end square again at 90°; an end grip dragged past the other; a click on a sweep brings Modify | Wall Sweeps; Modify Returns marks an end and a click returns it or cuts it straight, with the angle typed; Add/Remove Walls; Restart keeping the height; an end grip dragged; the ribbon's Vertical; the Wall drop-down; a selected sweep's Properties changing it; Return Options whole in the Options Bar in a short window, in both layouts, and the house moving below a long Options Bar.
 - `sweep_payloads` feeds the new commands to `hostile_params_never_panic_or_break_the_model`.
 - I also tried it on a copy of a real house model imported from Revit, with 44 layered stone walls. The 3D view, floor plan and section all look right, and the corners mitre.
 
-`cargo fmt --check` passes. `cargo clippy --workspace --all-targets -- -D warnings` is clean apart from two lints in code this PR doesn't touch: `railings/path.rs:239` (`manual_range_contains`) and `render.rs:4082` (`drop_non_drop`). Both are new in Rust 1.97. `cargo test -p bimcraft-core --lib` passes (4,394 tests, the hostile-input sweep included), and so do its integration tests (`--test '*'`, `agent_docs` included). `cargo test -p bimcraft-ui-egui` passes (2,901 tests) on a machine without a graphics adapter, apart from the 7 tests that need one. Those 7 pass on an RTX 5060 Ti on Windows, along with the rest of the Family Editor tests (666 of 666, 2 screenshot-only tests ignored, run with `--test-threads=1`). The branch has upstream's main of 18 December (5d7e081, egui 0.38) merged in, and every count here is from that merged branch (e8d523d).
+`cargo fmt --check` passes. `cargo clippy --workspace --all-targets -- -D warnings` is clean apart from two lints in code this PR doesn't touch: `railings/path.rs:239` (`manual_range_contains`) and `render.rs:4082` (`drop_non_drop`). Both are new in Rust 1.97. `cargo test -p bimcraft-core --lib` passes (4,397 tests, the hostile-input sweep included), and so do its integration tests (`--test '*'`, `agent_docs` included). `cargo test -p bimcraft-ui-egui` passes (2,903 tests) on a machine without a graphics adapter, apart from the 7 tests that need one. Those 7 pass on an RTX 5060 Ti on Windows, along with the rest of the Family Editor tests (666 of 666, 2 screenshot-only tests ignored, run with `--test-threads=1`); that run was on e8d523d, before the last two commits, which don't touch the Family Editor. The branch has upstream's main of 18 December (5d7e081, egui 0.38) merged in.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
