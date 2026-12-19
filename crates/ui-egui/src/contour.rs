@@ -31,6 +31,8 @@ pub enum ContourTarget {
     Shaft { level: Id },
     /// A revision cloud in the view, its scallops and revision from the Options Bar.
     RevisionCloud { view: Id },
+    /// A roof soffit on the level, its top at the Options Bar's Height Offset; Pick Roof Edges' and Pick Walls' lines lock.
+    Soffit { level: Id },
     /// A roof on the level above the plan it is drawn in (the plan's own level on a work plane in 3D).
     Roof { level: Id },
     /// A Framing System: one made from this contour (`None`), or an existing one redrawn (`Some(id)`).
@@ -43,6 +45,7 @@ impl ContourTarget {
         match self {
             ContourTarget::Floor { .. } => msg!("Create Floor Boundary"),
             ContourTarget::Ceiling { .. } => msg!("Create Ceiling Boundary"),
+            ContourTarget::Soffit { .. } => msg!("Create Soffit Boundary"),
             ContourTarget::Shaft { .. } => msg!("Create Shaft Opening Sketch"),
             ContourTarget::RevisionCloud { .. } => msg!("Place Revision Cloud"),
             ContourTarget::Roof { .. } => "Create Roof Footprint",
@@ -60,6 +63,7 @@ impl ContourTarget {
         match self {
             ContourTarget::Floor { level, .. }
             | ContourTarget::Ceiling { level }
+            | ContourTarget::Soffit { level }
             | ContourTarget::Shaft { level }
             | ContourTarget::Roof { level } => Some(level),
             ContourTarget::FramingSystem { .. } | ContourTarget::RevisionCloud { .. } => None,
@@ -140,6 +144,16 @@ impl BimApp {
                     self.contour_made(made["id"].as_u64(), None);
                 }
             }
+            (ContourTarget::Soffit { level }, Contour::Many(regions)) => {
+                self.finish_nested_soffit(level, regions);
+            }
+            (ContourTarget::Soffit { level }, Contour::One(_)) => {
+                let Some(offset) = self.soffit_height() else { return };
+                let p = self.typed("soffit", json!({"level": level, "offset": offset, "sketch": lines_json}));
+                if let Some(made) = self.run("soffit", p) {
+                    self.contour_made(made["id"].as_u64(), None);
+                }
+            }
             (ContourTarget::Shaft { level }, Contour::Many(regions)) => {
                 self.finish_nested_shaft(level, surface, regions);
             }
@@ -196,6 +210,32 @@ impl BimApp {
                     None
                 }
             },
+        }
+    }
+
+    /// A soffit's Height Offset From Level, as its Options Bar has it; none, and the status says why, when it isn't a length.
+    fn soffit_height(&mut self) -> Option<f64> {
+        let text = self.soffit_offset.trim();
+        let parsed = if text.is_empty() { Some(0.0) } else { self.session.model.units.parse(text) };
+        if parsed.is_none() {
+            self.status = Status { text: tf("soffit: `{}` is not a height", &[&self.soffit_offset]), error: true, folders: Vec::new() };
+        }
+        parsed
+    }
+
+    /// Finish a soffit contour of nested loops: each region its own soffit, in one undo step.
+    fn finish_nested_soffit(&mut self, level: Id, regions: Vec<(Vec<P2>, Vec<Vec<P2>>)>) {
+        let Some(offset) = self.soffit_height() else { return };
+        let params: Vec<Value> = regions
+            .into_iter()
+            .map(|(outer, holes)| self.typed("soffit", json!({"level": level, "offset": offset, "boundary": outer, "openings": holes})))
+            .collect();
+        let made = self.run_all("soffit", "soffit", params);
+        if !made.is_empty() {
+            self.sketch = None;
+            self.tool = Tool::Modify;
+            self.forget_picks();
+            self.selection = made.iter().filter_map(|made| made["id"].as_u64()).collect();
         }
     }
 
@@ -638,7 +678,7 @@ fn contour_check(target: ContourTarget, lines: &[SketchLine], units: Units) -> R
         (friendly(&problems, lines, units), wrong)
     };
     match target {
-        ContourTarget::Floor { .. } | ContourTarget::Ceiling { .. } | ContourTarget::Shaft { .. } => {
+        ContourTarget::Floor { .. } | ContourTarget::Ceiling { .. } | ContourTarget::Soffit { .. } | ContourTarget::Shaft { .. } => {
             let mut profile = solver::solve(lines).map_err(failed)?;
             if profile.regions.len() > 1 {
                 let regions = profile.regions.into_iter().map(|r| (r.outer, r.holes)).collect();

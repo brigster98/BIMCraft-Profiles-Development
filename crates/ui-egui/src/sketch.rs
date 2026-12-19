@@ -867,7 +867,12 @@ impl BimApp {
         match self.selection.as_slice() {
             [id] => match self.session.model.elements.get(*id) {
                 Some(
-                    Element::Floor(_) | Element::Ceiling(_) | Element::Shaft(_) | Element::FilledRegion(_) | Element::FramingSystem(_),
+                    Element::Floor(_)
+                    | Element::Ceiling(_)
+                    | Element::Shaft(_)
+                    | Element::FilledRegion(_)
+                    | Element::FramingSystem(_)
+                    | Element::Soffit(_),
                 ) => true,
                 Some(Element::Roof(r)) => r.extrusion.is_none(),
                 _ => false,
@@ -1241,6 +1246,23 @@ impl BimApp {
                 Some(_) => {}
                 None => chain.push(p),
             },
+            // Pick Roof Edges: a line along the roof's edge under the cursor, which the soffit locks to.
+            Tool::SketchPickRoof => {
+                let Some((_, _, [a, b])) = bimcraft_core::soffit::roof_edge_near(m, raw, reach) else {
+                    self.status = Status { text: t("Pick Roof Edges: click on a roof's edge.").into(), error: true, folders: Vec::new() };
+                    return;
+                };
+                let taken = sk.lines.iter().any(|l| {
+                    let (s, e) = (l.curve.start(), l.curve.end());
+                    (s.dist(a) <= TOL && e.dist(b) <= TOL) || (s.dist(b) <= TOL && e.dist(a) <= TOL)
+                });
+                if taken {
+                    self.status = Status { text: t("That roof edge has its line already.").into(), error: true, folders: Vec::new() };
+                } else {
+                    sk.add(SketchLine::new(a, b));
+                    self.status = Status::default();
+                }
+            }
             // A line on the wall's face under the cursor: its core or its finish, out by the Options Bar's offset.
             Tool::SketchPick => {
                 let Some(id) = wall else { return };
@@ -1353,6 +1375,15 @@ impl BimApp {
             origin + vec2(x, y)
         };
         match (&self.tool, self.sketch.as_ref().and_then(|sk| sk.drag)) {
+            // Pick Roof Edges: the roof's edge under the pointer lit along its length, a strip in the pre-selection colour
+            // with a halo, as Revit lights what a click picks; no halftone line stands for it.
+            (Tool::SketchPickRoof, _) => {
+                if let Some([a, b]) = self.roof_edge_lit(view, q) {
+                    let ink = canvas_pal().hover;
+                    p.line_segment([at(a), at(b)], Stroke::new(12.0, ink.gamma_multiply(0.3)));
+                    p.line_segment([at(a), at(b)], Stroke::new(6.0, ink));
+                }
+            }
             (Tool::SketchPick, _) => {
                 let m = &self.session.model;
                 let Some(id) = wall else { return };
@@ -1390,6 +1421,21 @@ impl BimApp {
             (Tool::Modify, Some(Drag::Box(from))) => p.extend(box_shapes(p.clip_rect(), from, q)),
             _ => {}
         }
+    }
+
+    /// Whether the sketch open is a soffit's boundary: a new soffit's, or Edit Boundary of one.
+    pub(crate) fn sketching_soffit(&self) -> bool {
+        match self.sketch.as_ref().map(|sk| sk.of) {
+            Some(Of::Contour(draft)) => matches!(draft.target, ContourTarget::Soffit { .. }),
+            Some(Of::Edit(id)) => matches!(self.session.model.elements.get(id), Some(Element::Soffit(_))),
+            _ => false,
+        }
+    }
+
+    /// The roof edge Pick Roof Edges lights with the pointer at pixel `q` of plan `view`, and a click there picks.
+    pub(crate) fn roof_edge_lit(&self, view: &View, q: (f32, f32)) -> Option<[P2; 2]> {
+        let reach = f64::from(crate::canvas::PICK) / view.scale;
+        bimcraft_core::soffit::roof_edge_near(&self.session.model, view.mm(q), reach).map(|(.., line)| line)
     }
 
     /// The contextual tab's Draw panel while sketching: every shape, and Pick Walls.
@@ -1782,6 +1828,11 @@ impl BimApp {
         });
         match target {
             Some(ContourTarget::Roof { .. }) => self.roof_sketch_options(ui),
+            Some(ContourTarget::Soffit { .. }) => {
+                let l = ui.label(t("Height Offset From Level:"));
+                let hint = self.session.model.units.name();
+                ui.add(TextEdit::singleline(&mut self.soffit_offset).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+            }
             Some(ContourTarget::Ceiling { .. }) => {
                 let l = ui.label(t("Height Offset:"));
                 let hint = self.session.model.units.name();

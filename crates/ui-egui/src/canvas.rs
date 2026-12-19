@@ -3445,7 +3445,7 @@ impl BimApp {
             };
             let shift = ui.input(|i| i.modifiers.shift);
             // The snapped cursor is for a grip being dragged and for what a sketch tool shows; Modify's idle frames need none.
-            let wanted = sk.drag.is_some() || matches!(self.tool, Tool::SketchLine(_) | Tool::SketchPick);
+            let wanted = sk.drag.is_some() || matches!(self.tool, Tool::SketchLine(_) | Tool::SketchPick | Tool::SketchPickRoof);
             let cursor = local.filter(|_| wanted).map(|q| self.snap(&model, level, &view, q, from, shift).at);
             // The walls picked for Walls' Outline, under the sketch's lines: the contour must stay over a wall's face.
             if self.outline_pending {
@@ -4139,7 +4139,7 @@ impl BimApp {
                 let p = self.snap(m, level, v, at, &[], false).at;
                 self.sketch_modify(p, v.mm(at), f64::from(PICK) / v.scale);
             }
-            Tool::Modify | Tool::SketchLine(_) | Tool::SketchPick if self.sketch.is_some() => {
+            Tool::Modify | Tool::SketchLine(_) | Tool::SketchPick | Tool::SketchPickRoof if self.sketch.is_some() => {
                 let from = match &self.tool {
                     Tool::SketchLine(chain) if self.shape() == draw::Shape::Line => chain.clone(),
                     Tool::SketchLine(chain) if chain.len() < 2 => chain.clone(),
@@ -4149,7 +4149,7 @@ impl BimApp {
                 self.sketch_click(m, p, v.mm(at), f64::from(PICK) / v.scale, hovered, mods);
             }
             // A sketch tool with the sketch gone: nothing to draw into.
-            Tool::SketchLine(_) | Tool::SketchPick => self.tool = Tool::Modify,
+            Tool::SketchLine(_) | Tool::SketchPick | Tool::SketchPickRoof => self.tool = Tool::Modify,
             Tool::CurtainGrid { .. } | Tool::CurtainSegment { .. } => {}
             // A click on the stair already selected, one drawn along a line, picks the flight or landing under it.
             Tool::Modify
@@ -4804,6 +4804,7 @@ impl BimApp {
             // The floor, ceiling and shaft tools open a contour from nothing; nothing is made until Finish Edit Mode.
             Tool::Floor => self.begin_contour(crate::contour::ContourTarget::Floor { level }),
             Tool::Ceiling => self.begin_contour(crate::contour::ContourTarget::Ceiling { level }),
+            Tool::Soffit => self.begin_contour(crate::contour::ContourTarget::Soffit { level }),
             Tool::Shaft(_) => self.begin_contour(crate::contour::ContourTarget::Shaft { level }),
             // A custom fill pattern's tile: two opposite corners, the pattern made of the lines picked on the second.
             &Tool::PatternCorner(first) => {
@@ -6940,7 +6941,7 @@ impl BimApp {
             Tool::Wall(chain) | Tool::Railing(chain) | Tool::Mass(chain) | Tool::DetailLine(chain) | Tool::SketchLine(chain) => {
                 chain.as_slice()
             }
-            Tool::SketchPick => &[],
+            Tool::SketchPick | Tool::SketchPickRoof => &[],
             // What a click would paste, its middle at the cursor.
             Tool::Paste => {
                 if let (Some(ps), Some(frame)) = (&self.pasting, bimcraft_core::clipboard::Frame::of(m, key)) {

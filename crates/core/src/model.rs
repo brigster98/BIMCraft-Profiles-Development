@@ -3008,6 +3008,7 @@ impl Element {
         match self {
             Element::Floor(f) => Some(&f.sketch),
             Element::Ceiling(c) => Some(&c.sketch),
+            Element::Soffit(so) => Some(&so.sketch),
             Element::Roof(r) => Some(&r.sketch),
             Element::Shaft(sh) => Some(&sh.sketch),
             Element::FilledRegion(r) => Some(&r.sketch),
@@ -3039,6 +3040,7 @@ impl Element {
         match self {
             Element::Floor(f) => Some(&mut f.sketch),
             Element::Ceiling(c) => Some(&mut c.sketch),
+            Element::Soffit(so) => Some(&mut so.sketch),
             Element::Roof(r) => Some(&mut r.sketch),
             Element::Shaft(sh) => Some(&mut sh.sketch),
             Element::FilledRegion(r) => Some(&mut r.sketch),
@@ -3545,6 +3547,10 @@ macro_rules! visit_refs {
             Element::RoomSeparator(rs) => f(& $($m)? rs.level),
             Element::PropertyLine(pl) => f(& $($m)? pl.level),
             Element::Toposolid(t) => f(& $($m)? t.level),
+            Element::Soffit(so) => {
+                f(& $($m)? so.level);
+                for k in & $($m)? so.locks { f(& $($m)? k.host) }
+            }
             Element::Circuit(c) => {
                 f(& $($m)? c.panel);
                 for g in & $($m)? c.devices {
@@ -3900,6 +3906,8 @@ pub enum Element {
     Mass(Mass),
     /// A solid topographic element: the site's ground, on a level.
     Toposolid(Toposolid),
+    /// A roof soffit (Revit's Roof: Soffit, category Roof Soffits): a sketched slab under a roof's eaves ([`crate::soffit`]).
+    Soffit(crate::soffit::Soffit),
     Door(Opening),
     Window(Opening),
     Room(Room),
@@ -4006,6 +4014,7 @@ impl Element {
             | Element::Roof(Roof { params, .. })
             | Element::Mass(Mass { params, .. })
             | Element::Toposolid(Toposolid { params, .. })
+            | Element::Soffit(crate::soffit::Soffit { params, .. })
             | Element::Door(Opening { params, .. })
             | Element::Window(Opening { params, .. })
             | Element::Room(Room { params, .. })
@@ -4086,6 +4095,7 @@ impl Element {
             | Element::Roof(Roof { params, .. })
             | Element::Mass(Mass { params, .. })
             | Element::Toposolid(Toposolid { params, .. })
+            | Element::Soffit(crate::soffit::Soffit { params, .. })
             | Element::Door(Opening { params, .. })
             | Element::Window(Opening { params, .. })
             | Element::Room(Room { params, .. })
@@ -4286,6 +4296,7 @@ impl Element {
             Element::Shaft(_) => "shaft",
             Element::Mass(_) => "mass",
             Element::Toposolid(_) => "toposolid",
+            Element::Soffit(_) => "soffit",
             Element::Door(_) => "door",
             Element::Window(_) => "window",
             Element::Room(_) => "room",
@@ -5512,6 +5523,10 @@ pub struct Types {
     /// Thickness), from the top down.
     #[serde(default)]
     pub toposolid: BTreeMap<String, FloorType>,
+    /// The roof soffit types: the layers each is made of, and so how thick it is, from the top down (Revit's Roof Soffit
+    /// types' Structure).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub soffit: BTreeMap<String, FloorType>,
     /// Room types: what floor and ceiling a room has of its own.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub room: BTreeMap<String, RoomType>,
@@ -5636,11 +5651,12 @@ pub struct Classification {
 pub const MAX_PROJECT_PARAMETERS: usize = 4096;
 
 /// The categories project parameters are for.
-pub const PARAMETER_CATEGORIES: [&str; 34] = [
+pub const PARAMETER_CATEGORIES: [&str; 35] = [
     "wall",
     "floor",
     "ceiling",
     "roof",
+    "soffit",
     "toposolid",
     "door",
     "window",
@@ -6880,6 +6896,7 @@ impl Model {
         m.types.framing.insert(crate::framing::EUROPEAN_TYPE.into(), crate::framing::FramingType::european(Some(pine)));
         m.types.floor.insert("Generic - 200mm".into(), FloorType { thickness: 200.0, layers: Vec::new(), framing: None });
         m.types.toposolid.insert("Generic - 300mm".into(), FloorType { thickness: 300.0, layers: Vec::new(), framing: None });
+        m.types.soffit.insert(crate::soffit::DEFAULT_TYPE.into(), crate::soffit::default_type());
         for (n, w) in [("Single 900 x 2100", 900.0), ("Single 800 x 2100", 800.0)] {
             m.types.door.insert(n.into(), OpeningType { width: w, height: 2100.0, sill: 0.0, operation: None });
         }
@@ -7012,7 +7029,8 @@ impl Model {
         let ceilings = t.ceiling.iter().map(|(n, x)| ("ceiling", n.as_str(), x.thickness, x.layers.as_slice()));
         let toposolids = t.toposolid.iter().map(|(n, x)| ("toposolid", n.as_str(), x.thickness, x.layers.as_slice()));
         let ramps = t.ramp.iter().map(|(n, x)| ("ramp", n.as_str(), x.thickness, x.layers.as_slice()));
-        walls.chain(floors).chain(roofs).chain(ceilings).chain(toposolids).chain(ramps)
+        let soffits = t.soffit.iter().map(|(n, x)| ("soffit", n.as_str(), x.thickness, x.layers.as_slice()));
+        walls.chain(floors).chain(roofs).chain(ceilings).chain(toposolids).chain(ramps).chain(soffits)
     }
 
     /// The layers of type `name` of `category`, a wall's from its exterior in, the others' from
@@ -7023,13 +7041,14 @@ impl Model {
 
     /// Every type's layers, to change.
     pub fn layers_mut(&mut self) -> impl Iterator<Item = &mut Layer> {
-        let Types { wall, floor, roof, ceiling, toposolid, ramp, .. } = &mut *self.types;
+        let Types { wall, floor, roof, ceiling, toposolid, ramp, soffit, .. } = &mut *self.types;
         (wall.values_mut().flat_map(|t| t.layers.iter_mut()))
             .chain(floor.values_mut().flat_map(|t| t.layers.iter_mut()))
             .chain(roof.values_mut().flat_map(|t| t.layers.iter_mut()))
             .chain(ceiling.values_mut().flat_map(|t| t.layers.iter_mut()))
             .chain(toposolid.values_mut().flat_map(|t| t.layers.iter_mut()))
             .chain(ramp.values_mut().flat_map(|t| t.layers.iter_mut()))
+            .chain(soffit.values_mut().flat_map(|t| t.layers.iter_mut()))
     }
 
     /// `base`'s materials and images put in this model's library, over its own of the same name: what a scratch project a
@@ -8883,6 +8902,7 @@ impl Model {
             "ceiling" => names(&self.types.ceiling),
             "railing" => names(&self.types.railing),
             "toposolid" => names(&self.types.toposolid),
+            "soffit" => names(&self.types.soffit),
             "room" => names(&self.types.room),
             "stair" => names(&self.types.stair),
             "ramp" => names(&self.types.ramp),
@@ -8913,6 +8933,7 @@ impl Model {
             "grid" => return crate::grids::default_type(&self.grid_types, self.language).map(String::as_str),
             "wall" | "floor" => "Generic - 200mm",
             "toposolid" => "Generic - 300mm",
+            "soffit" => crate::soffit::DEFAULT_TYPE,
             "door" => "Single 900 x 2100",
             "column" => "Rectangular 400 x 400",
             "roof" => "Generic - 300mm",
@@ -9395,6 +9416,7 @@ impl Model {
             Element::Shaft(sh) => Some(sh.level),
             Element::Mass(ms) => Some(ms.level),
             Element::Toposolid(t) => Some(t.level),
+            Element::Soffit(so) => Some(so.level),
             Element::Room(r) => Some(r.level),
             Element::RoomSeparator(rs) => Some(rs.level),
             Element::PropertyLine(pl) => Some(pl.level),
@@ -10063,6 +10085,7 @@ impl Model {
         let p = match self.elements.get(id)? {
             Element::Floor(f) => self.floor_top(f),
             Element::Ceiling(c) => walls::Plane::flat(self.elevation(c.level) + c.offset),
+            Element::Soffit(so) => self.soffit_top(so),
             Element::Roof(r) if r.extrusion.is_none() => walls::Plane::flat(self.elevation(r.level) + r.offset),
             Element::Shaft(s) => walls::Plane::flat(self.elevation(s.level) + s.base_offset),
             _ => return None,
@@ -12977,7 +13000,7 @@ impl Model {
             }
             match layers.iter().filter(|l| l.variable).count() {
                 0 => {}
-                _ if matches!(cat, "wall" | "ceiling" | "toposolid" | "ramp") => {
+                _ if matches!(cat, "wall" | "ceiling" | "toposolid" | "ramp" | "soffit") => {
                     return Err(format!("{who}: only a floor's or a roof's layer can be variable, to take up a shaped top's falls"));
                 }
                 1 => {}
@@ -13763,6 +13786,28 @@ impl Model {
                 openings(&who, &c.boundary, &c.openings)?;
                 crate::sketch::check(&who, e.sketch().map_or(&[][..], Vec::as_slice))?;
                 coord(&format!("{who} offset"), c.offset)?;
+            }
+            Element::Soffit(so) => {
+                known(&who, &so.type_name, &self.types.soffit)?;
+                level_ok(so.level)?;
+                boundary(&who, &so.boundary)?;
+                openings(&who, &so.boundary, &so.openings)?;
+                crate::sketch::check(&who, e.sketch().map_or(&[][..], Vec::as_slice))?;
+                coord(&format!("{who} offset"), so.offset)?;
+                coord(&format!("{who} slope"), so.slope)?;
+                if so.slope.abs() >= 90.0 {
+                    return Err(format!("{who}: its slope is {}°; a soffit slopes less than 90°", so.slope));
+                }
+                if let Some(a) = so.arrow {
+                    point(&format!("{who} arrow"), a[0])?;
+                    point(&format!("{who} arrow"), a[1])?;
+                }
+                if so.slope != 0.0 && so.arrow.is_none_or(|[t, h]| t.dist(h) <= TOL) {
+                    return Err(format!(
+                        "{who}: a sloped soffit needs a slope arrow, from where its top is at its offset toward where it rises"
+                    ));
+                }
+                crate::soffit::check(self, so, &who)?;
             }
             Element::Shaft(sh) => {
                 level_ok(sh.level)?;
@@ -15697,7 +15742,7 @@ fn landings(who: &str, landings: &[Landing], risers: Option<f64>) -> Result<(), 
 }
 
 /// `ring` counter-clockwise.
-fn ccw(ring: &[P2]) -> Vec<P2> {
+pub(crate) fn ccw(ring: &[P2]) -> Vec<P2> {
     if geom::area(ring) < 0.0 { ring.iter().rev().copied().collect() } else { ring.to_vec() }
 }
 

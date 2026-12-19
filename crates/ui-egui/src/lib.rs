@@ -249,6 +249,9 @@ pub enum Tool {
     /// Roof: Fascia: a click on a line of a roof's level eave (its underside or its top, as Revit's), lit before,
     /// runs the profile along it; a click on one that has it takes it off (`orbit/fascias.rs`).
     Fascia,
+    /// Roof: Soffit: in a plan or a ceiling plan, the soffit's boundary sketched at once (Create Soffit Boundary), with Pick
+    /// Roof Edges and Pick Walls, whose lines lock to the roof's edge and the wall's face (`contour.rs`).
+    Soffit,
     /// Modify Returns on wall `wall`'s sweep `sweep`: a click returns the end under the cutter, or cuts it straight (`orbit/sweep_edit.rs`).
     SweepReturns {
         wall: Id,
@@ -452,6 +455,8 @@ pub enum Tool {
     SketchLine(Vec<P2>),
     /// Sketch mode's Pick Walls: a line along each wall clicked.
     SketchPick,
+    /// Sketch mode's Pick Roof Edges (a soffit's): a line along each roof edge clicked, the edge under the pointer lit.
+    SketchPickRoof,
     /// Fill Patterns' New Pattern > Custom: the tile's corners, the first once clicked (the lines are picked already).
     PatternCorner(Option<P2>),
 }
@@ -1077,6 +1082,8 @@ pub struct BimApp {
     pub(crate) slope_unit: SlopeUnit,
     /// How the Ceiling tool's ceilings are; the Slope Arrow's slope; the Shaft tool's top.
     ceiling_height: String,
+    /// A soffit's Height Offset From Level, as typed in its Options Bar while its boundary is sketched.
+    soffit_offset: String,
     floor_slope: String,
     /// Add Point's elevation: above the floor's top as it would be without its shape, or with `shape_absolute`, above its
     /// level; empty, the top's height where it's clicked.
@@ -2270,6 +2277,9 @@ const SWEEP_TOOL: &str = msg!("Wall: Sweep");
 const FASCIA_TOOL: &str = msg!("Roof: Fascia");
 const FASCIA_TIP: &str =
     msg!("Roof: Fascia: in a 3D view, click a roof's level eaves to run a profile along them under the deck; corners mitre");
+const SOFFIT_TOOL: &str = msg!("Roof: Soffit");
+const SOFFIT_TIP: &str =
+    msg!("Roof: Soffit: sketch the soffit under the eaves in a plan, picking the roof's edges and the walls' faces; its lines follow them");
 const FOOTPRINT_TOOL: &str = msg!("Roof by Footprint");
 const EXTRUSION_TOOL: &str = msg!("Roof by Extrusion");
 
@@ -2426,6 +2436,7 @@ impl BimApp {
             ramp_line: Default::default(),
             slope_unit: SlopeUnit::Percent,
             ceiling_height: units.length(CEILING_HEIGHT),
+            soffit_offset: units.length(0.0),
             floor_slope: "5".into(),
             shape_z: String::new(),
             shape_base: crate::shape::Base::default(),
@@ -2906,6 +2917,8 @@ impl BimApp {
             | Tool::AddSplitLine(_)
             | Tool::SketchLine(_)
             | Tool::SketchPick
+            | Tool::SketchPickRoof
+            | Tool::Soffit
             | Tool::PatternCorner(_)
             | Tool::SpecifyPoint
             | Tool::ExportRegion(_)
@@ -4210,6 +4223,7 @@ impl BimApp {
             Some(Element::Window(_)) => Tool::Window,
             Some(Element::Floor(_)) => Tool::Floor,
             Some(Element::Ceiling(_)) => Tool::Ceiling,
+            Some(Element::Soffit(_)) => Tool::Soffit,
             Some(Element::Shaft(_)) => Tool::Shaft(None),
             Some(Element::Mass(_)) => Tool::Mass(Vec::new()),
             Some(Element::Roof(r)) if r.extrusion.is_some() => Tool::ExtrusionRoof(Vec::new()),
@@ -4501,7 +4515,7 @@ impl BimApp {
         self.tool = tool;
         // Floor, Ceiling, Roof and Shaft sketch their outline at once, as Revit's do (Walls' Outline puts the walls' in a
         // floor's sketch); Properties does not take the place of the contour.
-        if matches!(self.tool, Tool::Floor | Tool::Ceiling | Tool::Roof | Tool::Shaft(_))
+        if matches!(self.tool, Tool::Floor | Tool::Ceiling | Tool::Roof | Tool::Shaft(_) | Tool::Soffit)
             && self.sketch.is_none()
             && matches!(self.sheet, Sheet::Plan(_) | Sheet::Ceiling(_))
             && let Some(level) = self.plan_level()
@@ -4510,6 +4524,7 @@ impl BimApp {
                 Tool::Floor => crate::contour::ContourTarget::Floor { level },
                 Tool::Ceiling => crate::contour::ContourTarget::Ceiling { level },
                 Tool::Roof => crate::contour::ContourTarget::Roof { level },
+                Tool::Soffit => crate::contour::ContourTarget::Soffit { level },
                 _ => crate::contour::ContourTarget::Shaft { level },
             };
             self.begin_contour(target);
@@ -6358,7 +6373,8 @@ impl BimApp {
             for (icon, label, tip, tool) in tools {
                 // In the panel's list and the palette only: the ribbon has no width to spare for it, and the Wall tool's Type
                 // Selector offers the same types.
-                if (*label == CURTAIN_TOOL || *label == SWEEP_TOOL || *label == FASCIA_TOOL) && !ribbon::listing() {
+                if (*label == CURTAIN_TOOL || *label == SWEEP_TOOL || *label == FASCIA_TOOL || *label == SOFFIT_TOOL) && !ribbon::listing()
+                {
                     continue;
                 }
                 // Wall and Curtain Wall are one tool, told apart by the type it draws.
@@ -6476,6 +6492,7 @@ impl BimApp {
                     ),
                 ),
                 (Icon::Fascia, FASCIA_TOOL, FASCIA_TIP),
+                (Icon::Soffit, SOFFIT_TOOL, SOFFIT_TIP),
             ] {
                 if list_row(ui, icon, label, false, tip).clicked() {
                     picked = Some(label);
@@ -6486,6 +6503,7 @@ impl BimApp {
             Some(FOOTPRINT_TOOL) => self.set_tool(Tool::Roof),
             Some(EXTRUSION_TOOL) => self.set_tool(Tool::ExtrusionRoof(Vec::new())),
             Some(FASCIA_TOOL) => self.set_tool(Tool::Fascia),
+            Some(SOFFIT_TOOL) => self.set_tool(Tool::Soffit),
             _ => {}
         }
         on_name
@@ -6606,6 +6624,7 @@ impl BimApp {
                     Tool::ExtrusionRoof(Vec::new()),
                 ),
                 (Icon::Fascia, FASCIA_TOOL, FASCIA_TIP, Tool::Fascia),
+                (Icon::Soffit, SOFFIT_TOOL, SOFFIT_TIP, Tool::Soffit),
                 (Icon::Floor, "Floor", msg!("Floor: click inside the walls to floor them"), Tool::Floor),
                 (Icon::Ceiling, "Ceiling", msg!("Ceiling: click inside a room for a ceiling out to its walls"), Tool::Ceiling),
             ],
@@ -8680,6 +8699,9 @@ impl BimApp {
                 );
             }
             (Sheet::Section(_), Tool::Fascia) => return msg!("Roof: Fascia works in 3D views: open one from the Project Browser."),
+            (Sheet::View3D | Sheet::Section(_), Tool::Soffit) => {
+                return msg!("Roof: Soffit sketches in a floor plan or a ceiling plan: open one from the Project Browser.");
+            }
             (Sheet::View3D, Tool::Door | Tool::Window) => {
                 return msg!("Point at a wall: the opening shows where a click puts it. Space flips it; Esc stops.");
             }
@@ -8756,6 +8778,7 @@ impl BimApp {
                 msg!("In a 3D view, point to a wall: the sweep follows the cursor's height on the face it is on. Click to place it.")
             }
             Tool::Fascia => msg!("In a 3D view, click a roof's level eaves to run a fascia along them."),
+            Tool::Soffit => msg!("Click in the plan to sketch the soffit's boundary."),
             Tool::Room => msg!("Click inside walls to place a room; the outline shows the room you'd get."),
             Tool::RoomSeparator(None) => msg!("Click the separation line's start."),
             Tool::RoomSeparator(Some(_)) => msg!("Click the line's next point; each click places a line. Esc ends the chain."),
@@ -8970,6 +8993,7 @@ impl BimApp {
             Tool::AddSplitLine(None) => msg!("Click where the split line starts: a point, a corner or an edge of the top."),
             Tool::AddSplitLine(Some(_)) => msg!("Click where it ends: the top folds along it. Esc cancels."),
             Tool::SketchLine(_) | Tool::SketchPick => msg!("Click where the line starts."),
+            Tool::SketchPickRoof => msg!("Pick Roof Edges: point to a roof's edge, it lights along its length; click to put a line on it."),
             Tool::PatternCorner(_) => msg!("Click on Bottom Left Corner"),
         }
     }

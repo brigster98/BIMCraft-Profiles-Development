@@ -344,6 +344,8 @@ impl BimApp {
             Target::Wall => self.drawing.wall,
         };
         let picking_walls = matches!(self.tool, Tool::SketchPick);
+        let picking_roofs = matches!(self.tool, Tool::SketchPickRoof);
+        let soffit = target == Target::Sketch && self.sketching_soffit();
         // The shape in hand shows pressed while its tool draws: Wall and Detail Line show their panel only while they are in
         // hand, and a sketch's lines are drawn while Sketch Line is (Pick Walls and Modify draw none).
         let drawing = match target {
@@ -360,7 +362,7 @@ impl BimApp {
                     crate::clipboard::row(ui, |ui| {
                         ui.spacing_mut().item_spacing.x = 1.0;
                         for &s in row {
-                            let on = s == now && !picking_walls && drawing;
+                            let on = s == now && !picking_walls && !picking_roofs && drawing;
                             if small_button(ui, icon(s), s.label(), on, tip(s)).clicked() {
                                 self.set_shape(target, s);
                             }
@@ -371,6 +373,14 @@ impl BimApp {
                                 // Pick Walls is a tool of its own: Walls' Outline's Options Bar closes.
                                 self.leave_walls_outline();
                                 self.tool = Tool::SketchPick;
+                            }
+                        }
+                        // A soffit's sketch picks the roof's edges too, as Revit's Pick Roof Edges: the lines lock to them.
+                        if soffit && k == 1 {
+                            let tip = msg!("Pick Roof Edges: a boundary line along each roof edge clicked, locked to it");
+                            if small_button(ui, Icon::Roof, "Pick Roof Edges", picking_roofs, tip).clicked() {
+                                self.leave_walls_outline();
+                                self.tool = Tool::SketchPickRoof;
                             }
                         }
                     });

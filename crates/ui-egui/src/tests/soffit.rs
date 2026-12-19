@@ -1,0 +1,145 @@
+//! Roof: Soffit, as Revit's: under Roof in the Build panel, it opens Create Soffit Boundary at once in a plan. Pick Roof Edges
+//! lights the roof's edge under the pointer along its length (no halftone line) and puts a line on it; Pick Walls takes the
+//! walls' faces; the Options Bar has the Height Offset From Level; Finish makes the soffit, its picked lines locked.
+use super::*;
+
+const HOUSE: &str = r#"wall {"points": [[0, 0], [8000, 0], [8000, 6000], [0, 6000], [0, 0]], "height": 3000}
+roof {"boundary": [[-600, -600], [8600, -600], [8600, 6600], [-600, 6600]], "slope": 30, "level": "Level 1", "offset": 3000}"#;
+
+fn soffits(h: &Harness<BimApp>) -> Vec<bimcraft_core::soffit::Soffit> {
+    h.state()
+        .session
+        .model
+        .elements
+        .values()
+        .filter_map(|e| match e {
+            Element::Soffit(so) => Some(so.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Roof: Soffit, as its row under Roof's drop-down picks it.
+fn soffit_tool(h: &mut Harness<BimApp>) {
+    h.state_mut().set_tool(Tool::Soffit);
+    h.run();
+}
+
+#[test]
+fn roof_soffit_is_listed_under_roof_and_opens_its_boundary_sketch() {
+    let mut h = bimcraft(HOUSE);
+    press(&mut h, "Roof: Soffit");
+    assert!(h.state().sketching_soffit(), "{}", h.state().status.text);
+    assert_eq!(h.state().status.text, "", "nothing is wrong");
+}
+
+/// The plan's view as drawn last.
+fn plan_view(h: &Harness<BimApp>) -> bimcraft_core::render::View {
+    let app = h.state();
+    app.plan_level().and_then(|l| app.canvas.view(l)).expect("a plan shown")
+}
+
+/// The pointer kept over model point `p` for a few frames.
+fn hover_plan(h: &mut Harness<BimApp>, p: P2) {
+    let at = h.state().screen(p);
+    for _ in 0..3 {
+        h.hover_at(at);
+        h.run();
+    }
+}
+
+#[test]
+fn roof_soffit_sketches_its_boundary_picking_roof_edges_and_walls() {
+    let mut h = app(HOUSE);
+    soffit_tool(&mut h);
+    assert!(h.state().sketching_soffit(), "Create Soffit Boundary opens at once");
+    type_into(&mut h, "Height Offset From Level:", "2800");
+    press(&mut h, "Pick Roof Edges");
+    assert_eq!(h.state().tool, Tool::SketchPickRoof);
+    // The edge under the pointer lights along its whole length.
+    hover_plan(&mut h, P2(4000.0, -590.0));
+    let view = plan_view(&h);
+    let lit = h.state().roof_edge_lit(&view, view.px(P2(4000.0, -590.0)));
+    assert_eq!(lit, Some([P2(-600.0, -600.0), P2(8600.0, -600.0)]), "the south edge, end to end");
+    for p in [P2(4000.0, -600.0), P2(8600.0, 3000.0), P2(4000.0, 6600.0), P2(-600.0, 3000.0)] {
+        click(&mut h, p);
+    }
+    // Pick Walls on the walls' outer faces: the hole the house makes.
+    press(&mut h, "Pick Walls");
+    for p in [P2(4000.0, -20.0), P2(8020.0, 3000.0), P2(4000.0, 6020.0), P2(-20.0, 3000.0)] {
+        click(&mut h, p);
+    }
+    press(&mut h, "Finish Edit Mode");
+    let made = soffits(&h);
+    assert_eq!(made.len(), 1, "{}", h.state().status.text);
+    let so = &made[0];
+    assert_eq!(so.offset, 2800.0);
+    assert_eq!(so.openings.len(), 1);
+    assert!(so.locks.iter().filter(|k| k.edge.is_some()).count() == 4, "the roof's edges locked: {:?}", so.locks);
+    assert!(so.locks.iter().filter(|k| k.face.is_some()).count() == 4, "the walls' faces locked: {:?}", so.locks);
+}
+
+#[test]
+fn pick_roof_edges_lights_nothing_off_the_roofs_edges_and_a_click_there_says_so() {
+    let mut h = app(HOUSE);
+    soffit_tool(&mut h);
+    press(&mut h, "Pick Roof Edges");
+    let view = plan_view(&h);
+    assert_eq!(h.state().roof_edge_lit(&view, view.px(P2(4000.0, 3000.0))), None);
+    click(&mut h, P2(4000.0, 3000.0));
+    assert!(h.state().status.error, "{}", h.state().status.text);
+    assert!(h.state().sketch.as_ref().is_some_and(|sk| sk.lines.is_empty()));
+}
+
+/// Screenshots of Roof: Soffit's sketch for a look (not a check), in Rev and BIMCraft, light and dark and Dark UI with a Light
+/// Canvas: `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui soffit_shots -- --ignored`.
+#[test]
+#[ignore]
+fn soffit_shots() {
+    use crate::style::Profile;
+    let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
+    let looks = [
+        ("rev-light", Profile::Rev, false, false),
+        ("rev-dark", Profile::Rev, true, false),
+        ("bimcraft-dark", Profile::BimCraft, true, false),
+        ("bimcraft-dark-light-canvas", Profile::BimCraft, true, true),
+        ("bimcraft-light", Profile::BimCraft, false, false),
+    ];
+    for (name, profile, dark, light_canvas) in looks {
+        let mut h = super::software::drawn(HOUSE, profile, dark, light_canvas);
+        for _ in 0..4 {
+            h.run();
+        }
+        soffit_tool(&mut h);
+        // The Tools palette may list Pick Roof Edges under its fold: the tool as its button sets it.
+        h.state_mut().tool = Tool::SketchPickRoof;
+        h.run();
+        for p in [P2(4000.0, -600.0), P2(8600.0, 3000.0)] {
+            click(&mut h, p);
+        }
+        hover_plan(&mut h, P2(4000.0, 6590.0));
+        let shot = h.render().unwrap();
+        let _ = shot.save(std::path::Path::new(&folder).join(format!("soffit-sketch-{name}.png")));
+        for p in [P2(4000.0, 6600.0), P2(-600.0, 3000.0)] {
+            click(&mut h, p);
+        }
+        h.state_mut().tool = Tool::SketchPick;
+        h.run();
+        for p in [P2(4000.0, -20.0), P2(8020.0, 3000.0), P2(4000.0, 6020.0), P2(-20.0, 3000.0)] {
+            click(&mut h, p);
+        }
+        type_into(&mut h, "Height Offset From Level:", "2800");
+        h.state_mut().finish_sketch();
+        h.run();
+        press(&mut h, "Default 3D View");
+        for _ in 0..4 {
+            h.run();
+        }
+        if let Some(cam) = h.state().orbit.camera {
+            h.state_mut().orbit.camera = Some(bimcraft_core::view3d::Camera { elevation: -12.0, ..cam });
+        }
+        h.run();
+        let shot = h.render().unwrap();
+        let _ = shot.save(std::path::Path::new(&folder).join(format!("soffit-3d-{name}.png")));
+    }
+}

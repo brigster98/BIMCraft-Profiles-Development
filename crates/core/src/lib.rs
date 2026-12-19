@@ -381,6 +381,9 @@ pub mod site;
 pub mod skeleton;
 pub mod sketch;
 pub mod snap;
+pub mod soffit;
+#[cfg(test)]
+mod soffit_tests;
 #[cfg(test)]
 mod spot_coordinate_tests;
 pub mod spots;

@@ -7702,6 +7702,7 @@ mod site;
 mod sketch;
 mod sketch3d;
 mod smallest;
+mod soffit;
 mod software;
 mod spacemouse;
 mod spots;

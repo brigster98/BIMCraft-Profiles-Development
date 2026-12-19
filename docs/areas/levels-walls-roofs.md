@@ -208,6 +208,33 @@ BIMCraft follows Revit as tested. Left out:
 gutters, soffits, rake fascias and their cornice returns, a fascia's end cuts (Vertical, Horizontal, Perpendicular), fascias
 on roofs by extrusion and on shaped roofs, IFC and schedules.
 
+A roof soffit (Revit's Roof: Soffit; `soffit.rs`) is an element of its own, as Revit's is, not a part of a roof: a slab
+sketched under the eaves, of a layered soffit type (`types.soffit`, a floor type's thickness and layers; a new project has
+`Soffit - 19mm`, a 3/4" board), on a level with a Height Offset From Level (`offset`, its top). `soffit {sketch | loops |
+boundary + openings, level?, type?, offset?, slope?, arrow?}` makes one: `sketch` is drawn lines, as a floor's; `loops` is
+Revit's Pick Roof Edges and Pick Walls, each loop a list of picks (`{roof, edge}`, `{wall, face?}` with `face` a wall's
+`exterior-finish` by default, `interior-finish` or a core face, or a drawn `[[x,y],[x,y]]`), each pick the line it lies on,
+trimmed to meet the next (`soffit::lines_of_loops`), so the roof's edges and the walls' outer faces make a ring with the
+house as its hole. It slopes as a floor does: `slope` degrees along a slope `arrow`, or a sketch line with `defines_slope`
+and `slope`, made into an arrow from its middle square across it into the outline (`soffit::arrow_of`); its slab is its
+thickness plumb under its top, so thicker in plan by 1 / cos of the slope. As Revit's picked lines are locked, any straight
+sketch line that lies along a roof's edge or a wall's face (not its centre line) is locked to it (`Soffit::locks`,
+`soffit::locks_of`, on a new soffit and after Edit Boundary), and after every command (`soffit::keep`, from the engine) a
+locked line is moved onto where its host is now and its neighbours run on along themselves to meet it again, so the soffit
+follows the roof and walls it was picked on; undo takes both back together. A soffit moved or redrawn by the command keeps
+only the locks that still hold, and a host deleted leaves its line where it was, unlocked. `modify` changes its type, level,
+offset, slope and arrow; `type {category: "soffit"}` makes a type; move, rotate, mirror, scale, Change Base Level, copy and
+Insert from File take it; groups don't (it follows its hosts). A floor plan draws its outline in the cut pen where the cut
+passes through it and seen below the cut, down to the view depth; a ceiling plan draws it over the cut up to the range's
+top; the 3D view draws its slab in the ceiling colour; IFC writes an `IfcCovering` of `.USERDEFINED.` type `Soffit` with
+its covering quantities; schedules list it as "soffit". In the desktop, Roof: Soffit (under Roof, after Roof: Fascia) opens
+Create Soffit Boundary at once in a plan or a ceiling plan, with the Draw panel, Pick Walls and Pick Roof Edges: the roof
+edge nearest the pointer (`soffit::roof_edge_near`, any edge, eave or rake) lights along its whole length in the
+pre-selection colour, a 6 px strip with a halo and no halftone, and a click puts a line on it. The Options Bar has the
+Height Offset From Level and the Type Selector the soffit types; Finish makes it, and Edit Boundary redraws it. Left out:
+Room Bounding, Perimeter and Volume in Properties, Join Geometry with walls and roofs, a lock on a curved wall or a curved
+line, and picking in the 3D view.
+
 At a square corner of two compound walls, one core runs through and the other stops on it (`walls/compound.rs`). It takes
 two walls and nothing else joined there, ending at the same point square to each other, straight, on their centre lines,
 unattached, with the same base and top; each type three layers, finish, structure and finish, each with a material and a
