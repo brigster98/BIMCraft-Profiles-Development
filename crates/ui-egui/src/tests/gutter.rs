@@ -6,6 +6,8 @@ use bimcraft_core::gutter::GutterOn;
 
 const ROOF: &str = r#"family {"name": "Cornice", "category": "profile", "types": {"Small": {}}, "profile": [{"start": [0, 0], "end": [0, -200]}, {"start": [0, -200], "end": [100, -200]}, {"start": [100, -200], "end": [100, 0]}, {"start": [100, 0], "end": [0, 0]}]}
 family {"name": "K Gutter", "category": "profile", "types": {"5 in": {}}, "profile": [{"start": [0, 0], "end": [0, -100]}, {"start": [0, -100], "end": [125, -100]}, {"start": [125, -100], "end": [125, 0]}, {"start": [125, 0], "end": [0, 0]}]}
+type {"category": "fascia", "name": "Cornice", "profile": "Cornice", "profile_type": "Small"}
+type {"category": "gutter", "name": "K 5 in", "profile": "K Gutter", "profile_type": "5 in"}
 roof {"boundary": [[0, 0], [8000, 0], [8000, 6000], [0, 6000]], "slope": 30}"#;
 
 fn the_roof(h: &Harness<BimApp>) -> bimcraft_core::model::Roof {
@@ -29,11 +31,11 @@ fn hover(h: &mut Harness<BimApp>, q: [f64; 3]) -> Pos2 {
 fn gutter_lights_the_fascia_or_eave_under_the_cursor_and_clicks_add_and_take_off_its_eaves() {
     let mut h = app(ROOF);
     let id = ids(&h, "roof")[0];
-    h.state_mut().run("fascia", json!({"roof": id, "edges": [0, 1], "profile": "Cornice", "type": "Small"}));
+    h.state_mut().run("fascia", json!({"roof": id, "edges": [0, 1], "type": "Cornice"}));
     press(&mut h, "Default 3D View");
     h.state_mut().set_tool(Tool::Gutter);
     h.run();
-    h.state_mut().gutter_pick = Some(("K Gutter".into(), "5 in".into()));
+    assert_eq!(h.state().gutter_type(), Some("K 5 in".to_string()), "the project's gutter type");
     let z = h.state().session.model.roof_eave_height(&the_roof(&h));
     // On the south fascia's outer top edge: that edge lights, its whole length, and nothing of the gutter is drawn.
     let at = hover(&mut h, [4000.0, -100.0, z]);
@@ -71,6 +73,37 @@ fn gutter_lights_the_fascia_or_eave_under_the_cursor_and_clicks_add_and_take_off
 }
 
 #[test]
+fn gutter_places_the_type_the_type_selector_picks_and_edit_type_sets_its_profile_and_material() {
+    // As Revit: the gutter type holds the profile and the material; the Type Selector picks it, and the Options Bar has no
+    // profile of its own.
+    let script = format!(
+        "{ROOF}\n{}",
+        r#"family {"name": "Half Round", "category": "profile", "types": {"6 in": {}}, "profile": [{"start": [0, 0], "end": [0, -76]}, {"start": [0, -76], "end": [152, -76]}, {"start": [152, -76], "end": [152, 0]}, {"start": [152, 0], "end": [0, 0]}]}
+type {"category": "gutter", "name": "Half Round 6 in", "profile": "Half Round", "profile_type": "6 in"}"#
+    );
+    let mut h = app(&script);
+    press(&mut h, "Default 3D View");
+    h.state_mut().set_tool(Tool::Gutter);
+    h.run();
+    assert!(h.query_by_label("Profile:").is_none(), "no Profile on the Options Bar");
+    press(&mut h, "Type Selector");
+    press(&mut h, "Half Round 6 in");
+    assert_eq!(h.state().gutter_type(), Some("Half Round 6 in".to_string()));
+    let z = h.state().session.model.roof_eave_height(&the_roof(&h));
+    let at = hover(&mut h, [4000.0, 0.0, z]);
+    click_at(&mut h, at);
+    assert_eq!(the_roof(&h).gutters[0].type_name, "Half Round 6 in");
+    // Edit Type: its Profile and Material, as Revit's Gutter Type Properties.
+    press(&mut h, "Edit Type");
+    assert!(h.query_by_label("Profile").is_some() && h.query_by_label("Material").is_some(), "the type's Profile and Material");
+    let d = h.state_mut().type_dialog.as_mut().expect("Type Properties");
+    d.fascia_profile = Some("K Gutter : 5 in".into());
+    press(&mut h, "OK");
+    let t = &h.state().session.model.types.gutter["Half Round 6 in"];
+    assert_eq!((t.profile.as_str(), t.profile_type.as_str()), ("K Gutter", "5 in"), "{}", h.state().status.text);
+}
+
+#[test]
 fn gutter_is_listed_under_roof_and_says_where_it_works_in_plan() {
     let mut h = bimcraft(ROOF);
     press(&mut h, "Roof: Gutter");
@@ -90,6 +123,9 @@ fn gutter_shots() {
     let script = r#"wall {"points": [[0,0],[8000,0],[8000,6000],[0,6000],[0,0]], "height": 3000}
 family {"name": "Cornice", "category": "profile", "types": {"Classical": {}}, "profile": [{"start": [40, 0], "end": [40, -50]}, {"start": [40, -50], "end": [25, -80]}, {"start": [25, -80], "end": [25, -220]}, {"start": [25, -220], "end": [-250, -220]}, {"start": [-250, -220], "end": [-250, -200]}, {"start": [-250, -200], "end": [-20, -200]}, {"start": [-20, -200], "end": [-20, 0]}, {"start": [-20, 0], "end": [40, 0]}]}
 family {"name": "K Gutter", "category": "profile", "types": {"5 in": {}}, "profile": [{"start": [0, -10], "end": [0, -110]}, {"start": [0, -110], "end": [80, -110]}, {"start": [80, -110], "end": [110, -80]}, {"start": [110, -80], "end": [100, -60]}, {"start": [100, -60], "end": [125, -30]}, {"start": [125, -30], "end": [127, 0]}, {"start": [127, 0], "end": [120, 0]}, {"start": [120, 0], "end": [118, -30]}, {"start": [118, -30], "end": [92, -60]}, {"start": [92, -60], "end": [102, -80]}, {"start": [102, -80], "end": [77, -102]}, {"start": [77, -102], "end": [8, -102]}, {"start": [8, -102], "end": [8, -10]}, {"start": [8, -10], "end": [0, -10]}]}
+material {"name": "Trim White", "color": [240, 240, 236]}
+type {"category": "fascia", "name": "Cornice", "profile": "Cornice", "profile_type": "Classical", "material": "Trim White"}
+type {"category": "gutter", "name": "K 5 in Copper", "profile": "K Gutter", "profile_type": "5 in", "material": "Copper"}
 roof {"boundary": [[-600, -600], [8600, -600], [8600, 6600], [-600, 6600]], "slope": 35}"#;
     let looks = [
         ("rev-light", Profile::Rev, false, false),
@@ -101,13 +137,12 @@ roof {"boundary": [[-600, -600], [8600, -600], [8600, 6600], [-600, 6600]], "slo
     for (name, profile, dark, light_canvas) in looks {
         let mut h = super::software::drawn(script, profile, dark, light_canvas);
         let id = ids(&h, "roof")[0];
-        h.state_mut().run("fascia", json!({"roof": id, "profile": "Cornice", "type": "Classical"}));
+        h.state_mut().run("fascia", json!({"roof": id, "type": "Cornice"}));
         press(&mut h, "Default 3D View");
         for _ in 0..4 {
             h.run();
         }
         h.state_mut().set_tool(Tool::Gutter);
-        h.state_mut().gutter_pick = Some(("K Gutter".into(), "5 in".into()));
         h.run();
         let z = h.state().session.model.roof_eave_height(&the_roof(&h));
         // On the cornice's outer top edge, 40 out from the roof's.
@@ -115,10 +150,7 @@ roof {"boundary": [[-600, -600], [8600, -600], [8600, 6600], [-600, 6600]], "slo
             let at = hover(&mut h, q);
             click_at(&mut h, at);
         }
-        // Painted so the close-up tells them apart: the cornice white, the gutter copper.
-        h.state_mut().run("material", json!({"name": "Trim White", "color": [240, 240, 236]}));
-        h.state_mut().run("fascia_modify", json!({"roof": id, "fascia": 0, "material": "Trim White"}));
-        h.state_mut().run("gutter_modify", json!({"roof": id, "gutter": 0, "material": "Copper"}));
+        // The types paint them so the close-up tells them apart: the cornice white, the gutter copper.
         hover(&mut h, [-640.0, 3000.0, z]);
         let shot = h.render().unwrap();
         let _ = shot.save(std::path::Path::new(&folder).join(format!("gutter-{name}.png")));

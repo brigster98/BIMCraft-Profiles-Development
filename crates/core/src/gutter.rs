@@ -6,8 +6,12 @@
 //! the roof's footprint, overhang, slope, level and offset, and the fascia's profile and offsets. Where the fascia it hangs
 //! on is gone, or its corner, it hangs on the roof's edge at the underside instead.
 //!
+//! As in Revit, a gutter is of a gutter type ([`GutterType`], `types.gutter`), which holds the profile family's type it
+//! carries and its material; the Type Selector picks it. Gutters are Roofs > Gutters (`roofgutter`), a subcategory a view
+//! shows or hides, and `schedule {category: gutter}` lists them.
+//!
 //! The profile's origin sits on that edge, +x out from the roof and +y up. Two gutter runs mitre where their ends meet when
-//! they are the same gutter (the same profile family and type, host, flips, angle and offsets) and their origins are at the
+//! they are the same gutter (the same gutter type, host, flips, angle and offsets) and their origins are at the
 //! same place (x, y and z). They may be runs of one gutter, of two on one roof, or of gutters on two roofs. A gutter never
 //! mitres with a fascia or a wall sweep. There is no switch for it: anything else is cut square to the run.
 
@@ -35,11 +39,22 @@ pub enum GutterOn {
     Fascia,
 }
 
-/// A gutter along a roof's eaves: profile family `profile`'s type `type_name`, along the footprint's `edges` (numbered as
+/// A gutter type, as Revit's Gutter type: the profile family's type its gutters carry (`profile`, `profile_type`) and their
+/// `material` (none, the roof's look). Its gutters place it; the Type Selector picks it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GutterType {
+    pub profile: String,
+    pub profile_type: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub material: String,
+}
+
+/// A gutter along a roof's eaves: of gutter type `type_name` ([`GutterType`]: its profile and material), along the footprint's `edges` (numbered as
 /// `gables` numbers them), its origin on the edge it hangs `on` (the fascia's `corner`; none, its outermost), moved
 /// `horizontal` mm out and `vertical` mm up, its profile turned `angle` degrees about its origin (counter-clockwise, looking
 /// along the run), mirrored across its y axis when `flip` (Revit's Flip About Vertical Axis) and its x axis when
-/// `upside_down` (About Horizontal Axis), in `material` (none, the roof's look), with a `mark`.
+/// `upside_down` (About Horizontal Axis), with a `mark`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Gutter {
@@ -48,7 +63,6 @@ pub struct Gutter {
     pub id: Id,
     #[serde(default, skip_serializing_if = "crate::ids::Guid::is_nil")]
     pub guid: crate::ids::Guid,
-    pub profile: String,
     #[serde(rename = "type")]
     pub type_name: String,
     pub edges: Vec<usize>,
@@ -66,8 +80,6 @@ pub struct Gutter {
     pub flip: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub upside_down: bool,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub material: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub mark: String,
 }
@@ -96,8 +108,7 @@ pub const MAX_OFFSET: f64 = 10_000.0;
 impl Gutter {
     /// Whether it and `o` are the same gutter, so their runs mitre where their origins meet.
     fn same(&self, o: &Gutter) -> bool {
-        self.profile == o.profile
-            && self.type_name == o.type_name
+        self.type_name == o.type_name
             && self.flip == o.flip
             && self.upside_down == o.upside_down
             && self.on == o.on
@@ -207,8 +218,9 @@ fn meeting(all: &Everyone<'_>, g: &Gutter, at: P2, out: f64, z: f64, ends_here: 
 
 /// Gutter `g` of roof `r`, worked out: one piece for each run, its ends mitred where the same gutter meets them, else square.
 fn mesh(m: &Model, all: &Everyone<'_>, r: &Roof, g: &Gutter) -> Result<Vec<Built>, String> {
-    let fam = m.families.get(&g.profile).ok_or("no profile")?;
-    let regions: Vec<Region> = fam.profile_regions(&g.type_name, &Default::default())?;
+    let t = m.types.gutter.get(&g.type_name).ok_or("no gutter type")?;
+    let fam = m.families.get(&t.profile).ok_or("no profile")?;
+    let regions: Vec<Region> = fam.profile_regions(&t.profile_type, &Default::default())?;
     // Upside down is mirrored across its x axis: turned half round and mirrored across its y, as a fascia is.
     let (angle, flip) = (g.angle + if g.upside_down { 180.0 } else { 0.0 }, g.flip != g.upside_down);
     let mut out = Vec::new();
@@ -232,7 +244,7 @@ fn mesh(m: &Model, all: &Everyone<'_>, r: &Roof, g: &Gutter) -> Result<Vec<Built
         if crate::geom::area(&footprint) < 0.0 {
             footprint.reverse();
         }
-        out.push(Built { tris, material: g.material.clone(), footprint, bottom: run.z + bottom, top: run.z + top });
+        out.push(Built { tris, material: t.material.clone(), footprint, bottom: run.z + bottom, top: run.z + top });
     }
     Ok(out)
 }
@@ -357,23 +369,13 @@ pub(crate) fn check(m: &Model, r: &Roof, who: &str) -> Result<(), String> {
                 "{what}: edge {k} already has the same gutter, gutter {j}; give it other eaves, or change gutter {j}'s `edges`"
             ));
         }
-        let fam = m
-            .families
-            .get(&g.profile)
-            .ok_or_else(|| format!("{what}: there's no family `{}`; load a profile family (`category: profile`) first", g.profile))?;
-        if !fam.is_profile() {
-            return Err(format!("{what}: `{}` isn't a profile family (`category: profile`)", g.profile));
-        }
-        if !fam.types.contains_key(&g.type_name) {
-            let names: Vec<&str> = fam.types.keys().map(String::as_str).collect();
-            return Err(format!("{what}: profile `{}` has no type `{}` (there are: {})", g.profile, g.type_name, names.join(", ")));
-        }
-        match fam.profile_regions(&g.type_name, &Default::default()) {
-            Ok(x) if !x.is_empty() => {}
-            Ok(_) => {
-                return Err(format!("{what}: profile `{}` type `{}` has no outline yet; draw its profile first", g.profile, g.type_name));
-            }
-            Err(e) => return Err(format!("{what}: profile `{}` type `{}` doesn't make an outline: {e}", g.profile, g.type_name)),
+        if !m.types.gutter.contains_key(&g.type_name) {
+            let names: Vec<&str> = m.types.gutter.keys().map(String::as_str).collect();
+            return Err(format!(
+                "{what}: there's no gutter type `{}` (there are: {}); make one with `type {{category: gutter, name, profile, profile_type}}`",
+                g.type_name,
+                names.join(", ")
+            ));
         }
         if g.mark.len() > crate::model::MAX_TEXT {
             return Err(format!("{what}: `mark` is up to {} bytes", crate::model::MAX_TEXT));
@@ -384,9 +386,75 @@ pub(crate) fn check(m: &Model, r: &Roof, who: &str) -> Result<(), String> {
         if g.corner.is_some() && g.on != GutterOn::Fascia {
             return Err(format!("{what}: `corner` names a fascia's edge; give it with `on: fascia`"));
         }
-        if !g.material.is_empty() && !m.materials.contains_key(&g.material) {
-            return Err(format!("{what}: material `{}` isn't in the library; add it with `material`", g.material));
+    }
+    Ok(())
+}
+
+/// Why the project's gutter types can't be, if they can't: a profile that isn't a profile family of the project's, a type it
+/// hasn't or one with no outline, a material the library hasn't.
+pub(crate) fn check_types(m: &Model) -> Result<(), String> {
+    for (name, t) in &m.types.gutter {
+        let what = format!("gutter type `{name}`");
+        let fam = m
+            .families
+            .get(&t.profile)
+            .ok_or_else(|| format!("{what}: there's no family `{}`; load a profile family (`category: profile`) first", t.profile))?;
+        if !fam.is_profile() {
+            return Err(format!("{what}: `{}` isn't a profile family (`category: profile`)", t.profile));
+        }
+        if !fam.types.contains_key(&t.profile_type) {
+            let names: Vec<&str> = fam.types.keys().map(String::as_str).collect();
+            return Err(format!("{what}: profile `{}` has no type `{}` (there are: {})", t.profile, t.profile_type, names.join(", ")));
+        }
+        match fam.profile_regions(&t.profile_type, &Default::default()) {
+            Ok(g) if !g.is_empty() => {}
+            Ok(_) => {
+                return Err(format!(
+                    "{what}: profile `{}` type `{}` has no outline yet; draw its profile first",
+                    t.profile, t.profile_type
+                ));
+            }
+            Err(e) => return Err(format!("{what}: profile `{}` type `{}` doesn't make an outline: {e}", t.profile, t.profile_type)),
+        }
+        if !t.material.is_empty() && !m.materials.contains_key(&t.material) {
+            return Err(format!("{what}: material `{}` isn't in the library; add it with `material`", t.material));
         }
     }
     Ok(())
+}
+
+/// After a command: the gutters of each roof it changed the footprint of numbered again for its edges now
+/// ([`crate::fascia::remap_edges`], as fascias are); a gutter left on none goes.
+pub(crate) fn keep(s: &mut crate::engine::Session, before: &Model) {
+    let changed: Vec<(Id, Roof)> = s
+        .model
+        .rare("roof")
+        .into_iter()
+        .filter_map(|id| {
+            let Some(Element::Roof(now)) = s.model.elements.get(id) else { return None };
+            let Some(Element::Roof(old)) = before.elements.get(id) else { return None };
+            let moved = old.boundary != now.boundary || old.courtyards != now.courtyards;
+            (moved && !now.gutters.is_empty()).then(|| (id, old.clone()))
+        })
+        .collect();
+    let mut dropped = false;
+    for (id, old) in changed {
+        let Some(Element::Roof(now)) = s.model.elements.get(id) else { continue };
+        let edges: Vec<Vec<usize>> = now.gutters.iter().map(|g| crate::fascia::remap_edges(&old, now, &g.edges)).collect();
+        if now.gutters.iter().zip(&edges).all(|(g, e)| g.edges == *e) {
+            continue;
+        }
+        if let Some(Element::Roof(r)) = s.model_mut().elements.get_mut(id) {
+            for (g, e) in r.gutters.iter_mut().zip(edges) {
+                g.edges = e;
+            }
+            let n = r.gutters.len();
+            r.gutters.retain(|g| !g.edges.is_empty());
+            dropped |= r.gutters.len() < n;
+        }
+    }
+    // A gutter gone takes its id and GUID out of the library.
+    if dropped && !s.model.library_in_step() {
+        s.model_mut().sync_library();
+    }
 }

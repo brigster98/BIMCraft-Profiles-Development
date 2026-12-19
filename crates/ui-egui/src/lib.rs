@@ -1502,12 +1502,8 @@ pub struct BimApp {
     window_flip_facing: bool,
     /// The profile family and type Wall: Sweep places, as picked in its Options Bar.
     sweep_pick: Option<(String, String)>,
-    /// The profile family and type Roof: Fascia places, as picked in its Options Bar.
-    fascia_pick: Option<(String, String)>,
     /// The fascia Roof: Fascia's clicks go on with (its roof and GUID) until Restart Fascia; none, the next click starts one.
     fascia_current: Option<(Id, bimcraft_core::ids::Guid)>,
-    /// The profile family and type Roof: Gutter places, as picked in its Options Bar.
-    gutter_pick: Option<(String, String)>,
     /// The gutter Roof: Gutter's clicks go on with (its roof and GUID) until Restart Gutter; none, the next click starts one.
     gutter_current: Option<(Id, bimcraft_core::ids::Guid)>,
     /// Whether Wall: Sweep places Vertical (up the wall where the cursor is) rather than Horizontal.
@@ -2676,9 +2672,7 @@ impl BimApp {
             rehost: None,
             window_flip_facing: false,
             sweep_pick: None,
-            fascia_pick: None,
             fascia_current: None,
-            gutter_pick: None,
             gutter_current: None,
             sweep_vertical: false,
             sweep_sel: None,
@@ -8380,8 +8374,6 @@ impl BimApp {
                     }
                 }
                 Tool::WallSweep => self.sweep_options(ui),
-                Tool::Fascia => self.fascia_options(ui),
-                Tool::Gutter => self.gutter_options(ui),
                 Tool::Offset => self.offset_options(ui),
                 Tool::Component => self.component_options(ui),
                 _ => {}

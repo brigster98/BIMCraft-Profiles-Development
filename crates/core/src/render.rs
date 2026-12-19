@@ -5478,19 +5478,29 @@ pub(crate) fn plan_raw(
         // A roof's fascias and gutters ([`crate::fascia`], [`crate::gutter`]), as a wall's sweeps: cut, or seen from above down to the view depth.
         if let Element::Roof(_) = e {
             d.drawing(Some(id));
-            for b in crate::fascia::built(m, id).into_iter().chain(crate::gutter::built(m, id)) {
-                if b.top <= range.depth - TOL || b.bottom > range.cut {
+            // Each in its subcategory of Roofs (Fascias, Gutters), none drawn where it is hidden.
+            type Builds = fn(&Model, Id) -> Vec<walls::sweeps::Built>;
+            let parts: [(&'static str, Builds); 2] = [("rooffascia", crate::fascia::built), ("roofgutter", crate::gutter::built)];
+            for (sub, built) in parts {
+                if resolved.hides(sub) {
                     continue;
                 }
-                d.owner = Some(id);
-                if b.bottom < range.cut && b.top > range.cut {
-                    for ring in crate::family::views::plan_cut_outlines(&b.tris, range.cut) {
-                        d.line(&ring, Pen::CUT, INK, true);
+                d.sub(Some(sub));
+                for b in built(m, id) {
+                    if b.top <= range.depth - TOL || b.bottom > range.cut {
+                        continue;
                     }
-                } else {
-                    d.line(&b.footprint, BY_CATEGORY, INK, true);
+                    d.owner = Some(id);
+                    if b.bottom < range.cut && b.top > range.cut {
+                        for ring in crate::family::views::plan_cut_outlines(&b.tris, range.cut) {
+                            d.line(&ring, Pen::CUT, INK, true);
+                        }
+                    } else {
+                        d.line(&b.footprint, BY_CATEGORY, INK, true);
+                    }
                 }
             }
+            d.sub(None);
             continue;
         }
         let Element::Wall(w) = e else { continue };

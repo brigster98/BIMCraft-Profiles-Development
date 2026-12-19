@@ -1,16 +1,14 @@
 //! Roof: Gutter in the 3D view, as Revit's Place Gutter: the horizontal edge under the cursor that a gutter can hang on
 //! lights along its whole length in the pre-selection colour, with no preview of the gutter (as Revit lights what a click
 //! picks): a roof's eave at its underside or its top, or any edge of a fascia along an eave (a corner of its outline),
-//! whichever is nearest. A click hangs a gutter on that edge, and a click on an eave that a gutter of that profile and edge
+//! whichever is nearest. A click hangs a gutter on that edge, and a click on an eave that a gutter of that type and edge
 //! has already takes it off (Revit's Add/Remove Segments), lit in the error colour. The first click starts a gutter and the
 //! clicks after it go on with it on that roof, until Restart Gutter (the Placement panel) starts another; a gutter mitres
-//! only with another gutter the same whose origin meets its own (`gutter.rs`, in the core). The Options Bar picks the
-//! profile family and type.
+//! only with another gutter the same whose origin meets its own (`gutter.rs`, in the core). The Type Selector picks the
+//! gutter type, which holds the profile and the material, as Revit's; the Options Bar has nothing of its own.
 
 use super::*;
 use bimcraft_core::gutter::{self, Gutter, GutterOn};
-use bimcraft_core::walls::sweeps;
-use egui::ComboBox;
 use serde_json::Value;
 
 /// How near the edge's line, in pixels, the cursor must be to pick it.
@@ -33,12 +31,11 @@ pub(crate) struct GutterAim {
 }
 
 impl BimApp {
-    /// The profile family and type Roof: Gutter places: the one picked in the Options Bar while the project still has it,
-    /// else its first profile's first type.
-    pub(crate) fn gutter_profile(&self) -> Option<(String, String)> {
-        let all = sweeps::profiles(&self.session.model);
-        let picked = self.gutter_pick.as_ref().filter(|(f, t)| all.iter().any(|(name, types)| name == f && types.contains(t)));
-        picked.cloned().or_else(|| all.into_iter().find_map(|(f, types)| types.into_iter().next().map(|t| (f, t))))
+    /// The gutter type Roof: Gutter places, as Revit's: the one the Type Selector picked while the project still has it, else
+    /// its first.
+    pub(crate) fn gutter_type(&self) -> Option<String> {
+        let all = &self.session.model.types.gutter;
+        self.types.get("gutter").filter(|t| all.contains_key(*t)).cloned().or_else(|| all.keys().next().cloned())
     }
 
     /// Roof: Gutter's aim at pixel `at` of the 3D view showing `base`; none while another tool is on or off every edge.
@@ -56,14 +53,14 @@ impl BimApp {
     }
 
     /// What a click on eave `edge` of roof `roof`, hanging `on` an edge (a fascia's `corner`), would run: the eave taken off
-    /// the gutter of the picked profile on that edge that has it, or added to the gutter the clicks go on with, or a new
-    /// gutter of the picked profile there.
+    /// the gutter of the picked type on that edge that has it, or added to the gutter the clicks go on with, or a new
+    /// gutter of the picked type there.
     fn gutter_aim(&self, base: &Model, roof: Id, edge: usize, on: GutterOn, corner: Option<usize>) -> Option<GutterAim> {
         let Some(Element::Roof(r)) = base.elements.get(roof) else { return None };
-        let (profile, type_name) = self.gutter_profile()?;
+        let type_name = self.gutter_type()?;
         let line = gutter::host_line(base, roof, edge, on, corner)?;
-        let this = |g: &Gutter| g.profile == profile && g.type_name == type_name && g.on == on && g.corner == corner;
-        // A gutter of this profile on this edge with the eave already: a click takes it off. Else the one the clicks go on
+        let this = |g: &Gutter| g.type_name == type_name && g.on == on && g.corner == corner;
+        // A gutter of this type on this edge with the eave already: a click takes it off. Else the one the clicks go on
         // with, on this roof: a click adds the eave to it.
         let has = r.gutters.iter().position(|g| this(g) && g.edges.contains(&edge));
         let current = self
@@ -84,7 +81,7 @@ impl BimApp {
                 ("gutter_modify", json!({"roof": roof, "gutter": j, "edges": edges}), false)
             }
             (None, None) => {
-                let mut p = json!({"roof": roof, "edges": [edge], "profile": profile, "type": type_name});
+                let mut p = json!({"roof": roof, "edges": [edge], "type": type_name});
                 p["on"] = serde_json::to_value(on).unwrap_or(Value::Null);
                 if let Some(c) = corner {
                     p["corner"] = json!(c);
@@ -110,9 +107,9 @@ impl BimApp {
     /// A click of Roof: Gutter in the 3D view: the edge under the cursor given its gutter, or one it has taken off. Says why
     /// where it can't be.
     pub(crate) fn place_gutter_3d(&mut self) {
-        if self.gutter_profile().is_none() {
+        if self.gutter_type().is_none() {
             self.status = Status {
-                text: t("Load or make a profile family first (Family Editor, category Profile).").into(),
+                text: t("Make a gutter type first: load a profile family (category Profile), then a gutter type of it.").into(),
                 error: true,
                 folders: Vec::new(),
             };
@@ -156,24 +153,5 @@ impl BimApp {
     #[cfg(test)]
     pub(crate) fn gutter_lit(&self) -> Option<([P3; 2], GutterOn, Option<usize>, bool)> {
         self.orbit.gutter.as_ref().map(|a| (a.line, a.on, a.corner, a.removing))
-    }
-
-    /// Roof: Gutter's Options Bar: the profile and its type. What it hangs on is the edge the click picks.
-    pub(crate) fn gutter_options(&mut self, ui: &mut Ui) {
-        let all = sweeps::profiles(&self.session.model);
-        let now = self.gutter_profile();
-        let l = ui.label(t("Profile:"));
-        let shown = now.as_ref().map_or_else(|| t("none in the project").to_string(), |(f, ty)| format!("{f} : {ty}"));
-        let c = ComboBox::from_id_salt("gutter-profile").selected_text(shown).width(160.0).show_ui(ui, |ui| {
-            for (f, types) in &all {
-                for ty in types {
-                    let on = now.as_ref().is_some_and(|(a, b)| a == f && b == ty);
-                    if ui.selectable_label(on, format!("{f} : {ty}")).clicked() {
-                        self.gutter_pick = Some((f.clone(), ty.clone()));
-                    }
-                }
-            }
-        });
-        c.response.labelled_by(l.id);
     }
 }

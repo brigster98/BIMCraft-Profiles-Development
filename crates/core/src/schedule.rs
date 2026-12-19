@@ -348,6 +348,10 @@ const OWN: &[(&str, usize, &[Own])] = &[
     // A curtain wall's parts have no ids of their own: `host` is its wall, what picking a row selects.
     ("curtainpanel", 5, &[TYPE, WIDTH, HEIGHT, AREA, HOST_WALL, THICKNESS, COUNT]),
     ("mullion", 3, &[TYPE, LENGTH, HOST_WALL, COUNT]),
+    // A roof's fascias (Revit's Roofs > Fascias), a row each.
+    ("fascia", 4, &[TYPE, LENGTH, MARK, ("Roof", Kind::Number, From::Key("roof")), LEVEL, COUNT]),
+    // A roof's gutters (Revit's Roofs > Gutters), a row each.
+    ("gutter", 4, &[TYPE, LENGTH, MARK, ("Roof", Kind::Number, From::Key("roof")), LEVEL, COUNT]),
     (
         "floor",
         5,
@@ -1315,6 +1319,12 @@ fn sources<'a>(m: &'a Model, sc: &Schedule, cat: &str) -> Vec<(Id, &'a Element, 
     if matches!(cat, "curtainpanel" | "mullion") {
         return curtain_parts(m, cat);
     }
+    if cat == "fascia" {
+        return fascias(m);
+    }
+    if cat == "gutter" {
+        return gutters(m);
+    }
     if cat == MULTI {
         let cats = listed(sc);
         let rooms = Rooms::new(m);
@@ -1346,6 +1356,38 @@ fn sources<'a>(m: &'a Model, sc: &Schedule, cat: &str) -> Vec<(Id, &'a Element, 
                     "perimeter_m": (perimeter / 10.0).round() / 100.0, "volume_m3": (m.mass_volume(ms, z, z + up) / 1e7).round() / 100.0,
                 }),
             ));
+        }
+    }
+    out
+}
+
+/// A row for each fascia of the project's roofs: its type, length along its origin, mark and roof.
+fn fascias(m: &Model) -> Vec<(Id, &Element, Value)> {
+    let mut out = Vec::new();
+    for id in m.rare("roof") {
+        let Some(e @ Element::Roof(r)) = m.elements.get(id) else { continue };
+        for (n, f) in r.fascias.iter().enumerate() {
+            let json = serde_json::json!({
+                "id": f.id, "type": f.type_name, "length": crate::fascia::length(m, id, n), "mark": f.mark, "roof": id,
+                "level": r.level,
+            });
+            out.push((id, e, json));
+        }
+    }
+    out
+}
+
+/// A row for each gutter of the project's roofs: its type, length along its eaves, mark and roof.
+fn gutters(m: &Model) -> Vec<(Id, &Element, Value)> {
+    let mut out = Vec::new();
+    for id in m.rare("roof") {
+        let Some(e @ Element::Roof(r)) = m.elements.get(id) else { continue };
+        for (n, g) in r.gutters.iter().enumerate() {
+            let json = serde_json::json!({
+                "id": g.id, "type": g.type_name, "length": crate::gutter::length(m, id, n), "mark": g.mark, "roof": id,
+                "level": r.level,
+            });
+            out.push((id, e, json));
         }
     }
     out
