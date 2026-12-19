@@ -75,7 +75,7 @@ Modify | Fascias with a fascia picked, and its Properties:
 Run on the branch (15 commits on main d7535715, tip af81c5c2):
 
 - `cargo fmt --check`: clean.
-- `cargo test -p bimcraft-core`: 4,503 passed (the library, without the long `hostile_params_never_panic_or_break_the_model` sweep, which didn't finish in our cloud box's time limit), plus `tests/agent_docs` 3 passed.
+- `cargo test -p bimcraft-core`: 4,503 passed in the library, plus `tests/agent_docs` 3 passed. The long `hostile_params_never_panic_or_break_the_model` sweep, run alone on af81c5c2, passed in 71 minutes.
 - `cargo test -p bimcraft-ui-egui`: 2,975 passed, 14 ignored; 7 failed with "No adapter found" because our box has no GPU (they pass on a machine with one).
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean apart from two lints already on main under Rust 1.97 (`manual_range_contains` in `railings/path.rs`, `drop_non_drop` in `render.rs`), which this PR doesn't touch.
 
