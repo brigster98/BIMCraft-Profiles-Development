@@ -3000,6 +3000,9 @@ pub struct Roof {
     /// Its fascias (Revit's Roof: Fascia): profile families carried along its level eaves ([`crate::fascia`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fascias: Vec<crate::fascia::Fascia>,
+    /// Its gutters (Revit's Roof: Gutter): profile families hung off its fascias along its level eaves ([`crate::gutter`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gutters: Vec<crate::gutter::Gutter>,
 }
 
 impl Element {
@@ -14911,6 +14914,7 @@ impl Model {
                 known(&who, &r.type_name, &self.types.roof)?;
                 level_ok(r.level)?;
                 crate::fascia::check(self, r, &who)?;
+                crate::gutter::check(self, r, &who)?;
                 coord(&format!("{who} overhang"), r.overhang)?;
                 coord(&format!("{who} offset"), r.offset)?;
                 match &r.extrusion {

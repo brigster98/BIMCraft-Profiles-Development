@@ -199,8 +199,25 @@ the Build panel's list) works in a 3D view (`orbit/fascias.rs`): the level eave 
 (`fascia::eave_at`), lights in the accent with the fascia a click adds halftone under it, mitred with what is there
 (`fascia::preview`); a click adds it to the roof's fascia of the profile picked in the Options Bar (Under Deck or Top of
 Roof), or starts one, and a click on an eave that has it already lights it in the error colour and takes it off. Left out:
-gutters, soffits, rake fascias and their cornice returns, a fascia's end cuts (Vertical, Horizontal, Perpendicular), fascias
+soffits, rake fascias and their cornice returns, a fascia's end cuts (Vertical, Horizontal, Perpendicular), fascias
 on roofs by extrusion and on shaped roofs, IFC and schedules.
+
+Gutters (Revit's Roof: Gutter; `gutter.rs`) run along a roof's level eaves as fascias do, from the same profile families,
+and hang off the fascia there: `Roof::gutters` holds each, its profile and type, the edges it runs along, what it hangs `on`
+(`fascia`, the default, or `edge`), its `horizontal` and `vertical` offsets, its `angle` (the profile turned about its origin,
+counter-clockwise looking along the run, -360° to 360°), `flip` and material. On a fascia, its origin is the outer top
+corner of the first of the roof's fascias along that edge: the farthest out and the highest its placed profile reaches
+(`fascia::outer_top`), so it moves with the fascia's type and offsets and stays when the fascia is taken off, back on the
+roof's edge at the underside of its build-up, where it hangs with `on: edge`. `gutter`, `gutter_modify` and `gutter_remove`
+work as the fascia's three (each gutter a part, "gutter", named by its index, id or GUID). Two gutter runs mitre only when
+they are the same gutter (profile, type, `on`, offsets, angle and flip) and their origins meet at the same x, y and z, the
+fascia under each counted (`gutter::meeting`): a gutter never mitres with a fascia or a wall sweep, and a gutter on a fascia
+stops square where the next eave has none. There is no join switch, as in Revit. They draw, cut and are checked as fascias
+are (`gutter::check`, `MAX_GUTTERS`, `MAX_GUTTER_TRIANGLES`). In the desktop, Roof: Gutter is the row after Fascia under
+Roof (`orbit/gutters.rs`): the eave nearest the cursor lights where the gutter would hang (`gutter::host_line`), with the
+gutter halftone; clicks add eaves to the roof's gutter of the picked profile or take them off, and the Options Bar's Hang On
+picks Fascia or Roof Edge. How Revit's gutters behave, from its public help, is in the project's research notes. Left out:
+downspouts (to be sized by `storm_size`), end caps, gutters on model lines, soffits and sloped edges, IFC and schedules.
 
 At a square corner of two compound walls, one core runs through and the other stops on it (`walls/compound.rs`). It takes
 two walls and nothing else joined there, ending at the same point square to each other, straight, on their centre lines,

@@ -1,0 +1,353 @@
+//! Gutters: a project's profile family carried along a roof's level eaves (`gutter`), hung off the fascia that runs there
+//! (its origin on the fascia's outer top corner), or off the roof's edge where none does. A gutter follows its roof and its
+//! fascia, mitres only with the same gutter wherever their origins meet, never with a fascia, is cut square where it doesn't,
+//! draws in 3D and in plan, saves and reads again, follows its profile's rename, and is refused where it can't be.
+
+use serde_json::{Value, json};
+
+use crate::engine::Session;
+use crate::ids::Id;
+use crate::model::{Element, Model, Roof};
+use crate::view3d::P3;
+
+fn run(s: &mut Session, id: &str, p: Value) -> Value {
+    s.execute(id, &p).unwrap_or_else(|e| panic!("{id} {p}: {e}"))
+}
+
+fn err(s: &mut Session, id: &str, p: Value) -> String {
+    let before = s.model.clone();
+    match s.execute(id, &p) {
+        Ok(r) => panic!("{id} {p} should have been refused, and did {r}"),
+        Err(e) => {
+            assert_eq!(*s.model, *before, "a refused {id} changes nothing");
+            e
+        }
+    }
+}
+
+/// The profile families "Cornice", a 100 wide by 200 deep box hanging under its origin and standing out from it (type
+/// `Small`; `Large` 150 by 300), and "Gutter", a 125 wide by 100 deep box the same way (type `K5`; `K6` 150 by 110).
+fn profiles(s: &mut Session) {
+    for (name, types) in [
+        ("Cornice", json!({"Small": {"Depth": 100, "Height": 200}, "Large": {"Depth": 150, "Height": 300}})),
+        ("Gutter", json!({"K5": {"Depth": 125, "Height": 100}, "K6": {"Depth": 150, "Height": 110}})),
+    ] {
+        run(
+            s,
+            "family",
+            json!({"name": name, "category": "profile",
+                   "parameters": [{"name": "Depth", "kind": "length", "value": 100}, {"name": "Height", "kind": "length", "value": 100}],
+                   "types": types,
+                   "profile": [{"start": [0, 0], "end": [0, "-Height"]}, {"start": [0, "-Height"], "end": ["Depth", "-Height"]},
+                               {"start": ["Depth", "-Height"], "end": ["Depth", 0]}, {"start": ["Depth", 0], "end": [0, 0]}]}),
+        );
+    }
+}
+
+/// A 4 m square hip roof, 30°, with no overhang past its boundary (its edges south 0, east 1, north 2, west 3), and the
+/// profile families of [`profiles`].
+fn hip() -> (Session, Id) {
+    let mut s = Session::new();
+    profiles(&mut s);
+    let id =
+        run(&mut s, "roof", json!({"boundary": [[0, 0], [4000, 0], [4000, 4000], [0, 4000]], "slope": 30}))["id"].as_u64().unwrap() as Id;
+    (s, id)
+}
+
+fn roof(m: &Model, id: Id) -> &Roof {
+    let Some(Element::Roof(r)) = m.elements.get(id) else { panic!("no roof {id}") };
+    r
+}
+
+/// Roof `id`'s gutters' triangles, each run as it is built.
+fn gutters(m: &Model, id: Id) -> Vec<Vec<[P3; 3]>> {
+    crate::gutter::built(m, id).into_iter().map(|b| b.tris).collect()
+}
+
+fn all(m: &Model, id: Id) -> Vec<[P3; 3]> {
+    gutters(m, id).into_iter().flatten().collect()
+}
+
+fn has(tris: &[[P3; 3]], p: [f64; 3]) -> bool {
+    tris.iter().flatten().any(|q| (0..3).all(|k| (q[k] - p[k]).abs() < 1e-6))
+}
+
+fn volume(tris: &[[P3; 3]]) -> f64 {
+    use crate::view3d::{cross, dot};
+    tris.iter().map(|[a, b, c]| dot(*a, cross(*b, *c)) / 6.0).sum()
+}
+
+/// The underside of roof `id`'s build-up at its eaves.
+fn eave(m: &Model, id: Id) -> f64 {
+    m.roof_eave_height(roof(m, id))
+}
+
+#[test]
+fn a_gutter_hangs_off_the_fascia_round_a_hip_roof_and_mitres_at_every_corner() {
+    let (mut s, id) = hip();
+    run(&mut s, "fascia", json!({"roof": id, "profile": "Cornice", "type": "Small"}));
+    let r = run(&mut s, "gutter", json!({"roof": id, "profile": "Gutter", "type": "K5"}));
+    assert_eq!(r["edges"], json!([0, 1, 2, 3]), "every level eave, when no edge is named");
+    let z = eave(&s.model, id);
+    let tris = all(&s.model, id);
+    // On the fascia's outer top corner: out from 100 to 225 past the roof's edge, from the deck's underside down by 100.
+    assert!(tris.iter().flatten().all(|q| q[2] <= z + 1e-6 && q[2] >= z - 100.0 - 1e-6));
+    assert!(tris.iter().flatten().all(|q| q[1] <= -100.0 + 1e-6 || q[1] >= 4100.0 - 1e-6 || q[0] <= -100.0 + 1e-6 || q[0] >= 4100.0 - 1e-6));
+    for p in [[-225.0, -225.0, z], [4225.0, -225.0, z], [4225.0, 4225.0, z - 100.0], [-225.0, 4225.0, z]] {
+        assert!(has(&tris, p), "reaches the corner {p:?}");
+    }
+    // Together they are the profile carried round the outside of the fascia.
+    let ring = 4450.0_f64.powi(2) - 4200.0_f64.powi(2);
+    let total = volume(&tris);
+    assert!((total - ring * 100.0).abs() < 1.0, "{total} against {}", ring * 100.0);
+}
+
+#[test]
+fn a_gutter_where_no_fascia_runs_hangs_off_the_roofs_edge_as_it_does_when_told_to() {
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5"}));
+    let f = all(&s.model, id);
+    assert!(f.iter().flatten().all(|q| q[1] <= 1e-6 && q[1] >= -125.0 - 1e-6), "on the roof's edge");
+    // With a fascia there, `on: edge` keeps it on the roof's edge all the same.
+    run(&mut s, "fascia", json!({"roof": id, "edges": [0], "profile": "Cornice", "type": "Small"}));
+    assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= -100.0 + 1e-6), "moved out onto the fascia that came");
+    run(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "on": "edge"}));
+    assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= 1e-6 && q[1] >= -125.0 - 1e-6), "back on the roof's edge");
+    let e = err(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "on": "soffit"}));
+    assert!(e.contains("on"), "{e}");
+}
+
+#[test]
+fn a_gutter_follows_its_fascias_size() {
+    let (mut s, id) = hip();
+    run(&mut s, "fascia", json!({"roof": id, "edges": [0], "profile": "Cornice", "type": "Small", "horizontal": 20}));
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5"}));
+    let z = eave(&s.model, id);
+    // The fascia's outer face, 20 out and 100 deep: the gutter from 120 to 245 out.
+    assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= -120.0 + 1e-6 && q[1] >= -245.0 - 1e-6));
+    // The fascia made larger and lowered: the gutter goes out with it, and down to its top.
+    run(&mut s, "fascia_modify", json!({"roof": id, "fascia": 0, "type": "Large", "horizontal": 0, "vertical": -40}));
+    let f = all(&s.model, id);
+    assert!(f.iter().flatten().all(|q| q[1] <= -150.0 + 1e-6 && q[1] >= -275.0 - 1e-6), "out past the larger fascia");
+    assert!(f.iter().flatten().all(|q| q[2] <= z - 40.0 + 1e-6 && q[2] >= z - 140.0 - 1e-6), "at its top");
+    // The fascia taken off: the gutter stays, on the roof's edge.
+    run(&mut s, "fascia_remove", json!({"roof": id, "fascia": 0}));
+    assert_eq!(roof(&s.model, id).gutters.len(), 1);
+    assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= 1e-6 && q[1] >= -125.0 - 1e-6));
+}
+
+#[test]
+fn gutters_mitre_only_with_the_same_gutter_where_their_origins_meet() {
+    // Two gutters meeting at the south-east corner, the same: they mitre.
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5"}));
+    run(&mut s, "gutter", json!({"roof": id, "edges": [1], "profile": "Gutter", "type": "K5"}));
+    let z = eave(&s.model, id);
+    let g = gutters(&s.model, id);
+    assert!(has(&g[0], [4125.0, -125.0, z]) && has(&g[1], [4125.0, -125.0, z]), "mitred at the corner");
+    // Another type, an offset, a flip or an angle: each is cut square at the roof's corner.
+    for other in [json!({"type": "K6"}), json!({"vertical": -30}), json!({"horizontal": 10}), json!({"flip": true}), json!({"angle": 10})]
+    {
+        let (mut s, id) = hip();
+        run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5"}));
+        let mut p = json!({"roof": id, "edges": [1], "profile": "Gutter", "type": "K5"});
+        for (k, v) in other.as_object().unwrap() {
+            p[k] = v.clone();
+        }
+        run(&mut s, "gutter", p.clone());
+        let g = gutters(&s.model, id);
+        assert!(has(&g[0], [4000.0, -125.0, z]), "{p}: square at the corner");
+        assert!(!g[0].iter().flatten().any(|q| q[0] > 4000.0 + 1e-6), "{p}: nothing past it");
+        run(&mut s, "gutter_modify", json!({"roof": id, "gutter": 1, "type": "K5", "vertical": 0, "horizontal": 0, "flip": false, "angle": 0}));
+        assert!(has(&gutters(&s.model, id)[0], [4125.0, -125.0, z]), "{p}: mitred once in line");
+    }
+    // A fascia on the next edge, though its profile is the gutter's: a gutter never mitres with a fascia.
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5", "on": "edge"}));
+    run(&mut s, "fascia", json!({"roof": id, "edges": [1], "profile": "Gutter", "type": "K5"}));
+    assert!(!all(&s.model, id).iter().flatten().any(|q| q[0] > 4000.0 + 1e-6), "square, not mitred with the fascia");
+    // Nor do a gutter on a fascia and one on the bare edge next to it, whose origins stand apart.
+    let (mut s, id) = hip();
+    run(&mut s, "fascia", json!({"roof": id, "edges": [0], "profile": "Cornice", "type": "Small"}));
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0, 1], "profile": "Gutter", "type": "K5"}));
+    let g = gutters(&s.model, id);
+    assert!(!g[0].iter().flatten().any(|q| q[0] > 4100.0 + 1e-6), "square at the fascia's end");
+}
+
+#[test]
+fn gutters_on_two_roofs_mitre_where_their_origins_meet() {
+    let mut s = Session::new();
+    profiles(&mut s);
+    let flat = |s: &mut Session, b: Value| run(s, "roof", json!({"boundary": b, "slope": 0}))["id"].as_u64().unwrap() as Id;
+    let a = flat(&mut s, json!([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]));
+    let b = flat(&mut s, json!([[4000, 4000], [8000, 4000], [8000, 8000], [4000, 8000]]));
+    run(&mut s, "gutter", json!({"roof": a, "edges": [1], "profile": "Gutter", "type": "K5"}));
+    run(&mut s, "gutter", json!({"roof": b, "edges": [0], "profile": "Gutter", "type": "K5"}));
+    let z = eave(&s.model, a);
+    assert!(has(&all(&s.model, a), [4125.0, 3875.0, z]), "{:?}", all(&s.model, a));
+    assert!(has(&all(&s.model, b), [4125.0, 3875.0, z]));
+    run(&mut s, "modify", json!({"id": b, "offset": 300}));
+    assert!(has(&all(&s.model, a), [4125.0, 4000.0, z]));
+}
+
+#[test]
+fn a_gutter_follows_its_roof_and_its_offsets_angle_and_flip() {
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5", "horizontal": 25, "vertical": -10}));
+    let z = eave(&s.model, id);
+    let f = all(&s.model, id);
+    assert!(f.iter().flatten().all(|q| q[1] <= -25.0 + 1e-6 && q[1] >= -150.0 - 1e-6), "out by its horizontal offset");
+    assert!(f.iter().flatten().all(|q| q[2] <= z - 10.0 + 1e-6 && q[2] >= z - 110.0 - 1e-6), "down by its vertical one");
+    run(&mut s, "modify", json!({"id": id, "offset": 500}));
+    let z2 = eave(&s.model, id);
+    assert!(all(&s.model, id).iter().flatten().all(|q| q[2] <= z2 - 10.0 + 1e-6 && q[2] >= z2 - 110.0 - 1e-6));
+    // Flipped, it stands back under the roof.
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5", "flip": true}));
+    assert!(all(&s.model, id).iter().flatten().all(|q| q[1] >= -1e-6));
+    // Turned 90° about its origin (counter-clockwise, looking along the run): the box out and down now stands out and up.
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5", "angle": 90}));
+    let z = eave(&s.model, id);
+    let f = all(&s.model, id);
+    assert!(f.iter().flatten().all(|q| q[2] >= z - 1e-6 && q[2] <= z + 125.0 + 1e-6), "{f:?}");
+    let e = err(&mut s, "gutter", json!({"roof": id, "profile": "Gutter", "type": "K5", "angle": 400}));
+    assert!(e.contains("angle"), "{e}");
+}
+
+#[test]
+fn a_gutter_draws_in_3d_and_in_plan_saves_reads_again_and_follows_its_profiles_rename() {
+    let (mut s, id) = hip();
+    let before = crate::view3d::solids(&s.model).len();
+    run(&mut s, "gutter", json!({"roof": id, "profile": "Gutter", "type": "K5", "material": "Concrete"}));
+    assert_eq!(crate::view3d::solids(&s.model).len(), before + 4, "one mesh for each run");
+    let (back, left_out) = Model::read(&s.model.to_json().unwrap()).unwrap();
+    assert!(left_out.is_empty(), "{left_out:?}");
+    assert_eq!(roof(&back, id).gutters, roof(&s.model, id).gutters);
+    run(&mut s, "family", json!({"name": "Gutter", "rename": "Ogee Gutter"}));
+    assert_eq!(roof(&s.model, id).gutters[0].profile, "Ogee Gutter");
+    assert_eq!(gutters(&s.model, id).len(), 4);
+    run(&mut s, "purge", json!({}));
+    assert!(s.model.families.contains_key("Ogee Gutter"), "kept while a gutter uses it");
+    // The plan of the roof's level looks down on it.
+    let level = roof(&s.model, id).level;
+    let view = crate::render::View { angle: 0.0, scale: 0.2, cx: 2000.0, cy: 2000.0, width: 1600, height: 1200 };
+    let count = |s: &Session| crate::render::draw(&s.model, level, view).owners.iter().filter(|o| **o == Some(id)).count();
+    let with = count(&s);
+    run(&mut s, "gutter_remove", json!({"roof": id, "gutter": 0}));
+    assert!(count(&s) < with, "the gutter's outline drawn with its roof");
+}
+
+#[test]
+fn each_gutter_has_its_own_id_and_guid_and_is_named_by_either() {
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5"}));
+    let r = run(&mut s, "gutter", json!({"roof": id, "edges": [2], "profile": "Gutter", "type": "K5"}));
+    assert_eq!(r["gutter"], json!(1));
+    let g = roof(&s.model, id).gutters.clone();
+    assert!(!crate::ids::unset(&g[1].id) && !g[1].guid.is_nil() && g[0].guid != g[1].guid);
+    run(&mut s, "gutter_modify", json!({"roof": id, "gutter": g[1].guid.to_string(), "edges": [2, 3]}));
+    assert_eq!(roof(&s.model, id).gutters[1].edges, vec![2, 3]);
+    run(&mut s, "gutter_remove", json!({"roof": id, "gutter": g[0].id}));
+    let left = &roof(&s.model, id).gutters;
+    assert_eq!((left.len(), left[0].guid), (1, g[1].guid));
+    let parts = crate::library::element_parts(s.model.elements.get(id).unwrap());
+    assert!(parts.iter().any(|p| p.0 == "gutter" && p.3 == g[1].guid), "{parts:?}");
+    let (back, _) = Model::read(&s.model.to_json().unwrap()).unwrap();
+    assert_eq!(roof(&back, id).gutters[0].guid, g[1].guid);
+}
+
+#[test]
+fn a_gutter_names_a_profile_family_of_the_project_and_runs_along_level_eaves() {
+    let (mut s, id) = hip();
+    let e = err(&mut s, "gutter", json!({"roof": id, "profile": "Nothing", "type": "K5"}));
+    assert!(e.contains("Nothing"), "{e}");
+    let e = err(&mut s, "gutter", json!({"roof": id, "profile": "Gutter", "type": "K9"}));
+    assert!(e.contains("K9"), "{e}");
+    let e = err(&mut s, "gutter", json!({"roof": id, "profile": "Gutter", "type": "K5", "material": "Unobtainium"}));
+    assert!(e.contains("Unobtainium"), "{e}");
+    let e = err(&mut s, "gutter", json!({"roof": id, "profile": "Gutter", "type": "K5", "edges": [0, 0]}));
+    assert!(e.contains("twice"), "{e}");
+    let e = err(&mut s, "gutter", json!({"roof": id, "profile": "Gutter", "type": "K5", "vertical": f64::MAX}));
+    assert!(e.contains("vertical"), "{e}");
+    let w = run(&mut s, "wall", json!({"points": [[0, 8000], [4000, 8000]]}))["ids"][0].clone();
+    let e = err(&mut s, "gutter", json!({"roof": w, "profile": "Gutter", "type": "K5"}));
+    assert!(e.contains("isn't a roof"), "{e}");
+    // A gable's rakes aren't eaves.
+    let g = run(&mut s, "roof", json!({"boundary": [[0, 0], [6000, 0], [6000, 4000], [0, 4000]], "slope": 30, "gables": [1, 3]}))["id"]
+        .clone();
+    assert_eq!(run(&mut s, "gutter", json!({"roof": g, "profile": "Gutter", "type": "K5"}))["edges"], json!([0, 2]));
+    let e = err(&mut s, "gutter", json!({"roof": g, "edges": [1], "profile": "Gutter", "type": "K5"}));
+    assert!(e.contains("rake"), "{e}");
+}
+
+#[test]
+fn a_roof_edited_under_its_gutter_keeps_it_and_builds_what_still_fits() {
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [3], "profile": "Gutter", "type": "K5"}));
+    run(&mut s, "modify", json!({"id": id, "gables": [1, 3]}));
+    assert_eq!(roof(&s.model, id).gutters.len(), 1);
+    assert!(gutters(&s.model, id).is_empty());
+    run(&mut s, "modify", json!({"id": id, "gables": []}));
+    assert_eq!(gutters(&s.model, id).len(), 1);
+}
+
+#[test]
+fn a_roofs_gutters_together_are_held_to_a_number_of_triangles() {
+    let (mut s, id) = hip();
+    let n = 1000;
+    let at = |k: usize| {
+        let a = std::f64::consts::TAU * k as f64 / n as f64;
+        json!([260.0 + 250.0 * a.cos(), -260.0 + 250.0 * a.sin()])
+    };
+    let lines: Vec<Value> = (0..n).map(|k| json!({"start": at(k), "end": at((k + 1) % n)})).collect();
+    run(&mut s, "family", json!({"name": "Round", "category": "profile", "types": {"A": {}}, "profile": lines}));
+    let mut refused = None;
+    for k in 0..crate::gutter::MAX_GUTTERS {
+        if let Err(e) = s.execute("gutter", &json!({"roof": id, "profile": "Round", "type": "A", "vertical": -(k as f64) * 10.0})) {
+            refused = Some(e);
+            break;
+        }
+    }
+    let e = refused.expect("refused before the roof holds them all");
+    assert!(e.contains("triangles"), "{e}");
+    let built: usize = gutters(&s.model, id).iter().map(Vec::len).sum();
+    assert!(built <= crate::gutter::MAX_GUTTER_TRIANGLES, "{built}");
+}
+
+/// For the hostile-parameters sweep: a profile family and a roof with a fascia in `base`, and payloads that place, change
+/// and take off gutters with what they can't be.
+pub(crate) fn sweep_payloads(base: &mut Session) -> Vec<(&'static str, Value)> {
+    run(
+        base,
+        "family",
+        json!({"name": "Half Round", "category": "profile", "types": {"A": {}},
+               "profile": [{"start": [0, 0], "end": [0, -90]}, {"start": [0, -90], "end": [125, -90]},
+                           {"start": [125, -90], "end": [125, 0]}, {"start": [125, 0], "end": [0, 0]}]}),
+    );
+    let r = run(base, "roof", json!({"boundary": [[50000, -40000], [54000, -40000], [54000, -36000], [50000, -36000]], "slope": 35}));
+    let roof = r["id"].clone();
+    vec![
+        ("gutter", json!({"roof": roof, "profile": "Half Round", "type": "A"})),
+        ("gutter", json!({"roof": roof, "edges": [0, 1], "profile": "Half Round", "type": "A", "on": "edge", "angle": -45})),
+        ("gutter", json!({"roof": roof, "edges": [1e300], "profile": "Half Round", "type": "A"})),
+        ("gutter", json!({"roof": roof, "edges": [-1], "profile": "Half Round", "type": "A"})),
+        ("gutter", json!({"roof": roof, "edges": "all", "profile": "Half Round", "type": "A"})),
+        ("gutter", json!({"roof": roof, "profile": "Half Round", "type": "A", "horizontal": 1e300, "vertical": -1e300})),
+        ("gutter", json!({"roof": roof, "profile": "Half Round", "type": "A", "angle": f64::NAN, "flip": 3})),
+        ("gutter", json!({"roof": roof, "profile": "Half Round", "type": "A", "angle": 1e300, "on": 7})),
+        ("gutter", json!({"roof": roof, "profile": "Half Round", "type": "B", "material": "Nothing"})),
+        ("gutter", json!({"roof": 100000, "profile": "", "type": ""})),
+        ("gutter", json!({"roof": "x", "profile": 5})),
+        ("gutter_modify", json!({"roof": roof, "gutter": 0, "edges": [0, 0, 0]})),
+        ("gutter_modify", json!({"roof": roof, "gutter": 0, "edges": []})),
+        ("gutter_modify", json!({"roof": roof, "gutter": 0, "horizontal": 1e9, "type": "Z"})),
+        ("gutter_modify", json!({"roof": roof, "gutter": 1e300, "flip": true})),
+        ("gutter_modify", json!({"roof": roof, "gutter": "not a guid", "vertical": 5})),
+        ("gutter_modify", json!({"roof": roof, "gutter": {"id": 1}})),
+        ("gutter_remove", json!({"roof": roof, "gutter": 0})),
+        ("gutter_remove", json!({"roof": roof, "gutter": -1})),
+        ("gutter_remove", json!({"roof": roof, "gutter": "00000000-0000-0000-0000-000000000000"})),
+        ("gutter_remove", json!({"roof": 100000, "gutter": f64::NAN})),
+    ]
+}

@@ -5475,10 +5475,10 @@ pub(crate) fn plan_raw(
     // plane, in projection, but where what is cut covers them.
     d.stage(stage::SLANT);
     for (&id, e) in all().filter(|_| !up).filter(|(id, _)| shown(**id)) {
-        // A roof's fascias ([`crate::fascia`]), as a wall's sweeps: cut, or seen from above down to the view depth.
+        // A roof's fascias and gutters ([`crate::fascia`], [`crate::gutter`]), as a wall's sweeps: cut, or seen from above down to the view depth.
         if let Element::Roof(_) = e {
             d.drawing(Some(id));
-            for b in crate::fascia::built(m, id) {
+            for b in crate::fascia::built(m, id).into_iter().chain(crate::gutter::built(m, id)) {
                 if b.top <= range.depth - TOL || b.bottom > range.cut {
                     continue;
                 }
