@@ -424,7 +424,8 @@ pub(crate) fn check_types(m: &Model) -> Result<(), String> {
 }
 
 /// After a command: the gutters of each roof it changed the footprint of numbered again for its edges now
-/// ([`crate::fascia::remap_edges`], as fascias are); a gutter left on none goes.
+/// ([`crate::fascia::remap_edges`], as fascias are), and, as in Revit, a gutter hung on a fascia taken off each eave the
+/// command took the last fascia from (a fascia removed, or its segments removed); a gutter left on none goes.
 pub(crate) fn keep(s: &mut crate::engine::Session, before: &Model) {
     let changed: Vec<(Id, Roof)> = s
         .model
@@ -434,13 +435,29 @@ pub(crate) fn keep(s: &mut crate::engine::Session, before: &Model) {
             let Some(Element::Roof(now)) = s.model.elements.get(id) else { return None };
             let Some(Element::Roof(old)) = before.elements.get(id) else { return None };
             let moved = old.boundary != now.boundary || old.courtyards != now.courtyards;
-            (moved && !now.gutters.is_empty()).then(|| (id, old.clone()))
+            (!now.gutters.is_empty() && (moved || old.fascias != now.fascias)).then(|| (id, old.clone()))
         })
         .collect();
     let mut dropped = false;
     for (id, old) in changed {
         let Some(Element::Roof(now)) = s.model.elements.get(id) else { continue };
-        let edges: Vec<Vec<usize>> = now.gutters.iter().map(|g| crate::fascia::remap_edges(&old, now, &g.edges)).collect();
+        let fasciaed = |r: &Roof| {
+            let mut all: Vec<usize> = r.fascias.iter().flat_map(|f| f.edges.iter().copied()).collect();
+            all.sort_unstable();
+            all.dedup();
+            all
+        };
+        let had = crate::fascia::remap_edges(&old, now, &fasciaed(&old));
+        let has = fasciaed(now);
+        let lost: Vec<usize> = had.into_iter().filter(|k| !has.contains(k)).collect();
+        let edges: Vec<Vec<usize>> = now
+            .gutters
+            .iter()
+            .map(|g| {
+                let e = crate::fascia::remap_edges(&old, now, &g.edges);
+                if g.on == GutterOn::Fascia { e.into_iter().filter(|k| !lost.contains(k)).collect() } else { e }
+            })
+            .collect();
         if now.gutters.iter().zip(&edges).all(|(g, e)| g.edges == *e) {
             continue;
         }

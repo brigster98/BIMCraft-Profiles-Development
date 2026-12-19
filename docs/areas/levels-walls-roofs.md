@@ -227,7 +227,9 @@ or `fascia`, an edge of the fascia that runs along that eave, `corner` naming a 
 (`fascia::corners`; each corner is an edge along the eave), its outermost (the highest of those) when none. A gutter on a
 fascia moves with the fascia's type, offsets, angle and flips. A command that sets `on`, `corner` or `edges` refuses a
 fascia that isn't there or a corner it hasn't (`gutter::unhung`); a fascia edited later under a corner it no longer has
-hangs the gutter on its outermost, and one taken off at the roof's underside, which `fascia_remove` warns of. Offsets are
+hangs the gutter on its outermost. As in Revit, a gutter on a fascia goes with it: `gutter::keep` takes it off each eave
+a command left with no fascia (the fascia removed, or its segments) and deletes it when it is left on none, which
+`fascia_remove` warns of. Offsets are
 held to `gutter::MAX_OFFSET` (10 m) either way, and the same gutter twice along one eave is refused (it would lie in
 itself). `Roof::gutters` holds each as `{type, edges, on?, corner?, horizontal?, vertical?, angle?, flip?, upside_down?,
 mark?}`: `angle` from -360° to 360°, `flip` and `upside_down` Revit's flips about the vertical and horizontal axes, as a

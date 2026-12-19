@@ -3024,8 +3024,8 @@ pub static ALL: &[Command] = &[
          (`top`), or an edge of the fascia that runs along each eave (`fascia`): `corner`, the number of a corner of the \
          fascia's outline (each corner is an edge along the eave), else its outermost; `on: fascia` along an eave with \
          no fascia, or a corner its fascia hasn't, is refused. It follows the roof and the fascia: a fascia edited \
-         later under a corner it no longer has hangs it on the outermost, and one taken off at the roof's underside \
-         (`fascia_remove` warns). Then moved `horizontal` mm out and `vertical` mm up (each -10000 to 10000); the \
+         later under a corner it no longer has hangs it on the outermost, and, as in Revit, a gutter on a fascia comes \
+         off each eave the fascia leaves and is deleted with it when it is left on none (`fascia_remove` warns). Then moved `horizontal` mm out and `vertical` mm up (each -10000 to 10000); the \
          same gutter twice along one eave is refused. The profile's +x points out from the roof and +y up. `angle` turns the profile about \
          its origin (degrees, -360 to 360, counter-clockwise looking along the run), `flip` mirrors it across its y axis \
          and `upside_down` across its x axis, `mark`. The edge numbers follow the footprint when a command changes it. Where \
@@ -28393,24 +28393,33 @@ fn fascia_remove(s: &mut Session, p: &Value) -> R {
     let n = fascia_named(c, id, r, p.get("fascia"))?;
     let gone = r.fascias.remove(n);
     let mut reply = json!({"roof": id, "removed": n});
-    // A gutter hung on it whose eave has no fascia now hangs at the roof's underside: said, as Revit warns of a host lost.
+    // As in Revit, a gutter hung on it goes with it from each eave no fascia runs along now (`gutter::keep`, after the
+    // command), and is deleted where it is left on none: said.
     if let Some(Element::Roof(r)) = s.model.elements.get(id) {
-        let dropped: Vec<String> = r
-            .gutters
-            .iter()
-            .enumerate()
-            .filter(|(_, g)| g.on == crate::gutter::GutterOn::Fascia)
-            .filter(|(_, g)| g.edges.iter().any(|k| gone.edges.contains(k) && crate::fascia::corners(&s.model, r, *k).is_empty()))
-            .map(|(i, _)| format!("gutter {i}"))
-            .collect();
-        if !dropped.is_empty() {
-            reply["warning"] = json!(format!(
-                "{} hung on that fascia, and now {} at the roof's underside where it ran; add a fascia there again, or \
-                 `gutter_modify` {} `on`",
-                dropped.join(", "),
-                if dropped.len() == 1 { "hangs" } else { "hang" },
-                if dropped.len() == 1 { "its" } else { "their" }
+        let left = |k: &usize| r.fascias.iter().any(|f| f.edges.contains(k));
+        let mut deleted = Vec::new();
+        let mut shortened = Vec::new();
+        for (i, g) in r.gutters.iter().enumerate().filter(|(_, g)| g.on == crate::gutter::GutterOn::Fascia) {
+            let lost = g.edges.iter().filter(|k| gone.edges.contains(k) && !left(k)).count();
+            if lost == g.edges.len() {
+                deleted.push(format!("gutter {i}"));
+            } else if lost > 0 {
+                shortened.push(format!("gutter {i}"));
+            }
+        }
+        let mut said = Vec::new();
+        if !deleted.is_empty() {
+            said.push(format!(
+                "{} hung on that fascia, and {} deleted with it",
+                deleted.join(", "),
+                if deleted.len() == 1 { "was" } else { "were" }
             ));
+        }
+        if !shortened.is_empty() {
+            said.push(format!("{} came off the eaves it ran along", shortened.join(", ")));
+        }
+        if !said.is_empty() {
+            reply["warning"] = json!(said.join("; "));
         }
     }
     Ok(reply)

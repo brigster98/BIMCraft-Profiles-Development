@@ -171,12 +171,12 @@ fn a_gutter_follows_its_fascias_size() {
     let f = all(&s.model, id);
     assert!(f.iter().flatten().all(|q| q[1] <= -150.0 + 1e-6 && q[1] >= -275.0 - 1e-6), "out past the larger fascia");
     assert!(f.iter().flatten().all(|q| q[2] <= z - 40.0 + 1e-6 && q[2] >= z - 140.0 - 1e-6), "at its top");
-    // The fascia taken off: the gutter stays, on the roof's edge, and the command says so.
+    // The fascia taken off: as in Revit, the gutter hung on it goes with it, and the command says so.
     let r = run(&mut s, "fascia_remove", json!({"roof": id, "fascia": 0}));
     let w = r["warning"].as_str().unwrap_or_default();
-    assert!(w.contains("gutter 0") && w.contains("underside"), "{r}");
-    assert_eq!(roof(&s.model, id).gutters.len(), 1);
-    assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= 1e-6 && q[1] >= -125.0 - 1e-6));
+    assert!(w.contains("gutter 0") && w.contains("deleted"), "{r}");
+    assert!(roof(&s.model, id).gutters.is_empty());
+    assert!(all(&s.model, id).is_empty());
 }
 
 #[test]
@@ -381,6 +381,29 @@ fn the_same_gutter_runs_along_an_eave_once_and_its_offsets_stay_near_its_edge() 
     }
     let e = err(&mut s, "gutter", json!({"roof": id, "edges": [0], "type": "K6", "vertical": -50000}));
     assert!(e.contains("vertical"), "{e}");
+}
+
+#[test]
+fn a_gutter_on_a_fascia_goes_from_each_eave_the_fascia_leaves_as_in_revit() {
+    let (mut s, id) = hip();
+    run(&mut s, "fascia", json!({"roof": id, "edges": [0, 1, 2], "type": "Small"}));
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0, 1, 2], "type": "K5", "on": "fascia"}));
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0, 1], "type": "K6"}));
+    // The fascia off one eave (Remove Segments): the gutter on it leaves that eave; the one on the roof's edge stays.
+    run(&mut s, "fascia_modify", json!({"roof": id, "fascia": 0, "edges": [1, 2]}));
+    let g = &roof(&s.model, id).gutters;
+    assert_eq!((g[0].edges.clone(), g[1].edges.clone()), (vec![1, 2], vec![0, 1]));
+    // Another fascia still on an eave holds the gutter there.
+    run(&mut s, "fascia", json!({"roof": id, "edges": [1], "type": "Large", "vertical": -400}));
+    run(&mut s, "fascia_modify", json!({"roof": id, "fascia": 0, "edges": [2]}));
+    assert_eq!(roof(&s.model, id).gutters[0].edges, vec![1, 2]);
+    // Its last fascia gone, the gutter goes; undone, both come back.
+    run(&mut s, "fascia_remove", json!({"roof": id, "fascia": 0}));
+    run(&mut s, "fascia_remove", json!({"roof": id, "fascia": 0}));
+    let g = &roof(&s.model, id).gutters;
+    assert_eq!((g.len(), g[0].type_name.as_str()), (1, "K6"), "only the gutter on the roof's edge is left");
+    run(&mut s, "undo", json!({}));
+    assert_eq!(roof(&s.model, id).gutters.len(), 2);
 }
 
 #[test]
