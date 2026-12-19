@@ -544,3 +544,51 @@ pub(crate) fn sweep_payloads(base: &mut Session) -> Vec<(&'static str, Value)> {
         ("gutter_remove", json!({"roof": 100000, "gutter": f64::NAN})),
     ]
 }
+
+/// `n` hip roofs 4 m square in a row, 6 m apart, each with a Small fascia round it and a K5 gutter on the fascia: the roofs.
+fn row_of_roofs(n: usize) -> (Session, Vec<Id>) {
+    let mut s = Session::new();
+    profiles(&mut s);
+    let mut ids = Vec::new();
+    for i in 0..n {
+        let x = i as f64 * 10000.0;
+        let b = json!([[x, 0], [x + 4000.0, 0], [x + 4000.0, 4000], [x, 4000]]);
+        let id = run(&mut s, "roof", json!({"boundary": b, "slope": 30}))["id"].as_u64().unwrap() as Id;
+        run(&mut s, "fascia", json!({"roof": id, "type": "Small"}));
+        run(&mut s, "gutter", json!({"roof": id, "type": "K5", "on": "fascia"}));
+        ids.push(id);
+    }
+    (s, ids)
+}
+
+/// How many profile outlines `f` works out.
+fn evals<T>(f: impl FnOnce() -> T) -> (T, usize) {
+    let before = crate::family::profile::evals();
+    let out = f();
+    (out, crate::family::profile::evals() - before)
+}
+
+#[test]
+fn building_a_roofs_gutters_reads_only_the_roofs_that_touch_it() {
+    let (one, ids) = row_of_roofs(1);
+    let (alone, n1) = evals(|| crate::gutter::built(&one.model, ids[0]).len());
+    let (many, ids) = row_of_roofs(12);
+    let (among, n12) = evals(|| crate::gutter::built(&many.model, ids[5]).len());
+    assert_eq!(alone, among, "the same pieces among other roofs");
+    // A roof apart from the rest is built as if it were alone: the other eleven aren't read.
+    assert_eq!(n12, n1, "{n1} profiles worked out alone, {n12} among twelve roofs");
+}
+
+#[test]
+fn the_gutter_tools_hover_reads_the_fascias_profile_once_an_eave() {
+    // An L-shaped roof: six eaves, each with the fascia's four corners to hang a gutter on.
+    let mut s = Session::new();
+    profiles(&mut s);
+    let b = json!([[0, 0], [10000, 0], [10000, 5000], [5000, 5000], [5000, 9000], [0, 9000]]);
+    let id = run(&mut s, "roof", json!({"boundary": b, "slope": 30}))["id"].as_u64().unwrap() as Id;
+    run(&mut s, "fascia", json!({"roof": id, "type": "Small"}));
+    let scene = crate::view3d::Scene::new(&s.model);
+    let cam = scene.fit(30.0, 30.0, 1600, 1000);
+    let (_, n) = evals(|| crate::gutter::host_at(&s.model, &cam, (800.0, 500.0), 8.0, &|_| true));
+    assert_eq!(n, 6, "the fascia's profile worked out once for each of the six eaves a frame, not again for each corner");
+}

@@ -132,6 +132,13 @@ struct Run {
 /// Where on roof `r`'s eave `k` a gutter hung `on` (a fascia's `corner`) has its origin: how far out from the roof's edge,
 /// and how high. A fascia's corner: the one named while the fascia has it, else its outermost (the highest of those).
 fn origin(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>) -> (f64, f64) {
+    let all = if on == GutterOn::Fascia { crate::fascia::corners(m, r, k) } else { Vec::new() };
+    origin_among(m, r, k, on, corner, &all)
+}
+
+/// [`origin`], with the corners of the fascia along eave `k` worked out already (`all`, [`crate::fascia::corners`]): what
+/// the Gutter tool's hover asks of every corner of an eave, which works the fascia's profile out once for them all.
+fn origin_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>, all: &[(f64, f64)]) -> (f64, f64) {
     let eave = m.roof_eave_height(r);
     match on {
         GutterOn::Bottom => (0.0, eave),
@@ -141,7 +148,6 @@ fn origin(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>) ->
             (0.0, eave + thickness / slope.to_radians().cos().max(1e-6))
         }
         GutterOn::Fascia => {
-            let all = crate::fascia::corners(m, r, k);
             let outer = || {
                 all.iter().copied().fold(None, |b: Option<(f64, f64)>, q| match b {
                     Some(b) if b.0 > q.0 + TOL || ((b.0 - q.0).abs() <= TOL && b.1 >= q.1) => Some(b),
@@ -194,14 +200,30 @@ pub fn length(m: &Model, id: Id, n: usize) -> f64 {
     r.gutters.get(n).map_or(0.0, |g| runs(m, r, g).iter().map(|x| x.a.dist(x.b)).sum())
 }
 
-/// Every gutter of every roof with its runs, worked out once for a build rather than again at each end it mitres.
+/// The gutters a build of roof `r`'s may mitre with, with their runs, worked out once for the build rather than again at
+/// each end it mitres.
 type Everyone<'a> = Vec<(&'a Gutter, Vec<Run>)>;
 
-fn everyone(m: &Model) -> Everyone<'_> {
+/// The gutters, on any roof, that the gutters `ours` of roof `r` may meet: the same as one of `ours` (only those mitre), on
+/// a roof whose footprint's box reaches `r`'s (a run's ends are its footprint's corners, so a roof apart has none to meet).
+/// So building every roof costs as the roofs and their neighbours do, not the square of the roofs.
+fn everyone<'a>(m: &'a Model, r: &Roof, ours: &[&Gutter]) -> Everyone<'a> {
+    let boxed = |ring: &[P2]| {
+        ring.iter()
+            .fold((f64::MAX, f64::MAX, f64::MIN, f64::MIN), |(x0, y0, x1, y1), p| (x0.min(p.0), y0.min(p.1), x1.max(p.0), y1.max(p.1)))
+    };
+    let (x0, y0, x1, y1) = boxed(&r.boundary);
     let mut all = Vec::new();
     for rid in m.rare("roof") {
-        let Some(Element::Roof(r)) = m.elements.get(rid) else { continue };
-        all.extend(r.gutters.iter().map(|g| (g, runs(m, r, g))));
+        let Some(Element::Roof(o)) = m.elements.get(rid) else { continue };
+        if !o.gutters.iter().any(|g| ours.iter().any(|h| h.same(g))) {
+            continue;
+        }
+        let (a0, b0, a1, b1) = boxed(&o.boundary);
+        if a0 > x1 + TOL || a1 < x0 - TOL || b0 > y1 + TOL || b1 < y0 - TOL {
+            continue;
+        }
+        all.extend(o.gutters.iter().filter(|g| ours.iter().any(|h| h.same(g))).map(|g| (g, runs(m, o, g))));
     }
     all
 }
@@ -253,7 +275,8 @@ fn mesh(m: &Model, all: &Everyone<'_>, r: &Roof, g: &Gutter) -> Result<Vec<Built
 /// [`MAX_GUTTER_TRIANGLES`] together.
 pub(crate) fn built(m: &Model, id: Id) -> Vec<Built> {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return Vec::new() };
-    let all = everyone(m);
+    let ours: Vec<&Gutter> = r.gutters.iter().collect();
+    let all = everyone(m, r, &ours);
     let mut total = 0;
     let mut out = Vec::new();
     for b in r.gutters.iter().filter_map(|g| mesh(m, &all, r, g).ok()) {
@@ -270,14 +293,15 @@ pub(crate) fn built(m: &Model, id: Id) -> Vec<Built> {
 /// [`MAX_GUTTER_TRIANGLES`] before it adds one.
 pub(crate) fn triangles(m: &Model, id: Id) -> usize {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return 0 };
-    let all = everyone(m);
+    let ours: Vec<&Gutter> = r.gutters.iter().collect();
+    let all = everyone(m, r, &ours);
     r.gutters.iter().filter_map(|g| mesh(m, &all, r, g).ok()).flatten().map(|b| b.tris.len()).sum()
 }
 
 /// What gutter `g` would be on roof `id` were it added: its triangles, as a tool shows one before the click.
 pub fn preview(m: &Model, id: Id, g: &Gutter) -> Vec<[P3; 3]> {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return Vec::new() };
-    mesh(m, &everyone(m), r, g).map(|b| b.into_iter().flat_map(|b| b.tris).collect()).unwrap_or_default()
+    mesh(m, &everyone(m, r, &[g]), r, g).map(|b| b.into_iter().flat_map(|b| b.tris).collect()).unwrap_or_default()
 }
 
 /// The edge along eave `k` of roof `id` a gutter hung `on` (a fascia's `corner`) would have its origin on: the line the
@@ -285,8 +309,14 @@ pub fn preview(m: &Model, id: Id, g: &Gutter) -> Vec<[P3; 3]> {
 pub fn host_line(m: &Model, id: Id, k: usize, on: GutterOn, corner: Option<usize>) -> Option<[P3; 2]> {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return None };
     crate::fascia::not_an_eave(m, r, k).is_none().then_some(())?;
+    let all = if on == GutterOn::Fascia { crate::fascia::corners(m, r, k) } else { Vec::new() };
+    line_among(m, r, k, on, corner, &all)
+}
+
+/// [`host_line`] on an eave already known to be one, the corners of its fascia worked out already (`all`).
+fn line_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>, all: &[(f64, f64)]) -> Option<[P3; 2]> {
     let (a, b) = crate::fascia::edge_run(r, k)?;
-    let (out, z) = origin(m, r, k, on, corner);
+    let (out, z) = origin_among(m, r, k, on, corner, all);
     let d = (b - a).unit();
     let n = P2(d.1, -d.0) * out;
     Some([[a.0 + n.0, a.1 + n.1, z], [b.0 + n.0, b.1 + n.1, z]])
@@ -310,11 +340,12 @@ pub fn host_at(
             continue;
         }
         for k in crate::fascia::eaves(m, r) {
-            let corners = crate::fascia::corners(m, r, k).len();
+            // The fascia's profile worked out once for the eave, not again for each of its corners.
+            let all = crate::fascia::corners(m, r, k);
             let hosts =
-                [(GutterOn::Bottom, None), (GutterOn::Top, None)].into_iter().chain((0..corners).map(|c| (GutterOn::Fascia, Some(c))));
+                [(GutterOn::Bottom, None), (GutterOn::Top, None)].into_iter().chain((0..all.len()).map(|c| (GutterOn::Fascia, Some(c))));
             for (on, corner) in hosts {
-                let Some([p, q]) = host_line(m, rid, k, on, corner) else { continue };
+                let Some([p, q]) = line_among(m, r, k, on, corner, &all) else { continue };
                 let (p, q) = (cam.project(p), cam.project(q));
                 if ![p.0, p.1, p.2, q.0, q.1, q.2].iter().all(|v| v.is_finite()) {
                     continue;
