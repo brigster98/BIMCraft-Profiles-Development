@@ -77,11 +77,11 @@ Placing in a section, on the face the cursor's ray meets first.
 
 A sweep clicked: Modify | Wall Sweeps, with its end grips and its own properties.
 
-![A sweep clicked: Modify | Wall Sweeps, with its end grips and its own properties.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/06-modify-wall-sweeps.png)
+![A sweep clicked: Modify | Wall Sweeps, with its end grips and its own properties.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/06-modify-wall-sweeps.png?v=3)
 
 Modify Returns: Return Options in the Options Bar (Straight Cut or Return, and the Angle), and the end under the cursor marked.
 
-![Modify Returns: Return Options in the Options Bar (Straight Cut or Return, and the Angle), and the end under the cursor marked.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/07-modify-returns.png)
+![Modify Returns: Return Options in the Options Bar (Straight Cut or Return, and the Angle), and the end under the cursor marked.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/07-modify-returns.png?v=3)
 
 The cutter cursor, drawn for this PR.
 
@@ -89,7 +89,7 @@ The cutter cursor, drawn for this PR.
 
 The BIMCraft layout, dark: the same tools in the Tools panel.
 
-![The BIMCraft layout, dark: the same tools in the Tools panel.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/09-bimcraft-layout-dark.png)
+![The BIMCraft layout, dark: the same tools in the Tools panel.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-sweeps/09-bimcraft-layout-dark.png?v=3)
 
 Light, Dark, and Dark UI with a Light Canvas.
 
