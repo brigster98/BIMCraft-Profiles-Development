@@ -1,4 +1,4 @@
-//! A profile carried along a host (a wall's sweeps; after them a roof's fascias) as IFC products: each sweep one product of
+//! A profile carried along a host (a wall's sweeps, a roof's fascias) as IFC products: each sweep one product of
 //! its own, never part of its host's body, as Revit writes a wall sweep. By default an `IfcCovering` (a wall sweep's MOLDING,
 //! which IFC4 added; a fascia USERDEFINED, as IFC has no value for one), covering its host: through `IfcRelCoversBldgElements`
 //! in IFC4 and IFC2x3, and through `IfcRelAggregates` in IFC4.3, which deprecates the covers relation. A profile family's
@@ -14,16 +14,20 @@ use crate::model::{Guid, Id, Model};
 use crate::view3d::P3;
 use crate::walls::sweeps::Built;
 
-/// What a covering of a sweep is when its profile says nothing: IFC4's predefined type.
+/// What a covering of a sweep is when its profile says nothing: IFC4's predefined type, or one of the user's (USERDEFINED,
+/// with this as its object type).
 #[derive(Clone, Copy)]
 pub(crate) enum Kind {
     Predefined(&'static str),
+    User(&'static str),
 }
 
 /// A value of a sweep's own set.
 pub(crate) enum Value {
     Label(String),
     Length(f64),
+    /// Degrees.
+    Angle(f64),
     Bool(bool),
 }
 
@@ -89,6 +93,7 @@ impl Step {
                 }
                 None => match sw.kind {
                     Kind::Predefined(p) => ("IFCCOVERING".to_string(), format!(".{p}."), None),
+                    Kind::User(o) => ("IFCCOVERING".to_string(), ".USERDEFINED.".to_string(), Some(s(o))),
                 },
             };
             let schema = classes::class(&class);
@@ -131,6 +136,7 @@ impl Step {
                 let value = match v {
                     Value::Label(t) => format!("IFCLABEL({})", s(t)),
                     Value::Length(x) => format!("IFCLENGTHMEASURE({})", real(*x)),
+                    Value::Angle(x) => format!("IFCPLANEANGLEMEASURE({})", real(*x)),
                     Value::Bool(b) => format!("IFCBOOLEAN({})", if *b { ".T." } else { ".F." }),
                 };
                 own.push(self.add(format!("IFCPROPERTYSINGLEVALUE({},$,{value},$)", s(n))));
