@@ -1,16 +1,15 @@
-//! Gutters (Revit's Roof: Gutter): a profile family's cross-section carried along a roof's level eaves, hung off the fascia
-//! that runs there. Each is the roof's own (`Roof::gutters`), names the edges of its footprint it runs along, and is worked
-//! out from the roof and its fascias whenever it is drawn, so it follows the roof's footprint, overhang, slope, level and
-//! offset, and the fascia's profile and offsets.
+//! Gutters (Revit's Roof: Gutter): a profile family's cross-section carried along a roof's level eaves, hung on the
+//! horizontal edge that was picked there, as Revit hangs one on the edge clicked: the roof's edge at its underside (`on:
+//! bottom`) or its top (`top`), or an edge of the fascia that runs along that eave (`fascia`, the `corner` of its profile:
+//! each corner of a fascia's outline is an edge along the eave). Each gutter is the roof's own (`Roof::gutters`), names the
+//! edges of its footprint it runs along, and is worked out from the roof and its fascias whenever it is drawn, so it follows
+//! the roof's footprint, overhang, slope, level and offset, and the fascia's profile and offsets. Where the fascia it hangs
+//! on is gone, or its corner, it hangs on the roof's edge at the underside instead.
 //!
-//! Its origin sits on the outer top corner of the first of the roof's fascias along that edge (the farthest out and the
-//! highest its profile reaches, [`crate::fascia::outer_top`]); where no fascia runs, or `on: edge`, on the roof's outer edge
-//! at the underside of its build-up, where a fascia's origin sits. The profile's +x points out from the roof and its +y up.
-//!
-//! Two gutter runs mitre where their ends meet when they are the same gutter: the same profile family and type, flip, angle,
-//! host and offsets, their origins at the same place (x, y and z, the fascia under each counted). They may be runs of one
-//! gutter, of two on one roof, or of gutters on two roofs. A gutter never mitres with a fascia or a wall sweep. There is no
-//! switch for it: anything else is cut square to the run.
+//! The profile's origin sits on that edge, +x out from the roof and +y up. Two gutter runs mitre where their ends meet when
+//! they are the same gutter (the same profile family and type, host, flips, angle and offsets) and their origins are at the
+//! same place (x, y and z). They may be runs of one gutter, of two on one roof, or of gutters on two roofs. A gutter never
+//! mitres with a fascia or a wall sweep. There is no switch for it: anything else is cut square to the run.
 
 use serde::{Deserialize, Serialize};
 
@@ -25,19 +24,22 @@ pub const MAX_GUTTERS: usize = 64;
 /// The most triangles a roof's gutters make together, as many as a family may have: past it, the gutters after are left out.
 pub const MAX_GUTTER_TRIANGLES: usize = crate::family::MAX_TRIANGLES;
 
-/// What a gutter hangs off along an eave: the fascia that runs there (the roof's edge where none does), or the roof's edge.
+/// The horizontal edge a gutter hangs on along an eave: the roof's edge at its underside or at its top, or an edge (a
+/// corner of the outline) of the fascia that runs there.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GutterOn {
     #[default]
+    Bottom,
+    Top,
     Fascia,
-    Edge,
 }
 
 /// A gutter along a roof's eaves: profile family `profile`'s type `type_name`, along the footprint's `edges` (numbered as
-/// `gables` numbers them), its origin on the fascia there (or the roof's edge, `on`), moved `horizontal` mm out and
-/// `vertical` mm up, its profile turned `angle` degrees about its origin (counter-clockwise, looking along the run) and
-/// mirrored across its y axis when `flip`, in `material` (none, the roof's look).
+/// `gables` numbers them), its origin on the edge it hangs `on` (the fascia's `corner`; none, its outermost), moved
+/// `horizontal` mm out and `vertical` mm up, its profile turned `angle` degrees about its origin (counter-clockwise, looking
+/// along the run), mirrored across its y axis when `flip` (Revit's Flip About Vertical Axis) and its x axis when
+/// `upside_down` (About Horizontal Axis), in `material` (none, the roof's look), with a `mark`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Gutter {
@@ -50,8 +52,10 @@ pub struct Gutter {
     #[serde(rename = "type")]
     pub type_name: String,
     pub edges: Vec<usize>,
-    #[serde(default, skip_serializing_if = "is_fascia")]
+    #[serde(default, skip_serializing_if = "is_bottom")]
     pub on: GutterOn,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corner: Option<usize>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub horizontal: f64,
     #[serde(default, skip_serializing_if = "is_zero")]
@@ -60,16 +64,20 @@ pub struct Gutter {
     pub angle: f64,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub flip: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub upside_down: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub material: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub mark: String,
 }
 
 fn is_zero(x: &f64) -> bool {
     *x == 0.0
 }
 
-fn is_fascia(o: &GutterOn) -> bool {
-    *o == GutterOn::Fascia
+fn is_bottom(o: &GutterOn) -> bool {
+    *o == GutterOn::Bottom
 }
 
 impl crate::library::HasPart for Gutter {
@@ -87,14 +95,16 @@ impl Gutter {
         self.profile == o.profile
             && self.type_name == o.type_name
             && self.flip == o.flip
+            && self.upside_down == o.upside_down
             && self.on == o.on
+            && self.corner == o.corner
             && (self.angle - o.angle).abs() <= 1e-9
             && (self.horizontal - o.horizontal).abs() <= TOL
             && (self.vertical - o.vertical).abs() <= TOL
     }
 }
 
-/// One straight run of a gutter: where its edge starts and ends, how far out from it its origin stands (the fascia's), and
+/// One straight run of a gutter: where its eave starts and ends, how far out from it its origin stands (on a fascia), and
 /// how high.
 #[derive(Clone, Copy)]
 struct Run {
@@ -104,22 +114,46 @@ struct Run {
     z: f64,
 }
 
-/// Gutter `g`'s runs on roof `r`: one for each of its edges that is a level eave of the roof now (one that isn't, a roof
-/// edited under it, is left out until it is again), each on the fascia there or the roof's edge.
-fn runs(m: &Model, r: &Roof, g: &Gutter) -> Vec<Run> {
+/// Where on roof `r`'s eave `k` a gutter hung `on` (a fascia's `corner`) has its origin: how far out from the roof's edge,
+/// and how high. A fascia's corner: the one named while the fascia has it, else its outermost (the highest of those).
+fn origin(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>) -> (f64, f64) {
     let eave = m.roof_eave_height(r);
+    match on {
+        GutterOn::Bottom => (0.0, eave),
+        GutterOn::Top => {
+            let thickness = m.types.roof.get(&r.type_name).map_or(0.0, |t| t.thickness);
+            let slope = if r.slope == 0.0 { 0.0 } else { r.edge_slopes().get(k).copied().unwrap_or(r.slope) };
+            (0.0, eave + thickness / slope.to_radians().cos().max(1e-6))
+        }
+        GutterOn::Fascia => {
+            let all = crate::fascia::corners(m, r, k);
+            let outer = || all.iter().copied().fold(None, |b: Option<(f64, f64)>, q| match b {
+                Some(b) if b.0 > q.0 + TOL || ((b.0 - q.0).abs() <= TOL && b.1 >= q.1) => Some(b),
+                _ => Some(q),
+            });
+            corner.and_then(|c| all.get(c).copied()).or_else(outer).unwrap_or((0.0, eave))
+        }
+    }
+}
+
+/// Gutter `g`'s runs on roof `r`: one for each of its edges that is a level eave of the roof now (one that isn't, a roof
+/// edited under it, is left out until it is again), each on the edge it hangs on there.
+fn runs(m: &Model, r: &Roof, g: &Gutter) -> Vec<Run> {
     g.edges
         .iter()
         .filter(|k| crate::fascia::not_an_eave(m, r, **k).is_none())
         .filter_map(|k| {
             let (a, b) = crate::fascia::edge_run(r, *k)?;
-            let (out, z) = match g.on {
-                GutterOn::Fascia => crate::fascia::outer_top(m, r, *k).unwrap_or((0.0, eave)),
-                GutterOn::Edge => (0.0, eave),
-            };
+            let (out, z) = origin(m, r, *k, g.on, g.corner);
             (a.dist(b) > TOL).then_some(Run { a, b, out, z })
         })
         .collect()
+}
+
+/// How long gutter `n` of roof `id` is: its runs along their eaves, end to end, in mm (Revit's Length).
+pub fn length(m: &Model, id: Id, n: usize) -> f64 {
+    let Some(Element::Roof(r)) = m.elements.get(id) else { return 0.0 };
+    r.gutters.get(n).map_or(0.0, |g| runs(m, r, g).iter().map(|x| x.a.dist(x.b)).sum())
 }
 
 /// The way the run of the same gutter that meets a run of `g` end to end at `at`, `out` from it and at height `z`, runs, if
@@ -143,9 +177,11 @@ fn meeting(m: &Model, g: &Gutter, at: P2, out: f64, z: f64, ends_here: bool) -> 
 fn mesh(m: &Model, r: &Roof, g: &Gutter) -> Result<Vec<Built>, String> {
     let fam = m.families.get(&g.profile).ok_or("no profile")?;
     let regions: Vec<Region> = fam.profile_regions(&g.type_name, &Default::default())?;
+    // Upside down is mirrored across its x axis: turned half round and mirrored across its y, as a fascia is.
+    let (angle, flip) = (g.angle + if g.upside_down { 180.0 } else { 0.0 }, g.flip != g.upside_down);
     let mut out = Vec::new();
     for run in runs(m, r, g) {
-        let placed = crate::family::profile::placed(regions.clone(), P2(run.out + g.horizontal, g.vertical), g.angle, g.flip);
+        let placed = crate::family::profile::placed(regions.clone(), P2(run.out + g.horizontal, g.vertical), angle, flip);
         let (lo, hi, bottom, top) = placed
             .iter()
             .flat_map(|x| x.outer.iter())
@@ -198,42 +234,40 @@ pub fn preview(m: &Model, id: Id, g: &Gutter) -> Vec<[P3; 3]> {
     mesh(m, r, g).map(|b| b.into_iter().flat_map(|b| b.tris).collect()).unwrap_or_default()
 }
 
-/// Where a gutter hung `on` eave `k` of roof `id` would have its origin's line: the fascia's outer top edge there, or the
-/// roof's edge at its underside. What the Gutter tool highlights under the cursor.
-pub fn host_line(m: &Model, id: Id, k: usize, on: GutterOn) -> Option<[P3; 2]> {
+/// The edge along eave `k` of roof `id` a gutter hung `on` (a fascia's `corner`) would have its origin on: the line the
+/// Gutter tool lights under the cursor.
+pub fn host_line(m: &Model, id: Id, k: usize, on: GutterOn, corner: Option<usize>) -> Option<[P3; 2]> {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return None };
     crate::fascia::not_an_eave(m, r, k).is_none().then_some(())?;
     let (a, b) = crate::fascia::edge_run(r, k)?;
-    let (out, z) = match on {
-        GutterOn::Fascia => crate::fascia::outer_top(m, r, k).unwrap_or((0.0, m.roof_eave_height(r))),
-        GutterOn::Edge => (0.0, m.roof_eave_height(r)),
-    };
+    let (out, z) = origin(m, r, k, on, corner);
     let d = (b - a).unit();
     let n = P2(d.1, -d.0) * out;
     Some([[a.0 + n.0, a.1 + n.1, z], [b.0 + n.0, b.1 + n.1, z]])
 }
 
-/// What a gutter can hang on nearest pixel `at` of a 3D view seen by `cam`, within `within` pixels, of the roofs `shown`: a
-/// fascia's outer top edge (`GutterOn::Fascia`) or a roof's level eave (`GutterOn::Edge`), as the roof's id, the edge's
-/// number and which. Of two as near, the nearer the camera; what the Gutter tool picks.
+/// The horizontal edge a gutter can hang on nearest pixel `at` of a 3D view seen by `cam`, within `within` pixels, of the
+/// roofs `shown`: a roof's eave at its underside or top, or an edge of the fascia there (a corner of its outline), as the
+/// roof's id, the eave's number, which, and the fascia's corner. Of two as near, the nearer the camera; what the Gutter
+/// tool picks, as Revit hangs a gutter on the edge clicked.
 pub fn host_at(
     m: &Model,
     cam: &crate::view3d::Camera,
     at: (f64, f64),
     within: f64,
     shown: &dyn Fn(Id) -> bool,
-) -> Option<(Id, usize, GutterOn)> {
-    let mut best: Option<(f64, f64, Id, usize, GutterOn)> = None;
+) -> Option<(Id, usize, GutterOn, Option<usize>)> {
+    let mut best: Option<(f64, f64, Id, usize, GutterOn, Option<usize>)> = None;
     for rid in m.rare("roof") {
         let Some(Element::Roof(r)) = m.elements.get(rid) else { continue };
         if !shown(rid) {
             continue;
         }
         for k in crate::fascia::eaves(m, r) {
-            let fascia = crate::fascia::outer_top(m, r, k).is_some();
-            let hosts = [Some(GutterOn::Edge), fascia.then_some(GutterOn::Fascia)];
-            for on in hosts.into_iter().flatten() {
-                let Some([p, q]) = host_line(m, rid, k, on) else { continue };
+            let corners = crate::fascia::corners(m, r, k).len();
+            let hosts = [(GutterOn::Bottom, None), (GutterOn::Top, None)].into_iter().chain((0..corners).map(|c| (GutterOn::Fascia, Some(c))));
+            for (on, corner) in hosts {
+                let Some([p, q]) = host_line(m, rid, k, on, corner) else { continue };
                 let (p, q) = (cam.project(p), cam.project(q));
                 if ![p.0, p.1, p.2, q.0, q.1, q.2].iter().all(|v| v.is_finite()) {
                     continue;
@@ -241,12 +275,12 @@ pub fn host_at(
                 let gap = crate::geom::dist_to_segment(P2(at.0, at.1), P2(p.0, p.1), P2(q.0, q.1));
                 let near = p.2.max(q.2);
                 if gap <= within && best.is_none_or(|(bg, bn, ..)| gap < bg - 0.5 || (gap <= bg + 0.5 && near > bn)) {
-                    best = Some((gap, near, rid, k, on));
+                    best = Some((gap, near, rid, k, on, corner));
                 }
             }
         }
     }
-    best.map(|(.., id, k, on)| (id, k, on))
+    best.map(|(.., id, k, on, corner)| (id, k, on, corner))
 }
 
 /// Why roof `r`'s gutters can't be, if they can't: too many, a number out of the model's limits, an edge named twice or
@@ -294,6 +328,15 @@ pub(crate) fn check(m: &Model, r: &Roof, who: &str) -> Result<(), String> {
                 return Err(format!("{what}: profile `{}` type `{}` has no outline yet; draw its profile first", g.profile, g.type_name));
             }
             Err(e) => return Err(format!("{what}: profile `{}` type `{}` doesn't make an outline: {e}", g.profile, g.type_name)),
+        }
+        if g.mark.len() > crate::model::MAX_TEXT {
+            return Err(format!("{what}: `mark` is up to {} bytes", crate::model::MAX_TEXT));
+        }
+        if g.corner.is_some_and(|c| c > crate::model::MAX_POINTS) {
+            return Err(format!("{what}: `corner` is a corner of the fascia's outline, 0 to {}", crate::model::MAX_POINTS));
+        }
+        if g.corner.is_some() && g.on != GutterOn::Fascia {
+            return Err(format!("{what}: `corner` names a fascia's edge; give it with `on: fascia`"));
         }
         if !g.material.is_empty() && !m.materials.contains_key(&g.material) {
             return Err(format!("{what}: material `{}` isn't in the library; add it with `material`", g.material));

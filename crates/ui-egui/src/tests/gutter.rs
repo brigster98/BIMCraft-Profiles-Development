@@ -111,12 +111,16 @@ roof {"boundary": [[-600, -600], [8600, -600], [8600, 6600], [-600, 6600]], "slo
             let at = hover(&mut h, q);
             click_at(&mut h, at);
         }
+        // Painted so the close-up tells them apart: the cornice white, the gutter copper.
+        h.state_mut().run("material", json!({"name": "Trim White", "color": [240, 240, 236]}));
+        h.state_mut().run("fascia_modify", json!({"roof": id, "fascia": 0, "material": "Trim White"}));
+        h.state_mut().run("gutter_modify", json!({"roof": id, "gutter": 0, "material": "Copper"}));
         hover(&mut h, [-640.0, 3000.0, z]);
         let shot = h.render().unwrap();
         let _ = shot.save(std::path::Path::new(&folder).join(format!("gutter-{name}.png")));
         if let Some(cam) = h.state().orbit.camera {
             h.state_mut().orbit.camera =
-                Some(bimcraft_core::view3d::Camera { target: [8600.0, -600.0, z - 150.0], scale: cam.scale * 9.0, elevation: -8.0, ..cam });
+                Some(bimcraft_core::view3d::Camera { target: [8600.0, -600.0, z - 100.0], scale: cam.scale * 7.0, elevation: 12.0, ..cam });
         }
         hover(&mut h, [8640.0, 3000.0, z]);
         let shot = h.render().unwrap();

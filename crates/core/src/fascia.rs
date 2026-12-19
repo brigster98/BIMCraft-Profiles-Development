@@ -216,21 +216,25 @@ fn mesh(m: &Model, r: &Roof, f: &Fascia) -> Result<Vec<Built>, String> {
     Ok(out)
 }
 
-/// The outer top corner of the first of roof `r`'s fascias that runs along its level eave `k`, if one does and makes an
-/// outline: how far out from the roof's edge it stands (its profile's farthest x, offsets and flip taken) and how high (its
-/// highest y, over its origin). What a gutter hangs off ([`crate::gutter`]).
-pub(crate) fn outer_top(m: &Model, r: &Roof, k: usize) -> Option<(f64, f64)> {
-    not_an_eave(m, r, k).is_none().then_some(())?;
-    r.fascias.iter().filter(|f| f.edges.contains(&k)).find_map(|f| {
-        let fam = m.families.get(&f.profile)?;
-        let regions = fam.profile_regions(&f.type_name, &Default::default()).ok()?;
-        let regions = crate::family::profile::placed(regions, P2(f.horizontal, f.vertical), 0.0, f.flip);
-        let (out, top) = regions
-            .iter()
-            .flat_map(|g| g.outer.iter())
-            .fold((f64::MIN, f64::MIN), |(x, y), q| (x.max(q.0), y.max(q.1)));
-        (out.is_finite() && top.is_finite() && out > f64::MIN).then(|| (out, origin_z(m, r, k, f) + top))
-    })
+/// The corners of the first of roof `r`'s fascias that runs along its level eave `k`, if one does: each point of its
+/// placed profile's outlines (offsets and flip taken), as how far out from the roof's edge it stands and how high. Each is
+/// a horizontal edge of the fascia along the eave, which a gutter can hang on ([`crate::gutter`]).
+pub(crate) fn corners(m: &Model, r: &Roof, k: usize) -> Vec<(f64, f64)> {
+    if not_an_eave(m, r, k).is_some() {
+        return Vec::new();
+    }
+    r.fascias
+        .iter()
+        .filter(|f| f.edges.contains(&k))
+        .find_map(|f| {
+            let fam = m.families.get(&f.profile)?;
+            let regions = fam.profile_regions(&f.type_name, &Default::default()).ok()?;
+            let regions = crate::family::profile::placed(regions, P2(f.horizontal, f.vertical), 0.0, f.flip);
+            let z = origin_z(m, r, k, f);
+            let out: Vec<(f64, f64)> = regions.iter().flat_map(|g| g.outer.iter()).map(|q| (q.0, z + q.1)).collect();
+            (!out.is_empty() && out.iter().all(|q| q.0.is_finite() && q.1.is_finite())).then_some(out)
+        })
+        .unwrap_or_default()
 }
 
 /// Roof `id`'s fascias worked out ([`Built`], a piece for each run): those that can't be built left out, and those past

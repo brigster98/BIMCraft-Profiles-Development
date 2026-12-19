@@ -6368,8 +6368,8 @@ impl BimApp {
             for (icon, label, tip, tool) in tools {
                 // In the panel's list and the palette only: the ribbon has no width to spare for it, and the Wall tool's Type
                 // Selector offers the same types.
-                if (*label == CURTAIN_TOOL || *label == SWEEP_TOOL || *label == FASCIA_TOOL || *label == GUTTER_TOOL)
-                    && !ribbon::listing() {
+                if (*label == CURTAIN_TOOL || *label == SWEEP_TOOL || *label == FASCIA_TOOL || *label == GUTTER_TOOL) && !ribbon::listing()
+                {
                     continue;
                 }
                 // Wall and Curtain Wall are one tool, told apart by the type it draws.
