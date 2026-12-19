@@ -419,6 +419,12 @@ pub(crate) fn built_each(m: &Model, id: Id, index: Option<&Index>) -> Vec<(usize
     out
 }
 
+/// Sweep `i` of wall `id` as the model builds it, with the others: its triangles, mitred where it meets the same sweep. None (empty)
+/// where it can't be built.
+pub fn built_sweep(m: &Model, id: Id, i: usize) -> Vec<[P3; 3]> {
+    built_each(m, id, None).into_iter().filter(|(k, _)| *k == i).flat_map(|(_, b)| b.into_iter().flat_map(|b| b.tris)).collect()
+}
+
 /// How many triangles wall `id`'s sweeps would make together, uncapped: what a command checks against
 /// [`MAX_SWEEP_TRIANGLES`] before it adds one.
 pub(crate) fn triangles(m: &Model, id: Id) -> usize {

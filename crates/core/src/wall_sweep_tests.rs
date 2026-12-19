@@ -771,7 +771,9 @@ fn a_sweeps_cut_square_to_its_run_is_its_profile_and_its_face_run_is_what_it_is_
     let mid = crate::geom::P2((a.0 + b.0) / 2.0, a.1);
     let loops = crate::view3d::cut_upright(tris, mid, crate::geom::P2(0.0, -1.0)).unwrap();
     let [ring] = &loops[..] else { panic!("{loops:?}") };
-    let (lo, hi) = ring.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p.0), lo[1].min(p.1)], [hi[0].max(p.0), hi[1].max(p.1)]));
+    let (lo, hi) = ring
+        .iter()
+        .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p.0), lo[1].min(p.1)], [hi[0].max(p.0), hi[1].max(p.1)]));
     assert!([lo[0], lo[1], hi[0], hi[1]].iter().zip([0.0, 1000.0, 100.0, 1200.0]).all(|(g, w)| (g - w).abs() < 1e-6), "{ring:?}");
     // An L-shaped extrusion cut off the axes reads as its L, stretched by the angle; a direction of no length cuts nothing.
     let l = [[0.0, 0.0], [300.0, 0.0], [300.0, 100.0], [100.0, 100.0], [100.0, 400.0], [0.0, 400.0]];

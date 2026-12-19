@@ -6,14 +6,14 @@
 
 use std::collections::BTreeMap;
 
-use super::walls::{base, import, straight, walls};
+use super::walls::{base, import, straight, wall_of, walls};
 use crate::project_fixture::{NameEntry, Project, Rec, V, ginfo, graphics_block, root, tree_bytes};
 use bimcraft_core::family::sketch::{FormCurve, FormLine};
 use bimcraft_core::family::{Category, Expr, Family};
 use bimcraft_core::geom::P2;
 use bimcraft_core::model::{Element, Model};
 use bimcraft_core::view3d::P3;
-use bimcraft_core::walls::sweeps::{SweepFace, SweepReturns, WallSweep, preview};
+use bimcraft_core::walls::sweeps::{SweepFace, SweepReturns, WallSweep, built_sweep, preview};
 
 const CORNICES: i64 = -2_000_181;
 const PROFILES: i64 = -2_003_000;
@@ -27,12 +27,21 @@ fn profile(name: &str, corners: &[[f64; 2]]) -> Family {
             FormLine {
                 id: Default::default(),
                 guid: Default::default(),
-                curve: FormCurve::Line { start: [Expr::Number(p[0]), Expr::Number(p[1])], end: [Expr::Number(q[0]), Expr::Number(q[1])], turn: None },
+                curve: FormCurve::Line {
+                    start: [Expr::Number(p[0]), Expr::Number(p[1])],
+                    end: [Expr::Number(q[0]), Expr::Number(q[1])],
+                    turn: None,
+                },
                 axis: false,
             }
         })
         .collect();
-    Family { category: Category::Profile, profile: lines, types: BTreeMap::from([(name.to_string(), BTreeMap::new())]), ..Default::default() }
+    Family {
+        category: Category::Profile,
+        profile: lines,
+        types: BTreeMap::from([(name.to_string(), BTreeMap::new())]),
+        ..Default::default()
+    }
 }
 
 /// An L: 150 out at the bottom for 50 up, then 60 out up to 200.
@@ -154,7 +163,8 @@ fn a_sweep_off_its_face_short_of_its_ends_comes_in_so() {
 fn a_mirrored_sweep_of_a_profile_already_made_is_that_profile_flipped_and_an_unnamed_one_is_named_by_its_id() {
     let (mut p, m, wall) = project();
     let one = sweep(SweepFace::Exterior, 500.0, 0.0, false, (0.0, 0.0));
-    let two = sweep(SweepFace::Exterior, 2000.0, 0.0, true, (0.0, 0.0));
+    // Flipped, the profile mirrors across its origin's upright line: 150 out, it stands on the face.
+    let two = sweep(SweepFace::Exterior, 2000.0, 150.0, true, (0.0, 0.0));
     let three = sweep(SweepFace::Interior, 500.0, 0.0, false, (0.0, 0.0));
     drawn(&mut p, 300, &preview(&m, wall, &one), &[100, 800]);
     drawn(&mut p, 301, &preview(&m, wall, &two), &[100, 800]);
@@ -165,12 +175,13 @@ fn a_mirrored_sweep_of_a_profile_already_made_is_that_profile_flipped_and_an_unn
     let got = sweeps_of(&i);
     assert_eq!(got.len(), 3, "{:?}", i.skipped);
     let by_height = |h: f64, face: SweepFace| got.iter().find(|s| s.height == h && s.face == face).copied();
-    let (Some(a), Some(b), Some(c)) = (by_height(500.0, SweepFace::Exterior), by_height(2000.0, SweepFace::Exterior), by_height(500.0, SweepFace::Interior))
+    let (Some(a), Some(b), Some(c)) =
+        (by_height(500.0, SweepFace::Exterior), by_height(2000.0, SweepFace::Exterior), by_height(500.0, SweepFace::Interior))
     else {
         panic!("{got:?}")
     };
     assert_eq!((a.profile.as_str(), a.flip), ("Cornice", false));
-    assert_eq!((b.profile.as_str(), b.flip, b.offset), ("Cornice", true, 0.0), "{b:?}");
+    assert_eq!((b.profile.as_str(), b.flip, b.offset), ("Cornice", true, 150.0), "{b:?}");
     assert_eq!(c.profile, "Revit sweep profile 302");
     let profiles = i.model.families.values().filter(|f| f.category == Category::Profile).count();
     assert_eq!(profiles, 2);
@@ -235,4 +246,86 @@ fn hostile_sweep_shapes_never_panic_and_what_comes_in_checks_out() {
     super::sweep(&p, 0x5eed, 60, |i, _| {
         assert!(i.model.check().is_ok());
     });
+}
+
+#[test]
+fn a_sweep_round_a_corner_comes_in_as_a_sweep_on_each_wall_mitred_where_they_meet() {
+    for face in [SweepFace::Exterior, SweepFace::Interior] {
+        let mut p = base(2024);
+        straight(&mut p, 100, false);
+        let line = crate::project_fixture::line_bytes(0.0, 15.0, [20.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+        wall_of(&mut p, 101, [19.625, 0.0, 0.0, 20.375, 15.0, 10.0], &[10, 11, 500, 101], line);
+        let i = import(&p);
+        let ids: Vec<_> = walls(&i).into_iter().map(|(id, _)| id).collect();
+        assert_eq!(ids.len(), 2, "{:?}", i.skipped);
+        let mut m = i.model.clone();
+        m.families.insert("Cornice".into(), profile("Cornice", &ELL));
+        for &w in &ids {
+            if let Some(Element::Wall(x)) = m.elements.get_mut(w) {
+                x.sweeps.push(sweep(face, 1000.0, 0.0, false, (0.0, 0.0)));
+            }
+        }
+        let tris: Vec<[P3; 3]> = ids.iter().flat_map(|&w| built_sweep(&m, w, 0)).collect();
+        // Revit's one sweep: the solid of both, its lists naming both walls.
+        drawn(&mut p, 300, &tris, &[100, 101, 800]);
+        p.names.push(NameEntry { id: 800, name: "Cornice".into(), category: PROFILES });
+        let i = import(&p);
+        assert!(i.model.check().is_ok(), "{:?}", i.model.check());
+        let got = sweeps_of(&i);
+        assert_eq!(got.len(), 2, "{face:?}: {:?}", i.skipped);
+        assert!(
+            got.iter().all(|s| s.face == face && s.height == 1000.0 && s.offset == 0.0 && s.start_offset == 0.0 && s.end_offset == 0.0),
+            "{got:?}"
+        );
+        assert_eq!(components(&i), 0, "{:?}", i.skipped);
+        let notes = i.skipped.join("\n");
+        assert!(notes.contains("1 wall sweep: comes in as a wall sweep on each wall it runs along"), "{notes}");
+    }
+}
+
+#[test]
+fn a_profile_drawn_with_many_short_lines_is_drawn_again_in_lines_a_profile_family_takes() {
+    // A quarter round of 200 sides, each well under a millimetre, as Revit facets a cove: run along the wall's exterior face from
+    // end to end, 1000 up.
+    let (mut p, m, wall) = project();
+    let mut ring = vec![P2(0.0, 0.0)];
+    for k in 0..=200 {
+        let a = std::f64::consts::FRAC_PI_2 * f64::from(k) / 200.0;
+        ring.push(P2(40.0 * a.cos(), 40.0 * a.sin()));
+    }
+    let Some((a, b)) = bimcraft_core::walls::sweeps::face_run(&m, wall, SweepFace::Exterior) else { panic!() };
+    let d = (b - a) * (1.0 / a.dist(b));
+    let n = P2(-d.1, d.0);
+    let at = |t: f64, q: P2| {
+        let o = a + d * t + n * q.0;
+        [o.0, o.1, 1000.0 + q.1]
+    };
+    let len = a.dist(b);
+    let mut tris: Vec<[P3; 3]> = Vec::new();
+    for k in 0..ring.len() {
+        let (q, r) = (ring[k], ring[(k + 1) % ring.len()]);
+        tris.push([at(0.0, q), at(len, q), at(len, r)]);
+        tris.push([at(0.0, q), at(len, r), at(0.0, r)]);
+    }
+    for k in 1..ring.len() - 1 {
+        tris.push([at(0.0, ring[0]), at(0.0, ring[k + 1]), at(0.0, ring[k])]);
+        tris.push([at(len, ring[0]), at(len, ring[k]), at(len, ring[k + 1])]);
+    }
+    // Each triangle facing out of the solid (it is convex, so away from its middle), as a closed mesh's do.
+    let mid = at(len / 2.0, P2(15.0, 15.0));
+    for t in &mut tris {
+        let (u, v) = ([0, 1, 2].map(|k| t[1][k] - t[0][k]), [0, 1, 2].map(|k| t[2][k] - t[0][k]));
+        let normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        if (0..3).map(|k| normal[k] * (t[0][k] - mid[k])).sum::<f64>() < 0.0 {
+            t.swap(1, 2);
+        }
+    }
+    drawn(&mut p, 300, &tris, &[100, 800]);
+    p.names.push(NameEntry { id: 800, name: "Cove".into(), category: PROFILES });
+    let i = import(&p);
+    assert!(i.model.check().is_ok(), "{:?}", i.model.check());
+    let [s] = sweeps_of(&i)[..] else { panic!("{:?}", i.skipped) };
+    let corners = outline(&i.model.families[&s.profile], &s.type_name);
+    assert!(corners.len() < 60 && corners.len() > 4, "{}", corners.len());
+    assert_eq!((s.height, s.offset, s.start_offset, s.end_offset), (1000.0, 0.0, 0.0, 0.0), "{s:?}");
 }
