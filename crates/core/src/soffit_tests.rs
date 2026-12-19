@@ -120,7 +120,7 @@ fn a_sketched_soffit_locks_only_the_lines_picked_on_a_roof_or_a_wall_as_revit_do
 }
 
 #[test]
-fn a_roof_given_another_edge_lets_go_of_the_locks_whose_edges_were_numbered_anew() {
+fn a_roof_given_another_edge_keeps_its_soffits_locks_on_the_edges_they_were_on() {
     let (mut s, walls, roof) = house();
     let id = id_of(&run(&mut s, "soffit", json!({"loops": [roof_loop(roof), wall_loop(&walls, "exterior-finish")], "offset": 2800})));
     let before = soffit(&s.model, id).boundary.clone();
@@ -136,6 +136,7 @@ fn a_roof_given_another_edge_lets_go_of_the_locks_whose_edges_were_numbered_anew
         assert!(off(l.curve.start()) < 1.0 && off(l.curve.end()) < 1.0, "lock {k:?} names an edge its line isn't on");
     }
     assert_eq!(so.boundary, before, "the outline stays where it was");
+    assert_eq!(so.locks.len(), 8, "each roof lock went with its edge to its new number: {:?}", so.locks);
 }
 
 #[test]

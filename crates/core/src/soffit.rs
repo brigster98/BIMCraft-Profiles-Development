@@ -269,20 +269,28 @@ pub(crate) fn keep(s: &mut crate::engine::Session, before: &Model) {
             continue;
         }
         let mut next = so.clone();
+        // A roof given more or fewer edges numbers them anew: each lock goes with its edge to its new number
+        // (`fascia::remap_edges`), to the half its line lies along where the edge was cut in two, and lets go where the edge is
+        // gone.
+        next.locks = next
+            .locks
+            .iter()
+            .filter_map(|k| {
+                let Some(edge) = k.edge else { return Some(k.clone()) };
+                let now = m.elements.id(k.host).and_then(|id| m.elements.get(id));
+                let was = before.elements.id(k.host).and_then(|id| before.elements.get(id));
+                let (Some(Element::Roof(now)), Some(Element::Roof(was))) = (now, was) else { return Some(k.clone()) };
+                if now.edges().count() == was.edges().count() {
+                    return Some(k.clone());
+                }
+                let line = next.sketch.get(k.line).and_then(straight);
+                let candidates = crate::fascia::remap_edges(was, now, &[edge]);
+                let on = |e: usize| now.edges().nth(e).zip(line).is_some_and(|((a, b), l)| lies_on(l, [a, b]));
+                let pick = candidates.iter().copied().find(|e| on(*e)).or(candidates.first().copied())?;
+                Some(Lock { edge: Some(pick), ..k.clone() })
+            })
+            .collect();
         next.locks.retain(|k| carrier(m, k).is_some());
-        // A roof given more or fewer edges numbers them anew: a lock whose line no longer lies along its edge number lets go,
-        // rather than follow another edge.
-        next.locks.retain(|k| {
-            let renumbered = k.edge.is_some()
-                && match (
-                    m.elements.id(k.host).and_then(|id| m.elements.get(id)),
-                    before.elements.id(k.host).and_then(|id| before.elements.get(id)),
-                ) {
-                    (Some(Element::Roof(now)), Some(Element::Roof(was))) => now.edges().count() != was.edges().count(),
-                    _ => false,
-                };
-            !renumbered || (next.sketch.get(k.line).and_then(straight).zip(carrier(m, k)).is_some_and(|(l, c)| lies_on(l, c)))
-        });
         // The command moved or redrew the soffit itself: what it left off its hosts is no longer locked to them.
         let was = before.elements.get(id);
         if was.is_some_and(|w| w != &Element::Soffit(so.clone())) {

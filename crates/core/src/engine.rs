@@ -992,6 +992,8 @@ impl Session {
                 }
                 // Locked and equal dimensions moved what they measure to as the command moved it.
                 if cmd.undoable {
+                    // A roof's fascias keep to its eaves where the command changed its footprint.
+                    crate::fascia::keep(self, &before);
                     crate::constraints::keep(self, &before)?;
                     // A soffit's locked lines follow the roof edges and wall faces they are locked to.
                     crate::soffit::keep(self, &before);
