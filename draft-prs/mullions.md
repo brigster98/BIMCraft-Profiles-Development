@@ -21,14 +21,15 @@ Draft. It stands on upstream main alone and stacks on no other PR. The Profile -
 - **IFC** writes an `IfcMember` of `IfcExtrudedAreaSolid`s from the outline, in IFC4 and IFC2x3.
 - **References:** a mullion type holds its profile family and type by GUID (`Model::lib_refs_mut`). Renames follow into the type, Purge keeps a profile in use, and deleting a profile family or type a mullion type names is refused.
 - **Desktop:** Type Properties has a Profile drop-down ("Default (Rectangular)" plus every profile family type). Width and Depth grey out to the profile's box.
-- `rotation` on a profiled type is Revit's Angle (-180 to 180). A rectangle still turns only as a corner mullion. Corner mullions take no profile, as in Revit.
+- **Angle** (`rotation`, -90 to 90 as Revit's help gives it) turns any plain mullion's section about its grid line, rectangles included, as Revit does. A turned rectangle is its outline swept, so it stops panels the way a profile does. Corner mullions keep their own rotation.
+- **Position** (`position`), as Revit's: `perpendicular_to_face` is the usual. `parallel_to_ground` turns a horizontal mullion's section back by the slope on a sloped face (a slanted curtain wall, Revit's sloped glazing), so it stands as it would on an upright wall; Angle turns it on from there ([Autodesk help](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-ArchDesign/files/GUID-DC48E9A8-C040-453B-A2F0-0BBE719F9614.htm)). Corner mullions have no Position.
+- **Type Properties** shows Angle under Constraints and Position under Construction, below Profile.
 - FORMAT stays 22: it's unreleased, and v1.0.0-pre.1 is 21.
 
 Left out for now:
 - profiled mullions don't mitre;
 - shaped (region) walls cut a profiled mullion as its box;
-- Angle isn't in Type Properties yet (it's on the command only);
-- Revit's Position (Parallel to Ground) and Profile Usage aren't supported;
+- Revit's Profile Usage isn't supported;
 - seen below a plan's cut, a horizontal draws as its box, without the lines Revit adds where the profile steps;
 - symbolic lines and detail items nested in the profile are a later PR.
 
@@ -65,11 +66,12 @@ New tests are in `crates/core/src/curtain_profile_tests.rs` and `crates/ui-egui/
 - the plan cut's area;
 - IFC4 and IFC2x3 solids;
 - the 3D glass pull-back;
-- the Type Properties drop-down.
+- Angle on rectangles, and Parallel to Ground standing a horizontal level on faces leaning 30° and -20°;
+- the Type Properties Profile, Angle and Position rows.
 
-- `cargo test -p bimcraft-core --lib --tests`: 4,821 passed, 0 failed (16 ignored) on the tip before the mirror commit.
-- Core curtain tests at the tip (`--lib curtain`): 206 passed, 0 failed.
-- Desktop curtain tests (`-p bimcraft-ui-egui --lib curtain`): 58 passed.
+- `cargo test -p bimcraft-core --lib --tests`: 4,821 passed, 0 failed (16 ignored) two commits before the tip (before the mirror and Angle/Position commits).
+- Core curtain tests at the tip, with the hostile-input sweep over every command (`--lib -- curtain hostile_params`): 210 passed, 0 failed.
+- Desktop curtain and mullion tests (`-p bimcraft-ui-egui --lib -- curtain mullion`): 60 passed.
 - `cargo fmt --check`: clean.
 - `cargo clippy --workspace --all-targets -- -D warnings` is clean on this diff. Clippy 1.97 flags two lints in code this PR doesn't touch (`railings/path.rs:239` manual_range_contains, `render.rs:4222` drop_non_drop); they're upstream's and left alone.
 - `cargo i18n check`: clean.
