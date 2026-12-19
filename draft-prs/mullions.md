@@ -7,7 +7,7 @@ This PR adds that. A mullion type can name a profile family and type in place of
 
 The payoff: curtain walls that read like real systems in plans, sections and exports, with no change to rectangular mullions or existing files.
 
-Draft. It stands on upstream main alone and stacks on no other PR. The Profile - Mullion family template that goes with it is in the symbolic profile lines branch, which opens after #933. This PR works with any profile family.
+It stands on upstream main alone and stacks on no other PR. The Profile - Mullion family template that goes with it is in the symbolic profile lines branch, which opens after #933. This PR works with any profile family.
 
 ## What it adds
 
