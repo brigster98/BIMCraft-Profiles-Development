@@ -27,7 +27,7 @@ Based on main at `d7535715`; it touches no open PR. (A follow-up for roof fascia
 ## Tests
 
 - `ifc_sweep_tests.rs`: 15 tests, all passing. They check, through the STEP output: the covering, its relation and storey in each schema; that its body is where the 3D view draws it; GlobalIds stay stable when another sweep is removed; the wall's own body is unchanged; an unbuildable sweep writes nothing; a sweep at a shared origin moves with its wall; one covering type per profile type; materials.
-- IfcOpenShell validation of a real 44-wall house project with 132 sweeps: IFC4, IFC4.3 and IFC2x3 all report 0 issues. All 132 coverings are on their walls, with 0 geometry failures, at the heights the model gives.
+- IfcOpenShell checks of a real 44-wall house project with 132 sweeps: the IFC4 and IFC4.3 exports validate with 0 issues. In all three schemas, all 132 coverings sit on their walls with 0 geometry failures, at the heights the model gives. IFC2x3's validator results aren't claimed here.
 - Known and not from this PR: rustc 1.97's clippy flags two older lints (`railings/path.rs` manual_range_contains, `render.rs` drop_non_drop), and one link test is flaky on the build machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
