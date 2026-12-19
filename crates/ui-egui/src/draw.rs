@@ -354,6 +354,7 @@ impl BimApp {
             Target::Detail => matches!(self.tool, Tool::DetailLine(_)),
         };
         let arrowing = soffit && matches!(self.tool, Tool::SlopeArrow(_));
+        let palette = crate::ribbon::in_palette();
         panel(ui, msg!("Draw"), |ui| {
             // A soffit's Draw panel starts with Revit's Boundary Line and Slope Arrow, one over the other.
             if soffit {
@@ -369,7 +370,16 @@ impl BimApp {
                         self.leave_walls_outline();
                         self.tool = Tool::SlopeArrow(None);
                     }
+                    // In BIMCraft's Tools palette the picks most soffits are drawn with come next, above the fold; the
+                    // ribbon keeps them at the gallery's end, as Revit's.
+                    if palette {
+                        self.soffit_picks(ui, picking_walls, picking_roofs);
+                    }
                 });
+                // The two modes set apart from the shapes, as Revit's Draw panel has them.
+                if !palette {
+                    ui.add_space(6.0);
+                }
             }
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
@@ -384,26 +394,34 @@ impl BimApp {
                                 self.set_shape(target, s);
                             }
                         }
-                        if target == Target::Sketch && k == 1 && !profile && !curtain {
-                            let tip = msg!("Pick Walls: a boundary line along each wall clicked");
-                            if small_button(ui, Icon::Wall, "Pick Walls", picking_walls, tip).clicked() {
-                                // Pick Walls is a tool of its own: Walls' Outline's Options Bar closes.
-                                self.leave_walls_outline();
-                                self.tool = Tool::SketchPick;
-                            }
-                        }
-                        // A soffit's sketch picks the roof's edges too, as Revit's Pick Roof Edges: the lines lock to them.
-                        if soffit && k == 1 {
-                            let tip = msg!("Pick Roof Edges: a boundary line along each roof edge clicked, locked to it");
-                            if small_button(ui, Icon::Roof, "Pick Roof Edges", picking_roofs, tip).clicked() {
-                                self.leave_walls_outline();
-                                self.tool = Tool::SketchPickRoof;
-                            }
+                        if soffit && k == 1 && !palette {
+                            self.soffit_picks(ui, picking_walls, picking_roofs);
+                        } else if target == Target::Sketch && k == 1 && !profile && !curtain && !soffit {
+                            self.pick_walls_button(ui, picking_walls);
                         }
                     });
                 }
             });
         });
+    }
+
+    /// Pick Walls: a tool of its own, so Walls' Outline's Options Bar closes.
+    fn pick_walls_button(&mut self, ui: &mut Ui, on: bool) {
+        let tip = msg!("Pick Walls: a boundary line along each wall clicked");
+        if small_button(ui, Icon::Wall, "Pick Walls", on, tip).clicked() {
+            self.leave_walls_outline();
+            self.tool = Tool::SketchPick;
+        }
+    }
+
+    /// A soffit's picks: Pick Walls, and Pick Roof Edges, as Revit's, whose lines lock to the roof's edges.
+    fn soffit_picks(&mut self, ui: &mut Ui, walls: bool, roofs: bool) {
+        self.pick_walls_button(ui, walls);
+        let tip = msg!("Pick Roof Edges: a boundary line along each roof edge clicked, locked to it");
+        if small_button(ui, Icon::Roof, "Pick Roof Edges", roofs, tip).clicked() {
+            self.leave_walls_outline();
+            self.tool = Tool::SketchPickRoof;
+        }
     }
 
     /// The Options Bar's Sides, Radius and Offset, for the shapes that take them.

@@ -203,7 +203,7 @@ msgid "<Default>"
 msgstr ""
 
 #: crates/ui-egui/src/properties.rs:3674
-#: crates/ui-egui/src/sketch.rs:1913
+#: crates/ui-egui/src/sketch.rs:1915
 #: crates/ui-rune/src/props/panel.rs:442
 msgid "<Invisible lines>"
 msgstr "<Nét ẩn>"
@@ -1147,12 +1147,12 @@ msgstr "Thêm đường chia: nhấp hai điểm; mặt trên gấp dọc theo �
 msgid "Add Template"
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:1174
-#: crates/ui-egui/src/sketch.rs:2103
+#: crates/ui-egui/src/draw.rs:1192
+#: crates/ui-egui/src/sketch.rs:2105
 msgid "Add Vertex"
 msgstr "Thêm đỉnh"
 
-#: crates/ui-egui/src/draw.rs:1175
+#: crates/ui-egui/src/draw.rs:1193
 msgid "Add Vertex: click a polyline or a spline where a vertex goes; a spline keeps its shape"
 msgstr "Thêm đỉnh: nhấp vào đường đa tuyến hoặc đường spline tại chỗ đặt đỉnh; đường spline giữ nguyên hình dạng"
 
@@ -2135,7 +2135,7 @@ msgstr "Chiều dài cung"
 msgid "Arc Length Dimension: pick a curved wall or an arc, then click where the dimension's arc goes"
 msgstr "Kích thước chiều dài cung: chọn một tường cong hoặc một cung, rồi nhấp vào chỗ đặt cung kích thước"
 
-#: crates/ui-egui/src/draw.rs:792
+#: crates/ui-egui/src/draw.rs:810
 msgid "Arc Length:"
 msgstr "Chiều dài cung:"
 
@@ -3043,7 +3043,7 @@ msgstr ""
 msgid "Boundary"
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:363
+#: crates/ui-egui/src/draw.rs:364
 #: crates/ui-egui/src/editor/sketch.rs:2095
 #: crates/ui-egui/src/sketch.rs:1831
 #: crates/ui-rune/src/ui/family/sketch.rs:150
@@ -3062,7 +3062,7 @@ msgstr "Đường biên: phác thảo hình chiếu bằng của mái, trên t�
 msgid "Boundary Line: sketch the shaft opening's outline"
 msgstr "Đường biên: phác thảo đường bao của lỗ mở thông tầng"
 
-#: crates/ui-egui/src/draw.rs:362
+#: crates/ui-egui/src/draw.rs:363
 msgid "Boundary Line: sketch the soffit's outline, and any openings in it"
 msgstr ""
 
@@ -4261,7 +4261,7 @@ msgstr "Nhấp một điểm gốc để đo từ đó."
 msgid "Click a circle or an arc, then click where the dimension goes."
 msgstr "Nhấp một đường tròn hoặc một cung, rồi nhấp vào vị trí đặt kích thước."
 
-#: crates/ui-egui/src/draw.rs:670
+#: crates/ui-egui/src/draw.rs:688
 msgid "Click a corner of the rectangle."
 msgstr "Nhấp một góc của hình chữ nhật."
 
@@ -4273,7 +4273,7 @@ msgstr ""
 msgid "Click a corner of the shaft opening."
 msgstr "Nhấp một góc của lỗ mở thông tầng."
 
-#: crates/ui-egui/src/draw.rs:703
+#: crates/ui-egui/src/draw.rs:721
 msgid "Click a face of a mass: a wall stands on it."
 msgstr "Nhấp một mặt của khối: một tường sẽ đứng trên đó."
 
@@ -4327,7 +4327,7 @@ msgstr ""
 msgid "Click a line to pick it, Shift to add; drag a picked line's end; Delete takes the lines picked away."
 msgstr "Nhấp một đường để chọn, Shift để thêm; kéo đầu của đường đã chọn; Delete để bỏ các đường đã chọn."
 
-#: crates/ui-egui/src/draw.rs:702
+#: crates/ui-egui/src/draw.rs:720
 msgid "Click a line, a wall or a grid to draw along it."
 msgstr "Nhấp một đường, tường hoặc lưới trục để vẽ dọc theo nó."
 
@@ -4360,11 +4360,11 @@ msgstr ""
 msgid "Click a part in the picture to change it."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:675
+#: crates/ui-egui/src/draw.rs:693
 msgid "Click a point on the circle. Esc cancels."
 msgstr "Nhấp một điểm trên đường tròn. Esc để hủy."
 
-#: crates/ui-egui/src/draw.rs:679
+#: crates/ui-egui/src/draw.rs:697
 msgid "Click a point the arc passes through. Esc cancels."
 msgstr "Nhấp một điểm mà cung đi qua. Esc để hủy."
 
@@ -4536,11 +4536,11 @@ msgstr "Nhấp từng đường cần cắt hoặc kéo dài tới nó, trên ph
 msgid "Click how far across the roof is swept, to either side of the line. Esc cancels."
 msgstr "Nhấp khoảng quét của mái sang mỗi bên của đường. Esc để hủy."
 
-#: crates/ui-egui/src/draw.rs:699
+#: crates/ui-egui/src/draw.rs:717
 msgid "Click how far it bulges, on the side it goes. Esc cancels."
 msgstr "Nhấp độ phồng, về phía nó cong ra. Esc để hủy."
 
-#: crates/ui-egui/src/draw.rs:696
+#: crates/ui-egui/src/draw.rs:714
 msgid "Click how far its other axis reaches. Esc cancels."
 msgstr "Nhấp khoảng vươn của trục còn lại. Esc để hủy."
 
@@ -4580,11 +4580,11 @@ msgstr "Nhấp đầu mũi tên: sàn dốc lên về phía đó theo độ dố
 msgid "Click its head: the soffit rises toward it at the Options Bar's slope. Esc cancels."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:691
+#: crates/ui-egui/src/draw.rs:709
 msgid "Click its next control point; Enter finishes it. Esc cancels."
 msgstr "Nhấp điểm điều khiển tiếp theo; Enter để kết thúc. Esc để hủy."
 
-#: crates/ui-egui/src/draw.rs:701
+#: crates/ui-egui/src/draw.rs:719
 msgid "Click its next point; Enter finishes it, the first point again closes it. Esc cancels."
 msgstr "Nhấp điểm tiếp theo; Enter để kết thúc, nhấp lại điểm đầu tiên để khép kín. Esc để hủy."
 
@@ -4652,7 +4652,7 @@ msgstr ""
 msgid "Click one corner of the scope box."
 msgstr "Chọn một góc của hộp phạm vi."
 
-#: crates/ui-egui/src/draw.rs:697
+#: crates/ui-egui/src/draw.rs:715
 msgid "Click one end of its axis."
 msgstr "Nhấp một đầu trục của nó."
 
@@ -4669,7 +4669,7 @@ msgstr ""
 msgid "Click points or the work plane; click the first point again to close the profile."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:680
+#: crates/ui-egui/src/draw.rs:698
 msgid "Click the arc's centre."
 msgstr "Nhấp tâm cung."
 
@@ -4699,19 +4699,19 @@ msgstr ""
 msgid "Click the centre the spiral stair winds about."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:672
+#: crates/ui-egui/src/draw.rs:690
 msgid "Click the centre."
 msgstr "Nhấp tâm."
 
-#: crates/ui-egui/src/draw.rs:694
+#: crates/ui-egui/src/draw.rs:712
 msgid "Click the ellipse's centre."
 msgstr "Nhấp tâm elip."
 
-#: crates/ui-egui/src/draw.rs:683
+#: crates/ui-egui/src/draw.rs:701
 msgid "Click the end of a line: the arc leaves it the way the line ran."
 msgstr "Nhấp đầu mút của một đường: cung rời khỏi nó theo hướng của đường."
 
-#: crates/ui-egui/src/draw.rs:695
+#: crates/ui-egui/src/draw.rs:713
 msgid "Click the end of its first axis."
 msgstr "Nhấp điểm cuối của trục thứ nhất."
 
@@ -4739,7 +4739,7 @@ msgstr "Nhấp điểm cuối của đoạn. Esc để dừng chuỗi."
 msgid "Click the first corner of the mass's footprint."
 msgstr "Nhấp góc đầu tiên của hình chiếu bằng khối."
 
-#: crates/ui-egui/src/draw.rs:692
+#: crates/ui-egui/src/draw.rs:710
 msgid "Click the first point the spline passes through."
 msgstr "Nhấp điểm đầu tiên mà spline đi qua."
 
@@ -4783,7 +4783,7 @@ msgstr "Nhấp vào đường cần cắt hoặc kéo dài tới nó, trên ph�
 msgid "Click the line's end: the profile rises from it at the Options Bar's slope."
 msgstr "Nhấp điểm cuối của đường: biên dạng dốc lên từ đó theo độ dốc trên thanh tùy chọn."
 
-#: crates/ui-egui/src/sketch.rs:2024
+#: crates/ui-egui/src/sketch.rs:2026
 msgid "Click the line's end; the next starts there. The first point again closes the loop; Esc stops."
 msgstr "Nhấp điểm cuối của đường; đường tiếp theo bắt đầu tại đó. Nhấp lại điểm đầu để khép vòng; Esc để dừng."
 
@@ -4803,7 +4803,7 @@ msgstr ""
 msgid "Click the next corner; Enter, or the first corner again, finishes the mass. Esc cancels."
 msgstr "Nhấp góc tiếp theo; Enter, hoặc nhấp lại góc đầu tiên, để hoàn tất khối. Esc để hủy."
 
-#: crates/ui-egui/src/draw.rs:693
+#: crates/ui-egui/src/draw.rs:711
 msgid "Click the next point it passes through; Enter finishes it. Esc cancels."
 msgstr "Nhấp điểm tiếp theo mà nó đi qua; Enter để kết thúc. Esc để hủy."
 
@@ -4816,11 +4816,11 @@ msgstr ""
 msgid "Click the next point; the first again closes the profile; Enter or Escape finishes it open."
 msgstr ""
 
-#: crates/ui-egui/src/sketch.rs:2022
+#: crates/ui-egui/src/sketch.rs:2024
 msgid "Click the next profile point. Keep the profile open; Esc stops drawing."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:671
+#: crates/ui-egui/src/draw.rs:689
 msgid "Click the opposite corner. Esc cancels."
 msgstr "Nhấp góc đối diện. Esc để hủy."
 
@@ -4828,7 +4828,7 @@ msgstr "Nhấp góc đối diện. Esc để hủy."
 msgid "Click the opposite corner: the shaft cuts the floors, ceilings and roofs up to its top. Esc cancels."
 msgstr "Nhấp góc đối diện: lỗ thông tầng cắt qua sàn, trần và mái tới đỉnh của nó. Esc để hủy."
 
-#: crates/ui-egui/src/draw.rs:698
+#: crates/ui-egui/src/draw.rs:716
 msgid "Click the other end."
 msgstr "Nhấp đầu còn lại."
 
@@ -4905,7 +4905,7 @@ msgstr "Nhấp đuôi mũi tên dốc: nơi mặt trên của sàn giữ ở đ�
 msgid "Click the slope arrow's tail: where the soffit's underside stays at its height offset."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:690
+#: crates/ui-egui/src/draw.rs:708
 msgid "Click the spline's first control point."
 msgstr "Nhấp điểm điều khiển đầu tiên của spline."
 
@@ -5001,7 +5001,7 @@ msgstr ""
 msgid "Click to select, drag a box to select several. Shift and the middle button orbit, the middle button pans, the wheel zooms. Alt (Option on a Mac) and the left button stand in for the middle one."
 msgstr "Nhấp để chọn, kéo một khung để chọn nhiều. Shift và nút giữa để xoay quanh, nút giữa để kéo, con lăn để thu phóng. Alt (Option trên Mac) và nút trái thay cho nút giữa."
 
-#: crates/ui-egui/src/draw.rs:688
+#: crates/ui-egui/src/draw.rs:706
 msgid "Click to size the arc. Esc cancels."
 msgstr "Nhấp để định kích thước cung. Esc để hủy."
 
@@ -5035,7 +5035,7 @@ msgstr "Nhấp vào đối tượng sẽ di chuyển lên nó."
 msgid "Click what the camera looks at; its eye and target heights are the Options Bar's."
 msgstr "Nhấp vào chỗ camera nhìn tới; chiều cao mắt nhìn và điểm nhìn lấy theo thanh tùy chọn."
 
-#: crates/ui-egui/src/draw.rs:673
+#: crates/ui-egui/src/draw.rs:691
 msgid "Click where a corner goes. Esc cancels."
 msgstr "Nhấp chỗ đặt một góc. Esc để hủy."
 
@@ -5069,15 +5069,15 @@ msgstr ""
 msgid "Click where the annotation symbol goes."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:682
+#: crates/ui-egui/src/draw.rs:700
 msgid "Click where the arc ends, the shorter way round. Esc cancels."
 msgstr "Nhấp chỗ cung kết thúc, theo đường vòng ngắn hơn. Esc để hủy."
 
-#: crates/ui-egui/src/draw.rs:678
+#: crates/ui-egui/src/draw.rs:696
 msgid "Click where the arc ends."
 msgstr "Nhấp chỗ cung kết thúc."
 
-#: crates/ui-egui/src/draw.rs:684
+#: crates/ui-egui/src/draw.rs:702
 msgid "Click where the arc ends. Esc cancels."
 msgstr "Nhấp chỗ cung kết thúc. Esc để hủy."
 
@@ -5085,7 +5085,7 @@ msgstr "Nhấp chỗ cung kết thúc. Esc để hủy."
 msgid "Click where the arc goes: the angle on that side. Esc cancels."
 msgstr "Nhấp chỗ đặt cung: góc ở phía đó. Esc để hủy."
 
-#: crates/ui-egui/src/draw.rs:677
+#: crates/ui-egui/src/draw.rs:695
 msgid "Click where the arc starts."
 msgstr "Nhấp chỗ cung bắt đầu."
 
@@ -5137,7 +5137,7 @@ msgstr "Nhấp chỗ đường bắt đầu."
 msgid "Click where the location line should run"
 msgstr "Nhấp chỗ đường định vị sẽ chạy qua"
 
-#: crates/ui-egui/src/draw.rs:674
+#: crates/ui-egui/src/draw.rs:692
 msgid "Click where the middle of a side goes. Esc cancels."
 msgstr "Nhấp chỗ đặt điểm giữa một cạnh. Esc để hủy."
 
@@ -5163,7 +5163,7 @@ msgstr ""
 msgid "Click where the pasted elements go. Esc cancels."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:700
+#: crates/ui-egui/src/draw.rs:718
 msgid "Click where the polyline starts."
 msgstr "Nhấp chỗ đường đa tuyến bắt đầu."
 
@@ -5852,11 +5852,11 @@ msgid "Convert Lines: make the selected folding lines split lines, so the top ke
 msgstr "Chuyển đổi đường: biến các đường gấp đã chọn thành đường chia, để mặt trên tiếp tục gấp dọc theo chúng"
 
 #: crates/core/src/commands.rs:3194
-#: crates/ui-egui/src/draw.rs:1201
+#: crates/ui-egui/src/draw.rs:1219
 msgid "Convert Spline"
 msgstr "Chuyển đổi spline"
 
-#: crates/ui-egui/src/draw.rs:1199
+#: crates/ui-egui/src/draw.rs:1217
 msgid "Convert Spline: a spline through points becomes the same curve by its control points, or one by its control points a spline through points"
 msgstr "Chuyển đổi spline: spline qua các điểm trở thành cùng đường cong đó theo các điểm điều khiển, hoặc spline theo điểm điều khiển thành spline qua các điểm"
 
@@ -6337,7 +6337,7 @@ msgstr "Tạo nhóm"
 msgid "Create Group (GP): select model elements, or a view's detail lines, regions, notes and dimensions; of a mixed selection, it asks which kind to group"
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:776
+#: crates/ui-egui/src/draw.rs:794
 msgid "Create Group (GP): the selected detail lines, filled regions, notes and dimensions made one detail group"
 msgstr ""
 
@@ -7111,11 +7111,11 @@ msgstr ""
 msgid "Delete Type"
 msgstr "Xóa kiểu"
 
-#: crates/ui-egui/src/draw.rs:1180
+#: crates/ui-egui/src/draw.rs:1198
 msgid "Delete Vertex"
 msgstr "Xóa đỉnh"
 
-#: crates/ui-egui/src/draw.rs:1181
+#: crates/ui-egui/src/draw.rs:1199
 msgid "Delete Vertex: click a polyline's corner or a spline's point to take it out"
 msgstr "Xóa đỉnh: nhấp vào góc của đường đa tuyến hoặc điểm của spline để bỏ nó"
 
@@ -7348,7 +7348,7 @@ msgid "Detach Top/Base: the tops and bases of the walls and columns their own ag
 msgstr ""
 
 #: crates/core/src/commands.rs:21556
-#: crates/ui-egui/src/draw.rs:740
+#: crates/ui-egui/src/draw.rs:758
 #: crates/ui-egui/src/editor/document.rs:885
 #: crates/ui-egui/src/editor/document.rs:930
 #: crates/ui-egui/src/structure.rs:116
@@ -7359,12 +7359,12 @@ msgstr "Chi tiết"
 msgid "Detail (DD): the detail drawing of the selected reinforced beams, columns, footings or floors: elevation or plan, tagged bars, sections and steel list"
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:768
+#: crates/ui-egui/src/draw.rs:786
 #: crates/ui-rune/src/messages.rs:110
 msgid "Detail Group"
 msgstr "Nhóm chi tiết"
 
-#: crates/ui-egui/src/draw.rs:767
+#: crates/ui-egui/src/draw.rs:785
 msgid "Detail Group: click to place the group on the Options Bar"
 msgstr "Nhóm chi tiết: nhấp để đặt nhóm có trên thanh tùy chọn"
 
@@ -7396,11 +7396,11 @@ msgstr "Mức chi tiết"
 
 #: crates/core/src/commands.rs:3487
 #: crates/core/src/shortcuts.rs:110
-#: crates/ui-egui/src/draw.rs:745
+#: crates/ui-egui/src/draw.rs:763
 msgid "Detail Line"
 msgstr "Đường chi tiết"
 
-#: crates/ui-egui/src/draw.rs:742
+#: crates/ui-egui/src/draw.rs:760
 msgid "Detail Line (DL): each click makes a line from the one before, in the Options Bar's line style; the Draw panel has the other shapes"
 msgstr "Đường chi tiết (DL): mỗi lần nhấp tạo một đường nối từ điểm trước, theo kiểu nét trên thanh tùy chọn; bảng Vẽ có các hình khác"
 
@@ -7961,7 +7961,7 @@ msgstr "Kéo để xoay; nhấp đúp để đặt lại góc thẳng"
 msgid "Drag with Ctrl to copy what is selected, the copies selected after (a lock to what isn't copied is dropped); let Ctrl go to move it instead."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:357
+#: crates/ui-egui/src/draw.rs:358
 #: crates/ui-egui/src/editor/document.rs:3005
 #: crates/ui-egui/src/editor/sketch.rs:2092
 #: crates/ui-egui/src/lib.rs:7631
@@ -9248,7 +9248,7 @@ msgid "Extend at the start"
 msgstr ""
 
 #: crates/ui-egui/src/properties.rs:3171
-#: crates/ui-egui/src/sketch.rs:1945
+#: crates/ui-egui/src/sketch.rs:1947
 msgid "Extend into wall (to core)"
 msgstr ""
 
@@ -9640,11 +9640,11 @@ msgstr ""
 #: crates/ui-egui/src/editor/document.rs:960
 #: crates/ui-egui/src/editor/sketch.rs:2267
 #: crates/ui-egui/src/editor.rs:1866
-#: crates/ui-egui/src/sketch.rs:1988
+#: crates/ui-egui/src/sketch.rs:1990
 msgid "Filled Region"
 msgstr "Vùng tô"
 
-#: crates/ui-egui/src/sketch.rs:1989
+#: crates/ui-egui/src/sketch.rs:1991
 msgid "Filled Region (FR): sketch an area filled with a pattern, in this view"
 msgstr "Vùng tô (FR): phác thảo một vùng tô bằng mẫu, trong khung nhìn này"
 
@@ -10056,7 +10056,7 @@ msgstr ""
 #: crates/ui-egui/src/lib.rs:7747
 #: crates/ui-egui/src/lib.rs:7768
 #: crates/ui-egui/src/lib.rs:7846
-#: crates/ui-egui/src/sketch.rs:2112
+#: crates/ui-egui/src/sketch.rs:2114
 msgid "Flip"
 msgstr "Lật"
 
@@ -11200,12 +11200,12 @@ msgstr "Chiều cao"
 msgid "Height Offset From Level"
 msgstr "Độ lệch cao so với tầng"
 
-#: crates/ui-egui/src/sketch.rs:1891
+#: crates/ui-egui/src/sketch.rs:1893
 msgid "Height Offset From Level:"
 msgstr ""
 
 #: crates/ui-egui/src/lib.rs:8136
-#: crates/ui-egui/src/sketch.rs:1896
+#: crates/ui-egui/src/sketch.rs:1898
 msgid "Height Offset:"
 msgstr "Độ lệch cao:"
 
@@ -12147,7 +12147,7 @@ msgid "Instances of {} are placed in the family: delete them first."
 msgstr "Trong họ có các đối tượng của {}: hãy xóa chúng trước."
 
 #: crates/core/src/import.rs:2152
-#: crates/ui-egui/src/draw.rs:750
+#: crates/ui-egui/src/draw.rs:768
 msgid "Insulation"
 msgstr "Lớp cách nhiệt"
 
@@ -12161,7 +12161,7 @@ msgstr "Chiều rộng lớp cách nhiệt"
 msgid "Insulation:"
 msgstr "Cách điện:"
 
-#: crates/ui-egui/src/draw.rs:749
+#: crates/ui-egui/src/draw.rs:767
 msgid "Insulation: batt insulation drawn along each line, its width on the Options Bar"
 msgstr "Lớp cách nhiệt: vật liệu cách nhiệt dạng tấm vẽ dọc theo mỗi đường, chiều rộng trên thanh tùy chọn"
 
@@ -12254,7 +12254,7 @@ msgstr "Móng đơn (FI): nhấp chỗ đặt móng"
 msgid "It can't be offset by so much: an arc or a circle would close up."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:1122
+#: crates/ui-egui/src/draw.rs:1140
 msgid "It can't be offset: give a distance, and pick a line, an arc, a polyline or a circle."
 msgstr "Không thể tạo đường song song: hãy nhập khoảng cách, và chọn một đường thẳng, cung, đường đa tuyến hoặc đường tròn."
 
@@ -13127,14 +13127,14 @@ msgstr "Mẫu nét: các gạch, chấm, khoảng trống và hình dùng để 
 #: crates/ui-egui/src/editor.rs:1638
 #: crates/ui-egui/src/linestyles.rs:423
 #: crates/ui-egui/src/linestyles.rs:440
-#: crates/ui-egui/src/sketch.rs:1924
+#: crates/ui-egui/src/sketch.rs:1926
 #: crates/ui-rune/src/messages.rs:200
 msgid "Line Style"
 msgstr "Kiểu nét"
 
 #: crates/ui-egui/src/linestyles.rs:415
 #: crates/ui-egui/src/linestyles.rs:432
-#: crates/ui-egui/src/sketch.rs:1912
+#: crates/ui-egui/src/sketch.rs:1914
 msgid "Line Style:"
 msgstr "Kiểu nét:"
 
@@ -13968,7 +13968,7 @@ msgid "Masking"
 msgstr "Che"
 
 #: crates/ui-egui/src/editor/document.rs:922
-#: crates/ui-egui/src/sketch.rs:1994
+#: crates/ui-egui/src/sketch.rs:1996
 msgid "Masking Region"
 msgstr "Vùng che"
 
@@ -13976,7 +13976,7 @@ msgstr "Vùng che"
 msgid "Masking Region: a filled region that hides the model under it"
 msgstr ""
 
-#: crates/ui-egui/src/sketch.rs:1995
+#: crates/ui-egui/src/sketch.rs:1997
 msgid "Masking Region: sketch an area that hides what's under it, in this view"
 msgstr "Vùng che: phác thảo một vùng che đi những gì bên dưới nó, trong khung nhìn này"
 
@@ -16257,7 +16257,7 @@ msgstr "Tắt: không tác nhân nào truy cập được cửa sổ này"
 #: crates/ui-egui/src/linestyles/creator.rs:89
 #: crates/ui-egui/src/properties.rs:779
 #: crates/ui-egui/src/sketch.rs:1542
-#: crates/ui-egui/src/sketch.rs:2105
+#: crates/ui-egui/src/sketch.rs:2107
 #: crates/ui-egui/src/viewrange.rs:160
 #: crates/ui-egui/src/workplane.rs:341
 #: crates/ui-rune/src/discipline/framing_system.rs:147
@@ -16287,12 +16287,12 @@ msgstr "Độ lệch so với bề mặt:"
 msgid "Offset takes reference planes and reference lines: edit a form's sketch to offset its lines."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:429
+#: crates/ui-egui/src/draw.rs:447
 #: crates/ui-egui/src/editor/modify.rs:531
 #: crates/ui-egui/src/lib.rs:8206
 #: crates/ui-egui/src/lib.rs:8500
 #: crates/ui-egui/src/properties.rs:3173
-#: crates/ui-egui/src/sketch.rs:1946
+#: crates/ui-egui/src/sketch.rs:1948
 #: crates/ui-egui/src/structure.rs:287
 #: crates/ui-rune/src/messages.rs:262
 msgid "Offset:"
@@ -16306,7 +16306,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:3189
 #: crates/ui-egui/src/sketch.rs:1328
-#: crates/ui-egui/src/sketch.rs:1963
+#: crates/ui-egui/src/sketch.rs:1965
 msgid "Offset: a number in {}"
 msgstr ""
 
@@ -16402,7 +16402,7 @@ msgstr ""
 msgid "Only a parameter that labels a dimension, and that no formula works out, can be locked."
 msgstr "Chỉ có thể khóa tham số gắn nhãn cho một kích thước và không được tính bằng công thức nào."
 
-#: crates/ui-egui/src/draw.rs:1237
+#: crates/ui-egui/src/draw.rs:1255
 msgid "Only a polyline or a spline takes a vertex, and a line keeps its two ends."
 msgstr "Chỉ đường đa tuyến hoặc spline mới thêm được đỉnh, còn đường thẳng giữ hai đầu của nó."
 
@@ -17481,11 +17481,11 @@ msgstr "Chọn đường dẫn: chọn các mặt phẳng tham chiếu, đườn
 msgid "Pick Point and Specify"
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:398
+#: crates/ui-egui/src/draw.rs:421
 msgid "Pick Roof Edges"
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:397
+#: crates/ui-egui/src/draw.rs:420
 msgid "Pick Roof Edges: a boundary line along each roof edge clicked, locked to it"
 msgstr ""
 
@@ -17497,19 +17497,19 @@ msgstr ""
 msgid "Pick Roof Edges: point to a roof's edge, it lights along its length; click to put a line on it."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:389
+#: crates/ui-egui/src/draw.rs:411
 msgid "Pick Walls"
 msgstr "Chọn tường"
 
-#: crates/ui-egui/src/draw.rs:388
+#: crates/ui-egui/src/draw.rs:410
 msgid "Pick Walls: a boundary line along each wall clicked"
 msgstr "Chọn tường: một đường biên dọc theo mỗi tường được nhấp"
 
-#: crates/ui-egui/src/sketch.rs:2026
+#: crates/ui-egui/src/sketch.rs:2028
 msgid "Pick Walls: a boundary line on the wall's core face under the pointer."
 msgstr ""
 
-#: crates/ui-egui/src/sketch.rs:2028
+#: crates/ui-egui/src/sketch.rs:2030
 msgid "Pick Walls: a boundary line on the wall's finish face under the pointer."
 msgstr ""
 
@@ -17538,7 +17538,7 @@ msgstr "Chọn một tường cong hoặc một cung."
 msgid "Pick a face of a wall, a floor, a ceiling or a roof to place it on."
 msgstr "Chọn một mặt của tường, sàn, trần hoặc mái để đặt nó lên."
 
-#: crates/ui-egui/src/sketch.rs:2013
+#: crates/ui-egui/src/sketch.rs:2015
 msgid "Pick a highlighted model edge or sketch line as the alignment reference."
 msgstr "Chọn một cạnh mô hình hoặc đường phác thảo đang được tô sáng làm tham chiếu căn chỉnh."
 
@@ -17626,7 +17626,7 @@ msgstr "Chọn một mặt phẳng: nhấp một mặt phẳng tham chiếu ho�
 msgid "Pick a plane: one of a point's planes, the level or a reference plane; Escape gives up."
 msgstr ""
 
-#: crates/ui-egui/src/sketch.rs:2030
+#: crates/ui-egui/src/sketch.rs:2032
 msgid "Pick a profile line; drag its end grips or edit Along and Height in Properties. Finish applies the open profile; Cancel discards it."
 msgstr ""
 
@@ -17693,11 +17693,11 @@ msgstr "Chọn một cột tròn, tường cong, đường tròn hoặc cung."
 msgid "Pick a session in the list, or type the host's address, to ask to join"
 msgstr "Chọn một phiên trong danh sách, hoặc nhập địa chỉ của chủ phiên, để xin tham gia"
 
-#: crates/ui-egui/src/sketch.rs:2017
+#: crates/ui-egui/src/sketch.rs:2019
 msgid "Pick a sketch line as the trim/extend boundary."
 msgstr "Chọn một đường phác thảo làm biên cắt/kéo dài."
 
-#: crates/ui-egui/src/sketch.rs:2018
+#: crates/ui-egui/src/sketch.rs:2020
 msgid "Pick a sketch line to trim or extend, on the part to keep. Esc clears the boundary."
 msgstr "Chọn một đường phác thảo để cắt hoặc kéo dài, trên phần cần giữ. Esc để bỏ biên."
 
@@ -17799,11 +17799,11 @@ msgstr ""
 msgid "Pick one of a joined pair, to unjoin them."
 msgstr ""
 
-#: crates/ui-egui/src/sketch.rs:2034
+#: crates/ui-egui/src/sketch.rs:2036
 msgid "Pick sketch lines (a box picks several); drag a picked line's end over its plane to move it; Shift and the middle button orbit; Delete removes them. Finish Edit Mode when every loop is closed."
 msgstr "Chọn các đường phác thảo (một khung chọn được nhiều đường); kéo đầu mút của đường đã chọn trên mặt phẳng của nó để di chuyển; Shift và nút giữa để xoay quanh; Delete để xóa. Hoàn tất chế độ chỉnh sửa khi mọi vòng đã khép kín."
 
-#: crates/ui-egui/src/sketch.rs:2039
+#: crates/ui-egui/src/sketch.rs:2041
 msgid "Pick sketch lines (a box picks several); drag a picked line's end to move it; Delete removes them. Finish Edit Mode when every loop is closed."
 msgstr "Chọn các đường phác thảo (quét khung để chọn nhiều); kéo đầu của đường đã chọn để di chuyển; Delete để xóa. Hoàn tất chế độ chỉnh sửa khi mọi vòng đã khép kín."
 
@@ -17847,7 +17847,7 @@ msgstr "Chọn cạnh đang được tô sáng của cấu kiện để di chuy�
 msgid "Pick the fascia's Profile"
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:686
+#: crates/ui-egui/src/draw.rs:704
 msgid "Pick the first line to round."
 msgstr "Chọn đường thứ nhất cần bo tròn."
 
@@ -17855,7 +17855,7 @@ msgstr "Chọn đường thứ nhất cần bo tròn."
 msgid "Pick the first line, on the part to keep."
 msgstr "Chọn đường thứ nhất, trên phần cần giữ."
 
-#: crates/ui-egui/src/sketch.rs:2015
+#: crates/ui-egui/src/sketch.rs:2017
 msgid "Pick the first sketch line, on the part to keep."
 msgstr "Chọn đường phác thảo thứ nhất, trên phần cần giữ."
 
@@ -17871,7 +17871,7 @@ msgstr ""
 msgid "Pick the first wall or line, on the part to keep."
 msgstr "Chọn tường hoặc đường thứ nhất, trên phần cần giữ."
 
-#: crates/ui-egui/src/sketch.rs:2014
+#: crates/ui-egui/src/sketch.rs:2016
 msgid "Pick the highlighted sketch line to move and turn onto the reference; joined ends follow."
 msgstr "Chọn đường phác thảo đang được tô sáng để di chuyển và xoay về tham chiếu; các đầu được nối sẽ đi theo."
 
@@ -17907,7 +17907,7 @@ msgstr ""
 msgid "Pick the second line, on the part to keep."
 msgstr "Chọn đường thứ hai, trên phần cần giữ."
 
-#: crates/ui-egui/src/draw.rs:687
+#: crates/ui-egui/src/draw.rs:705
 msgid "Pick the second line."
 msgstr "Chọn đường thứ hai."
 
@@ -17915,7 +17915,7 @@ msgstr "Chọn đường thứ hai."
 msgid "Pick the second point on the arc. Esc cancels."
 msgstr "Chọn điểm thứ hai trên cung. Esc để hủy."
 
-#: crates/ui-egui/src/sketch.rs:2016
+#: crates/ui-egui/src/sketch.rs:2018
 msgid "Pick the second sketch line, on the part to keep."
 msgstr "Chọn đường phác thảo thứ hai, trên phần cần giữ."
 
@@ -19281,7 +19281,7 @@ msgstr "Kích thước bán kính: chọn một đường tròn hoặc một cun
 msgid "Radial Dimension: pick a round column, a curved wall, a circle or an arc, then click where the radius goes"
 msgstr "Kích thước bán kính: chọn một cột tròn, tường cong, đường tròn hoặc cung, rồi nhấp chỗ đặt bán kính"
 
-#: crates/ui-egui/src/draw.rs:421
+#: crates/ui-egui/src/draw.rs:439
 #: crates/ui-egui/src/editor/sketch.rs:1888
 #: crates/ui-egui/src/editor.rs:1651
 #: crates/ui-rune/src/ui/family/sketch.rs:222
@@ -19292,7 +19292,7 @@ msgstr "Bán kính"
 msgid "Radius Symbol"
 msgstr "Ký hiệu bán kính"
 
-#: crates/ui-egui/src/draw.rs:419
+#: crates/ui-egui/src/draw.rs:437
 msgid "Radius:"
 msgstr "Bán kính:"
 
@@ -19793,7 +19793,7 @@ msgid "Regenerate Floor"
 msgstr ""
 
 #: crates/ui-egui/src/properties.rs:577
-#: crates/ui-egui/src/sketch.rs:1984
+#: crates/ui-egui/src/sketch.rs:1986
 #: crates/ui-rune/src/props/table.rs:396
 #: crates/ui-rune/src/ui/topbar.rs:101
 msgid "Region"
@@ -20173,11 +20173,11 @@ msgid "Repeat the stair on every level on the way up, each storey with as many r
 msgstr ""
 
 #: crates/core/src/commands.rs:3394
-#: crates/ui-egui/src/draw.rs:773
+#: crates/ui-egui/src/draw.rs:791
 msgid "Repeating Detail"
 msgstr "Chi tiết lặp"
 
-#: crates/ui-egui/src/draw.rs:771
+#: crates/ui-egui/src/draw.rs:789
 msgid "Repeating Detail: click its start and end; the group on the Options Bar repeats along it every spacing"
 msgstr "Chi tiết lặp: nhấp điểm đầu và điểm cuối; nhóm có trên thanh tùy chọn lặp lại dọc theo đó sau mỗi khoảng cách"
 
@@ -20518,11 +20518,11 @@ msgstr ""
 msgid "Revision"
 msgstr "Sửa đổi"
 
-#: crates/ui-egui/src/draw.rs:757
+#: crates/ui-egui/src/draw.rs:775
 msgid "Revision Cloud"
 msgstr "Đám mây sửa đổi"
 
-#: crates/ui-egui/src/draw.rs:755
+#: crates/ui-egui/src/draw.rs:773
 msgid "Revision Cloud: a cloud round what changed, of the revision on the Options Bar; a rectangle by default, any shape from the Draw panel"
 msgstr "Đám mây sửa đổi: một đám mây bao quanh phần đã thay đổi, thuộc lần sửa đổi trên thanh tùy chọn; mặc định là hình chữ nhật, hình bất kỳ từ bảng Vẽ"
 
@@ -20538,7 +20538,7 @@ msgstr ""
 msgid "Revision {}. The file can't be read."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:794
+#: crates/ui-egui/src/draw.rs:812
 msgid "Revision:"
 msgstr "Sửa đổi:"
 
@@ -22326,7 +22326,7 @@ msgstr "Hiển thị bóng đổ môi trường"
 msgid "Show Border"
 msgstr "Hiển thị viền"
 
-#: crates/ui-egui/src/draw.rs:426
+#: crates/ui-egui/src/draw.rs:444
 msgid "Show Centre"
 msgstr "Hiển thị tâm"
 
@@ -22515,7 +22515,7 @@ msgstr ""
 msgid "Sides"
 msgstr "Mặt bên"
 
-#: crates/ui-egui/src/draw.rs:415
+#: crates/ui-egui/src/draw.rs:433
 msgid "Sides:"
 msgstr "Số cạnh:"
 
@@ -22759,7 +22759,7 @@ msgstr ""
 msgid "Slope (°)"
 msgstr "Độ dốc (°)"
 
-#: crates/ui-egui/src/draw.rs:368
+#: crates/ui-egui/src/draw.rs:369
 #: crates/ui-egui/src/lib.rs:7915
 msgid "Slope Arrow"
 msgstr "Mũi tên dốc"
@@ -22768,7 +22768,7 @@ msgstr "Mũi tên dốc"
 msgid "Slope Arrow: click its tail, then its head; the floor rises toward the head at the Options Bar's slope"
 msgstr "Mũi tên dốc: nhấp đuôi, rồi đầu mũi tên; sàn dốc lên về phía đầu mũi tên theo độ dốc trên thanh tùy chọn"
 
-#: crates/ui-egui/src/draw.rs:367
+#: crates/ui-egui/src/draw.rs:368
 msgid "Slope Arrow: click its tail, then its head; the soffit rises toward it at the Options Bar's slope"
 msgstr ""
 
@@ -23133,7 +23133,7 @@ msgstr "Chia"
 #: crates/ui-egui/src/editor/modify.rs:107
 #: crates/ui-egui/src/lib.rs:7551
 #: crates/ui-egui/src/sketch.rs:1541
-#: crates/ui-egui/src/sketch.rs:2104
+#: crates/ui-egui/src/sketch.rs:2106
 msgid "Split Element"
 msgstr "Chia cấu kiện"
 
@@ -23150,7 +23150,7 @@ msgstr ""
 msgid "Split Element: click a line of the sketch where to split it"
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:1074
+#: crates/ui-egui/src/draw.rs:1092
 #: crates/ui-egui/src/editor/modify.rs:1820
 msgid "Split between the line's ends."
 msgstr "Chia giữa hai đầu của đường."
@@ -24175,7 +24175,7 @@ msgstr "Tiếp tuyến"
 msgid "Tangent End Arc"
 msgstr "Cung tiếp tuyến đầu mút"
 
-#: crates/ui-egui/src/draw.rs:476
+#: crates/ui-egui/src/draw.rs:494
 msgid "Tangent End Arc starts at the end of a line: click one."
 msgstr "Cung tiếp tuyến đầu mút bắt đầu tại đầu mút của một đường: hãy nhấp vào một đầu mút."
 
@@ -24431,7 +24431,7 @@ msgstr "Độ lệch ngang kết cấu bề mặt"
 msgid "Texture Offset Up"
 msgstr "Độ lệch dọc kết cấu bề mặt"
 
-#: crates/ui-egui/src/draw.rs:627
+#: crates/ui-egui/src/draw.rs:645
 #: crates/ui-rune/src/app/reading.rs:177
 msgid "That can't be drawn: an arc's radius is at least half the distance between its ends, and a centre-ends arc turns less than 180°."
 msgstr "Không thể vẽ: bán kính cung ít nhất bằng một nửa khoảng cách giữa hai đầu mút, và cung tâm-đầu mút quay ít hơn 180°."
@@ -24594,7 +24594,7 @@ msgstr ""
 msgid "The agent gave no answer."
 msgstr ""
 
-#: crates/ui-egui/src/draw.rs:966
+#: crates/ui-egui/src/draw.rs:984
 msgid "The arc doesn't fit: pick two straight lines that meet at an angle, long enough for it."
 msgstr "Cung không vừa: hãy chọn hai đường thẳng gặp nhau theo một góc, đủ dài cho cung."
 
@@ -25029,7 +25029,7 @@ msgstr "Mất kết nối tới máy chủ phiên ({}): đang kết nối lại�
 msgid "The lines are shown in red."
 msgstr "Các đường được hiển thị màu đỏ."
 
-#: crates/ui-egui/src/draw.rs:1150
+#: crates/ui-egui/src/draw.rs:1168
 #: crates/ui-egui/src/editor/modify.rs:1806
 msgid "The lines don't meet: they're parallel, or an arc's circle misses the other."
 msgstr "Các đường không gặp nhau: chúng song song, hoặc đường tròn của cung không chạm đường kia."
@@ -26612,7 +26612,7 @@ msgstr "Cắt/Kéo dài một cấu kiện: chọn đường cần cắt hoặc 
 #: crates/ui-egui/src/editor/document.rs:1109
 #: crates/ui-egui/src/editor/sketch.rs:2156
 #: crates/ui-egui/src/sketch.rs:1525
-#: crates/ui-egui/src/sketch.rs:2106
+#: crates/ui-egui/src/sketch.rs:2108
 msgid "Trim/Extend to Corner"
 msgstr "Cắt/Kéo dài thành góc"
 
@@ -28361,7 +28361,7 @@ msgstr ""
 msgid "Width Factor"
 msgstr "Hệ số chiều rộng"
 
-#: crates/ui-egui/src/draw.rs:788
+#: crates/ui-egui/src/draw.rs:806
 #: crates/ui-egui/src/framing_ui.rs:403
 #: crates/ui-egui/src/lib.rs:8209
 #: crates/ui-egui/src/lib.rs:8245
@@ -28834,7 +28834,7 @@ msgstr "`{}` không phải là chiều cao"
 #: crates/ui-egui/src/draw.rs:308
 #: crates/ui-egui/src/draw.rs:309
 #: crates/ui-egui/src/draw.rs:310
-#: crates/ui-egui/src/draw.rs:897
+#: crates/ui-egui/src/draw.rs:915
 #: crates/ui-egui/src/framing_ui.rs:727
 #: crates/ui-egui/src/framing_ui.rs:742
 #: crates/ui-egui/src/framing_ui.rs:743

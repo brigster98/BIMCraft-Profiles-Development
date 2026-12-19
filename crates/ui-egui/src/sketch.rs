@@ -1877,6 +1877,8 @@ impl BimApp {
         if matches!(self.tool, Tool::SlopeArrow(_)) && self.sketching_soffit() {
             let l = ui.label(t("Slope:"));
             ui.add(TextEdit::singleline(&mut self.floor_slope).desired_width(48.0).hint_text("°")).labelled_by(l.id);
+            // Degrees, not a rise or a length.
+            ui.label("°");
             return;
         }
         // A ceiling's or a shaft's own parameters, and a roof's, are on the Options Bar while the contour is drawn; Finish
