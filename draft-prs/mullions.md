@@ -34,7 +34,7 @@ Left out for now:
 
 ## Screenshots
 
-Rendered by the app without a graphics card, before the last commit (horizontals mirrored across the centre plane), so a horizontal's profile may face the other way here.
+Rendered by the app without a graphics card.
 
 A curtain wall with profiled mullions in 3D:
 
