@@ -3018,9 +3018,11 @@ pub static ALL: &[Command] = &[
          gable's upright edge is a rake, refused. It hangs on the horizontal edge it is given, as Revit hangs a gutter on \
          the edge clicked: the roof's edge at the underside of its build-up (`on: bottom`, the default) or at its top \
          (`top`), or an edge of the fascia that runs along each eave (`fascia`): `corner`, the number of a corner of the \
-         fascia's outline (each corner is an edge along the eave), else its outermost. It follows the roof and the \
-         fascia, and where that fascia or corner is gone it hangs at the roof's underside. Then moved `horizontal` mm \
-         out and `vertical` mm up; the profile's +x points out from the roof and +y up. `angle` turns the profile about \
+         fascia's outline (each corner is an edge along the eave), else its outermost; `on: fascia` along an eave with \
+         no fascia, or a corner its fascia hasn't, is refused. It follows the roof and the fascia: a fascia edited \
+         later under a corner it no longer has hangs it on the outermost, and one taken off at the roof's underside \
+         (`fascia_remove` warns). Then moved `horizontal` mm out and `vertical` mm up (each -10000 to 10000); the \
+         same gutter twice along one eave is refused. The profile's +x points out from the roof and +y up. `angle` turns the profile about \
          its origin (degrees, -360 to 360, counter-clockwise looking along the run), `flip` mirrors it across its y axis \
          and `upside_down` across its x axis, `material` (else the roof's look), `mark`. Where two gutters' runs meet end \
          to end, on one roof or two, they mitre when they are the same (profile, type, on, corner, offsets, angle, \
@@ -5885,6 +5887,22 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             extra.insert("thickness".into(), json!(m.types.roof.get(&r.type_name).map_or(0.0, |t| t.thickness)));
             planar_quantities(m, id, &mut extra);
             extra.insert("outline".into(), json!(outline.into_iter().map(micron).collect::<Vec<_>>()));
+            // Each gutter with its Length, as Revit's Properties show it.
+            if !r.gutters.is_empty() {
+                let gutters: Vec<Value> = r
+                    .gutters
+                    .iter()
+                    .enumerate()
+                    .map(|(n, g)| {
+                        let mut v = serde_json::to_value(g).unwrap_or_default();
+                        if let Some(o) = v.as_object_mut() {
+                            o.insert("length".into(), json!(hundredth(crate::gutter::length(m, id, n))));
+                        }
+                        v
+                    })
+                    .collect();
+                extra.insert("gutters".into(), json!(gutters));
+            }
         }
         Element::Sheet(sh) => {
             // The title block family placed on it, `Family: Type`, and its id; none, null. Its paper is the type's.
@@ -28354,8 +28372,29 @@ fn fascia_remove(s: &mut Session, p: &Value) -> R {
     only(c, p, &["roof", "fascia"])?;
     let (id, r) = fascia_roof(c, s, p)?;
     let n = fascia_named(c, id, r, p.get("fascia"))?;
-    r.fascias.remove(n);
-    Ok(json!({"roof": id, "removed": n}))
+    let gone = r.fascias.remove(n);
+    let mut reply = json!({"roof": id, "removed": n});
+    // A gutter hung on it whose eave has no fascia now hangs at the roof's underside: said, as Revit warns of a host lost.
+    if let Some(Element::Roof(r)) = s.model.elements.get(id) {
+        let dropped: Vec<String> = r
+            .gutters
+            .iter()
+            .enumerate()
+            .filter(|(_, g)| g.on == crate::gutter::GutterOn::Fascia)
+            .filter(|(_, g)| g.edges.iter().any(|k| gone.edges.contains(k) && crate::fascia::corners(&s.model, r, *k).is_empty()))
+            .map(|(i, _)| format!("gutter {i}"))
+            .collect();
+        if !dropped.is_empty() {
+            reply["warning"] = json!(format!(
+                "{} hung on that fascia, and now {} at the roof's underside where it ran; add a fascia there again, or \
+                 `gutter_modify` {} `on`",
+                dropped.join(", "),
+                if dropped.len() == 1 { "hangs" } else { "hang" },
+                if dropped.len() == 1 { "its" } else { "their" }
+            ));
+        }
+    }
+    Ok(reply)
 }
 
 /// The edges a gutter names in `v`: each a level eave of roof `id`, none twice; every level eave when left out.
@@ -28483,6 +28522,9 @@ fn gutter(s: &mut Session, p: &Value) -> R {
         material: string(c, p, "material")?.unwrap_or_default(),
         mark: string(c, p, "mark")?.unwrap_or_default(),
     };
+    if let Some(why) = crate::gutter::unhung(&s.model, r, &g) {
+        return Err(bad(c, why));
+    }
     let (id, r) = fascia_roof(c, s, p)?;
     r.gutters.push(g);
     let n = r.gutters.len() - 1;
@@ -28554,6 +28596,15 @@ fn gutter_modify(s: &mut Session, p: &Value) -> R {
     }
     if let Some(v) = string(c, p, "mark")? {
         g.mark = v;
+    }
+    // Where it hangs is checked when it is set; a fascia changed since, under a gutter only renamed, is no error.
+    if ["on", "corner", "edges"].iter().any(|k| p.get(*k).is_some())
+        && let Some(why) = s.model.elements.get(id).and_then(|e| match e {
+            Element::Roof(r) => crate::gutter::unhung(&s.model, r, &g),
+            _ => None,
+        })
+    {
+        return Err(bad(c, why));
     }
     let edges = g.edges.clone();
     let (id, r) = fascia_roof(c, s, p)?;

@@ -89,6 +89,10 @@ impl crate::library::HasPart for Gutter {
 /// How far a gutter's angle may turn it either way, in degrees.
 pub const MAX_ANGLE: f64 = 360.0;
 
+/// How far a gutter may be moved off the edge it hangs on, either way, in mm: an offset is a gutter set off its edge, not
+/// one put somewhere else in the model.
+pub const MAX_OFFSET: f64 = 10_000.0;
+
 impl Gutter {
     /// Whether it and `o` are the same gutter, so their runs mitre where their origins meet.
     fn same(&self, o: &Gutter) -> bool {
@@ -152,31 +156,57 @@ fn runs(m: &Model, r: &Roof, g: &Gutter) -> Vec<Run> {
         .collect()
 }
 
+/// Why gutter `g` can't hang where it is set to along roof `r`'s eaves now, if it can't: `on: fascia` along an eave with no
+/// fascia, or a `corner` that eave's fascia hasn't. What a command that sets them checks; a fascia edited or taken off
+/// later is no error, and the gutter hangs on the outermost corner, else the roof's underside, until it fits again.
+pub fn unhung(m: &Model, r: &Roof, g: &Gutter) -> Option<String> {
+    if g.on != GutterOn::Fascia {
+        return None;
+    }
+    g.edges.iter().filter(|k| crate::fascia::not_an_eave(m, r, **k).is_none()).find_map(|k| {
+        let corners = crate::fascia::corners(m, r, *k).len();
+        match g.corner {
+            _ if corners == 0 => {
+                Some(format!("edge {k} has no fascia to hang it on; add a fascia there first, or hang it `on: bottom` or `top`"))
+            }
+            Some(c) if c >= corners => {
+                Some(format!("edge {k}'s fascia has no corner {c}: its outline has {corners} corners, 0 to {}", corners - 1))
+            }
+            _ => None,
+        }
+    })
+}
+
 /// How long gutter `n` of roof `id` is: its runs along their eaves, end to end, in mm (Revit's Length).
 pub fn length(m: &Model, id: Id, n: usize) -> f64 {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return 0.0 };
     r.gutters.get(n).map_or(0.0, |g| runs(m, r, g).iter().map(|x| x.a.dist(x.b)).sum())
 }
 
-/// The way the run of the same gutter that meets a run of `g` end to end at `at`, `out` from it and at height `z`, runs, if
-/// one does: on any roof. `ends_here` looks for one whose run ends at `at` (it comes before), else one that starts there.
-fn meeting(m: &Model, g: &Gutter, at: P2, out: f64, z: f64, ends_here: bool) -> Option<P2> {
+/// Every gutter of every roof with its runs, worked out once for a build rather than again at each end it mitres.
+type Everyone<'a> = Vec<(&'a Gutter, Vec<Run>)>;
+
+fn everyone(m: &Model) -> Everyone<'_> {
+    let mut all = Vec::new();
     for rid in m.rare("roof") {
         let Some(Element::Roof(r)) = m.elements.get(rid) else { continue };
-        for o in r.gutters.iter().filter(|o| o.same(g)) {
-            for run in runs(m, r, o) {
-                let end = if ends_here { run.b } else { run.a };
-                if end.dist(at) <= TOL && (run.z - z).abs() <= TOL && (run.out - out).abs() <= TOL {
-                    return Some((run.b - run.a).unit());
-                }
-            }
-        }
+        all.extend(r.gutters.iter().map(|g| (g, runs(m, r, g))));
     }
-    None
+    all
+}
+
+/// The way the run of the same gutter that meets a run of `g` end to end at `at`, `out` from it and at height `z`, runs, if
+/// one does: on any roof (`all`). `ends_here` looks for one whose run ends at `at` (it comes before), else one that starts
+/// there.
+fn meeting(all: &Everyone<'_>, g: &Gutter, at: P2, out: f64, z: f64, ends_here: bool) -> Option<P2> {
+    all.iter().filter(|(o, _)| o.same(g)).flat_map(|(_, runs)| runs).find_map(|run| {
+        let end = if ends_here { run.b } else { run.a };
+        (end.dist(at) <= TOL && (run.z - z).abs() <= TOL && (run.out - out).abs() <= TOL).then(|| (run.b - run.a).unit())
+    })
 }
 
 /// Gutter `g` of roof `r`, worked out: one piece for each run, its ends mitred where the same gutter meets them, else square.
-fn mesh(m: &Model, r: &Roof, g: &Gutter) -> Result<Vec<Built>, String> {
+fn mesh(m: &Model, all: &Everyone<'_>, r: &Roof, g: &Gutter) -> Result<Vec<Built>, String> {
     let fam = m.families.get(&g.profile).ok_or("no profile")?;
     let regions: Vec<Region> = fam.profile_regions(&g.type_name, &Default::default())?;
     // Upside down is mirrored across its x axis: turned half round and mirrored across its y, as a fascia is.
@@ -192,8 +222,8 @@ fn mesh(m: &Model, r: &Roof, g: &Gutter) -> Result<Vec<Built>, String> {
             return Err("no profile".into());
         }
         let d = (run.b - run.a).unit();
-        let before = meeting(m, g, run.a, run.out, run.z, true);
-        let after = meeting(m, g, run.b, run.out, run.z, false);
+        let before = meeting(all, g, run.a, run.out, run.z, true);
+        let after = meeting(all, g, run.b, run.out, run.z, false);
         let (xa, xb) = (across(before.unwrap_or(d), d), across(d, after.unwrap_or(d)));
         let at = |p: P2| [p.0, p.1, run.z];
         let flat = |v: P2| [v.0, v.1, 0.0];
@@ -211,9 +241,10 @@ fn mesh(m: &Model, r: &Roof, g: &Gutter) -> Result<Vec<Built>, String> {
 /// [`MAX_GUTTER_TRIANGLES`] together.
 pub(crate) fn built(m: &Model, id: Id) -> Vec<Built> {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return Vec::new() };
+    let all = everyone(m);
     let mut total = 0;
     let mut out = Vec::new();
-    for b in r.gutters.iter().filter_map(|g| mesh(m, r, g).ok()) {
+    for b in r.gutters.iter().filter_map(|g| mesh(m, &all, r, g).ok()) {
         total += b.iter().map(|x| x.tris.len()).sum::<usize>();
         if total > MAX_GUTTER_TRIANGLES {
             break;
@@ -227,13 +258,14 @@ pub(crate) fn built(m: &Model, id: Id) -> Vec<Built> {
 /// [`MAX_GUTTER_TRIANGLES`] before it adds one.
 pub(crate) fn triangles(m: &Model, id: Id) -> usize {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return 0 };
-    r.gutters.iter().filter_map(|g| mesh(m, r, g).ok()).flatten().map(|b| b.tris.len()).sum()
+    let all = everyone(m);
+    r.gutters.iter().filter_map(|g| mesh(m, &all, r, g).ok()).flatten().map(|b| b.tris.len()).sum()
 }
 
 /// What gutter `g` would be on roof `id` were it added: its triangles, as a tool shows one before the click.
 pub fn preview(m: &Model, id: Id, g: &Gutter) -> Vec<[P3; 3]> {
     let Some(Element::Roof(r)) = m.elements.get(id) else { return Vec::new() };
-    mesh(m, r, g).map(|b| b.into_iter().flat_map(|b| b.tris).collect()).unwrap_or_default()
+    mesh(m, &everyone(m), r, g).map(|b| b.into_iter().flat_map(|b| b.tris).collect()).unwrap_or_default()
 }
 
 /// The edge along eave `k` of roof `id` a gutter hung `on` (a fascia's `corner`) would have its origin on: the line the
@@ -299,8 +331,8 @@ pub(crate) fn check(m: &Model, r: &Roof, who: &str) -> Result<(), String> {
     for (i, g) in r.gutters.iter().enumerate() {
         let what = format!("{who} gutter {i}");
         for (k, v) in [("horizontal", g.horizontal), ("vertical", g.vertical)] {
-            if !v.is_finite() || v.abs() > crate::model::MAX_COORD {
-                return Err(format!("{what}: `{k}` is an offset in mm within the model's limits, not {v}"));
+            if !v.is_finite() || v.abs() > MAX_OFFSET {
+                return Err(format!("{what}: `{k}` moves it off its edge, in mm from -{MAX_OFFSET} to {MAX_OFFSET}, not {v}"));
             }
         }
         if !g.angle.is_finite() || g.angle.abs() > MAX_ANGLE {
@@ -313,6 +345,17 @@ pub(crate) fn check(m: &Model, r: &Roof, who: &str) -> Result<(), String> {
             if g.edges[..n].contains(k) {
                 return Err(format!("{what}: edge {k} is named twice"));
             }
+        }
+        // The same gutter twice along one eave would lie in itself: one gutter runs there, and takes more eaves instead.
+        if let Some((j, k)) = r.gutters[..i]
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.same(g))
+            .find_map(|(j, o)| g.edges.iter().find(|k| o.edges.contains(k)).map(|k| (j, *k)))
+        {
+            return Err(format!(
+                "{what}: edge {k} already has the same gutter, gutter {j}; give it other eaves, or change gutter {j}'s `edges`"
+            ));
         }
         let fam = m
             .families

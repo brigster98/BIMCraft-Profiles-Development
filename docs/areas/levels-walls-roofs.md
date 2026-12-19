@@ -213,13 +213,16 @@ and hang on the horizontal edge given, as Revit hangs a gutter on the edge click
 edge at the underside of its build-up, the user's practice of fascia and gutter fixed under the deck; `top`, its edge at
 the top of its build-up; or `fascia`, an edge of the fascia that runs along that eave, `corner` naming a corner of its placed
 outline (`fascia::corners`; each corner is an edge along the eave), its outermost (the highest of those) when none. A
-gutter on a fascia moves with the fascia's type, offsets, angle and flips, and where that fascia or corner is gone it hangs
-at the roof's underside. `Roof::gutters` holds each with its profile and type, edges, `horizontal` and `vertical` offsets,
+gutter on a fascia moves with the fascia's type, offsets, angle and flips. A command that sets `on`, `corner` or `edges`
+refuses a fascia that isn't there or a corner it hasn't (`gutter::unhung`); a fascia edited later under a corner it no
+longer has hangs the gutter on its outermost, and one taken off at the roof's underside, which `fascia_remove` warns of.
+Offsets are held to `gutter::MAX_OFFSET` (10 m) either way, and the same gutter twice along one eave is refused (it would
+lie in itself). `elements` shows each gutter's `length`. `Roof::gutters` holds each with its profile and type, edges, `horizontal` and `vertical` offsets,
 `angle` (-360° to 360°), `flip` and `upside_down` (Revit's flips about the vertical and horizontal axes, as a fascia's),
 material and `mark`. `gutter`, `gutter_modify` and `gutter_remove` work as the fascia's three (each gutter a part,
 "gutter", named by its index, id or GUID), and the first two return its `length` (`gutter::length`, along its eaves).
 Two gutter runs mitre only when they are the same gutter (profile, type, `on`, `corner`, offsets, angle and flips) and
-their origins meet at the same x, y and z (`gutter::meeting`): a gutter never mitres with a fascia or a wall sweep, and one
+their origins meet at the same x, y and z (`gutter::meeting`, over every roof's gutters worked out once a build): a gutter never mitres with a fascia or a wall sweep, and one
 on a fascia stops square where the next eave has none. There is no join switch, as in Revit. They draw, cut and are
 checked as fascias are (`gutter::check`, `MAX_GUTTERS`, `MAX_GUTTER_TRIANGLES`). In the desktop, Roof: Gutter is the row
 after Fascia under Roof (`orbit/gutters.rs`): the edge nearest the cursor (`gutter::host_at`), a roof's eave at its

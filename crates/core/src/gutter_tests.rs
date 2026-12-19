@@ -89,8 +89,11 @@ fn a_gutter_hangs_off_the_fascia_round_a_hip_roof_and_mitres_at_every_corner() {
     run(&mut s, "fascia", json!({"roof": id, "profile": "Cornice", "type": "Small"}));
     let r = run(&mut s, "gutter", json!({"roof": id, "profile": "Gutter", "type": "K5", "on": "fascia"}));
     assert_eq!(r["edges"], json!([0, 1, 2, 3]), "every level eave, when no edge is named");
-    // Its length, Revit's: along the four eaves.
+    // Its length, Revit's: along the four eaves, as the command and the roof's `elements` say.
     assert!((r["length"].as_f64().unwrap() - 16000.0).abs() < 1e-6, "{r}");
+    let shown = crate::commands::element_json(&s.model, id);
+    assert!((shown["gutters"][0]["length"].as_f64().unwrap_or_default() - 16000.0).abs() < 1e-6, "{shown}");
+    assert!(shown["gutters"][0]["guid"].is_string(), "{shown}");
     let z = eave(&s.model, id);
     let tris = all(&s.model, id);
     // On the fascia's outer top corner: out from 100 to 225 past the roof's edge, from the deck's underside down by 100.
@@ -121,10 +124,11 @@ fn a_gutter_hangs_on_the_edge_it_is_given_the_roofs_underside_or_top_or_a_fascia
     let top = s.model.roof_rise(roof(&s.model, id), &crate::walls::Plane { z: 0.0, g: crate::geom::P2(0.0, 30f64.to_radians().tan()) });
     let hi = all(&s.model, id).iter().flatten().map(|q| q[2]).fold(f64::MIN, f64::max);
     assert!((hi - (z + top)).abs() < 1e-6, "{hi} against {}", z + top);
-    // On a fascia where none runs: on the roof's underside until one comes, then on its outermost corner.
-    run(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "on": "fascia"}));
-    assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= 1e-6 && q[1] >= -125.0 - 1e-6));
+    // On a fascia where none runs: refused, saying which eave has none; once one runs there, on its outermost corner.
+    let e = err(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "on": "fascia"}));
+    assert!(e.contains("no fascia") && e.contains("edge 0"), "{e}");
     run(&mut s, "fascia", json!({"roof": id, "edges": [0], "profile": "Cornice", "type": "Small"}));
+    run(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "on": "fascia"}));
     assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= -100.0 + 1e-6 && q[2] <= z + 1e-6), "on the fascia's outer top edge");
     // Each corner of the fascia's outline is an edge it may hang on: the one at its bottom, 100 out and 200 down.
     let corners = crate::fascia::corners(&s.model, roof(&s.model, id), 0);
@@ -132,11 +136,12 @@ fn a_gutter_hangs_on_the_edge_it_is_given_the_roofs_underside_or_top_or_a_fascia
     run(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "corner": low}));
     let f = all(&s.model, id);
     assert!(f.iter().flatten().all(|q| q[2] <= z - 200.0 + 1e-6 && q[2] >= z - 300.0 - 1e-6), "under the fascia's bottom");
-    // A corner is a fascia's; one the fascia hasn't hangs it on the outermost; the bottom edge again, on the roof's edge.
+    // A corner is a fascia's, and one the fascia hasn't is refused, saying how many it has; the bottom edge again, on the
+    // roof's edge.
     let e = err(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "on": "bottom"}));
     assert!(e.contains("corner"), "{e}");
-    run(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "corner": 40}));
-    assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= -100.0 + 1e-6), "no corner 40: the outermost");
+    let e = err(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "corner": 40}));
+    assert!(e.contains("corner 40") && e.contains(&format!("{} corners", corners.len())), "{e}");
     run(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "on": "bottom", "corner": null}));
     assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= 1e-6 && q[1] >= -125.0 - 1e-6));
     let e = err(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, "on": "soffit"}));
@@ -156,8 +161,10 @@ fn a_gutter_follows_its_fascias_size() {
     let f = all(&s.model, id);
     assert!(f.iter().flatten().all(|q| q[1] <= -150.0 + 1e-6 && q[1] >= -275.0 - 1e-6), "out past the larger fascia");
     assert!(f.iter().flatten().all(|q| q[2] <= z - 40.0 + 1e-6 && q[2] >= z - 140.0 - 1e-6), "at its top");
-    // The fascia taken off: the gutter stays, on the roof's edge.
-    run(&mut s, "fascia_remove", json!({"roof": id, "fascia": 0}));
+    // The fascia taken off: the gutter stays, on the roof's edge, and the command says so.
+    let r = run(&mut s, "fascia_remove", json!({"roof": id, "fascia": 0}));
+    let w = r["warning"].as_str().unwrap_or_default();
+    assert!(w.contains("gutter 0") && w.contains("underside"), "{r}");
     assert_eq!(roof(&s.model, id).gutters.len(), 1);
     assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= 1e-6 && q[1] >= -125.0 - 1e-6));
 }
@@ -202,9 +209,10 @@ fn gutters_mitre_only_with_the_same_gutter_where_their_origins_meet() {
     run(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K5"}));
     run(&mut s, "fascia", json!({"roof": id, "edges": [1], "profile": "Gutter", "type": "K5"}));
     assert!(!all(&s.model, id).iter().flatten().any(|q| q[0] > 4000.0 + 1e-6), "square, not mitred with the fascia");
-    // Nor do a gutter on a fascia and one on the bare edge next to it, whose origins stand apart.
+    // Nor does a gutter on two fascias set out differently, whose corners, and so its origins, stand apart.
     let (mut s, id) = hip();
     run(&mut s, "fascia", json!({"roof": id, "edges": [0], "profile": "Cornice", "type": "Small"}));
+    run(&mut s, "fascia", json!({"roof": id, "edges": [1], "profile": "Cornice", "type": "Small", "horizontal": 50}));
     run(&mut s, "gutter", json!({"roof": id, "edges": [0, 1], "profile": "Gutter", "type": "K5", "on": "fascia"}));
     let g = gutters(&s.model, id);
     assert!(!g[0].iter().flatten().any(|q| q[0] > 4100.0 + 1e-6), "square at the fascia's end");
@@ -322,6 +330,29 @@ fn a_gutter_names_a_profile_family_of_the_project_and_runs_along_level_eaves() {
     assert_eq!(run(&mut s, "gutter", json!({"roof": g, "profile": "Gutter", "type": "K5"}))["edges"], json!([0, 2]));
     let e = err(&mut s, "gutter", json!({"roof": g, "edges": [1], "profile": "Gutter", "type": "K5"}));
     assert!(e.contains("rake"), "{e}");
+}
+
+#[test]
+fn the_same_gutter_runs_along_an_eave_once_and_its_offsets_stay_near_its_edge() {
+    let (mut s, id) = hip();
+    run(&mut s, "gutter", json!({"roof": id, "edges": [0, 1], "profile": "Gutter", "type": "K5"}));
+    // The same gutter on an eave it already runs along: two would lie in one another.
+    let e = err(&mut s, "gutter", json!({"roof": id, "edges": [1, 2], "profile": "Gutter", "type": "K5"}));
+    assert!(e.contains("edge 1") && e.contains("gutter 0"), "{e}");
+    // Another gutter there, or the same one on the other eaves, is fine.
+    run(&mut s, "gutter", json!({"roof": id, "edges": [1], "profile": "Gutter", "type": "K6"}));
+    run(&mut s, "gutter", json!({"roof": id, "edges": [2, 3], "profile": "Gutter", "type": "K5"}));
+    let e = err(&mut s, "gutter_modify", json!({"roof": id, "gutter": 2, "edges": [0, 2]}));
+    assert!(e.contains("edge 0"), "{e}");
+    // An offset is a gutter moved off its edge, not somewhere else in the model.
+    let cap = crate::gutter::MAX_OFFSET;
+    for k in ["horizontal", "vertical"] {
+        let e = err(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, k: -cap - 1.0}));
+        assert!(e.contains(k) && e.contains(&cap.to_string()), "{e}");
+        run(&mut s, "gutter_modify", json!({"roof": id, "gutter": 0, k: -cap}));
+    }
+    let e = err(&mut s, "gutter", json!({"roof": id, "edges": [0], "profile": "Gutter", "type": "K6", "vertical": -50000}));
+    assert!(e.contains("vertical"), "{e}");
 }
 
 #[test]
