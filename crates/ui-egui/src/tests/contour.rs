@@ -170,3 +170,44 @@ fn a_framing_contour_with_an_island_makes_two_systems() {
     assert_eq!(systems.len(), 2, "the island is another system");
     assert_eq!(field(&h, systems[0], "holes").as_array().map(Vec::len), Some(1), "the outer system keeps the hole");
 }
+
+#[test]
+fn walls_attached_to_a_hip_roof_picked_from_them_stay_under_its_hips() {
+    // Issue #811 the desktop's way: Roof, Pick Walls round the 8 x 5 m box from outside, Finish, then Attach Top/Base on the walls.
+    use bimcraft_core::walls;
+    let mut h = app(r#"wall {"points": [[0,0],[8000,0],[8000,5000],[0,5000]], "closed": true}"#);
+    let walls = ids(&h, "wall");
+    press(&mut h, "Roof");
+    press(&mut h, "Pick Walls");
+    for at in [P2(4000.0, -60.0), P2(8060.0, 2500.0), P2(4000.0, 5060.0), P2(-60.0, 2500.0)] {
+        click(&mut h, at);
+    }
+    press(&mut h, "Finish Edit Mode");
+    let roofs = ids(&h, "roof");
+    assert_eq!(roofs.len(), 1, "{}", h.state().status.text);
+    h.state_mut().selection = walls.clone();
+    h.state_mut().attach_to(roofs[0]);
+    h.run();
+    let m = &h.state().session.model;
+    for id in walls {
+        let w = m.wall(id).unwrap_or_else(|| panic!("no wall {id}"));
+        assert_eq!(w.attach_top, Some(m.guid(roofs[0])), "{}", h.state().status.text);
+        let axis = walls::Axis::of(w);
+        let len = axis.length();
+        for i in 0..=50 {
+            let s = len * f64::from(i) / 50.0;
+            let q = axis.at(s, walls::centre(m, w));
+            if let Some(under) = walls::underside(m, roofs[0], q) {
+                let top = walls::top_at(m, w, s);
+                assert!(top <= under + 0.5, "wall {id} at {s}: {top} over the underside {under}");
+            }
+        }
+        for p in walls::prisms(m, id, true) {
+            for q in &p.ring {
+                if let Some(under) = walls::underside(m, roofs[0], *q) {
+                    assert!(p.top.at(*q) <= under + 0.5, "wall {id}'s piece at {q:?}: {} over {under}", p.top.at(*q));
+                }
+            }
+        }
+    }
+}

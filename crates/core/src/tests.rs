@@ -8898,3 +8898,65 @@ fn walls_attached_to_a_hip_roof_stop_under_its_hips() {
         assert!(built <= 0.5, "wall {id}'s built pieces reach {built} mm over the roof's underside");
     }
 }
+
+/// Every wall of the model attached to roof `roof` keeps under its underside, along its faces and in its built pieces.
+fn attached_keep_under(s: &Session, roof: u64, what: &str) {
+    let walls: Vec<u64> = s.model.lookup().walls().collect();
+    for id in walls {
+        let Some(w) = s.model.wall(s.model.elements.id(id).unwrap()) else { continue };
+        if w.attach_top.is_none() {
+            continue;
+        }
+        let (line, built) = reach_over_roof(&s.model, id, roof);
+        assert!(line <= 0.5 && built <= 0.5, "{what}: wall {id} reaches {line} mm (built {built} mm) over the roof's underside");
+    }
+}
+
+#[test]
+fn walls_attached_to_hipped_valleyed_and_half_hipped_roofs_keep_under_them_through_edits() {
+    // The sample house, every wall attached to its hipped roof, the inner ones too.
+    let mut s = Session::new();
+    s.script(crate::sample::SAMPLE).unwrap();
+    let roof = run(&mut s, "elements", json!({"category": "roofs"}))["elements"][0]["id"].as_u64().unwrap();
+    let walls: Vec<u64> = s.model.lookup().walls().collect();
+    run(&mut s, "modify", json!({"ids": walls, "attach_top": roof}));
+    attached_keep_under(&s, roof, "sample house");
+    // Edited after attaching: steeper, a wider overhang, a wall moved.
+    run(&mut s, "modify", json!({"id": roof, "slope": 45}));
+    attached_keep_under(&s, roof, "steeper");
+    run(&mut s, "modify", json!({"id": roof, "overhang": 900}));
+    attached_keep_under(&s, roof, "wider overhang");
+    run(&mut s, "move", json!({"ids": [walls[4]], "by": [500, 0]}));
+    attached_keep_under(&s, roof, "an inner wall moved");
+    run(&mut s, "undo", json!({}));
+    attached_keep_under(&s, roof, "undone");
+
+    // An L hipped all round: its valley over the inner corner.
+    let mut s = Session::new();
+    let r =
+        run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0], [8000, 3000], [4000, 3000], [4000, 6000], [0, 6000]], "closed": true}));
+    let roof = run(&mut s, "roof", json!({}))["id"].as_u64().unwrap();
+    run(&mut s, "modify", json!({"ids": r["ids"], "attach_top": roof}));
+    attached_keep_under(&s, roof, "L");
+
+    // A half-hip: the east end a gable, the west hipped; the gable wall still rises to the roof.
+    let mut s = Session::new();
+    let r = run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0], [8000, 5000], [0, 5000]], "closed": true}));
+    let ids: Vec<u64> = r["ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+    let roof = run(&mut s, "roof", json!({"boundary": [[-500, -500], [8500, -500], [8500, 5500], [-500, 5500]], "gables": [1]}))["id"]
+        .as_u64()
+        .unwrap();
+    run(&mut s, "modify", json!({"ids": ids, "attach_top": roof}));
+    attached_keep_under(&s, roof, "half-hip");
+    let (_, hi) = crate::walls::heights(&s.model, s.model.wall(s.model.elements.id(ids[1]).unwrap()).unwrap());
+    assert!(hi > 4000.0, "the gable wall rises under the gable: {hi}");
+
+    // Walls 300 mm inside the footprint, and one left unattached.
+    let mut s = Session::new();
+    let r = run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0], [8000, 5000], [0, 5000]], "closed": true}));
+    let ids: Vec<u64> = r["ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+    let roof = run(&mut s, "roof", json!({"boundary": [[-300, -300], [8300, -300], [8300, 5300], [-300, 5300]]}))["id"].as_u64().unwrap();
+    run(&mut s, "modify", json!({"ids": &ids[..3], "attach_top": roof}));
+    attached_keep_under(&s, roof, "inside the footprint");
+    assert_eq!(element(&mut s, ids[3])["height"].as_f64(), Some(3000.0), "the unattached wall keeps its own top");
+}
