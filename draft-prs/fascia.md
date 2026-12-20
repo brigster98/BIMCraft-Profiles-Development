@@ -7,7 +7,7 @@ This PR adds fascias the way Revit has them. A fascia is a profile family's cros
 
 The payoff is that a roof's eave can be modelled as a drawing set shows it, for example a cornice hung under the deck. Gutters and soffits, in the drafts that follow, build on it.
 
-Draft. It is rebased onto today's `main` (d7535715) and stacked on nothing. The gutter and soffit drafts stack on this one.
+Ready for review. It is rebased onto today's `main` (d7535715) and stacked on nothing. The gutter and soffit drafts stack on this one.
 
 ## What it adds
 
@@ -72,12 +72,12 @@ Modify | Fascias with a fascia picked, and its Properties:
 
 ## Tests
 
-Run on the branch (15 commits on main d7535715, tip af81c5c2):
+Run on the branch (20 commits on main d7535715, tip f103b613):
 
 - `cargo fmt --check`: clean.
-- `cargo test -p bimcraft-core`: 4,503 passed in the library, plus `tests/agent_docs` 3 passed. The long `hostile_params_never_panic_or_break_the_model` sweep, run alone on af81c5c2, passed in 71 minutes.
+- `cargo test -p bimcraft-core`: 4,506 passed in the library, plus `tests/agent_docs` 3 passed. The long `hostile_params_never_panic_or_break_the_model` sweep, run alone on af81c5c2 (a0cfdec0 only changes one desktop `if`), passed in 71 minutes.
 - `cargo test -p bimcraft-ui-egui`: 2,975 passed, 14 ignored; 7 failed with "No adapter found" because our box has no GPU (they pass on a machine with one).
-- `cargo clippy --workspace --all-targets -- -D warnings`: clean apart from two lints already on main under Rust 1.97 (`manual_range_contains` in `railings/path.rs`, `drop_non_drop` in `render.rs`), which this PR doesn't touch.
+- `cargo +1.100 clippy --workspace --all-targets -- -D warnings` (the Rust upstream CI runs): clean.
 
 The branch also carries one desktop commit from our UI work (65ebd70a): Roof is one ribbon button with its kinds under it, Roof by Face is in the palette, and a picked fascia lights alone.
 
