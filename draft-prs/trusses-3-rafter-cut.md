@@ -1,0 +1,28 @@
+<!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+## In short
+
+Where a sloped roof ends at the eave, the end of its rafters can be cut in different ways. Revit's Rafter Cut offers Plumb (straight up and down, the default), Two Cut - Plumb and Two Cut - Square, with a Fascia Depth for the two cuts. BimCraft only builds plumb eaves.
+
+This PR adds Rafter Cut and Fascia Depth to roofs by footprint. Two Cut - Plumb gives a plumb face as tall as the Fascia Depth, then cuts level back to the underside. Two Cut - Square gives a face square to the slope, then cuts level from its foot. A depth past the roof's thickness is kept as typed and built as the whole thickness, as Revit does. A depth of 0 is a knife edge.
+
+The payoff: eaves are drawn the way the house is built, in 3D, plans and sections. Fascias and gutters can then hang where the roof really ends.
+
+Draft, stacked on the header PR (#968): the diff includes its commits and those under it until they merge. The desktop's Properties rows for these settings come in the next PR of the stack.
+
+## What it adds
+
+- `Roof.rafter_cut`: `plumb` (the default), `two_cut_plumb` or `two_cut_square`. `Roof.fascia_depth` is in mm, from 0 to `MAX_COORD`. The roof command takes both. Both are left out of a file while at their defaults.
+- `Model::roof_eave_cuts` gives each face's cut planes. `roof_prisms` is the roof as built, with the cuts. `roof_layer_prisms` is uncut, and the framed section and `under_at` read it.
+- A wall attached under a two cut stops at the level cut.
+- The 3D view builds a cut roof from its pieces.
+- IFC still writes plumb eaves. That's left to a follow-up, as said in the docs.
+
+Format 22 note added. No bump.
+
+## Tests
+
+`rafter_cut_tests.rs`: each cut's faces and depths measured, a depth past the thickness clamped, the knife edge (no zero-area or NaN pieces, a finite 3D mesh, and a section image that draws), a wall attached under a two cut, and refusals. The full core library suite passed on cf5ad831 (4,516, hostile sweep included). On 99687b42, the roof, rafter cut and framing tests pass.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01L6rqF8zfbu1qapduRA8Wed
