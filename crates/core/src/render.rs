@@ -5383,6 +5383,8 @@ pub(crate) struct Raw {
     /// Whether it drew what only a whole draw draws as it should: a property line (clear of every room's label), or a note of
     /// lettering it couldn't draw; or a region drawn again whose model layer it couldn't put together.
     pub(crate) whole: bool,
+    /// Whether its view's detail elements were arranged (`draw_order.rs`): its regions pass is then in their order, not by element.
+    pub(crate) arranged: bool,
 }
 
 /// What a plan drawn again draws again: its elements, those of them it draws again, and what it keeps of the draw before.
@@ -6242,10 +6244,17 @@ pub(crate) fn plan_raw(
     // A view whose detail elements were arranged (`draw_order.rs`) draws them all here, bottom first, each over those below
     // it; one never arranged draws its regions here and the rest with the annotation, as it always has.
     let mine_here = || all().filter(|(id, _)| shown(**id)).filter(|(_, e)| m.annotation_in(e, key, up)).map(|(id, e)| (*id, e));
-    let arranged = crate::draw_order::arranged(m, mine_here());
+    // Whether the view's detail elements were arranged is the view's, of all of them, drawn again or not.
+    let arranged = crate::draw_order::arranged(
+        m,
+        elements.iter().filter(|(id, _)| shown(*id)).filter(|(_, e)| m.annotation_in(e, key, up)).map(|(id, e)| (*id, *e)),
+    );
     if arranged {
-        // What an edit reaches through the order isn't a box near it: the plan is drawn again whole.
-        whole = true;
+        // What an edit of one of them reaches through the order isn't a box near it: drawn again, the plan is drawn whole. An
+        // edit that draws none of them again leaves their stack as it was.
+        if only.is_some() && mine_here().any(|(_, e)| crate::draw_order::stacked(m, e).is_some()) {
+            whole = true;
+        }
         let stack = crate::draw_order::sort(m, mine_here());
         for (id, e) in stack.iter().flat_map(|(id, e)| crate::draw_order::drawn(m, *id, e)).filter(|(id, _)| shown(*id)) {
             d.drawing(Some(id));
@@ -6330,6 +6339,7 @@ pub(crate) fn plan_raw(
         rooms: room_boxes,
         coloured: coloured_rooms,
         whole,
+        arranged,
     }
 }
 

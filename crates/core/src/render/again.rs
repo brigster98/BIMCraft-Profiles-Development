@@ -308,7 +308,7 @@ fn again(m: &Arc<Model>, kept: PlanKept) -> Option<(Raw, BTreeMap<Id, [f64; 4]>)
     let changed_set: HashSet<Id> = changed.iter().copied().collect();
     let mut only = to_draw([m, &before], &old, &boxes, &changed, &reach, &lookups);
     // What is kept of the draw before, taken from as the plan drawn again is put together.
-    let mut base = Old::new(std::mem::replace(&mut old.d, Drawing::new(how.view)), HashSet::new(), again_under);
+    let mut base = Old::new(std::mem::replace(&mut old.d, Drawing::new(how.view)), HashSet::new(), again_under, old.arranged);
     for _ in 0..TRIES {
         // Which of them the plan shows now: the rest look at what they did.
         let mut components = crate::component_geometry::Components::for_view(m, &how.view);
@@ -330,7 +330,7 @@ fn again(m: &Arc<Model>, kept: PlanKept) -> Option<(Raw, BTreeMap<Id, [f64; 4]>)
         base.only.clone_from(&only_set);
         let redraw = Redraw { elements, only: only_set, outlines, coloured, under: again_under, base: Some(&mut base) };
         let new = plan_raw(m, how.key, how.view, how.up, how.k, how.n, true, how.near, Some(redraw));
-        if new.whole || (coloured || !new.coloured.is_empty()) != !old.coloured.is_empty() {
+        if new.whole || new.arranged != old.arranged || (coloured || !new.coloured.is_empty()) != !old.coloured.is_empty() {
             return None;
         }
         // What the changed elements draw now may reach past their boxes: drawn again with what is near that too.
@@ -423,14 +423,16 @@ pub(crate) struct Old {
     only: HashSet<Id>,
     /// Whether the scans, pictures and CAD drawings are drawn again.
     under: bool,
+    /// Whether its view's detail elements were arranged: its regions pass is in their order, kept whole where none is drawn again.
+    arranged: bool,
 }
 
 impl Old {
-    fn new(mut d: Drawing, only: HashSet<Id>, under: bool) -> Old {
+    fn new(mut d: Drawing, only: HashSet<Id>, under: bool, arranged: bool) -> Old {
         d.mark();
         let subs = d.take_subs();
         let taken = vec![false; d.prims.len()];
-        Old { d, subs, taken, only, under }
+        Old { d, subs, taken, only, under, arranged }
     }
 
     /// Whether its primitive `i` is kept, `again` saying whether an element is drawn again; none where it is of no pass, or of
@@ -468,8 +470,11 @@ pub(crate) fn splice(old: &mut Old, new: &mut Drawing, upto: u16, copy: bool) ->
             return None;
         }
     }
-    let key_a = |i: usize| order(old.d.stages[i], old.d.owners[i], old.d.drawers[i]);
-    let key_b = |j: usize| order(new.stages[j], new.owners[j], new.drawers[j]);
+    // An arranged view's regions pass is in its stack's order, not by element: kept as it was, as one run (an edit of what is
+    // in the stack draws the plan whole).
+    let by = |stage: u16, drawer: Option<Id>| if old.arranged && stage == stage::REGION { None } else { drawer };
+    let key_a = |i: usize| order(old.d.stages[i], old.d.owners[i], by(old.d.stages[i], old.d.drawers[i]));
+    let key_b = |j: usize| order(new.stages[j], new.owners[j], by(new.stages[j], new.drawers[j]));
     // Both in order already: the whole draw's order is the passes' and the elements' in each.
     let sorted = |keys: Vec<(bool, bool, u16, Option<Id>)>| keys.windows(2).all(|w| w[0] <= w[1]);
     if !sorted(kept.iter().map(|&i| key_a(i)).collect()) || !sorted(ours.iter().map(|&j| key_b(j)).collect()) {
@@ -538,7 +543,17 @@ pub(crate) fn splice(old: &mut Old, new: &mut Drawing, upto: u16, copy: bool) ->
 fn merge(mut old: Old, old_raw: Raw, new: Raw) -> Option<Raw> {
     let only = &old.only;
     let Raw { underlay, outlines: _, edges: old_edges, rooms, coloured, .. } = old_raw;
-    let Raw { d: mut b, underlay: new_underlay, outlines, edges: new_edges, rooms: new_rooms, coloured: new_coloured, elements, .. } = new;
+    let Raw {
+        d: mut b,
+        underlay: new_underlay,
+        outlines,
+        edges: new_edges,
+        rooms: new_rooms,
+        coloured: new_coloured,
+        elements,
+        arranged,
+        ..
+    } = new;
     let mut edges: Vec<(Id, Vec<Vec<P2>>)> = old_edges.into_iter().filter(|(id, _)| !only.contains(id)).collect();
     edges.extend(new_edges.into_iter().filter(|(id, _)| only.contains(id)));
     edges.sort_by_key(|(id, _)| *id);
@@ -558,7 +573,7 @@ fn merge(mut old: Old, old_raw: Raw, new: Raw) -> Option<Raw> {
     b.notes = Vec::new();
     b.stage = 0;
     b.drawer = None;
-    Some(Raw { d: b, underlay, elements, outlines, edges, rooms, coloured, whole: false })
+    Some(Raw { d: b, underlay, elements, outlines, edges, rooms, coloured, whole: false, arranged })
 }
 
 /// The first primitive where two drawings differ, in what it is or whose it is; none, the same.
@@ -634,6 +649,32 @@ mod tests {
                 assert!(again * 2 >= list.len(), "zoom {zoom}, ceiling {ceiling}: only {again} of {} edits drawn again", list.len());
             }
         }
+    }
+
+    #[test]
+    fn a_plan_whose_detail_elements_were_arranged_is_still_drawn_again_after_an_edit_away_from_them() {
+        let (s, level) = house();
+        let fit = plan_fit(&s.model, level, 900, 600, false);
+        let (mut s, level) = house();
+        // Two regions in the far row, one brought in front of the other: the plan's detail elements are arranged.
+        let square = |x: f64| {
+            json!([
+                [[x, 1000], [x + 500.0, 1000]],
+                [[x + 500.0, 1000], [x + 500.0, 1500]],
+                [[x + 500.0, 1500], [x, 1500]],
+                [[x, 1500], [x, 1000]]
+            ])
+        };
+        let a = s.execute("filled_region", &json!({"sketch": square(80000.0), "view": level})).unwrap()["id"].as_u64().unwrap();
+        s.execute("filled_region", &json!({"sketch": square(80200.0), "view": level})).unwrap();
+        s.execute("arrange", &json!({"ids": [a], "to": "front"})).unwrap();
+        // Edits in the sample house, far from them: drawn again, not whole.
+        let mut list: Vec<_> = list(&s).into_iter().take(10).collect();
+        // And one of them moved, then sent back: the plan drawn whole after each, as it must be.
+        list.push(("move", json!({"ids": [a], "by": [100, 0]})));
+        list.push(("arrange", json!({"ids": [a], "to": "back"})));
+        let again = edits(&mut s, level, fit, false, &list);
+        assert!(again >= 6, "only {again} of {} edits drawn again", list.len());
     }
 
     /// Edits of the house: walls, doors, rooms, components and tags moved, made and deleted, undone and done again.
