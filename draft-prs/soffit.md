@@ -41,18 +41,12 @@ Draft, stacked on #941 (Roof: Fascia, ready for review) and #945 (Roof: Gutter, 
   - Roof: Soffit sits first after the rule in the Roof drop-down, before Fascia and Gutter. It opens Create Soffit Boundary in a plan or a ceiling plan.
   - The Draw panel starts with Boundary Line and Slope Arrow, and the shapes are followed by Pick Walls and Pick Roof Edges.
   - Pick Roof Edges lights the roof edge under the cursor along its whole length in the pre-selection colour, with no halftone preview, and a click puts a line on it.
-  - Pick Walls takes the finish face on the clicked side. With Extend into wall (to core) it takes the core face, and Offset is measured from whichever face is taken.
+  - Pick Walls takes the finish face on the clicked side. With the Options Bar's Extend into wall (to core) it takes the core face, and Offset is measured from whichever face is taken.
   - The Options Bar has Height Offset From Level, a Lock checkbox (whether picks come in locked), and the Slope while a slope arrow is drawn.
   - The line just picked, and each selected line that lies along a roof edge or wall face, shows a padlock outside the loop. It is shut when locked and open on a drawn line, and a click on it switches. What the line lies along is drawn dashed.
   - Properties lists Level, Height Offset From Level, Slope, Perimeter, Area, Volume and Thickness.
   - There is an original Soffit icon at 16 and 32 px.
-- **The sketch ribbon, as Revit's** (for every sketch, not only soffits):
-  - Mode (Cancel over Finish) comes first.
-  - The Draw shapes sit in a 5×3 gallery with scroll arrows.
-  - Pick Walls shows a Set Offset panel (Extend Into Wall, Offset), and a roof footprint's Pick Walls shows Slope and Create Roof panels.
-  - The pick icons are new, and tooltips have a bold name line over their description.
-  - A roof sketched by footprint no longer has an Overhang box on the Options Bar, and Finish sends `overhang: 0`. A sketched roof's line is its edge, as Revit draws it and as agreed with the trusses work, so a picked wall's offset sets the overhang instead. `tests/contour.rs` now expects 0 where it expected 500.
-  - This sketch ribbon work will move to a PR of its own before this one is marked ready.
+- **The sketch ribbon** (Mode first, a Draw gallery, a Set Offset panel for Pick Walls, and no Overhang box for a sketched roof) is in its own PR, stacked on this one.
 - **Docs**: `docs/areas/levels-walls-roofs.md` (the soffit paragraph), ROADMAP and the module map.
 
 Clean-room: the behaviour comes from Autodesk's public help pages and from checks the author made in Revit 2027. No Autodesk content is copied, including the tooltips, which are our own wording.
@@ -63,30 +57,30 @@ Left out: Room Bounding, Join Geometry with walls and roofs, locks on curved wal
 
 Pick Roof Edges and Pick Walls make the boundary (light, dark):
 
-![Soffit sketch, light](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/b00fdc975579bd8b638dcebc3033d6fc9d8e2bd6/soffit/soffit-sketch-bimcraft-light.png)
+![Soffit sketch, light](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/0644537a8dad9bdecb1e55e0e4170ac483442e2b/soffit/soffit-sketch-bimcraft-light.png)
 
-![Soffit sketch, dark](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/b00fdc975579bd8b638dcebc3033d6fc9d8e2bd6/soffit/soffit-sketch-bimcraft-dark.png)
+![Soffit sketch, dark](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/0644537a8dad9bdecb1e55e0e4170ac483442e2b/soffit/soffit-sketch-bimcraft-dark.png)
 
 A picked line's padlock shut and a drawn line's open, with what each lies along drawn dashed:
 
-![Soffit padlocks, light](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/b00fdc975579bd8b638dcebc3033d6fc9d8e2bd6/soffit/soffit-padlock-bimcraft-light.png)
+![Soffit padlocks, light](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/0644537a8dad9bdecb1e55e0e4170ac483442e2b/soffit/soffit-padlock-bimcraft-light.png)
 
-![Soffit padlocks, dark UI on a light canvas](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/b00fdc975579bd8b638dcebc3033d6fc9d8e2bd6/soffit/soffit-padlock-bimcraft-dark-light-canvas.png)
+![Soffit padlocks, dark UI on a light canvas](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/0644537a8dad9bdecb1e55e0e4170ac483442e2b/soffit/soffit-padlock-bimcraft-dark-light-canvas.png)
 
-Pick Walls with the Set Offset panel:
+Pick Walls:
 
-![Pick Walls](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/b00fdc975579bd8b638dcebc3033d6fc9d8e2bd6/soffit/soffit-pickwalls-bimcraft-light.png)
+![Pick Walls](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/0644537a8dad9bdecb1e55e0e4170ac483442e2b/soffit/soffit-pickwalls-bimcraft-light.png)
 
 A slope arrow, and the soffit in 3D:
 
-![Slope arrow](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/b00fdc975579bd8b638dcebc3033d6fc9d8e2bd6/soffit/soffit-arrow-bimcraft-light.png)
+![Slope arrow](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/0644537a8dad9bdecb1e55e0e4170ac483442e2b/soffit/soffit-arrow-bimcraft-light.png)
 
-![Soffit in 3D](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/b00fdc975579bd8b638dcebc3033d6fc9d8e2bd6/soffit/soffit-3d-bimcraft-light.png)
+![Soffit in 3D](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/0644537a8dad9bdecb1e55e0e4170ac483442e2b/soffit/soffit-3d-bimcraft-light.png)
 
 ## Tests
 
-- `bimcraft-core` on the tip: the 64 soffit, fascia, gutter and `hostile_params_never_panic_or_break_the_model` tests pass, and `agent_docs` passes. The soffit tests include four for review findings: a pick locked to the roof picked when another roof's edge lines up with it, a wall pick next to a far roof in line with it, a copied soffit (alone, and with its roof), and a roof outline given again from another corner.
-- `bimcraft-ui-egui`: the whole library passed before the gutter branch was merged in (2,990 passed; the 7 tests that need a graphics card fail in the cloud machine, as on main). On the tip, the 353 soffit, sketch and pick tests pass.
+- `bimcraft-core` on the tip: the 64 soffit, fascia, gutter and `hostile_params_never_panic_or_break_the_model` tests pass, and `agent_docs` passes. The soffit tests include four for review findings: a pick locked to the roof picked when another roof's edge lines up with it, a wall pick next to a far roof in line with it, a copied soffit (alone, and with its roof), and a roof outline given again from another corner. Two more check that a soffit is left alone when nothing it is locked to changed (all 20 soffit tests pass on the tip).
+- `bimcraft-ui-egui`: the whole library passed before the gutter branch was merged in (2,990 passed; the 7 tests that need a graphics card fail in the cloud machine, as on main). On the tip, after the sketch ribbon was moved to its own PR, the 397 soffit, sketch, pick and contour tests pass.
 
 `cargo fmt --check` is clean, and `cargo +1.100 clippy --workspace --all-targets -- -D warnings` (the toolchain upstream CI uses) is clean.
 
