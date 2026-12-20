@@ -7,7 +7,7 @@ This PR lets a framing type name its species and grade, and every framing tag an
 
 The payoff: the plan carries the information the engineer stamps and the framer orders from. All of it is text the engineer gives. BimCraft doesn't size anything.
 
-Draft, stacked on the framing callouts PR (#967): the diff here includes its commits until it merges. Review after it.
+The second of two framing-plan PRs; the three after it improve roofs. Draft, stacked on the framing callouts PR (#967): the diff here includes its commits until it merges. Review after it.
 
 ## What it adds
 
