@@ -8854,3 +8854,47 @@ fn a_project_in_ukrainian_names_what_it_makes_in_ukrainian() {
     assert_eq!(run(&mut t, "inspect", json!({}))["language"], "uk");
     let _ = std::fs::remove_file(path);
 }
+
+/// Wall `id`'s highest reach over roof `roof`'s underside: along its location line and both faces (`top_at` and the top of
+/// the wall over each point), and at the top corners of each prism it's built of. Each is that height less the underside.
+fn reach_over_roof(m: &Model, id: u64, roof: u64) -> (f64, f64) {
+    use crate::walls;
+    let (id, roof) = (m.elements.id(id).unwrap(), m.elements.id(roof).unwrap());
+    let w = m.wall(id).unwrap();
+    let axis = walls::Axis::of(w);
+    let (ext, int) = walls::faces(m, w);
+    let len = axis.length();
+    let mut line = f64::NEG_INFINITY;
+    for off in [ext, (ext + int) / 2.0, int] {
+        for i in 0..=50 {
+            let s = len * f64::from(i) / 50.0;
+            let q = axis.at(s, off);
+            let Some(under) = walls::underside(m, roof, q) else { continue };
+            line = line.max(walls::top_over(m, w, q) - under);
+        }
+    }
+    let mut built = f64::NEG_INFINITY;
+    for p in walls::prisms(m, id, true) {
+        for q in &p.ring {
+            if let Some(under) = walls::underside(m, roof, *q) {
+                built = built.max(p.top.at(*q) - under);
+            }
+        }
+    }
+    (line, built)
+}
+
+#[test]
+fn walls_attached_to_a_hip_roof_stop_under_its_hips() {
+    // Issue #811: four walls on 8 x 5 m, hipped at 30° on every side, all attached: the end walls keep under the hips.
+    let mut s = Session::new();
+    let r = run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0], [8000, 5000], [0, 5000]], "closed": true}));
+    let ids: Vec<u64> = r["ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+    let roof = run(&mut s, "roof", json!({}))["id"].as_u64().unwrap();
+    run(&mut s, "modify", json!({"ids": ids, "attach_top": roof}));
+    for id in &ids {
+        let (line, built) = reach_over_roof(&s.model, *id, roof);
+        assert!(line <= 0.5, "wall {id}'s top reaches {line} mm over the roof's underside");
+        assert!(built <= 0.5, "wall {id}'s built pieces reach {built} mm over the roof's underside");
+    }
+}
