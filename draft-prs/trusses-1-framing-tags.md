@@ -7,7 +7,7 @@ This PR adds both, as Revit does. A framing callout is a line drawn across the m
 
 It also carries one separate fix that is worth reviewing on its own: when a floor was rotated or mirrored, upstream kept its `framing_angle`, so its joists kept running the old way. They now turn with the floor, as a Revit beam system's direction does (commit a0306a65).
 
-First of a stack of five trusses/framing-plan PRs. Draft: review this one first.
+First of a stack of five PRs: two for framing plans (this one and #968, species, grade and headers), then three roof improvements (#969 Rafter Cut, #970 Plate Offset From Base, #971 Rafter or Truss and roofs that follow their walls). Draft: review this one first.
 
 ## What it adds
 
