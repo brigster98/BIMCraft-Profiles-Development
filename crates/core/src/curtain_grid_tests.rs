@@ -773,6 +773,22 @@ fn horizontal_mullions_meet_in_a_mitre_round_a_corner_at_any_usable_angle() {
 }
 
 #[test]
+fn a_mitred_corner_works_out_its_mullions_sections_once_however_many_rows_it_has() {
+    // The same corner with three rows and with ten: laying a wall out works each type's section out no more times.
+    let count = |rows: f64| {
+        let mut s = Session::new();
+        facade(&mut s, json!({"corner": curtain::SQUARE_CORNER, "rows": {"segments": [rows]}}));
+        let ids = chain(&mut s, json!([[0, 0], [4000, 0], [4000, 4000]]));
+        let before = curtain::sections_worked_out();
+        let l = layout_of(&s, ids[0]);
+        assert!(l.rows.len() >= (3000.0 / rows) as usize - 1, "{} rows", l.rows.len());
+        curtain::sections_worked_out() - before
+    };
+    let (few, many) = (count(1000.0), count(300.0));
+    assert_eq!(few, many, "{few} sections for 3 rows, {many} for 10");
+}
+
+#[test]
 fn a_mitre_round_a_corner_needs_a_match_on_the_other_wall() {
     // Mullions of another size on the other wall: square.
     let mut s = Session::new();

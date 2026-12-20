@@ -107,6 +107,21 @@ fn closed(tris: &[[[f64; 3]; 3]]) {
 }
 
 #[test]
+fn a_shaped_wall_works_out_its_border_mullions_section_once_however_many_edges_it_has() {
+    // A gable of five edges and a polygon of nine, bordered by the one type: no more sections for more edges.
+    let count = |profile: Value| {
+        let (s, id) = shaped(json!({}), profile);
+        let before = curtain::sections_worked_out();
+        let l = layout_of(&s, id);
+        assert!(l.parts.iter().any(|p| matches!(p.address, Address::Edge { .. })), "bordered");
+        curtain::sections_worked_out() - before
+    };
+    let nine = json!([[[0, 0], [3000, 0], [3000, 2000], [2800, 2600], [2400, 3100], [1500, 3400], [600, 3100], [200, 2600], [0, 2000]]]);
+    let (five, more) = (count(gable()), count(nine));
+    assert_eq!(five, more, "{five} sections for 5 edges, {more} for 9");
+}
+
+#[test]
 fn a_gable_profile_cuts_the_top_row_into_triangles_and_borders_its_slopes() {
     let (s, id) = shaped(json!({}), gable());
     let l = layout_of(&s, id);

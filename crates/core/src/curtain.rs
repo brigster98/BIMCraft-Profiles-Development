@@ -164,6 +164,8 @@ impl MullionType {
     /// mullion's Parallel to Ground on a sloped face ([`MullionPosition`]). A rectangle turned at all is its outline, as a
     /// profile's is.
     pub fn section_turned(&self, m: &Model, extra: f64) -> Result<Section, String> {
+        #[cfg(test)]
+        SECTIONS.with(|n| n.set(n.get() + 1));
         let regions = match &self.profile {
             MullionProfile::Rectangular { width, depth } if self.rotation == 0.0 && extra == 0.0 => {
                 return Ok(Section { width: *width, depth: *depth, middle: [0.0, 0.0], stop: None, rings: None });
@@ -262,6 +264,17 @@ fn horizontal_sections<'a>(m: &'a Model, sections: &HashMap<&'a str, Section>, l
         }
     }
     out
+}
+
+#[cfg(test)]
+thread_local! {
+    static SECTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many mullion sections have been worked out on this thread: what a test reads to see a layout works each out once.
+#[cfg(test)]
+pub(crate) fn sections_worked_out() -> usize {
+    SECTIONS.with(|n| n.get())
 }
 
 /// Every mullion type's section that can be worked out, by name: what one build of a wall reads.
@@ -2277,6 +2290,12 @@ fn cut_to(
 ) -> (Vec<Part>, Vec<Region>, HashSet<Address>) {
     let mut parts = Vec::new();
     let mut places = HashSet::new();
+    // Each border type's section, worked out once for all the edges it borders.
+    let mut known: HashMap<&str, Option<Section>> = HashMap::new();
+    let mut section = |name: &str| -> Option<Section> {
+        let (key, t) = m.types.mullion.get_key_value(name)?;
+        known.entry(key.as_str()).or_insert_with(|| t.section(m).ok()).clone()
+    };
     let mut inside = Vec::with_capacity(region.len());
     let mut ring_no = 0_i64;
     for piece in region {
@@ -2289,7 +2308,7 @@ fn cut_to(
                 places.insert(at);
                 let name = edits.get(&at).copied().unwrap_or_else(|| shaped::border_of(l, a, b).map(|x| x.type_name.as_str()));
                 let name = name.filter(|x| m.types.mullion.contains_key(*x));
-                w.push(name.and_then(|x| m.types.mullion.get(x)).and_then(|t| t.section(m).ok()).map_or(0.0, |x| x.width));
+                w.push(name.and_then(&mut section).map_or(0.0, |x| x.width));
                 n.push(name);
             }
             widths.push(w);
@@ -2302,7 +2321,7 @@ fn cut_to(
             let at = Address::Edge { column: ring_no + k as i64, row: i as i64 };
             let r = Region { outline: strip, holes: Vec::new() };
             // A profiled one is its box here, cut to the region as a rectangle is.
-            let Ok(sec) = t.section(m) else { continue };
+            let Some(sec) = section(name) else { continue };
             parts.push(placed(out, PartKind::Mullion, name, &r, sec.depth, t.offset_y + sec.middle[1], at));
         }
         ring_no += piece.rings().count() as i64;
@@ -2573,13 +2592,13 @@ fn panel_band(m: &Model, l: &CurtainLayout) -> Option<(f64, f64)> {
 
 /// What a pattern's mullions take up across its wall, from the grid's plane: from and to.
 fn bar_band(m: &Model, l: &CurtainLayout) -> Option<(f64, f64)> {
-    let t = l.picks().filter_map(|p| m.types.mullion.get(&p.type_name));
-    t.filter_map(|t| {
-        let sec = t.section(m).ok()?;
-        let middle = t.offset_y + sec.middle[1];
-        Some((middle - sec.depth / 2.0, middle + sec.depth / 2.0))
-    })
-    .reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
+    picked_types(m, l)
+        .filter_map(|t| {
+            let sec = t.section(m).ok()?;
+            let middle = t.offset_y + sec.middle[1];
+            Some((middle - sec.depth / 2.0, middle + sec.depth / 2.0))
+        })
+        .reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
 }
 
 /// The least angle between two walls for their horizontal mullions to mitre, radians: a sharper one throws a spike past the corner.
@@ -2652,6 +2671,7 @@ fn mitre_at(m: &Model, w: &Wall, meet: Option<&Meeting>) -> Option<Mitre> {
     let edited = |at: Address| o.curtain.as_ref().and_then(|e| e.parts.iter().find(|p| p.at == at));
     let gone = o.curtain.as_ref().map_or_else(Merged::default, |e| merges(&columns, &rows, &e.removed, &e.walled)).gone;
     let mut others = Vec::with_capacity(rows.len() + 1);
+    let sections = sections(m);
     for j in 0..=rows.len() {
         let (pick, place, row) = match rows.get(j) {
             _ if j == 0 => (l.borders.bottom.as_ref(), At::Start, rows.first().map_or(0, |r| r.index)),
@@ -2664,7 +2684,7 @@ fn mitre_at(m: &Model, w: &Wall, meet: Option<&Meeting>) -> Option<Mitre> {
             Some(e) => e.type_name.as_deref(),
             None => pick.map(|x| x.type_name.as_str()),
         };
-        if let Some(b) = Bar::of(m, &sections(m), name, Join::Butt, place).filter(|b| !b.profiled) {
+        if let Some(b) = Bar::of(m, &sections, name, Join::Butt, place).filter(|b| !b.profiled) {
             others.push([b.lo + shift, b.hi + shift, b.depth, b.offset]);
         }
     }
@@ -2752,6 +2772,12 @@ impl CurtainLayout {
     }
 }
 
+/// The mullion types a pattern picks, each once however many of its grid lines and borders pick it: what reads their sections.
+fn picked_types<'a>(m: &'a Model, l: &'a CurtainLayout) -> impl Iterator<Item = &'a MullionType> {
+    let names: std::collections::BTreeSet<&str> = l.picks().map(|p| p.type_name.as_str()).collect();
+    names.into_iter().filter_map(|n| m.types.mullion.get(n))
+}
+
 /// Where the grid's plane lies from the wall's location line, toward the exterior.
 pub fn grid_plane(m: &Model, w: &Wall) -> f64 {
     let front = pattern(m, w).and_then(|l| envelope(m, l)).map_or(0.0, |e| e.0);
@@ -2762,10 +2788,7 @@ pub fn grid_plane(m: &Model, w: &Wall) -> f64 {
 /// thickness, their sum. None when it uses none.
 pub fn envelope(m: &Model, l: &CurtainLayout) -> Option<(f64, f64)> {
     let panels = l.panels.iter().flatten().flatten().filter_map(|n| m.types.curtain_panel.get(n)).map(|t| (t.offset, t.thickness));
-    let mullions = l
-        .picks()
-        .filter_map(|p| m.types.mullion.get(&p.type_name))
-        .filter_map(|t| t.section(m).ok().map(|sec| (t.offset_y + sec.middle[1], sec.depth)));
+    let mullions = picked_types(m, l).filter_map(|t| t.section(m).ok().map(|sec| (t.offset_y + sec.middle[1], sec.depth)));
     panels.chain(mullions).fold(None, |e: Option<(f64, f64)>, (offset, size)| {
         let (front, back) = (offset + size / 2.0, size / 2.0 - offset);
         Some(e.map_or((front, back), |(f, b)| (f.max(front), b.max(back))))
