@@ -5,9 +5,9 @@ A roof sits on its walls. Revit's Rafter or Truss setting says where the roof's 
 
 This PR lets a roof's sketch lines be picked on walls, as #959 does for floors, and adds `rafter_or_truss`. On a picked edge the underside meets the roof's plate height at the wall's inside face (rafter) or outside face (truss). A picked roof also follows its walls, as Revit's does. When a wall moves or gets a thicker type, its eave moves with it, the overhang stays the same distance out from the face, and each edge keeps its slope, plate offset and gable.
 
-The payoff: the roof sits on the walls the way it's framed, and stays there through edits. This is the base for laying out trusses and rafters.
+The payoff: the roof sits on the walls the way it's framed, and stays there through edits. Fascias, gutters and framing then read each eave where it really is.
 
-Draft, stacked on the plate offsets PR (#970) and on #959 (Pick Walls floors), which is merged in here. Review after those.
+The last of three roof improvements, after #969 and #970. Draft, stacked on the plate offsets PR (#970) and on #959 (Pick Walls floors), which is merged in here. Review after those.
 
 ## What it adds
 
