@@ -668,8 +668,17 @@ mod tests {
         let a = s.execute("filled_region", &json!({"sketch": square(80000.0), "view": level})).unwrap()["id"].as_u64().unwrap();
         s.execute("filled_region", &json!({"sketch": square(80200.0), "view": level})).unwrap();
         s.execute("arrange", &json!({"ids": [a], "to": "front"})).unwrap();
+        // A Generic Annotation in the house, which has no place in the stack: drawn with the annotation, over it.
+        let mark = json!({"name": "Mark", "category": "annotation",
+            "parameters": [{"name": "Width", "kind": "length", "value": 300}, {"name": "Depth", "kind": "length", "value": 300}],
+            "types": {"Small": {}},
+            "symbols": [{"line": [[0, 0], ["Width", 0], ["Width", "Depth"], [0, "Depth"], [0, 0]]}]});
+        s.execute("family", &mark).unwrap();
+        let symbol =
+            s.execute("annotation", &json!({"family": "Mark", "view": level, "at": [3000, 3000]})).unwrap()["id"].as_u64().unwrap();
         // Edits in the sample house, far from them: drawn again, not whole.
         let mut list: Vec<_> = list(&s).into_iter().take(10).collect();
+        list.push(("move", json!({"ids": [symbol], "by": [400, 0]})));
         // And one of them moved, then sent back: the plan drawn whole after each, as it must be.
         list.push(("move", json!({"ids": [a], "by": [100, 0]})));
         list.push(("arrange", json!({"ids": [a], "to": "back"})));
