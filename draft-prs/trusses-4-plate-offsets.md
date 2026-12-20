@@ -7,7 +7,7 @@ This PR adds `plate_offsets`, one value per edge, that raises or lowers that eav
 
 How it works: an edge raised by D is the same plane as that edge moved out by D over its slope at the lowest height. So one weighted straight skeleton of the moved footprint gives every face, and each face is cut back to the footprint. That moved-edge skeleton is the helper #949 (the half-hip ridge fix) uses for its mitred tops, so the two share `skeleton_over_moved`.
 
-Draft, stacked on the Rafter Cut PR (#969) and on #949, whose two commits are cherry-picked here. Review after those.
+The second of three roof improvements, between #969 and #971. Draft, stacked on the Rafter Cut PR (#969) and on #949, whose two commits are cherry-picked here. Review after those.
 
 ## What it adds
 
