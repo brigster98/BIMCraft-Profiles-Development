@@ -7,7 +7,7 @@ This PR adds roof soffits the way Revit has them. A soffit is its own element, s
 
 The payoff is that an eave can be modelled the way Revit users do it: the fascia, the gutter, and the soffit run back from the fascia to the wall. When the roof or the walls move, the soffit follows them.
 
-Draft, stacked on #941 (Roof: Fascia, ready for review) and #945 (Roof: Gutter, draft). The diff here includes their commits until they merge, so please review it after those two.
+Draft, stacked on #945 (Roof: Gutter, draft). The fascia it builds on is now in `main` (batch 19). The diff here includes #945's gutter commits until that merges, so please review it after #945.
 
 ## What it adds
 
