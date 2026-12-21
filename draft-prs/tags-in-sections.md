@@ -43,4 +43,10 @@ Closes #894. Tag Orientation (#873, from #961) is in `main` now. This builds on 
   - A tag in a callout of an elevation is placed through its parent's drawing plane, is drawn in the callout and not in the parent, and Tag All there keeps to the callout's region.
 - `crates/ui-egui/src/tests/annotation_views.rs`: the Tag tool now tags in a section and in an elevation, alongside the other annotation tools, its head at the click, and the tool's prompt there says what a click does instead of "plan views only".
 
+## Pictures
+
+![Tags in an elevation](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/tags/tag-in-section.png)
+
+The South elevation with the Tag tool: a door and a window tagged on their openings, and the new prompt in the status bar.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
