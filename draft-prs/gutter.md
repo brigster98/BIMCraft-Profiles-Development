@@ -7,7 +7,7 @@ This PR adds gutters as Revit has them. A gutter is a profile family's cross-sec
 
 The payoff is that a roof's eave can be modelled the way Revit users already do it: the fascia, then the gutter hung on it. Both follow the roof when it is edited, and a gutter goes with the fascia it hangs on when that fascia is deleted.
 
-Draft, stacked on #941 (Roof: Fascia). The diff here includes its commits until it merges, so please review after that one.
+Draft. The fascia it builds on is now in `main` (batch 19), so the diff against `main` is the gutter alone.
 
 ## What it adds
 
@@ -55,10 +55,10 @@ A gutter hung on a cornice fascia, mitred at the corner:
 
 ## Tests
 
-- Engine (`cargo test -p bimcraft-core`): 4,843 passed, 0 failed across 45 test binaries. The unit tests are 4,522 passed and 16 ignored, including `hostile_params_never_panic_or_break_the_model`.
+- Engine (`cargo test -p bimcraft-core`): 4,850 passed, 0 failed across 45 test binaries, 16 ignored, including `hostile_params_never_panic_or_break_the_model`. Run on ecbea577.
 - Desktop (`cargo test -p bimcraft-ui-egui`): 2,984 passed, 15 ignored. One test fails here, `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, because the cloud machine has no real graphics card. It does not touch gutters.
 
-Both suites ran on c9cd0e32. The tip adds only fascia's one-line Roof drop-down fix from #941 (a0cfdec0).
+On 14fa9bea: 164 engine tests and 64 desktop gutter, fascia, schedule and menu tests pass, and Rust 1.100 clippy, fmt and `cargo i18n check` are clean.
 
 `cargo fmt --check` is clean, and `cargo +1.100 clippy --workspace --all-targets -- -D warnings` (the Rust that upstream CI runs) is clean with no lints allowed.
 
