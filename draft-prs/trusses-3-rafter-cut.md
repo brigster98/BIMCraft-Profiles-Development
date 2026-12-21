@@ -23,6 +23,12 @@ Format 22 note added. No bump.
 
 `rafter_cut_tests.rs`: each cut's faces and depths measured, a depth past the thickness clamped, the knife edge (no zero-area or NaN pieces, a finite 3D mesh, and a section image that draws), a wall attached under a two cut, and refusals. The full core library suite passed on cf5ad831 (4,516, hostile sweep included). On 99687b42, the roof, rafter cut and framing tests pass.
 
+## Pictures
+
+![Rafter Cut](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/roofs/rafter-cut.png)
+
+The same eave with Plumb, Two Cut - Plumb and Two Cut - Square.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01L6rqF8zfbu1qapduRA8Wed
