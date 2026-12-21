@@ -33,6 +33,12 @@ Draft. Closes #680. Stacked on #955 (dimensions to the core face), which it buil
 - [Autodesk Community: why doesn't the floor move when I move these walls?](https://forums.autodesk.com/t5/revit-architecture-forum/why-doesn-t-the-floor-move-when-i-move-these-walls/m-p/13019215) and [constraining a floor edge](https://forums.autodesk.com/t5/revit-architecture-forum/global-parameters-removes-the-ability-to-constrain-floor-edge/m-p/12795066): users rely on Pick Walls so that a floor follows its walls.
 - Revit 2027, checked by a Revit user: a Pick Walls floor edge follows a type change to the new core face, and after a flip it stays on the same side, on that side's core face.
 
+## Pictures
+
+![Pick Walls on a floor's boundary](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/floors/pick-walls-extend-into-wall.png)
+
+Edit Boundary with Pick Walls and Extend into wall (to core). The picked lines follow their walls afterwards.
+
 ## Tests
 
 - Core (`pick_walls_tests`): picked on core and finish faces with an offset, kept in the file and in `elements`; following a moved wall, with one undo putting both back; staying on the core face through a type change and an Edit Type; a drawn line stretching to a picked one, with a drawn edge not following; a floor moved off its walls letting go, one moved with them keeping them, a deleted wall leaving its edge; Edit Boundary keeping the picks it's given, picks by GUID, and the refusals.
@@ -41,4 +47,4 @@ Draft. Closes #680. Stacked on #955 (dimensions to the core face), which it buil
 - `cargo test -p bimcraft-core`: 4,497 passed, 0 failed, 16 ignored.
 - `cargo test -p bimcraft-ui-egui`: 2,968 passed. 7 fail only because the test machine has no graphics adapter ("No adapter found"); they fail the same way on main there. The sketch tests, including the new one, pass 42/42.
 - `cargo fmt --check`, `cargo +1.100 clippy --workspace --all-targets -- -D warnings` and `cargo i18n check` are clean.
-- Branch tip: 98452be1, stacked on #955.
+- Branch tip: 35d034d2 (merges #955 at 4a0305f0, on upstream main 7e7ccf1f), stacked on #955.
