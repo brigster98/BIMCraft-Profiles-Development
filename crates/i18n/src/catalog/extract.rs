@@ -28,7 +28,9 @@ impl Extractor<'_> {
         let entry =
             self.entries.entry((context.into(), id.clone())).or_insert_with(|| Entry { context: context.into(), id, ..Entry::default() });
         let line = message.span().start().line;
-        let reference = format!("#: {}:{line}", self.path);
+        // The file alone, with no line: a line number would change every catalog whenever lines move above a label,
+        // and with them every open branch's copy of the catalogs.
+        let reference = format!("#: {}", self.path);
         if !entry.comments.contains(&reference) {
             entry.comments.push(reference);
         }
@@ -277,5 +279,20 @@ mod tests {
         write(root.path(), "crates/ui-rune/src/a.rs", r#"fn f() { t("Rune words"); }"#);
         assert_eq!(keys(&extract(root.path(), "project").unwrap()), BTreeSet::from(["Core literal"]));
         assert!(extract(root.path(), "other").is_err());
+    }
+
+    #[test]
+    fn references_name_the_file_alone_so_moving_a_line_leaves_the_catalogs_alone() {
+        let extract_at = |code: &str| {
+            let mut entries = Entries::new();
+            Extractor { entries: &mut entries, path: "window.rs".into(), lines: code.lines().collect(), ui: true, markers_only: false }
+                .visit_file(&syn::parse_file(code).unwrap());
+            entries
+        };
+        let before = extract_at("fn a() { t(\"Save\"); }\nfn b() { t(\"Save\"); }");
+        let after = extract_at("\n\n\nfn a() { t(\"Save\"); }\n\n\nfn b() {\n t(\"Save\"); }");
+        let comments = |entries: &Entries| entries.values().map(|e| e.comments.clone()).collect::<Vec<_>>();
+        assert_eq!(comments(&before), vec![vec!["#: window.rs".to_string()]], "one reference per file, with no line");
+        assert_eq!(comments(&before), comments(&after), "lines moved above a label change nothing");
     }
 }
