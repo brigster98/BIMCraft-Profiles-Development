@@ -4,11 +4,11 @@
 
 Today a fascia (the trim board run along a roof's eave) shows in BIMCraft's views, but an IFC export leaves it out, as it does wall sweeps.
 
-This PR writes each fascia as an `IfcCovering` of type `USERDEFINED` "FASCIA" belonging to its roof, with the body the 3D view draws, its angle and length, and its type. It carries the wall sweep export too, so fascias and sweeps go out the same way.
+This PR writes each fascia as an `IfcCovering` of type `USERDEFINED` "FASCIA" belonging to its roof, with the body the 3D view draws, its angle and length, and its type. Wall sweeps already go out this way (#938), so fascias and sweeps match.
 
 The payoff: roof trim reaches coordination and takeoff tools as real objects tied to their roof.
 
-Draft, stacked on #941 (fascia tool) and #938 (wall sweep export): the diff here includes their commits until they merge. Review after those two.
+Builds on the fascia tool (#941) and the wall sweep export (#938), both merged; the diff is the fascia export alone.
 
 ## What it adds
 
