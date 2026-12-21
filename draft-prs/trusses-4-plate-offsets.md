@@ -17,6 +17,7 @@ The second of three roof improvements, between #969 and #971. Draft, stacked on 
 - Refused, naming what to fix: a list of the wrong length, a value that isn't finite within ±MAX_COORD, offsets on an extrusion roof, two edges in one line at different heights ("edges 0 and 1 run in one line…"), and a footprint that would fold over itself ("raise edge 2 so far…").
 - #949's mitred tops take each eave's plate into their rise, so two pitches, a plate offset and a two cut together still mitre and cut.
 - Desktop Properties rows for the framing type and the roof's Rafter Cut and Fascia Depth. Picking a two cut keeps the Fascia Depth the roof has, 0 included.
+- Every Properties drop-down now shows its whole value as a hover tip when the value is too wide for its column ("Two Cut - Plumb" was cut short at the palette's usual width), and no tip when it fits.
 
 ## Tests
 
