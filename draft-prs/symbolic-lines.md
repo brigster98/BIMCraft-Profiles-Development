@@ -70,6 +70,7 @@ Screenshots in the light and dark looks (Create tab, the outline selected, one l
 
 - `wall_sweep_tests.rs`: a band's diagonal drawn as a symbolic line. It builds nothing, and a section across the sweep draws it, sized by each type and mirrored when flipped. It's absent along the sweep and past its end, and the file keeps it.
 - `profile_cad_tests.rs`: a board drawn in inches. Its detail layer is exploded into the outline with the arc kept, its blocking layer comes in as symbolic lines that a section draws, and a note is left out. Refusals cover a family that isn't a profile, a bad `as`, plan-only keys, a missing family, an empty layer, an outline that crosses itself (with nothing changed), and hostile numbers.
+- `profile_cad_tests.rs` also builds and sweeps a 1" x 2" board with 1/16" and 1/4" eased corners and a 1/16" hole. Small arcs and circles are now cut into chords no shorter than 1.5 mm (`sketch::chorded`), where before their chords came closer than the sketch's 1 mm tolerance and the profile was refused.
 - `profile_cad_tests.rs` also covers `convert_lines`: a board's outline made symbolic and back with its formulas kept, an arc kept an arc both ways, and refusals for an outline that wouldn't close, a text, another family's line, a family that isn't a profile and hostile input. `dxf_layers` lists a drawing's layers and changes nothing.
 - `family_profile_constraints_tests.rs`: a locked board's symbolic lines follow a corner and the Top plane into the 1x8, a point off them stays, and a formula stays a formula.
 - `tests/profile_align.rs`: one outline line picked by a click, Convert Lines on it refused in plain words, Ctrl and Shift adding and taking lines away, a symbolic line picked by a click; none of the extrusion's parts on screen and Edit Lines opening Modify | Place Lines; a small profile opening fitted; the profile's Create tab (Line and its Subcategory, the dimension kinds and Text, with no Forms), Line drawing an outline and then a symbolic line by clicks, Modify | Lines converting the outline and refusing a lone line back, Import CAD's dialog bringing one layer in as the outline and another as symbolic lines, and every result loaded into the project.
@@ -88,15 +89,17 @@ A profile family's `symbols` use the existing `symbols` field. A profile family 
 - Arc Length dimensions.
 - Placing the drawing anywhere but origin to origin from the dialog. The command takes `at` and `angle`.
 - Symbolic lines in plans of vertical sweeps.
+- Symbolic lines on curved walls' sweeps (#956): a section draws them only on straight walls for now.
 
 ## Checks
 
-Run on this branch's tip, rebased onto upstream main of 2026-12-19 (d7535715, with #910 merged):
+Run on this branch's tip, with upstream main of 2026-12-21 (7e7ccf1f, with #948 Model by Code and #956 curved sweeps) merged in:
 
 - `cargo fmt --check` passes.
-- `cargo clippy --workspace --all-targets -- -D warnings` is clean but for two lints in upstream code this PR doesn't touch, which the cloud machine's Rust 1.97 raises and upstream main has too: `manual_range_contains` in `railings/path.rs` and `drop_non_drop` in `render.rs`.
-- The core's 4,507 library tests pass (18 ignored), and its integration tests pass.
-- The desktop's 2,985 tests pass. One more, `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, fails on the cloud machine's software Vulkan driver (lavapipe). It's an upstream test of section box caps that this PR doesn't touch.
+- `cargo clippy --workspace --all-targets -- -D warnings` is clean on Rust 1.100, as CI runs it.
+- `cargo i18n check` passes.
+- The core's 4,569 library tests pass (18 ignored), and its integration tests pass.
+- The desktop's 3,001 tests pass. One more, `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, fails on the cloud machine's software Vulkan driver (lavapipe). It's an upstream test of section box caps that this PR doesn't touch.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
