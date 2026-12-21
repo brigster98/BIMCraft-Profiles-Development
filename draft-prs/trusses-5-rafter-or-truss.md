@@ -24,6 +24,12 @@ Format 22 note added. No bump.
 
 `roof_bearing_tests.rs`: truss and rafter heights at the faces, core faces with an overhang, plate offsets on top, a hand-drawn roof, a truss on one slope's finish faces giving the roof as before, bearings left out without refusing a wall's type change, and serde and refusals. `roof_follow_tests.rs`: a moved wall (the plate offset stays, and the bearing still reads), a thicker type, a gable on a moved wall, a deleted wall, an overhang over picked lines, and a roof pasted with and without its walls. On 7c0ff054 the core passes 4,554 library tests and 321 integration tests in 43 binaries, with none failing. The desktop passes 2,973; the 7 that fail need a graphics card, and fail the same way on main.
 
+## Pictures
+
+![Rafter or Truss](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/roofs/rafter-or-truss.png)
+
+The same walls and roof: Truss puts the underside at the plate height on the wall's outside face, Rafter on its inside face.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01L6rqF8zfbu1qapduRA8Wed
