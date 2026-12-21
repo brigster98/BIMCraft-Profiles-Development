@@ -13,6 +13,12 @@ It is ready for review. Against `main` 77029ecb the diff is `orbit/fascias.rs`, 
 - `crates/ui-egui/src/tests/fascia.rs`: the test now checks the headers and the units.
 - `translations/`: `cargo i18n update`, source-line references only.
 
+## Pictures
+
+![A selected fascia's Properties](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/fascia/fascia-properties-headers.png)
+
+A selected fascia: Constraints (the two profile offsets and the angle), Dimensions (Length) and Identity Data, with units.
+
 ## Checks
 
 - 101 desktop fascia, roof and category tests pass on bd6c4b65.
