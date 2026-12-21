@@ -1,5 +1,4 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
-**Draft, stacked on [#961](https://github.com/IPedrax/BIMCraft/pull/961) (tag Orientation, #873).** Its diff includes #961's commits until that merges, so please review this one after it.
 
 
 ## In short
@@ -10,7 +9,7 @@ This PR lets a tag go in a section, an elevation, or a callout of one. It points
 
 The payoff: window and door marks on elevations and sections that stay right when the design changes, the same as in plan.
 
-Closes #894. Stacked on #961 (tag Orientation, #873), since both change `render::tag`; review that one first.
+Closes #894. Tag Orientation (#873, from #961) is in `main` now. This builds on it and on #961's small Options Bar separators, which are still waiting in #961.
 
 ## What it adds
 
