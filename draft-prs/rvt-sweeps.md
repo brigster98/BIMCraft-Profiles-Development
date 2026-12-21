@@ -8,7 +8,7 @@ This PR rebuilds each sweep as a real BIMCraft wall sweep wherever the file says
 
 The payoff: sweeps imported from Revit become editable, they move with their walls, and they export to IFC as moldings on their walls (#938). Nothing is worse than before, because every miss falls back to today's result.
 
-Stacked on #938 (IFC export of wall sweeps); the IFC check below depends on it.
+It builds on the IFC export of wall sweeps (#938), which is now merged, so the diff against `main` is the import alone.
 
 ## How a sweep is rebuilt
 
