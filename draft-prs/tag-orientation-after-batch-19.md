@@ -7,6 +7,12 @@ On the Tag tool's Options Bar, Orientation, Leader and Label now have separators
 
 It is ready for review. Against `main` 77029ecb the diff is 3 lines in `crates/ui-egui/src/lib.rs` plus catalog line references.
 
+## Pictures
+
+![The Tag tool's Options Bar](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/tags/tag-options-bar.png)
+
+Orientation, Leader and Label, each set apart by a separator.
+
 ## Checks
 
 - Rust 1.100 clippy and fmt are clean, and `cargo i18n check` passes.
