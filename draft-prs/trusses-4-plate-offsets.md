@@ -23,6 +23,12 @@ The second of three roof improvements, between #969 and #971. Draft, stacked on 
 
 `roof_plate_tests.rs`: no offsets leave the roof as it was; all raised alike raises the whole roof; a raised eave and a lowered eave, with every point covered by exactly one face; the remap through `edit_boundary`; each eave's height against the built underside (with an overhang, a raised edge and a gable); the refusals; and two pitches with a plate offset and a two cut. Full core suite on 2802a612: 4,545 library tests and 321 integration tests passed. Desktop: 2,969 passed, and the only failures were the 7 tests that need a graphics card. After the advisor's last fixes (56f1c2b3), 256 roof, rafter cut, framing, fascia and gutter tests pass, and so does the hostile-input sweep.
 
+## Pictures
+
+![Plate Offset From Base](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/roofs/plate-offset.png)
+
+One eave raised on its own; the hips and valleys still meet.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01L6rqF8zfbu1qapduRA8Wed
