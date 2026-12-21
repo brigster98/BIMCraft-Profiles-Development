@@ -26,6 +26,12 @@ Format 22 notes are added for floor and roof `framing_edits` and for a tag's `at
 
 Callouts through each motion on a floor and a roof, a tag's station key after a new spacing, marks and the duplicate-mark warning, tag many, the floor's joists turning with rotate and mirror, and the desktop menu items (egui_kittest). The full core suite passed on 215e4164, and the desktop suite on f64faa04. The only desktop failures were the 7 tests that need a graphics card, which fail on main too in a box without one.
 
+## Pictures
+
+![Framing callouts on joists, with the beam tag](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/roofs/framing-callouts.png)
+
+A floor's joists with their span callouts (size, species and grade, spacing) and a tagged beam, on a made-up house.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01L6rqF8zfbu1qapduRA8Wed
