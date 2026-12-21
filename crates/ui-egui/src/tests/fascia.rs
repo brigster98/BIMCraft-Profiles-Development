@@ -308,6 +308,10 @@ fn a_click_on_a_fascia_selects_it_with_its_properties_flips_and_add_remove_segme
     for label in ["Add/Remove Segments", "Flip About Horizontal Axis", "Flip About Vertical Axis", "Vertical Profile Offset", "Length"] {
         assert!(h.query_by_label(label).is_some(), "{label}");
     }
+    // Its rows stand under group headers, as a wall sweep's and a soffit's do.
+    for group in ["Constraints", "Dimensions", "Identity Data"] {
+        assert!(h.query_by_label(group).is_some(), "{group}");
+    }
     // None of its roof's tools or Properties: Modify | Fascias is the fascia's.
     for label in ["Gable Edge", "Edit Boundary", "Edit roof pitches"] {
         assert!(h.query_by_label(label).is_none(), "{label}");
