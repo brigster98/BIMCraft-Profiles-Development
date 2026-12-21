@@ -20,6 +20,16 @@ The second of two framing-plan PRs; the three after it improve roofs. Draft, sta
 
 Species and grade in tags and callouts, a header's size from the rule its width picked (two rules alike in depth), header tags, the schedule's new fields and the Opening read from a mark. The full core suite passed on 6e292d45. Since then, 312 framing, schedule and roof tests passed on bc84fd16, and workspace clippy is clean.
 
+## Pictures
+
+![Header tags in plan](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/roofs/header-tags.png)
+
+Header tags read the size the opening's width picked, such as (2) 2x10 HDR.
+
+![Headers schedule](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/roofs/header-schedule.png)
+
+The Framing Members schedule listing headers with their size, plies, opening and length.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01L6rqF8zfbu1qapduRA8Wed
