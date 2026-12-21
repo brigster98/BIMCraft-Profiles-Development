@@ -48,3 +48,7 @@ Edit Boundary with Pick Walls and Extend into wall (to core). The picked lines f
 - `cargo test -p bimcraft-ui-egui`: 2,968 passed. 7 fail only because the test machine has no graphics adapter ("No adapter found"); they fail the same way on main there. The sketch tests, including the new one, pass 42/42.
 - `cargo fmt --check`, `cargo +1.100 clippy --workspace --all-targets -- -D warnings` and `cargo i18n check` are clean.
 - Branch tip: 35d034d2 (merges #955 at 4a0305f0, on upstream main 7e7ccf1f), stacked on #955.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01L6rqF7chymj6hWwrgiMgbg
