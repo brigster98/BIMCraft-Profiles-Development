@@ -51,6 +51,16 @@ The payoff: one profile drawn once shapes every rail of that kind, and changing 
   change for its own PR.
 - Posts and balusters shaped by families (turned balusters, newels) are the next step.
 
+## Pictures
+
+![A rail shaped by a profile family](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/rails/rail-3d.png)
+
+A railing whose top rail is a profile family.
+
+![The rail in section](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/rails/rail-section.png)
+
+The profile hangs from the rail's Height at its origin, as Revit's stock rail profiles do.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01L6rqF8Rezm887EMpBPv7Qs
