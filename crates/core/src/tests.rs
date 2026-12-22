@@ -7544,7 +7544,8 @@ fn a_file_of_the_family_editors_unreleased_formats_past_this_one_up_to_32_is_ref
     let mut s = Session::new();
     house(&mut s);
     let v = serde_json::to_value(&*s.model).unwrap();
-    for old in FORMAT + 1..=32 {
+    // The combined build reads 24, its own first builds' (`combined.rs`).
+    for old in (FORMAT + 1..=32).filter(|&f| f != 24) {
         let mut was = v.clone();
         was["format"] = json!(old);
         let e = Model::read(&was.to_string()).unwrap_err();

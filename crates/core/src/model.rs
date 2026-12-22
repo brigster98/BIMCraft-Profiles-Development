@@ -3553,6 +3553,12 @@ fn is_zero_mm(x: &f64) -> bool {
 }
 
 impl Roof {
+    /// How far out from its sketch's lines its outline runs: its overhang, but none where a line is picked on a wall, since
+    /// picked lines hold the overhang as their offset and are the eaves themselves.
+    pub fn line_overhang(&self) -> f64 {
+        if self.sketch.iter().any(|l| l.picked.is_some()) { 0.0 } else { self.overhang }
+    }
+
     /// Why it can't take a shape: only a flat roof by footprint, joining none, has its top folded by points and split
     /// lines. None when it can.
     pub fn unshapeable(&self) -> Option<&'static str> {
@@ -10895,7 +10901,7 @@ impl Model {
             };
             let run = along.is_finite().then_some(()).and_then(|()| {
                 // The sketch line this edge was made from: along it, the overhang in from it.
-                let (_, _, faces) = lines.iter().find(|(p, q, _)| beside(*p, *q, Some(r.overhang)).is_some())?;
+                let (_, _, faces) = lines.iter().find(|(p, q, _)| beside(*p, *q, Some(r.line_overhang())).is_some())?;
                 let d0 = beside(faces[0].0, faces[0].1, None)?;
                 let d1 = beside(faces[1].0, faces[1].1, None)?;
                 let run = match how {

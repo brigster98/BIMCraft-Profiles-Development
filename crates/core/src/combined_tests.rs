@@ -88,8 +88,78 @@ fn a_copy_for_main_goes_without_what_main_refuses_and_the_project_keeps_it() {
     let count = |v: &Value, c: &str| v["elements"].as_object().unwrap().values().filter(|e| e["category"] == c).count();
     assert_eq!((count(&v, "soffit"), count(&v, "dimension"), count(&v, "tag")), (0, 1, 1), "{said}");
     assert_eq!(count(&v, "wall"), 4);
-    assert_eq!(said["without"].as_array().map(Vec::len), Some(3), "{said}");
+    let without = said["without"].to_string();
+    assert!(["1 soffits", "1 tags in sections", "1 dimensions to a wall's core"].iter().all(|w| without.contains(w)), "{said}");
     assert_eq!(s.path.as_deref(), Some(own.as_path()), "the project keeps its file");
     assert_eq!(s.model.elements.values().filter(|e| e.category() == "soffit").count(), 1, "and its soffit");
     assert!(s.execute("save", &json!({"path": own, "for_main": true})).is_err(), "never over the project itself");
+}
+
+#[test]
+fn a_copy_for_main_names_no_category_main_lacks_anywhere() {
+    let mut s = Session::new();
+    run(&mut s, "wall", json!({"points": [[0, 0], [0, 6000], [8000, 6000], [8000, 0]], "closed": true}));
+    for (name, of) in [("Gutters", "gutter"), ("Soffits", "soffit"), ("Fascias", "fascia")] {
+        run(&mut s, "schedule", json!({"name": name, "category": of}));
+    }
+    run(&mut s, "schedule", json!({"name": "Joists", "category": "framingmember", "fields": ["Role", "Size", "Species"]}));
+    run(&mut s, "sheet", json!({"number": "A101", "name": "S"}));
+    run(&mut s, "place", json!({"sheet": "A101", "view": "Gutters", "at": [200, 100]}));
+    run(&mut s, "place", json!({"sheet": "A101", "view": "Fascias", "at": [200, 200]}));
+    run(&mut s, "print_set", json!({"name": "All", "views": ["Gutters", "Fascias", "A101"]}));
+    run(&mut s, "legend", json!({"sheet": "A101", "at": [40, 200], "category": "soffit"}));
+    run(&mut s, "filter", json!({"name": "Sof", "categories": ["soffit"]}));
+    run(&mut s, "filter", json!({"name": "Both", "categories": ["soffit", "wall"]}));
+    run(&mut s, "graphics", json!({"view": "Level 1", "hide": ["soffit", "roofgutter", "roofrafterline", "door"]}));
+    run(&mut s, "graphics", json!({"view": "Level 1", "filters": [{"filter": "Sof", "hidden": true}, {"filter": "Both", "hidden": true}]}));
+    run(&mut s, "template", json!({"name": "T", "from": "Level 1"}));
+    run(&mut s, "object_styles", json!({"categories": {"soffit": {"projection": 3}, "wall": {"projection": 4}}}));
+    let (_, mut v, said) = written(&mut s, "names", json!({"for_main": true}));
+    let count = |v: &Value, c: &str| v["elements"].as_object().unwrap().values().filter(|e| e["category"] == c).count();
+    assert_eq!((count(&v, "schedule"), count(&v, "viewport"), count(&v, "table")), (2, 1, 0), "{said}");
+    assert_eq!(v["print_sets"]["All"]["views"].as_array().map(Vec::len), Some(2), "{}", v["print_sets"]);
+    assert_eq!(v["view_filters"].as_object().unwrap().keys().collect::<Vec<_>>(), ["Both"]);
+    let level = v["elements"].as_object().unwrap().values().find(|e| e["name"] == "Level 1").unwrap();
+    assert_eq!(level["graphics"]["filters"].as_array().map(Vec::len), Some(1), "{level}");
+    assert!(level["graphics"]["categories"]["door"].is_object(), "what main knows stays: {level}");
+    let joists = v["elements"].as_object().unwrap().values().find(|e| e["name"] == "Joists").unwrap();
+    assert_eq!(joists["fields"].as_array().map(Vec::len), Some(1), "{joists}");
+    // Nothing left names one, whether as a key or as a value; the types and the library are what main leaves out itself.
+    for own in ["types", "library"] {
+        v.as_object_mut().unwrap().remove(own);
+    }
+    for name in ["soffit", "gutter", "roofgutter", "roofrafterline"] {
+        assert!(!v.to_string().contains(&format!("\"{name}\"")), "{name}: {v}");
+    }
+    let without = said["without"].to_string();
+    assert!(without.contains("the view filter Sof") && without.contains("3 schedules and legends"), "{without}");
+    assert_eq!(s.model.view_filters.len(), 2, "the project keeps its own");
+    // The copy opens again.
+    let (path, _, _) = written(&mut s, "names", json!({"for_main": true}));
+    run(&mut Session::new(), "open", json!({"path": path}));
+}
+
+#[test]
+fn a_file_of_format_24_with_detail_components_in_groups_opens_with_them_loose() {
+    let mut s = Session::new();
+    run(&mut s, "family", json!({"name": "Stud", "category": "annotation", "types": {"A": {}}, "symbols": [{"line": [[0, 0], [38, 89]]}]}));
+    let lines: Vec<Value> = (0..4)
+        .map(|i| run(&mut s, "detail_line", json!({"view": "Level 1", "start": [0, i * 100], "end": [500, i * 100]}))["id"].clone())
+        .collect();
+    run(&mut s, "create_group", json!({"ids": [lines[0], lines[1]], "name": "Studs"}));
+    run(&mut s, "create_group", json!({"ids": [lines[2], lines[3]], "name": "Lines"}));
+    let stud = run(&mut s, "annotation", json!({"family": "Stud", "at": [1000, 1000], "view": "Level 1"}))["id"].to_string();
+    let (path, mut v, _) = written(&mut s, "groups", json!({}));
+    v["format"] = json!(24);
+    // The first line of the first group a detail component instead, as #939 grouped them.
+    let mut member = v["elements"][&stud].clone();
+    member.as_object_mut().unwrap().remove("guid");
+    v["detail_groups"]["Studs"]["members"][0]["element"] = member;
+    std::fs::write(&path, v.to_string()).unwrap();
+    let mut s = Session::new();
+    let said = run(&mut s, "open", json!({"path": path}));
+    assert_eq!(said["left_out"], json!(["/detail_groups/Studs"]), "{said}");
+    let count = |c: &str| s.model.elements.values().filter(|e| e.category() == c).count();
+    assert_eq!((count("detailgroup"), count("line"), count("annotation")), (1, 4, 1), "its members stay, loose");
+    assert_eq!(s.model.detail_groups.keys().collect::<Vec<_>>(), ["Lines"]);
 }

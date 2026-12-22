@@ -3,10 +3,13 @@
 //! The first two combined builds held detail components (#939), which wrote file format 24. This one keeps upstream main's
 //! 22, so it brings such a file back as it is read ([`from_24`]). What #939 alone had goes, named in what `open` calls
 //! `left_out`: a sheet's type (its title block stays, an annotation of its own), an array's tie between its items (the items
-//! stay, as groups), the draw order of details, and dimensions to a region's edges.
+//! stay, as groups), the draw order of details, dimensions to a region's edges, and the detail groups that hold detail
+//! components, which only #939 groups (their members stay, loose).
 //!
-//! Upstream main reads this build's 22 but for five things it doesn't know yet, any of which makes it refuse the whole
-//! file. `save_for_main` writes a copy without them ([`for_main`]); the project itself keeps them.
+//! Upstream main reads this build's 22 but for some things it doesn't know yet, any of which makes it refuse the whole
+//! file. `save {for_main}` writes a copy without them ([`for_main`]); the project itself keeps them.
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value, json};
 
@@ -28,7 +31,7 @@ fn each_element(v: &mut Value, f: &mut dyn FnMut(&mut Value)) {
     for e in object(v, "elements").into_iter().flat_map(|es| es.values_mut()) {
         f(e);
     }
-    for key in ["groups", "model_groups"] {
+    for key in ["detail_groups", "model_groups"] {
         for g in object(v, key).into_iter().flat_map(|gs| gs.values_mut()) {
             for m in g.get_mut("members").and_then(Value::as_array_mut).into_iter().flatten() {
                 if let Some(e) = m.get_mut("element") {
@@ -37,6 +40,37 @@ fn each_element(v: &mut Value, f: &mut dyn FnMut(&mut Value)) {
             }
         }
     }
+}
+
+/// The detail and model groups `which` picks (by its key, `detail_groups` or `model_groups`, and its type) taken out with
+/// every one placed, their members left loose where they are; their paths.
+fn ungroup(v: &mut Value, which: &dyn Fn(&str, &Value) -> bool) -> Vec<String> {
+    let mut out = Vec::new();
+    for (key, placed, kind) in [("detail_groups", "detailgroup", "detail-group"), ("model_groups", "modelgroup", "model-group")] {
+        let names: Vec<String> =
+            object(v, key).into_iter().flatten().filter(|(_, g)| which(key, g)).map(|(name, _)| name.clone()).collect();
+        // A placed one names its type by the library's GUID for it, or by its name in an old file.
+        let mut types: BTreeSet<String> = names.iter().cloned().collect();
+        for l in object(v, "library").into_iter().flat_map(|l| l.values()) {
+            let is = |k: &str| l.get(k).and_then(Value::as_str);
+            if is("kind") == Some(kind) && is("name").is_some_and(|n| names.iter().any(|x| x == n)) {
+                types.extend(is("guid").map(str::to_string));
+            }
+        }
+        if let Some(groups) = object(v, key) {
+            groups.retain(|name, _| !names.contains(name));
+        }
+        if let Some(es) = object(v, "elements") {
+            es.retain(|_, e| !(category(e) == placed && e.get("type").and_then(Value::as_str).is_some_and(|t| types.contains(t))));
+        }
+        out.extend(names.iter().map(|name| format!("/{key}/{}", crate::lenient::escaped(name))));
+    }
+    out
+}
+
+/// Whether group type `g` holds a member of category `c`.
+fn holds(g: &Value, c: &str) -> bool {
+    g.get("members").and_then(Value::as_array).is_some_and(|ms| ms.iter().any(|m| m.get("element").is_some_and(|e| category(e) == c)))
 }
 
 /// Every symbol of `list`, and those inside a mirrored or repeated one, whose fill can't be read back is taken out.
@@ -126,6 +160,8 @@ pub(crate) fn from_24(v: &mut Value) -> Vec<String> {
             !array
         });
     }
+    // Upstream main's detail groups hold no detail component.
+    gone.extend(ungroup(v, &|_, g| holds(g, "annotation")));
     let standard = v.get("units").map(Value::to_string).unwrap_or_default();
     let paper = if standard.contains("ft") || standard.contains("in\"") { "ARCH D" } else { "A3" };
     each_element(v, &mut |e| match category(e) {
@@ -174,18 +210,149 @@ pub(crate) fn from_24(v: &mut Value) -> Vec<String> {
     gone
 }
 
-/// A project's file as upstream main opens it, and what it goes without: soffits, dimensions to a wall's core or a layer in
+/// The categories and subcategories this build has and upstream main has not, as graphics, filters and schedules name them.
+/// Main refuses a file that names one of them anywhere.
+const CATEGORIES: &[&str] = &[
+    "soffit",
+    "gutter",
+    "roofgutter",
+    "floorjoistline",
+    "floorbeamline",
+    "floorblockingline",
+    "roofrafterline",
+    "roofbeamline",
+    "roofblockingline",
+];
+
+/// The fields of a schedule of framing members upstream main has not.
+const MEMBER_FIELDS: &[&str] = &["Size", "Species", "Grade", "Plies", "Mark", "Opening", "Header Length"];
+
+fn unknown_name(v: &Value) -> bool {
+    v.as_str().is_some_and(|n| CATEGORIES.contains(&n))
+}
+
+/// Takes [`CATEGORIES`] out of every `categories` in `v`, a list of names or settings by name; whether there were any.
+fn categories_out(v: &mut Value) -> bool {
+    match v {
+        Value::Array(list) => list.iter_mut().fold(false, |any, x| categories_out(x) || any),
+        Value::Object(o) => {
+            let mut any = false;
+            for (key, x) in o.iter_mut() {
+                match x {
+                    Value::Array(names) if key == "categories" => {
+                        let n = names.len();
+                        names.retain(|x| !unknown_name(x));
+                        any |= names.len() < n;
+                    }
+                    Value::Object(by) if key == "categories" => {
+                        let n = by.len();
+                        by.retain(|k, _| !CATEGORIES.contains(&k.as_str()));
+                        any |= by.len() < n;
+                    }
+                    x => any |= categories_out(x),
+                }
+            }
+            any
+        }
+        _ => false,
+    }
+}
+
+/// Whether `e`'s `categories` is a list with nothing in it.
+fn no_categories(e: &Value) -> bool {
+    e.get("categories").and_then(Value::as_array).is_some_and(Vec::is_empty)
+}
+
+/// Takes every category upstream main doesn't know out of the file's graphics, templates, Object Styles, filters, project
+/// parameters and schedules. A filter or a parameter of those alone goes, the filter from the views it is on too. Said in `said`.
+fn styles_for_main(v: &mut Value, said: &mut Vec<String>) {
+    let mut any = false;
+    if let Some(styles) = object(v, "object_styles") {
+        let n = styles.len();
+        styles.retain(|k, _| !CATEGORIES.contains(&k.as_str()));
+        any |= styles.len() < n;
+    }
+    let mut filters = BTreeSet::new();
+    for (key, what) in [("view_filters", "view filter"), ("parameters", "project parameter")] {
+        let Some(all) = object(v, key) else { continue };
+        all.retain(|name, x| {
+            // One with no categories before is left as it was.
+            let had = !no_categories(x);
+            any |= categories_out(x);
+            let goes = had && no_categories(x);
+            if goes {
+                said.push(format!("the {what} {name}"));
+                if key == "view_filters" {
+                    filters.insert(name.clone());
+                }
+            }
+            !goes
+        });
+    }
+    let library = object(v, "library").into_iter().flat_map(|l| l.values()).filter(|l| {
+        let is = |k: &str| l.get(k).and_then(Value::as_str);
+        is("kind").is_some_and(|k| k.contains("filter")) && is("name").is_some_and(|n| filters.contains(n))
+    });
+    let guids: Vec<String> = library.filter_map(|l| l.get("guid")?.as_str().map(str::to_string)).collect();
+    filters.extend(guids);
+    for key in ["view_templates", "elements"] {
+        for x in object(v, key).into_iter().flat_map(|xs| xs.values_mut()) {
+            any |= categories_out(x);
+            let on = x.get_mut("graphics").and_then(|g| g.get_mut("filters")).and_then(Value::as_array_mut);
+            if let Some(on) = on.filter(|_| !filters.is_empty()) {
+                on.retain(|a| !a.get("filter").and_then(Value::as_str).is_some_and(|f| filters.contains(f)));
+            }
+        }
+    }
+    if any {
+        said.push("what views, filters, parameters and Object Styles say of gutters, soffits and framing lines by role".into());
+    }
+}
+
+/// What upstream main leaves out by itself as it opens the file, and says little of: named for the reply, not taken out.
+fn left_by_main(v: &mut Value, said: &mut Vec<String>) {
+    let mut count = BTreeMap::<&str, usize>::new();
+    each_element(v, &mut |e| {
+        let some = |key: &str| match e.get(key) {
+            None | Some(Value::Null) => false,
+            Some(Value::Array(a)) => !a.is_empty(),
+            Some(_) => true,
+        };
+        let picked = e.get("sketch").and_then(Value::as_array).is_some_and(|ls| ls.iter().any(|l| l.get("picked").is_some()));
+        for (has, what) in [
+            (some("gutters"), "roofs' gutters"),
+            (some("plate_offsets"), "roofs' plate offsets"),
+            (some("rafter_cut") || some("fascia_depth"), "roofs' rafter cuts"),
+            (some("rafter_or_truss"), "roofs' rafter or truss bearings"),
+            (some("framing_edits"), "elements' edited framing members"),
+            (picked, "floors' and roofs' ties to the walls they were picked on"),
+        ] {
+            if has {
+                *count.entry(what).or_default() += 1;
+            }
+        }
+    });
+    said.extend(count.iter().map(|(what, n)| format!("{n} {what}")));
+    for (key, what) in [("gutter", "gutter types"), ("soffit", "soffit types")] {
+        if let Some(n) = v.get("types").and_then(|t| t.get(key)).and_then(Value::as_object).map(Map::len).filter(|n| *n > 0) {
+            said.push(format!("{n} {what}"));
+        }
+    }
+}
+
+/// A project's file as upstream main opens it, and what it goes without: soffits, schedules and legends of gutters and
+/// soffits and every other place that names their categories, framing members' tags, dimensions to a wall's core or a layer in
 /// it, tags in sections and elevations, a profile family's symbolic lines and railings' shaped rails (a rail as wide and as
 /// deep as its profile in `m`, the model the file is of). What else main doesn't know it leaves out by itself as it opens the file.
 pub(crate) fn for_main(v: &mut Value, m: &crate::model::Model) -> Vec<String> {
     let mut said = Vec::new();
-    let levels: std::collections::BTreeSet<String> = object(v, "elements")
+    let levels: BTreeSet<String> = object(v, "elements")
         .into_iter()
         .flat_map(|es| es.values())
         .filter(|e| matches!(category(e), "section" | "elevation"))
         .filter_map(|e| e.get("guid")?.as_str().map(str::to_string))
         .collect();
-    let of_section: std::collections::BTreeSet<String> = object(v, "elements")
+    let of_section: BTreeSet<String> = object(v, "elements")
         .into_iter()
         .flat_map(|es| es.values())
         .filter(|e| e.get("parent").and_then(Value::as_str).is_some_and(|p| levels.contains(p)))
@@ -199,14 +366,19 @@ pub(crate) fn for_main(v: &mut Value, m: &crate::model::Model) -> Vec<String> {
     };
     let unknown = |e: &Value| match category(e) {
         "soffit" => Some("soffits"),
+        "schedule" | "table" if e.get("of").is_some_and(unknown_name) => Some("schedules and legends of gutters or soffits"),
+        "schedule" if e.get("categories").and_then(Value::as_array).is_some_and(|c| !c.is_empty() && c.iter().all(unknown_name)) => {
+            Some("schedules and legends of gutters or soffits")
+        }
+        "tag" if ["member", "span"].iter().any(|k| e.get(k).is_some_and(|x| !x.is_null())) => Some("tags of framing members and spans"),
         "tag" if in_section(e) => Some("tags in sections and elevations"),
         "dimension" if e.get("refs").and_then(Value::as_array).is_some_and(|rs| rs.iter().any(core)) => {
             Some("dimensions to a wall's core or layers")
         }
         _ => None,
     };
-    let mut count = std::collections::BTreeMap::<&str, usize>::new();
-    let mut lost = std::collections::BTreeSet::<String>::new();
+    let mut count = BTreeMap::<&str, usize>::new();
+    let mut lost = BTreeSet::<String>::new();
     if let Some(es) = object(v, "elements") {
         es.retain(|_, e| {
             let Some(what) = unknown(e) else { return true };
@@ -218,7 +390,7 @@ pub(crate) fn for_main(v: &mut Value, m: &crate::model::Model) -> Vec<String> {
         es.retain(|_, e| {
             let names = |v: Option<&Value>| v.and_then(Value::as_str).is_some_and(|g| lost.contains(g));
             let refs = e.get("refs").and_then(Value::as_array).is_some_and(|rs| rs.iter().any(|r| names(r.get("id"))));
-            !(names(e.get("host")) || refs)
+            !(names(e.get("host")) || names(e.get("view")) || refs)
         });
         for e in es.values_mut() {
             if let Some(ms) = e.get_mut("members").and_then(Value::as_array_mut) {
@@ -226,14 +398,45 @@ pub(crate) fn for_main(v: &mut Value, m: &crate::model::Model) -> Vec<String> {
             }
         }
     }
-    for key in ["groups", "model_groups"] {
+    for set in object(v, "print_sets").into_iter().flat_map(|sets| sets.values_mut()) {
+        if let Some(views) = set.get_mut("views").and_then(Value::as_array_mut) {
+            views.retain(|g| !g.as_str().is_some_and(|g| lost.contains(g)));
+        }
+    }
+    let opens_on = v.get("starting_view").map(Value::to_string).unwrap_or_default();
+    if lost.iter().any(|g| opens_on.contains(g.as_str()))
+        && let Some(o) = v.as_object_mut()
+    {
+        o.remove("starting_view");
+        said.push("the starting view".into());
+    }
+    for key in ["detail_groups", "model_groups"] {
         for g in object(v, key).into_iter().flat_map(|gs| gs.values_mut()) {
             if let Some(ms) = g.get_mut("members").and_then(Value::as_array_mut) {
                 ms.retain(|m| m.get("element").is_none_or(|e| unknown(e).is_none()));
             }
         }
     }
+    ungroup(v, &|_, g| g.get("members").and_then(Value::as_array).is_some_and(Vec::is_empty));
     said.extend(count.iter().map(|(what, n)| format!("{n} {what}")));
+    // A schedule of framing members keeps the columns main has.
+    let mut columns = 0;
+    for e in object(v, "elements").into_iter().flat_map(|es| es.values_mut()) {
+        if e.get("of").and_then(Value::as_str) != Some("framingmember") {
+            continue;
+        }
+        for (key, by) in [("fields", "name"), ("filters", "field"), ("sort", "field")] {
+            let Some(list) = e.get_mut(key).and_then(Value::as_array_mut) else { continue };
+            let n = list.len();
+            list.retain(|f| !f.get(by).and_then(Value::as_str).is_some_and(|f| MEMBER_FIELDS.contains(&f)));
+            columns += n - list.len();
+        }
+    }
+    if columns > 0 {
+        said.push("the size, species, grade, plies, mark and opening columns of framing member schedules".into());
+    }
+    styles_for_main(v, &mut said);
+    left_by_main(v, &mut said);
     for (name, f) in object(v, "families").into_iter().flatten() {
         if f.get("category").and_then(Value::as_str) == Some("profile")
             && f.get("symbols").and_then(Value::as_array).is_some_and(|s| !s.is_empty())

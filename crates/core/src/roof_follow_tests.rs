@@ -106,8 +106,12 @@ fn a_roof_given_an_overhang_over_picked_lines_keeps_it_out_from_the_face_as_its_
     let r = roof_of(&s, id);
     assert!(r.sketch.iter().all(|l| l.picked.is_some_and(|p| p.offset == 600.0)), "the overhang is the picks' offset");
     assert!(edge_at(&r, -700.0).is_some(), "the south eave 600 out from the face: {:?}", r.boundary);
+    // Its base height is at the walls, not at the eaves: they hang 600 x tan 30 lower.
+    let datum = |s: &Session, r: &Roof| s.model.elevation(r.level) + r.offset - s.model.roof_eave_height(r);
+    assert!((datum(&s, &r) - 600.0 * 30f64.to_radians().tan()).abs() < 1e-6, "{}", datum(&s, &r));
     run(&mut s, "move", json!({"ids": [w[0]], "by": [0, -500]}));
     let r = roof_of(&s, id);
+    assert!((datum(&s, &r) - 600.0 * 30f64.to_radians().tan()).abs() < 1e-6, "after its wall moved too: {}", datum(&s, &r));
     let south = edge_at(&r, -1200.0).expect("the eave moved with its wall, 600 out still");
     assert_eq!(s.model.roof_bearing(&r, south), Some(800.0), "still bearing on the wall's inside face");
 }
