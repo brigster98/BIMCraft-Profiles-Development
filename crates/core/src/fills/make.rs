@@ -8,8 +8,13 @@
 //! space for the rest; and lie `W H / L` apart, each shifted along from the last by the other vector of the tile's
 //! lattice, `(c W, d H)` with `i d - j c = 1` (Euclid's). A line on the tile's edge and its copy on the opposite edge are
 //! one family, kept once.
+//!
+//! The same lines, with filled regions among them, make a drawn tile instead ([`tile_from`]): each keeps its curve, its pen and
+//! its colour, so arcs stay arcs. And a tile of straight lines alone goes back to families, for a PAT file ([`families_of`]).
 
-use crate::fills::{FillPattern, HatchLine, MAX_FAMILIES, MAX_SPACING, MIN_SPACING, Target};
+use crate::curves::Curve;
+use crate::fills::tile::extent;
+use crate::fills::{FillPattern, FilledRegion, HatchLine, MAX_FAMILIES, MAX_SPACING, MIN_SPACING, Mark, Repeat, Target, Tile};
 use crate::geom::P2;
 use crate::ids::Guid;
 use crate::model::{Element, Id, Model};
@@ -33,7 +38,8 @@ pub fn from_segments(segments: &[[P2; 2]], a: P2, b: P2) -> Result<FillPattern, 
         return Err(format!("the tile is {w:.3} by {h:.3}; each side is {MIN_SPACING} to {MAX_SPACING}"));
     }
     let tiny = 1e-6 * w.max(h);
-    let mut lines: Vec<(i64, i64, P2, f64)> = Vec::new();
+    let sides = (P2(w, 0.0), P2(0.0, h));
+    let mut lines: Vec<Run> = Vec::new();
     for s in segments {
         if !(s[0].is_finite() && s[1].is_finite()) {
             continue;
@@ -43,19 +49,12 @@ pub fn from_segments(segments: &[[P2; 2]], a: P2, b: P2) -> Result<FillPattern, 
         if len <= tiny {
             continue;
         }
-        let (i, j) = steps(q - p, w, h);
+        let (i, j, _) = steps(q - p, sides, TURN);
         // Along the family's way: the line starts at its end that lies behind.
         let way = P2(i as f64 * w, j as f64 * h);
         let start = if (q - p).dot(way) >= 0.0 { p } else { q } - lo;
         let origin = P2(start.0.rem_euclid(w), start.1.rem_euclid(h));
-        let same = |&(i2, j2, o, l): &(i64, i64, P2, f64)| {
-            let d = o - origin;
-            let whole = |x: f64| (x - x.round()).abs() < 1e-6;
-            (i2, j2) == (i, j) && (l - len).abs() < tiny && whole(d.0 / w) && whole(d.1 / h)
-        };
-        if !lines.iter().any(same) {
-            lines.push((i, j, origin, len));
-        }
+        add(&mut lines, (i, j, origin, len), sides, tiny);
     }
     if lines.is_empty() {
         return Err("no line lies inside the tile: pick lines that cross the rectangle between its corners".into());
@@ -63,27 +62,53 @@ pub fn from_segments(segments: &[[P2; 2]], a: P2, b: P2) -> Result<FillPattern, 
     if lines.len() > MAX_FAMILIES {
         return Err(format!("{} lines inside the tile; a pattern holds at most {MAX_FAMILIES}", lines.len()));
     }
-    let lines = lines.into_iter().map(|(i, j, origin, len)| family(i, j, origin, len, w, h)).collect();
-    let pattern = FillPattern { target: Target::Model, lines, drawn: None };
+    let lines = lines.into_iter().map(|run| family(run, sides)).collect();
+    let pattern = FillPattern { target: Target::Model, lines, ..Default::default() };
     pattern.check("made").map_err(|e| e.replace("fill pattern `made`", "the pattern"))?;
     Ok(pattern)
 }
 
-/// The family of a line from `origin`, `len` long, its way `i` tiles across for `j` up, in a tile `w` by `h`.
-fn family(i: i64, j: i64, origin: P2, len: f64, w: f64, h: f64) -> HatchLine {
-    let way = P2(i as f64 * w, j as f64 * h);
+/// A line of a tile: how many tiles across and up its way is, where it starts, how long it is.
+type Run = (i64, i64, P2, f64);
+
+/// `run` into `runs`, unless one of them is a copy of it, whole tiles of `sides` away.
+fn add(runs: &mut Vec<Run>, run: Run, sides: (P2, P2), tiny: f64) {
+    let (i, j, origin, len) = run;
+    if !runs.iter().any(|&(i2, j2, o, l)| (i2, j2) == (i, j) && (l - len).abs() < tiny && whole(o - origin, sides)) {
+        runs.push(run);
+    }
+}
+
+/// Whether `d` is a whole number of tiles across and up.
+fn whole(d: P2, (across, up): (P2, P2)) -> bool {
+    let det = across.cross(up);
+    let whole = |x: f64| (x - x.round()).abs() < 1e-6;
+    whole(d.cross(up) / det) && whole(across.cross(d) / det)
+}
+
+/// The way `i` tiles across for `j` up.
+fn way_of(i: i64, j: i64, (across, up): (P2, P2)) -> P2 {
+    across * i as f64 + up * j as f64
+}
+
+/// The family of a line of a tile of `sides`.
+fn family((i, j, origin, len): Run, sides: (P2, P2)) -> HatchLine {
+    let way = way_of(i, j, sides);
+    let area = sides.0.cross(sides.1);
     let period = way.length();
     let u = way * (1.0 / period);
-    // i x + j y = 1, so i d - j c = 1 with d = x, c = -y: (c W, d H) and the way span the tile's lattice.
+    // i x + j y = 1, so i d - j c = 1 with d = x, c = -y: c tiles across and d up, and the way, span the tile's lattice. It
+    // lies to the way's left when up lies to across's left, and else its opposite does.
     let (_, x, y) = euclid(i, j);
-    let next = P2(-y as f64 * w, x as f64 * h);
+    let next = way_of(-y, x, sides) * area.signum();
     let gap = period - len;
     HatchLine {
         angle: way.1.atan2(way.0).to_degrees(),
         origin,
         shift: next.dot(u).rem_euclid(period),
-        spacing: w * h / period,
+        spacing: area.abs() / period,
         dashes: if gap > 1e-6 * period { vec![len, -gap] } else { Vec::new() },
+        pen: None,
     }
 }
 
@@ -91,21 +116,22 @@ fn family(i: i64, j: i64, origin: P2, len: f64, w: f64, h: f64) -> HatchLine {
 /// takes it, rather than one that runs through dozens of tiles before it meets itself.
 pub const TURN: f64 = 0.25;
 
-/// The way `i` tiles across for `j` up, coprime, for the way of `d` (either way along it), in a tile `w` by `h`: the one that
-/// repeats soonest of those within [`TURN`] of it, else the nearest. Ways whose lines would lie closer than a pattern's may
-/// are passed over.
-fn steps(d: P2, w: f64, h: f64) -> (i64, i64) {
+/// The way `i` tiles across for `j` up, coprime, for the way of `d` (either way along it), in a tile of `sides`: the one that
+/// repeats soonest of those within `turn` degrees of it, else the nearest; and how far off it is, degrees. Ways whose lines
+/// would lie closer than a pattern's may are passed over.
+fn steps(d: P2, sides: (P2, P2), turn: f64) -> (i64, i64, f64) {
     let target = d.1.atan2(d.0);
-    let turn = TURN.to_radians();
+    let turn = turn.to_radians();
+    let area = sides.0.cross(sides.1).abs();
     let mut best = (1, 0, f64::INFINITY, f64::INFINITY);
     for j in 0..=MAX_STEPS {
         for i in -MAX_STEPS..=MAX_STEPS {
             if (j == 0 && i <= 0) || euclid(i, j).0 != 1 {
                 continue;
             }
-            let (x, y) = (i as f64 * w, j as f64 * h);
+            let P2(x, y) = way_of(i, j, sides);
             let len = x.hypot(y);
-            if w * h / len < MIN_SPACING {
+            if area / len < MIN_SPACING {
                 continue;
             }
             // Lines have no way along them: an angle and its opposite are one.
@@ -122,7 +148,7 @@ fn steps(d: P2, w: f64, h: f64) -> (i64, i64) {
             }
         }
     }
-    (best.0, best.1)
+    (best.0, best.1, best.2.to_degrees())
 }
 
 /// The greatest common divisor of `a` and `b`, positive, and `x`, `y` with `a x + b y` it.
@@ -158,6 +184,40 @@ fn clip([a, b]: [P2; 2], lo: P2, hi: P2) -> Option<[P2; 2]> {
     (t1 > t0).then(|| [a + d * t0, a + d * t1])
 }
 
+/// How far a tile's line may be turned, degrees, to be written as a family: what no drawing shows.
+const EXACT: f64 = 0.01;
+
+/// The families of lines that draw what `tile` does, its pens and colours aside, or why there are none: a curve, a solid shape,
+/// a line at a slope that never meets itself, too many.
+pub fn families_of(tile: &Tile) -> Result<Vec<HatchLine>, String> {
+    let sides = tile.vectors();
+    let tiny = 1e-6 * sides.0.length().max(sides.1.length());
+    let mut runs: Vec<Run> = Vec::new();
+    for m in &tile.marks {
+        let Mark::Line { curve, .. } = m else { return Err("it has a solid shape, and a PAT file holds straight lines only".into()) };
+        let straight = matches!(curve, Curve::Poly { arcs, .. } if arcs.iter().all(|a| *a == 0.0));
+        if !straight {
+            return Err(format!("it has a curve ({}), and a PAT file holds straight lines only", curve.kind()));
+        }
+        for s in curve.segments() {
+            let d = s.end - s.start;
+            if d.length() <= tiny {
+                continue;
+            }
+            let (i, j, off) = steps(d, sides, EXACT);
+            if off > EXACT {
+                return Err("it has a line at a slope that never meets its own copies, which a PAT file can't hold".into());
+            }
+            let start = if d.dot(way_of(i, j, sides)) >= 0.0 { s.start } else { s.end };
+            add(&mut runs, (i, j, start, d.length()), sides, tiny);
+            if runs.len() > MAX_FAMILIES {
+                return Err(format!("it has more than {MAX_FAMILIES} straight lines, the most a pattern of lines holds"));
+            }
+        }
+    }
+    Ok(runs.into_iter().map(|r| family(r, sides)).collect())
+}
+
 /// What a pattern made from lines of a view is made of: the pattern in the view's lengths (a model pattern), and how many
 /// of them a mm on paper is, the view's scale (1 on a sheet, whose lines are paper mm already).
 #[derive(Clone, Debug, PartialEq)]
@@ -180,6 +240,24 @@ impl Made {
     }
 }
 
+/// The scale of `view` that a drafting pattern made of its lines takes: 1 on a sheet.
+fn scale_in(m: &Model, view: Guid) -> f64 {
+    let scale = match m.elements.get(view) {
+        Some(Element::Sheet(_)) => 1.0,
+        _ => crate::graphics::scale_of(m, view),
+    };
+    if scale.is_finite() && scale > 0.0 { scale } else { 1.0 }
+}
+
+/// The one view elements are in, `view` the next one's.
+fn same_view(all: &mut Option<Guid>, view: Guid) -> Result<(), String> {
+    if all.is_some_and(|v| v != view) {
+        return Err("the lines are in different views; a pattern's lines are all in one".into());
+    }
+    *all = Some(view);
+    Ok(())
+}
+
 /// The pattern detail lines `ids`, all of one view, make of the tile between corners `a` and `b` (in the view's terms).
 pub fn from_lines(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
     let mut view: Option<Guid> = None;
@@ -190,10 +268,7 @@ pub fn from_lines(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
         let Element::DetailLine(l) = e else {
             return Err(format!("{} {id} is not a detail line; a pattern is made of detail lines", e.category()));
         };
-        if view.is_some_and(|v| v != l.view) {
-            return Err("the lines are in different views; a pattern's lines are all in one".into());
-        }
-        view = Some(l.view);
+        same_view(&mut view, l.view)?;
         let pts = l.drawn();
         points = points.saturating_add(pts.len());
         if points > MAX_POINTS {
@@ -202,13 +277,174 @@ pub fn from_lines(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
         segments.extend(pts.windows(2).map(|w| [w[0], w[1]]));
     }
     let Some(view) = view else { return Err("pick the detail lines the pattern is made of".into()) };
-    let scale = match m.elements.get(view) {
-        Some(Element::Sheet(_)) => 1.0,
-        _ => crate::graphics::scale_of(m, view),
-    };
-    let scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
     let tile = P2((a.0 - b.0).abs(), (a.1 - b.1).abs());
-    Ok(Made { pattern: from_segments(&segments, a, b)?, scale, tile })
+    Ok(Made { pattern: from_segments(&segments, a, b)?, scale: scale_in(m, view), tile })
+}
+
+/// The pattern detail lines and filled regions `ids`, all of one view, make as a drawn tile between corners `a` and `b` (in the
+/// view's terms), its origin the lowest left one. Regions are its solid shapes, under its lines, each in the order given; each
+/// mark has its line style's pen, and its colour unless that is black, when it takes the colour the pattern is shown in. An open
+/// line is cut at the tile's edges; a closed one, and a region, that reaches over an edge stays whole and lies over the next
+/// tile. What is drawn at two edges, a whole tile apart, is kept once.
+pub fn tile_from(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
+    if !(a.is_finite() && b.is_finite()) {
+        return Err("the corners are points".into());
+    }
+    let (lo, hi) = extent(&[a, b]);
+    let size = hi - lo;
+    if [size.0, size.1].iter().any(|s| !(MIN_SPACING..=MAX_SPACING).contains(s)) {
+        return Err(format!("the tile is {:.3} by {:.3}; each side is {MIN_SPACING} to {MAX_SPACING}", size.0, size.1));
+    }
+    let own = |c: [u8; 3]| Some(c).filter(|c| *c != [0; 3]);
+    let line = |curve: Curve, style: &str| {
+        let st = m.line_styles.get(style);
+        Mark::Line { curve, pen: st.map(|s| s.pen), color: st.and_then(|s| own(s.color)) }
+    };
+    let mut view: Option<Guid> = None;
+    let (mut shapes, mut lines) = (Vec::new(), Vec::new());
+    let mut points = 0usize;
+    let mut count = |n: usize| {
+        points = points.saturating_add(n);
+        if points > MAX_POINTS { Err(format!("the lines have more than {MAX_POINTS} points between them")) } else { Ok(()) }
+    };
+    for &id in ids {
+        match m.elements.get(id) {
+            Some(Element::DetailLine(l)) => {
+                same_view(&mut view, l.view)?;
+                count(l.curve.drawn_len())?;
+                let curve = if l.insulation.is_some() || l.cloud.is_some() {
+                    let mut points = l.drawn();
+                    count(points.len())?;
+                    points.dedup_by(|b, a| a.dist(*b) <= 1e-6);
+                    Curve::Poly { points, arcs: Vec::new(), closed: false }
+                } else {
+                    l.curve.clone()
+                };
+                lines.extend(cut(&curve, lo, hi).into_iter().map(|c| line(c, &l.style)));
+            }
+            Some(Element::FilledRegion(r)) => {
+                same_view(&mut view, r.view)?;
+                count(r.sketch.iter().map(|l| l.curve.drawn_len()).sum())?;
+                let color = own(solid_color(m, r).ok_or_else(|| {
+                    format!("filled region {id} is of `{}`, which doesn't fill solid; a tile's shapes are solid", r.type_name)
+                })?);
+                let profile = crate::sketch::solve(&r.sketch).map_err(|_| format!("filled region {id}'s boundary doesn't close"))?;
+                for region in profile.regions {
+                    let rings = std::iter::once(region.outer).chain(region.holes);
+                    let outline = rings.map(|points| Curve::Poly { points, arcs: Vec::new(), closed: true }).collect();
+                    shapes.push(Mark::Fill { outline, color });
+                }
+                for l in r.sketch.iter().filter(|l| !l.invisible) {
+                    if let Some(style) = l.style.as_ref().or(r.line_style.as_ref()) {
+                        lines.push(line(l.curve.clone(), style));
+                    }
+                }
+            }
+            Some(e) => {
+                return Err(format!("{} {id} is not a detail line or a filled region; a tile is made of them", e.category()));
+            }
+            None => return Err(format!("no element {id}")),
+        }
+    }
+    let Some(view) = view else { return Err("pick the detail lines and filled regions the pattern is made of".into()) };
+    let sides = (P2(size.0, 0.0), P2(0.0, size.1));
+    let mut marks: Vec<(Mark, Vec<P2>)> = Vec::new();
+    for mark in shapes.into_iter().chain(lines) {
+        let pts: Vec<P2> = match &mark {
+            Mark::Line { curve, .. } => curve.points(),
+            Mark::Fill { outline, .. } => outline.iter().flat_map(Curve::points).collect(),
+        };
+        // Clear of the tile: a line may lie along its edge, a shape no more than touch it.
+        let (from, to) = extent(&pts);
+        let edge = if matches!(mark, Mark::Fill { .. }) { 1e-6 } else { -1e-6 } * size.0.max(size.1);
+        if from.0 > hi.0 - edge || to.0 < lo.0 + edge || from.1 > hi.1 - edge || to.1 < lo.1 + edge {
+            continue;
+        }
+        if !marks.iter().any(|(m, q)| copies(m, q, &mark, &pts, sides)) {
+            marks.push((mark, pts));
+        }
+    }
+    if marks.is_empty() {
+        return Err("nothing lies inside the tile: pick lines and regions in the rectangle between its corners".into());
+    }
+    let marks = marks.into_iter().map(|(m, _)| m.map(|c| c.map(|q| q - lo))).collect();
+    let tile = Tile { repeat: Repeat::Grid { across: sides.0, up: sides.1 }, marks };
+    let pattern = FillPattern { target: Target::Model, tile: Some(tile), ..Default::default() };
+    pattern.check("made").map_err(|e| e.replace("fill pattern `made`", "the pattern"))?;
+    Ok(Made { pattern, scale: scale_in(m, view), tile: size })
+}
+
+/// The colour region `r` fills solid in: its type's foreground's, else, with none, its background's. None where that isn't solid.
+fn solid_color(m: &Model, r: &FilledRegion) -> Option<[u8; 3]> {
+    let t = m.region_types.get(&r.type_name)?;
+    let (name, color) = match &t.foreground {
+        Some(n) => (n, t.foreground_color),
+        None => (t.background.as_ref()?, t.background_color),
+    };
+    m.fill_patterns.get(name).filter(|p| p.is_solid()).map(|_| color)
+}
+
+/// Whether mark `b`, drawn through `q`, is mark `a`, through `p`, a whole number of tiles of `sides` away: drawn either way round.
+fn copies(a: &Mark, p: &[P2], b: &Mark, q: &[P2], sides: (P2, P2)) -> bool {
+    let alike = match (a, b) {
+        (Mark::Line { pen: x, color: c, .. }, Mark::Line { pen: y, color: d, .. }) => x == y && c == d,
+        (Mark::Fill { color: c, .. }, Mark::Fill { color: d, .. }) => c == d,
+        _ => false,
+    };
+    let tiny = 1e-6 * sides.0.length().max(sides.1.length());
+    let same = |q: &mut dyn Iterator<Item = &P2>| {
+        let mut off = None;
+        p.iter().zip(q).all(|(p, q)| {
+            let d = *q - *p;
+            let o = *off.get_or_insert(d);
+            o.dist(d) <= tiny
+        }) && off.is_some_and(|d| whole(d, sides))
+    };
+    alike && p.len() == q.len() && (same(&mut q.iter()) || same(&mut q.iter().rev()))
+}
+
+/// The parts of open curve `c` in the box from `lo` to `hi`, cut where it crosses the box's edges; a closed one whole.
+fn cut(c: &Curve, lo: P2, hi: P2) -> Vec<Curve> {
+    if c.is_closed() {
+        return vec![c.clone()];
+    }
+    // Cut at a size its cuts are fine at: a curve isn't cut within 1 mm of its end, and a tile on a sheet is a few mm.
+    let k = (1000.0 / (hi.0 - lo.0).max(hi.1 - lo.1)).max(1.0);
+    let c = c.scaled(lo, k);
+    let hi = lo + (hi - lo) * k;
+    let sides: [&dyn Fn(P2) -> bool; 4] = [&|q| q.0 >= lo.0, &|q| q.0 <= hi.0, &|q| q.1 >= lo.1, &|q| q.1 <= hi.1];
+    let mut at: Vec<P2> = Vec::new();
+    for w in c.samples().windows(2) {
+        let ((t0, p), (t1, q)) = (w[0], w[1]);
+        for inside in sides {
+            if inside(p) == inside(q) {
+                continue;
+            }
+            // Halved down to where it crosses.
+            let (mut a, mut b) = (t0, t1);
+            for _ in 0..60 {
+                let mid = (a + b) / 2.0;
+                if inside(c.at(mid)) == inside(p) { a = mid } else { b = mid }
+            }
+            at.push(c.at((a + b) / 2.0));
+        }
+    }
+    let mut parts = vec![c];
+    for q in at {
+        parts = parts
+            .into_iter()
+            .flat_map(|c| match if c.nearest(q).1 <= 1e-3 { c.split_at(q) } else { None } {
+                Some((a, b)) => std::iter::once(a).chain(b).collect(),
+                None => vec![c],
+            })
+            .collect();
+    }
+    let near = 1e-6 * (hi - lo).length();
+    parts.retain(|c| {
+        let q = c.middle();
+        q.0 >= lo.0 - near && q.0 <= hi.0 + near && q.1 >= lo.1 - near && q.1 <= hi.1 + near
+    });
+    parts.into_iter().map(|c| c.scaled(lo, 1.0 / k)).collect()
 }
 
 #[cfg(test)]

@@ -68,8 +68,9 @@ pub struct PatternLines {
 
 impl PatternLines {
     pub fn open(m: &Model) -> Result<PatternLines, String> {
-        let names: Vec<String> = m.fill_patterns.keys().cloned().collect();
-        let first = names.iter().position(|n| m.fill_patterns.get(n).is_some_and(|p| !p.lines.is_empty())).unwrap_or(0);
+        // A drawn tile has no lines to edit here, and applying none over it would lose it.
+        let names: Vec<String> = m.fill_patterns.iter().filter(|(_, p)| p.tile.is_none()).map(|(n, _)| n.clone()).collect();
+        let first = names.iter().position(|n| m.fill_patterns.get(n).is_some_and(|p| !p.is_solid())).unwrap_or(0);
         if names.is_empty() {
             return Err(t("The project has no fill patterns.").to_string());
         }
@@ -166,7 +167,7 @@ impl Discipline for PatternLines {
             return None;
         }
         let lines = self.typed_lines().unwrap_or_else(|_| self.lines.clone());
-        Some(preview(&FillPattern { target: self.target, lines, drawn: None }, PREVIEW, dark))
+        Some(preview(&FillPattern { target: self.target, lines, drawn: None, tile: None }, PREVIEW, dark))
     }
 
     fn stamp(&self, id: usize) -> u64 {
@@ -354,7 +355,7 @@ mod tests {
 
         let solid = FillPattern::default();
         assert!(solid.is_solid() && preview(&solid, PREVIEW, false) != preview(&solid, PREVIEW, true), "a solid fill is the box filled");
-        let thin = FillPattern { target: Target::Drafting, lines: vec![HatchLine::simple(0.0, 0.05)], drawn: None };
+        let thin = FillPattern { target: Target::Drafting, lines: vec![HatchLine::simple(0.0, 0.05)], drawn: None, tile: None };
         assert!(preview(&thin, PREVIEW, false) != Shape::new(), "too dense to draw is paper, not a hang");
     }
 }

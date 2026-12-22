@@ -817,10 +817,35 @@ renamed with their references (a type follows its patterns, a region its type an
 used. The desktop has Annotate > Region (Filled Region, FR, and Masking Region, sketch mode with the type and the line style
 in the Options Bar), Properties (the Type Selector above the instance fields, Line Style with invisible lines), and Manage >
 Annotation Settings > Fill Patterns (`fillpatterns.rs`: the patterns as one draft, each a name, drafting or model and a
-swatch; one of whole lines (Simple Lines, `FillPattern::whole_lines`) edited line by line with Edit Lines (an angle, an origin
+swatch; New Pattern > Drawn Tile, or Redefine of one, picks as Custom does and takes solid filled regions too; one of whole lines (Simple Lines, `FillPattern::whole_lines`) edited line by line with Edit Lines (an angle, an origin
 and a spacing each: a shift only staggers dashes, and dashed patterns are drawn and made with Custom), one made of lines
 redefined from lines (Redefine, as wide as Edit Lines), any other (dashed, imported or a starter's) kept as it came, and Import and Export of PAT files at the right, Replace imported by same name saying what an import does
 with a name the list has; region types are edited from a region with Edit Type, on the same draft).
+
+A `FillPattern` may be a drawn tile (`fills/tile.rs`) in place of lines, never both: `Tile` holds marks and how they repeat.
+A mark is a curve (`curves::Curve`: a line, an arc, a circle, a spline), in a pen and a colour if it has them, or a solid shape
+inside closed curves, one inside another a hole; `Repeat::Grid` moves them by every whole number of two vectors, square to each
+other or not, so a second row can stand half a tile along. Its lengths are its target's, as a pattern of lines' are, and it is
+scaled whole. PAT patterns and their files are as they were, but for the `pen` a family of lines may have (`HatchLine::pen`).
+A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never whether `lines` is empty.
+
+- **Drawing.** Whatever draws a pattern draws it through `fills::Ready`, lines and tiles alike: made once for a scale, asked
+  for each area. Each mark is drawn in every tile before the next mark is, so a shape that reaches over the next tile doesn't
+  hide its lines. A copy of a mark clear of the area's edges is drawn whole, a line is cut at them, and a solid shape comes as
+  convex pieces of what is inside, wound for the non-zero rule: push them as they come, since `Drawing::fill` turns every ring
+  the same way and would fill the holes. A mark's own colour stays whatever the pattern is shown in; one with none takes the
+  region type's, the material's or a view override's.
+- **Limits.** A tile has at most 1,024 marks drawn through 20,000 points, an outline 500 points; a mark lies within four tiles
+  of the first; the grid's rows are 0.05 or more apart. Rows under two pixels apart aren't drawn, and a tile gives up as lines
+  do, with the same note: past 50,000 marks, 400,000 points or `fills::MAX_WORK`, counted before any copy is cut.
+- **In lines only.** A section box's cap is one colour and lines, and a painted face in an elevation is inked in lines, so solid
+  shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,
+  whatever their order in the tile.
+- **Making one.** `make_fill_pattern` with `kind: "tile"` (`fills::make::tile_from`) keeps each detail line's curve, its style's
+  pen, and its colour unless black. A line style's dashes are not kept. Open lines are cut at the tile's edges; closed ones, and
+  filled regions of types that fill solid, stay whole and repeat over their neighbours. `fill_pattern` takes a `tile` as JSON.
+- **PAT files.** A tile of straight lines is written as families of lines (`fills::make::families_of`), on a skewed grid too. One
+  with a curve or a solid shape is left out, and one with pens or colours written without them: `pat::losses` says which.
 
 Manage > Annotation Settings > Text Types (`texttypes.rs`) is the project's text types in one dialog: the scrolling list
 pinned to 2.5mm, 3.5mm and 5mm first and then alphabetical, showing each type's actual font (Drawn with: where the font is

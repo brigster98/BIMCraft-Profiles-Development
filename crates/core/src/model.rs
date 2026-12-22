@@ -346,6 +346,9 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// uncut and without its plants, and lose them on save; a file of 21 holds none of them and needs no step.
 /// 22 also: a tag may lie vertical or along what it names (`Tag.orientation`, issue 873). An earlier build of 22 refuses a tag
 /// with the field (tags deny unknown fields); a file without it holds level tags, as before, and needs no step.
+/// 22 also: a fill pattern may be a drawn tile (`FillPattern::tile`) in place of lines, and a family of its lines may have a pen
+/// (`HatchLine::pen`). A build that reads up to 21 refuses a file of 22 as newer, and an earlier build of 22 would leave the tile
+/// out, fill the pattern solid, as one with no lines is, and lose it on save. A file of 21 holds neither and needs no step.
 pub const FORMAT: u32 = 22;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;

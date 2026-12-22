@@ -14,7 +14,7 @@ use crate::cad::{Cad, Colors};
 use crate::cloud::{self, Cloud};
 use crate::engine::{Command, Files, Run, Session, same_file};
 use crate::favorites::{self, FamilyEntry, Favorites, MaterialEntry};
-use crate::fills::{FillPattern, FilledRegion, FilledRegionType, Target};
+use crate::fills::{FillPattern, FilledRegion, FilledRegionType, Target, Tile};
 use crate::geom::{self, P2};
 use crate::graphics::{self, Graphics, Group, Look, Override, ViewTemplate};
 use crate::language::Language;
@@ -3937,9 +3937,15 @@ pub static ALL: &[Command] = &[
         ui_msg!("Fill Patterns"),
         &[],
         "{name?, target?: drafting|model, lines?: [{angle, spacing, origin?: [x, y], shift?, dashes?: [mm, -mm, …]}, …], \
-         drawn?: scale | null, rename?, delete?: true} a fill pattern of the project's, as Revit's (and a PAT file's): families of parallel lines, each at \
+         drawn?: scale | null, tile?: {repeat, marks}, rename?, delete?: true} a fill pattern of the project's, as Revit's (and a PAT file's): families of parallel lines, each at \
          `angle` degrees through `origin`, its lines `spacing` apart and each `shift` along from the last, whole or dashed \
-         (`dashes`: a dash's length, a space's as a negative one, 0 a dot); no lines, it fills solid. A drafting pattern's \
+         (`dashes`: a dash's length, a space's as a negative one, 0 a dot), in `pen` (0 to 16; none, thin); no lines, it fills \
+         solid. Or, in place of lines, a drawn `tile`: `repeat` is `{kind: \"grid\", across: [x, y], up: [x, y]}`, the two \
+         vectors it repeats by, square to each other or not, and `marks`, drawn in order, are each `{kind: \"line\", curve, pen?, \
+         color?}` or `{kind: \"fill\", outline: [curve, …], color?}`, a solid shape inside closed curves (one inside another is a \
+         hole). A curve is a detail line's: `start` and `end` (with `arc` or `through`), `points` (with `arcs`, `closed`), \
+         `centre` and `radius`, and so on; a mark with no `color` takes the one the pattern is shown in. At most 1024 marks, \
+         within 4 tiles of the first. Giving `lines` takes a tile away, and the other way round. A drafting pattern's \
          lengths are mm on paper, the same at any scale; a model pattern's mm in the building. A project starts with Solid \
          fill, Diagonal Up and Down, Crosshatch, Diagonal Crosshatch, Horizontal, Vertical, Sand, Brick 225 x 75 and Tile 300. \
          `rename` renames it, the region types filling with it following; `delete` takes it away while no type uses it. \
@@ -3953,13 +3959,15 @@ pub static ALL: &[Command] = &[
         "make_fill_pattern",
         ui_msg!("Make Fill Pattern"),
         &[],
-        "{ids, from: [x, y], to: [x, y], name, target?: model|drafting} a fill pattern made of the detail lines `ids` (all of \
+        "{ids, from: [x, y], to: [x, y], name, target?: model|drafting, kind?: lines|tile} a fill pattern made of the detail lines `ids` (all of \
          one view), as pyRevit's Make Pattern makes one: the rectangle between corners `from` and `to` (in the view's terms) \
          is the tile the pattern repeats, and what of the lines lies outside it is cut off. Each line becomes a family that \
          runs on into the next tiles' copies of itself; one at a slope that never meets itself again is turned to the \
          simplest slope within 0.25° that does (else the nearest, at most 48 tiles across or up). A model pattern (the \
          default) is as drawn; a drafting one is the drawing on paper, at the view's scale. The tile is 0.05 to 100000 \
-         each way, and holds at most 256 lines. It returns the pattern's `name` and the `pattern`",
+         each way, and holds at most 256 lines. With `kind: \"tile\"` it is a drawn tile instead: curves stay curves, each line keeps \
+         its style's pen, and its colour unless black, and `ids` may hold filled regions of types that fill solid, which are \
+         its shapes; a closed line or a region that reaches over the tile's edge stays whole. It returns the pattern's `name` and the `pattern`",
         make_fill_pattern,
     ),
     edit(
@@ -4017,7 +4025,9 @@ pub static ALL: &[Command] = &[
         "export_fill_patterns",
         ui_msg!("Export Fill Patterns"),
         "{path?, names?: [name, …]} the project's fill patterns (those `names` says, else all but the solid ones, which a PAT \
-         file can't hold) as a PAT file in mm, written to `path`, or returned as `text` without it",
+         file can't hold) as a PAT file in mm, written to `path`, or returned as `text` without it. A tile of straight lines is \
+         written as families of lines; one a PAT file can't hold (a curve, a solid shape) is in `left_out`, with why, and those \
+         whose pens and colours it can't in `plain`",
         export_fill_patterns,
         Files::Write,
     ),
@@ -34131,19 +34141,27 @@ fn export_fill_patterns(s: &mut Session, p: &Value) -> R {
         return Err(bad(c, format!("there's no fill pattern `{missing}`")));
     }
     let chosen = m.fill_patterns.iter().filter(|(n, _)| names.as_ref().is_none_or(|w| w.contains(n)));
-    let text = crate::pat::write(chosen);
-    match string(c, p, "path")? {
+    let text = crate::pat::write(chosen.clone());
+    let lost = crate::pat::losses(chosen);
+    let mut out = match string(c, p, "path")? {
         Some(path) => {
             crate::autosave::atomic_write(&PathBuf::from(&path), &text).map_err(|e| bad(c, e))?;
-            Ok(json!({"path": path}))
+            json!({"path": path})
         }
-        None => Ok(json!({"text": text})),
+        None => json!({"text": text}),
+    };
+    if !lost.left_out.is_empty() {
+        out["left_out"] = lost.left_out.iter().map(|(name, why)| json!({"name": name, "why": why})).collect();
     }
+    if !lost.plain.is_empty() {
+        out["plain"] = json!(lost.plain);
+    }
+    Ok(out)
 }
 
 fn fill_pattern(s: &mut Session, p: &Value) -> R {
     let c = "fill_pattern";
-    only(c, p, &["name", "target", "lines", "drawn", "rename", "delete"])?;
+    only(c, p, &["name", "target", "lines", "tile", "drawn", "rename", "delete"])?;
     let Some(name) = name_param(c, p, "name")? else {
         return Ok(json!({"patterns": s.model.fill_patterns}));
     };
@@ -34162,12 +34180,12 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         }
         return Ok(json!({"deleted": name}));
     }
-    let mut pattern = match (m.fill_patterns.get(&name), absent(p.get("lines")) && absent(p.get("target"))) {
+    let mut pattern = match (m.fill_patterns.get(&name), ["lines", "tile", "target"].iter().all(|k| absent(p.get(k)))) {
         (Some(was), _) => was.clone(),
         (None, false) => FillPattern::default(),
         (None, true) => {
             let there: Vec<&str> = m.fill_patterns.keys().map(String::as_str).collect();
-            return Err(bad(c, format!("there's no fill pattern `{name}`; make one with `lines`{}", known_names(&there))));
+            return Err(bad(c, format!("there's no fill pattern `{name}`; make one with `lines` or a `tile`{}", known_names(&there))));
         }
     };
     match p.get("drawn") {
@@ -34176,11 +34194,16 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         Some(v) => pattern.drawn = Some(v.as_f64().ok_or_else(|| bad(c, format!("`drawn` is a view's scale, a number, not {v}")))?),
     }
     let lines = shaped(c, p, "lines", "[{angle, spacing, origin?: [x, y], shift?, dashes?: [mm, -mm, …]}, …]")?;
+    let tile = shaped::<Tile>(c, p, "tile", "{repeat: {kind: \"grid\", across: [x, y], up: [x, y]}, marks: [{kind: line|fill, …}, …]}")?;
     if let Some(t) = shaped::<Target>(c, p, "target", "drafting or model")? {
-        pattern = if lines.is_none() { pattern.retargeted(t) } else { FillPattern { target: t, ..pattern } };
+        pattern = if lines.is_none() && tile.is_none() { pattern.retargeted(t) } else { FillPattern { target: t, ..pattern } };
     }
-    if let Some(lines) = lines {
-        pattern.lines = lines;
+    // One takes the other's place.
+    match (lines, tile) {
+        (Some(_), Some(_)) => return Err(bad(c, "give `lines` or a `tile`, not both: a pattern is one or the other")),
+        (Some(lines), None) => (pattern.lines, pattern.tile) = (lines, None),
+        (None, Some(tile)) => (pattern.lines, pattern.tile) = (Vec::new(), Some(tile)),
+        (None, None) => {}
     }
     let name = match name_param(c, p, "rename")? {
         Some(to) if to != name => {
@@ -34202,7 +34225,7 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
 
 fn make_fill_pattern(s: &mut Session, p: &Value) -> R {
     let c = "make_fill_pattern";
-    only(c, p, &["ids", "from", "to", "name", "target"])?;
+    only(c, p, &["ids", "from", "to", "name", "target", "kind"])?;
     let m = &s.model;
     let ids = ids_param(c, m, p)?;
     let (from, to) = (point_req(c, p, "from")?, point_req(c, p, "to")?);
@@ -34211,7 +34234,12 @@ fn make_fill_pattern(s: &mut Session, p: &Value) -> R {
         return Err(bad(c, format!("there's already a fill pattern `{name}`")));
     }
     let target = shaped::<Target>(c, p, "target", "drafting or model")?.unwrap_or(Target::Model);
-    let made = crate::fills::make::from_lines(m, &ids, from, to).map_err(|e| bad(c, e))?;
+    let make = match string(c, p, "kind")?.as_deref() {
+        None | Some("lines") => crate::fills::make::from_lines,
+        Some("tile") => crate::fills::make::tile_from,
+        Some(k) => return Err(bad(c, format!("`kind` is lines or tile, not `{k}`"))),
+    };
+    let made = make(m, &ids, from, to).map_err(|e| bad(c, e))?;
     let pattern = made.as_target(target);
     pattern.check(&name).map_err(|e| bad(c, e))?;
     s.model_mut().fill_patterns.insert(name.clone(), pattern.clone());

@@ -449,6 +449,8 @@ pub struct Drawing {
     /// How much of what the view cuts it draws.
     detail: Detail,
     pattern_styles: std::collections::BTreeMap<Id, [crate::graphics::Style; 2]>,
+    /// Whether a tile's solid shapes are drawn as their outlines: a section box's cap is of one colour and lines.
+    outlines: bool,
     /// What a pick takes before anything under it: Site's points, which stand on walls' corners and the like.
     pub(crate) on_top: Vec<Id>,
     /// The pixels its image fills cover so far, held to [`MAX_IMAGE_FILL`].
@@ -562,6 +564,7 @@ impl Drawing {
             paper: 1.0,
             detail: Detail::Fine,
             pattern_styles: std::collections::BTreeMap::new(),
+            outlines: false,
             on_top: Vec::new(),
             pictured: 0,
             grid: std::sync::OnceLock::new(),
@@ -3256,20 +3259,27 @@ fn painted_fronts(m: &Model, scene: &Scene, cam: &Camera, img: &mut Image) {
             crate::fills::Target::Drafting => sheet::DENSITY / cam.scale,
             crate::fills::Target::Model => 1.0,
         };
-        if pattern.lines.iter().map(|l| l.spacing).fold(f64::INFINITY, f64::min) * k * cam.scale < 1.0 {
+        if !pattern.legible(k * cam.scale) {
             continue;
         }
+        // A tile's solid shapes as their outlines: ink is lines.
+        let ready = crate::fills::Ready::new(pattern, k, CURVE_STRAY / cam.scale, true);
         for &t in &on {
             let Some(corners) = scene.corners_of(t) else { continue };
             let ring: Vec<P2> = corners.iter().map(|p| flat(*p)).collect();
             let Some((lo, hi)) = bounds(&ring) else { continue };
-            let Some(strokes) = crate::fills::strokes_placed(pattern, &[ring], k, (lo, hi), 50_000, (P2(0.0, 0.0), 0.0)) else { continue };
+            let Some(drawn) = ready.drawn(&[ring], (lo, hi), 50_000, (P2(0.0, 0.0), 0.0)) else { continue };
             let at = |q: P2| {
                 let (x, y, _) = cam.project(view3d::add(view3d::mul(right, q.0), view3d::mul(up, q.1)));
                 (x, y)
             };
-            for [a, b] in strokes {
-                img.ink(at(a), at(b), &on, FAINT);
+            for mark in &drawn {
+                let crate::fills::Drawn::Line { pts, closed, color, .. } = mark else { continue };
+                let color = color.map_or(FAINT, |[r, g, b]| Rgb(r, g, b));
+                let back = if *closed { pts.last().zip(pts.first()) } else { None };
+                for (a, b) in pts.iter().zip(pts.iter().skip(1)).chain(back) {
+                    img.ink(at(*a), at(*b), &on, color);
+                }
             }
         }
     }
@@ -3671,6 +3681,7 @@ impl SectionOverlay {
             paper: b.paper,
             detail: b.detail,
             pattern_styles: b.pattern_styles.clone(),
+            outlines: b.outlines,
             on_top: b.on_top.clone(),
             pictured: b.pictured,
             grid: std::sync::OnceLock::new(),
@@ -7505,7 +7516,7 @@ pub(crate) fn cap_fill(
     let view =
         View { angle: 0.0, scale, cx: (lo.0 + hi.0) / 2.0, cy: (lo.1 + hi.1) / 2.0, width: side(hi.0 - lo.0), height: side(hi.1 - lo.1) };
     let mut d = Drawing::new(view);
-    (d.paper, d.detail, d.owner) = (paper_of(n, scale), detail, Some(owner));
+    (d.paper, d.detail, d.owner, d.outlines) = (paper_of(n, scale), detail, Some(owner), true);
     if let Some(s) = over {
         d.pattern_styles.insert(owner, [Default::default(), s]);
         override_patterns(&mut d, m, &[ring.to_vec()], true, (P2(0.0, 0.0), 0.0));
@@ -7521,8 +7532,9 @@ pub(crate) fn cap_fill(
             Prim::Fill { color, .. } if *part == Part::Pattern => base = Some(*color),
             // An image fill: its colour on average, a section box's cap being of one colour.
             Prim::Image { rgba, .. } if *part == Part::Pattern => base = average(rgba).or(base),
-            Prim::Line { pts, color, .. } => {
-                strokes.extend(pts.windows(2).filter_map(|w| Some(([view.mm(*w.first()?), view.mm(*w.get(1)?)], *color))))
+            Prim::Line { pts, color, closed, .. } => {
+                let back = if *closed { pts.last().zip(pts.first()) } else { None };
+                strokes.extend(pts.iter().zip(pts.iter().skip(1)).chain(back).map(|(a, b)| ([view.mm(*a), view.mm(*b)], *color)));
             }
             _ => {}
         }
@@ -9367,8 +9379,11 @@ fn figure(x: f64) -> String {
     format!("{}", (x * 100.0).round() / 100.0 + 0.0)
 }
 
+/// How far, px, a pattern's curves may be drawn from where they run.
+const CURVE_STRAY: f64 = 0.05;
+
 /// Fill pattern `p` over `rings` (model mm; `pieces`, the same with their holes cut out, for a solid one) in `color`, its
-/// lines thin, started at `placed`'s origin and turned its angle. Lines closer than a pixel are too dense to read: left out,
+/// lines thin and its tile's marks in their own pens and colours where they have them, started at `placed`'s origin and turned its angle. Lines closer than a pixel are too dense to read: left out,
 /// and so are all of them when there would be more than a drawing can hold, which `d.notes` says.
 fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>], pieces: &[Vec<P2>], color: Rgb, placed: (P2, f64)) {
     let part = std::mem::replace(&mut d.part, Part::Pattern);
@@ -9384,12 +9399,21 @@ fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>
         crate::fills::Target::Drafting => (sheet::DENSITY as f32 * d.paper) as f64 / d.view.scale,
         crate::fills::Target::Model => 1.0,
     };
-    let closest = p.lines.iter().map(|l| l.spacing).fold(f64::INFINITY, f64::min) * k * d.view.scale;
-    if closest >= 1.0 {
-        match crate::fills::strokes_placed(p, rings, k, window, 50_000, placed) {
-            Some(strokes) => {
-                for [a, b] in strokes {
-                    d.line(&[a, b], Pen::FINE, color, false);
+    if p.legible(k * d.view.scale) {
+        let own = |c: Option<[u8; 3]>| c.map_or(color, |[r, g, b]| Rgb(r, g, b));
+        match crate::fills::Ready::new(p, k, CURVE_STRAY / d.view.scale, d.outlines).drawn(rings, window, 50_000, placed) {
+            Some(drawn) => {
+                for mark in drawn {
+                    match mark {
+                        crate::fills::Drawn::Line { pts, closed, pen, color } => {
+                            d.line(&pts, pen.unwrap_or(Pen::FINE), own(color), closed);
+                        }
+                        // As it comes: its rings are wound so that they fill the shape and leave its holes.
+                        crate::fills::Drawn::Fill { rings, color } => {
+                            let rings = rings.iter().map(|r| r.iter().map(|q| d.view.px(*q)).collect()).collect();
+                            d.push(Prim::Fill { rings, color: own(color) });
+                        }
+                    }
                 }
             }
             None => {

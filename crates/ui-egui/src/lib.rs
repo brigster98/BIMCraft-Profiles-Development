@@ -9024,6 +9024,9 @@ impl BimApp {
             }
             _ => {}
         }
+        if self.picking_pattern_lines() && self.picking_pattern_tile() {
+            return msg!("Select detail lines and filled regions then press Enter");
+        }
         if self.picking_pattern_lines() {
             return msg!("Select fill pattern lines then press Enter");
         }

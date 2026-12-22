@@ -461,6 +461,87 @@ fn a_custom_pattern_is_made_of_the_lines_picked_cut_to_two_corners_previewed_and
 }
 
 #[test]
+fn a_drawn_tile_is_made_of_lines_arcs_and_regions_picked_and_kept_as_one_step() {
+    let mut h = app(BOX);
+    brick_lines(&mut h);
+    let s = &mut h.state_mut().session;
+    // An arc through the tile, and a grey stone.
+    s.execute("detail_line", &json!({"start": [1200, 1200], "end": [2800, 1200], "arc": -90, "style": "Wide Lines"})).unwrap();
+    s.execute("filled_region_type", &json!({"name": "Grey", "foreground": "Solid fill", "foreground_color": [180, 180, 180]})).unwrap();
+    let c = [[1800, 1350], [2200, 1350], [2200, 1450], [1800, 1450]];
+    let sketch: Vec<_> = (0..4).map(|i| json!([c[i], c[(i + 1) % 4]])).collect();
+    s.execute("filled_region", &json!({"sketch": sketch, "type": "Grey", "line_style": null})).unwrap();
+    h.run();
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "New Pattern");
+    pick(&mut h, Role::Button, "Drawn Tile");
+    assert_eq!(h.state().prompt(), "Select detail lines and filled regions then press Enter");
+    click(&mut h, P2(2000.0, 1000.0));
+    click_with(&mut h, P2(1000.0, 2500.0), Modifiers::COMMAND);
+    click_with(&mut h, P2(2000.0, 1200.0 + 800.0 * (2.0_f64.sqrt() - 1.0)), Modifiers::COMMAND);
+    click_with(&mut h, P2(2100.0, 1400.0), Modifiers::COMMAND);
+    assert_eq!(h.state().selection.len(), 4);
+    key(&mut h, Key::Enter);
+    click(&mut h, P2(1000.0, 1000.0));
+    click(&mut h, P2(3000.0, 2000.0));
+    assert!(h.query_by_label_contains("4 marks, repeating a tile").is_some(), "{}", h.state().status.text);
+    press(&mut h, "OK");
+    type_into(&mut h, "Pattern 1: Name", "Stone");
+    assert!(h.query_by_label("Drawn tile, 4 marks").is_some(), "its swatch says what it is");
+    // Drafting and back, it is the same tile.
+    choose(&mut h, "Stone: Type", "Drafting");
+    choose(&mut h, "Stone: Type", "Model");
+    let before = h.state().session.history().len();
+    press(&mut h, "OK");
+    let m = &h.state().session.model;
+    let tile = m.fill_patterns["Stone"].tile.clone().expect("a tile");
+    assert_eq!(tile.marks.len(), 4);
+    assert!(tile.marks.iter().any(|x| matches!(x, bimcraft_core::fills::Mark::Line { curve, .. } if curve.kind() == "arc")), "{tile:?}");
+    assert_eq!(h.state().session.history().len(), before + 1);
+    // Redefined, it is a tile still, made of regions too.
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "Stone: Redefine");
+    assert_eq!(h.state().prompt(), "Select detail lines and filled regions then press Enter");
+    // And Custom after it is of lines again.
+    key(&mut h, Key::Escape);
+    press(&mut h, "New Pattern");
+    pick(&mut h, Role::Button, "Custom");
+    assert_eq!(h.state().prompt(), "Select fill pattern lines then press Enter");
+}
+
+#[test]
+fn a_shape_with_a_hole_is_painted_round_it() {
+    let mut h = app(BOX);
+    let tile = json!({"repeat": {"kind": "grid", "across": [2000, 0], "up": [0, 2000]}, "marks": [{"kind": "fill", "color": [200, 0, 0], "outline": [
+        {"points": [[200, 200], [1800, 200], [1800, 1800], [200, 1800]], "closed": true},
+        {"points": [[700, 700], [1300, 700], [1300, 1300], [700, 1300]], "closed": true}]}]});
+    let s = &mut h.state_mut().session;
+    s.execute("fill_pattern", &json!({"name": "Frames", "target": "model", "tile": tile})).unwrap();
+    s.execute("filled_region_type", &json!({"name": "Frames", "foreground": "Frames"})).unwrap();
+    let c = [[0, 0], [4000, 0], [4000, 3000], [0, 3000]];
+    let sketch: Vec<_> = (0..4).map(|i| json!([c[i], c[(i + 1) % 4]])).collect();
+    s.execute("filled_region", &json!({"sketch": sketch, "type": "Frames", "line_style": null})).unwrap();
+    h.run();
+    let at = |q: P2| h.state().screen(q);
+    // Over the triangles painted in its red: on the frame, in the hole, and past the region's top edge through the next row.
+    let red = egui::Color32::from_rgb(200, 0, 0);
+    let covers = |q: egui::Pos2| {
+        h.output().shapes.iter().any(|s| match &s.shape {
+            egui::Shape::Mesh(m) => m.triangles().any(|t| {
+                let v = t.map(|i| &m.vertices[i as usize]);
+                let side = |a: egui::Pos2, b: egui::Pos2| (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x);
+                let d = [side(v[0].pos, v[1].pos), side(v[1].pos, v[2].pos), side(v[2].pos, v[0].pos)];
+                v[0].color == red && (d.iter().all(|x| *x > 0.0) || d.iter().all(|x| *x < 0.0))
+            }),
+            _ => false,
+        })
+    };
+    assert!(covers(at(P2(450.0, 990.0))) && covers(at(P2(2450.0, 2510.0))), "the frame, whole and cut");
+    assert!(!covers(at(P2(1000.0, 1010.0))) && !covers(at(P2(3010.0, 2890.0))), "its hole, whole and cut");
+    assert!(!covers(at(P2(2450.0, 3100.0))), "past the region");
+}
+
+#[test]
 fn escape_while_picking_brings_the_dialog_back_and_nothing_picked_says_so() {
     let mut h = app(BOX);
     brick_lines(&mut h);

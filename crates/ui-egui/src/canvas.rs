@@ -1092,9 +1092,14 @@ pub(crate) fn paint_prim(
             feather(&mut mesh, rings, at, fill);
             out(Shape::mesh(mesh));
         }
-        // Notes and compound pattern glyphs use the non-zero fill rule, preserving counters and overlapping contours.
+        // Notes, compound pattern glyphs and a pattern's shapes with holes use the non-zero fill rule, preserving counters and
+        // overlapping contours.
         // Single-contour fills (including dots) keep their ordinary polygon rendering below.
-        Prim::Fill { rings, color: c } if part == render::Part::Text || (part == render::Part::LinePattern && rings.len() > 1) => {
+        Prim::Fill { rings, color: c }
+            if part == render::Part::Text
+                || (part == render::Part::LinePattern && rings.len() > 1)
+                || (part == render::Part::Pattern && holed(rings)) =>
+        {
             let fill = accent.map_or(color(*c), |a| a.0);
             let mut mesh = Mesh::default();
             for tri in letter(rings).iter() {
@@ -1211,6 +1216,18 @@ fn feather(mesh: &mut Mesh, rings: &[Vec<(f32, f32)>], at: Place, fill: Color32)
             mesh.add_triangle(first, first + 2, first + 3);
         }
     }
+}
+
+/// Whether some of `rings` are wound against the others: holes in them, by the non-zero rule.
+fn holed(rings: &[Vec<(f32, f32)>]) -> bool {
+    let turn = |r: &Vec<(f32, f32)>| {
+        let ring: Vec<P2> = r.iter().map(|q| P2(f64::from(q.0), f64::from(q.1))).collect();
+        geom::area(&ring) > 0.0
+    };
+    rings.first().is_some_and(|first| {
+        let first = turn(first);
+        rings.iter().skip(1).any(|r| turn(r) != first)
+    })
 }
 
 type Triangles = std::sync::Arc<Vec<[(f32, f32); 3]>>;

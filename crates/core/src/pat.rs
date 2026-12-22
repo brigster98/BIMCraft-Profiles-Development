@@ -12,7 +12,7 @@
 //! bounded: the first [`MAX_PATTERNS`] patterns are read and the rest only counted, [`Read::left_out`] names the first
 //! [`MAX_LEFT_OUT`] left out, and a bad line is echoed short.
 
-use crate::fills::{FillPattern, HatchLine, MAX_DASHES, MAX_FAMILIES, Target};
+use crate::fills::{FillPattern, HatchLine, MAX_DASHES, MAX_FAMILIES, Mark, Target, make};
 use crate::geom::P2;
 
 /// The most patterns a file brings in, the most it names as left out, and the longest file read, in bytes.
@@ -128,6 +128,7 @@ pub fn read(text: &str) -> Result<Read, String> {
                     shift: shift * scale,
                     spacing: offset * scale,
                     dashes: n[5..].iter().map(|d| d * scale).collect(),
+                    pen: None,
                 });
             }
             _ => *wrong = Some(format!("`{}` isn't a line of numbers: angle, x, y, shift, offset and dashes", echo(body.trim()))),
@@ -174,7 +175,35 @@ pub fn read_file(path: &std::path::Path) -> Result<Read, String> {
     read(&text)
 }
 
-/// `patterns` as a PAT file in millimetres, solid ones left out (a PAT file has no way to say solid).
+/// What of `patterns` a PAT file can't hold, each with why: a tile whose marks aren't families of lines, left out ([`write`]);
+/// and pens and colours, which are lost while the pattern is written.
+pub fn losses<'a>(patterns: impl IntoIterator<Item = (&'a String, &'a FillPattern)>) -> Losses {
+    let mut out = Losses::default();
+    for (name, p) in patterns {
+        if p.lines.iter().any(|l| l.pen.is_some()) {
+            out.plain.push(name.clone());
+        }
+        let Some(tile) = &p.tile else { continue };
+        match make::families_of(tile) {
+            Err(why) => out.left_out.push((name.clone(), why)),
+            Ok(_) if tile.marks.iter().any(|m| matches!(m, Mark::Line { pen, color, .. } if pen.is_some() || color.is_some())) => {
+                out.plain.push(name.clone());
+            }
+            Ok(_) => {}
+        }
+    }
+    out
+}
+
+/// See [`losses`]: the patterns `left_out`, and those written `plain`, without their pens and colours.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Losses {
+    pub left_out: Vec<(String, String)>,
+    pub plain: Vec<String>,
+}
+
+/// `patterns` as a PAT file in millimetres, solid ones left out (a PAT file has no way to say solid), and tiles it can't hold
+/// ([`losses`]).
 pub fn write<'a>(patterns: impl IntoIterator<Item = (&'a String, &'a FillPattern)>) -> String {
     let mut out = String::from(";%UNITS=MM\n;%VERSION=3.0\n;Fill patterns from BIMCraft\n");
     let num = |x: f64| {
@@ -185,6 +214,12 @@ pub fn write<'a>(patterns: impl IntoIterator<Item = (&'a String, &'a FillPattern
         if p.is_solid() {
             continue;
         }
+        let of_tile = p.tile.as_ref().map(make::families_of);
+        let lines = match &of_tile {
+            Some(Ok(lines)) => lines,
+            Some(Err(_)) => continue,
+            None => &p.lines,
+        };
         // A name is one line, and a comma would end it.
         let name: String = name.chars().map(|c| if c == ',' || c.is_control() { ' ' } else { c }).collect();
         out.push_str(&format!("*{name}\n"));
@@ -192,7 +227,7 @@ pub fn write<'a>(patterns: impl IntoIterator<Item = (&'a String, &'a FillPattern
             Target::Model => ";%TYPE=MODEL\n",
             Target::Drafting => ";%TYPE=DRAFTING\n",
         });
-        for l in &p.lines {
+        for l in lines {
             let mut fields = vec![num(l.angle), num(l.origin.0), num(l.origin.1), num(l.shift), num(l.spacing)];
             fields.extend(l.dashes.iter().map(|d| num(*d)));
             out.push_str(&fields.join(","));
@@ -225,7 +260,10 @@ mod tests {
         assert_eq!(names, ["Brick 230x75", "Diagonal"]);
         let brick = &r.patterns[0].1;
         assert_eq!(brick.target, Target::Model);
-        assert_eq!(brick.lines[1], HatchLine { angle: 90.0, origin: P2(0.0, 0.0), shift: 75.0, spacing: 115.0, dashes: vec![75.0, -75.0] });
+        assert_eq!(
+            brick.lines[1],
+            HatchLine { angle: 90.0, origin: P2(0.0, 0.0), shift: 75.0, spacing: 115.0, dashes: vec![75.0, -75.0], pen: None }
+        );
         assert_eq!(r.patterns[1].1.target, Target::Drafting, "drafting when it doesn't say");
         let again = read(&write(r.patterns.iter().map(|(n, p)| (n, p)))).unwrap_or_default();
         assert_eq!(again, r);

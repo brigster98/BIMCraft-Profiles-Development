@@ -458,7 +458,7 @@ impl Dash {
 }
 
 /// A colour as JSON gives it: `[r, g, b]`, each 0 to 255, or `"#rrggbb"`.
-mod rgb {
+pub(crate) mod rgb {
     use serde::{Deserialize, Deserializer, Serializer};
     use serde_json::Value;
 
