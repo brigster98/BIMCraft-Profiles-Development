@@ -7780,6 +7780,7 @@ mod shared_nested;
 mod sheets;
 mod shortcuts_kept;
 mod site;
+mod size_tag;
 mod sketch;
 mod sketch3d;
 mod sketch_modify;

@@ -1176,6 +1176,8 @@ pub struct BimApp {
     tag_orientation: bimcraft_core::model::TagOrientation,
     /// The field the Tag tool's tags show; blank for the category's usual one.
     tag_label: String,
+    /// The annotation family the Tag tool's tags are drawn by; none for the built-in mark, which shows `tag_label`.
+    tag_family: Option<bimcraft_core::headings::HeadingFamily>,
     /// What the Text tool writes.
     note_text: String,
     /// Notes written with a leader: the Text tool's first click is the point it reaches, kept here with its view.
@@ -2565,6 +2567,7 @@ impl BimApp {
             tag_leader: false,
             tag_orientation: Default::default(),
             tag_label: String::new(),
+            tag_family: None,
             note_text: String::new(),
             note_leader: false,
             note_leader_kind: LeaderKind::Straight,
@@ -7196,8 +7199,24 @@ impl BimApp {
     /// Tag All: the doors and windows of the plan's level that have no tag yet.
     fn tag_all(&mut self) {
         if let Sheet::Plan(level) | Sheet::Ceiling(level) = self.sheet {
-            self.run("tag", json!({"level": level, "leader": self.tag_leader, "orientation": self.tag_orientation}));
+            let family = self.tag_family_picked();
+            self.run("tag", json!({"level": level, "leader": self.tag_leader, "orientation": self.tag_orientation, "family": family}));
         }
+    }
+
+    /// The family the Tag tool's tags are drawn by, while the project can draw them by it: one deleted since, or another
+    /// project's, is the built-in mark again.
+    pub(crate) fn tag_family_picked(&self) -> Option<bimcraft_core::headings::HeadingFamily> {
+        let families = &self.session.model.families;
+        self.tag_family.clone().filter(|hf| match families.get(&hf.family) {
+            Some(f) => hf.type_name.as_ref().is_none_or(|t| f.types.contains_key(t)),
+            None => hf.family == bimcraft_core::family::size_tag::NAME,
+        })
+    }
+
+    /// The field the Tag tool's tags show, typed in its Options Bar: the built-in mark's alone.
+    pub(crate) fn tag_label_typed(&self) -> Option<String> {
+        Some(self.tag_label.trim().to_string()).filter(|l| !l.is_empty() && self.tag_family_picked().is_none())
     }
 
     fn view_tab(&mut self, ui: &mut Ui) {
@@ -8751,6 +8770,25 @@ impl BimApp {
                 }
                 Tool::Tag => {
                     use bimcraft_core::model::TagOrientation;
+                    // What it is drawn by: the built-in mark, the Size Tag or another of the project's annotation families.
+                    let model = Arc::clone(&self.session.model);
+                    let picked = self.tag_family_picked();
+                    let built_in = t("Built-in");
+                    let shown = picked.as_ref().map_or_else(|| built_in.to_string(), |hf| bimcraft_core::family::size_tag::called(&model, hf));
+                    let l = ui.label(t("Tag:"));
+                    egui::ComboBox::from_id_salt("tag-family").selected_text(shown).width(130.0).truncate().show_ui(ui, |ui| {
+                        if ui.selectable_label(picked.is_none(), built_in).clicked() {
+                            self.tag_family = None;
+                        }
+                        for (name, hf) in bimcraft_core::family::size_tag::offered(&model) {
+                            if ui.selectable_label(picked.as_ref() == Some(&hf), name).clicked() {
+                                self.tag_family = Some(hf);
+                            }
+                        }
+                    })
+                    .response
+                    .labelled_by(l.id);
+                    ui.separator();
                     let names = [
                         (TagOrientation::Horizontal, msg!("Horizontal")),
                         (TagOrientation::Vertical, msg!("Vertical")),
@@ -8768,10 +8806,13 @@ impl BimApp {
                     // Each setting apart from the next, as the Dimension tool's Prefer and Place.
                     ui.separator();
                     ui.checkbox(&mut self.tag_leader, t("Leader"));
-                    ui.separator();
-                    let l = ui.label(t("Label:"));
-                    ui.add(TextEdit::singleline(&mut self.tag_label).desired_width(160.0).hint_text(t("a field, such as Type or Height")))
-                        .labelled_by(l.id);
+                    // A family's labels say what they show.
+                    if self.tag_family_picked().is_none() {
+                        ui.separator();
+                        let l = ui.label(t("Label:"));
+                        ui.add(TextEdit::singleline(&mut self.tag_label).desired_width(160.0).hint_text(t("a field, such as Type or Height")))
+                            .labelled_by(l.id);
+                    }
                 }
                 Tool::DetailView(_) => {
                     let l = ui.label(t("Scale 1:"));
@@ -9442,6 +9483,7 @@ impl BimApp {
             Tool::Grade(_, None) => msg!("Click where the grade starts."),
             Tool::Grade(_, Some(_)) => msg!("Click where it ends: the ground between is made one straight grade. Esc cancels."),
             Tool::AnalysisLegend => msg!("Click where the legend's top left goes."),
+            Tool::Tag if self.tag_family_picked().is_some() => msg!("Click an element to tag it with the family picked in Tag."),
             Tool::Tag => msg!("Click an element to tag it with its type, a door's or window's with its mark, or with the field in Label."),
             Tool::Angular(refs) if refs.len() < 2 => msg!("Pick a wall, a grid or another line; then one that meets it."),
             Tool::Angular(_) => msg!("Click where the arc goes: the angle on that side. Esc cancels."),

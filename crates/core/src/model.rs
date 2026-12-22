@@ -364,6 +364,8 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// inches (`LabelPart.format`), and a label may stand on the paper (`Label.background`). An earlier reader of 24 leaves each
 /// out, drawing the tag's built-in mark and the size in millimetres; a file without them needs no step.
 pub const FORMAT: u32 = 24;
+/// How far past its wall's face a door's or a window's new tag stands, mm.
+pub(crate) const TAG_CLEAR: f64 = 400.0;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
 
@@ -11929,7 +11931,7 @@ impl Model {
         .filter(|a| a.is_finite())
     }
 
-    /// Where a new tag of door or window `host` goes from its centre: beside the wall, 400 mm
+    /// Where a new tag of door or window `host` goes from its centre: beside the wall, [`TAG_CLEAR`]
     /// past its face, on the side the door doesn't swing to, or the window faces (its wall's
     /// exterior, unless flipped).
     pub fn tag_offset(&self, host: impl Key) -> P2 {
@@ -11939,7 +11941,7 @@ impl Model {
         };
         let (ext, int) = walls::faces(self, w);
         let outside = o.flip_facing == matches!(e, Element::Door(_));
-        let p = walls::Axis::of(w).tangent(o.offset).perp() * if outside { ext + 400.0 } else { int - 400.0 };
+        let p = walls::Axis::of(w).tangent(o.offset).perp() * if outside { ext + TAG_CLEAR } else { int - TAG_CLEAR };
         // `+ 0.0`: no `-0` in files.
         P2(p.0 + 0.0, p.1 + 0.0)
     }
@@ -12030,6 +12032,28 @@ impl Model {
             values.insert(p.name.clone(), v);
         }
         Ok(values)
+    }
+
+    /// The words tag `t`'s family leaves to fill in, the instance text parameters its labels show, in the family's order: each
+    /// one's name, what this tag alone says there (`Tag.family`'s `params`), and what it says without that, read from its host.
+    pub fn tag_words(&self, t: &Tag) -> Vec<(String, Option<String>, String)> {
+        let Some((hf, family)) = t.family.as_ref().and_then(|hf| Some((hf, self.families.get(&hf.family)?))) else { return Vec::new() };
+        let mut bare = t.clone();
+        if let Some(hf) = &mut bare.family {
+            hf.params.clear();
+        }
+        let read = self.tag_values(&bare, &crate::rooms::Rooms::new(self)).unwrap_or_default();
+        let shown = family.shown_by_labels();
+        let words = family.parameters.iter().filter(|p| p.instance && p.kind.text() && shown.contains(p.name.as_str()));
+        words
+            .map(|p| {
+                let from_host = match read.get(&p.name) {
+                    Some(crate::family::Val::Text(s)) => s.clone(),
+                    _ => String::new(),
+                };
+                (p.name.clone(), hf.params.get(&p.name).cloned(), from_host)
+            })
+            .collect()
     }
 
     /// The line of column `e` that `face` names: its centre line along its angle, the line across

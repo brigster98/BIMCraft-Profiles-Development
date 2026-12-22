@@ -209,3 +209,76 @@ fn a_label_the_element_has_no_field_for_is_refused_by_the_elements_number() {
     let e = s.execute("tag", &json!({"id": door, "label": "Size"})).unwrap_err();
     assert!(e.contains(&format!("door {door} has no field `Size`")), "{e}");
 }
+
+fn a_placed_tag_changes_its_family_and_its_own_words_by_modify() {
+    use crate::family::size_tag::{offered, with_family};
+    let (mut s, door, window) = house();
+    let a = id(&run(&mut s, "tag", json!({"id": door, "label": "Height"})));
+    let b = id(&run(&mut s, "tag", json!({"id": window})));
+    let names = |s: &Session| offered(&s.model).into_iter().map(|(n, _)| n).collect::<Vec<_>>();
+    assert_eq!(names(&s), [NAME], "offered before the project has it");
+    assert!(with_family(&s.model, NAME).families.contains_key(NAME) && !s.model.families.contains_key(NAME));
+    // The built-in mark's label goes, and the family is made.
+    run(&mut s, "modify", json!({"ids": [a, b], "family": NAME}));
+    assert_eq!([text_of(&mut s, a), text_of(&mut s, b)], ["3⁰7⁰", "2¹⁰5²"]);
+    assert_eq!(names(&s), [NAME]);
+    let words = |s: &Session, tag: u64| match s.model.elements.get(tag as Id) {
+        Some(crate::model::Element::Tag(t)) => s.model.tag_words(t),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(words(&s, a), [("Comments".to_string(), None, String::new())]);
+    // One's own words, the family named or not; taken away again, what the door says.
+    run(&mut s, "modify", json!({"id": a, "family": {"params": {"Comments": "MAIN ENTRY"}}}));
+    assert_eq!(text_of(&mut s, a), "3⁰7⁰\nMAIN ENTRY");
+    run(&mut s, "parameter", json!({"name": "Comments", "kind": "text", "categories": ["door", "window"]}));
+    run(&mut s, "modify", json!({"id": door, "params": {"Comments": "FRONT"}}));
+    assert_eq!(words(&s, a), [("Comments".to_string(), Some("MAIN ENTRY".into()), "FRONT".into())]);
+    run(&mut s, "modify", json!({"ids": [a, b], "family": {"params": {"Comments": null}}}));
+    assert_eq!(text_of(&mut s, a), "3⁰7⁰\nFRONT");
+    // Another family starts with none of the first one's words; none is the built-in mark.
+    let mut f = serde_json::to_value(&s.model.families[NAME]).unwrap();
+    f["name"] = json!("Entry Tag");
+    f["types"] = json!({"Large": {}, "Small": {}});
+    run(&mut s, "family", f);
+    assert_eq!(names(&s), [NAME, "Entry Tag : Large", "Entry Tag : Small"]);
+    run(&mut s, "modify", json!({"id": a, "family": {"params": {"Comments": "MAIN ENTRY"}}}));
+    run(&mut s, "modify", json!({"id": a, "family": {"family": "Entry Tag", "type": "Small"}}));
+    assert_eq!(text_of(&mut s, a), "3⁰7⁰\nFRONT");
+    run(&mut s, "modify", json!({"id": b, "family": null}));
+    assert_eq!(text_of(&mut s, b), "1", "the window's mark");
+}
+
+#[test]
+fn a_new_size_tag_stands_clear_of_its_wall_whatever_the_scale_and_the_wall() {
+    let mut s = Session::new();
+    run(&mut s, "units", json!({"length": "ft-in"}));
+    // A wall across the sheet and one up it, a window in each.
+    let across = id(&run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0]]})));
+    let up = id(&run(&mut s, "wall", json!({"points": [[12000, 0], [12000, 8000]]})));
+    size(&mut s, "window", "11052", 3352.8, 1574.8);
+    let hosts = [across, up].map(|w| id(&run(&mut s, "window", json!({"wall": w, "offset": 4000, "type": "11052"}))));
+    let level = s.model.levels()[0].0;
+    let words = json!({"family": NAME, "params": {"Comments": "MAIN ENTRY"}});
+    for scale in [48, 96, 192] {
+        run(&mut s, "scale", json!({"view": level, "scale": scale}));
+        for host in hosts {
+            for orientation in ["horizontal", "vertical", "model"] {
+                let t = id(&run(&mut s, "tag", json!({"id": host, "family": words, "orientation": orientation}))) as Id;
+                let d = draw(&s.model, level, plan_fit(&s.model, level, 4000, 3000, false));
+                let span = |of: Id, paper: bool| {
+                    let own = d.prims.iter().zip(&d.owners).filter(|(_, o)| **o == Some(of));
+                    let pts = own.flat_map(|(p, _)| match p {
+                        Prim::Fill { rings, color } if !paper || *color == PAPER => rings.concat(),
+                        _ => Vec::new(),
+                    });
+                    pts.fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)])
+                };
+                let (tag, wall) = (span(t, true), span(if host == hosts[0] { across } else { up } as Id, false));
+                assert!(tag[0] < tag[2] && wall[0] < wall[2], "both are drawn");
+                let apart = tag[2] < wall[0] || wall[2] < tag[0] || tag[3] < wall[1] || wall[3] < tag[1];
+                assert!(apart, "1:{scale} {orientation}: {tag:?} is on the wall {wall:?}");
+                run(&mut s, "delete", json!({"ids": [t]}));
+            }
+        }
+    }
+}

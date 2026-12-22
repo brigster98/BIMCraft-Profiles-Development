@@ -566,10 +566,19 @@ A tag's `orientation` is Revit's (issue 873): `horizontal`, the default and what
 counter-clockwise; or `model`, along what it names (`Model::tag_direction`: a door's or window's wall at the opening, a curved one's tangent, a
 wall's or a run's line, a column's or component's angle), turning as that turns. Horizontal and Vertical are the view's, so a plan turned to true
 north reads them level and upright; Model turns with the view. `render::tag_turn` works the turn out for every caller and keeps the lettering
-readable from the bottom or the right (`upright`), never upside down; the box or hexagon turns with it, and picking hits the turned box. Revit's
-family switch Rotate with Component is the same thing here, since tags have no families. What runs no way (a room, a floor) reads level, and
+readable from the bottom or the right (`upright`), never upside down; the box or hexagon turns with it, and picking hits the turned box. What runs no way (a room, a floor) reads level, and
 `tag`'s reply warns of it. Revit's free Angle is not built: Model and readable lettering cover the issue. The Tag tool's Options Bar has
 Orientation, Properties has it under Graphics, and Space switches Horizontal and Vertical in the Tag tool and on a selection of tags only.
+
+A tag may be drawn by an annotation family (`Tag.family`) in place of the built-in mark. The Tag tool's Options Bar picks which (Tag: Built-in,
+or one of `size_tag::offered`: the Size Tag, listed before the project has it, and every annotation family drawn at paper size with a label to
+fill in, type by type where there are several); Label is the built-in mark's alone. The cursor's ghost letters the tag before the click, the
+first Size Tag's too (`size_tag::with_family`, a copy of the model that has the family), and the click makes the family with the tag, in one undo
+step. A placed tag's Properties have it in the Tag group: Tag Family, and under it a field for each text its family's labels show
+(`Model::tag_words`; a Size Tag's Comments, its second line). A word typed there is that tag's own; emptied, it is what the element says, which the
+field hints. `modify {family}` does both, for every tag selected: `{params}` alone changes words, and another family drops the words of the one
+before. Beside a door or a window a new one stands as far from the wall as its lettering needs at the view's scale (`render::new_tag_offset`), the
+built-in mark always 400 mm past the face. Edit Family, on the ribbon and the right click, opens the family of the tag selected.
 
 A tag may be in a section, an elevation or a detail of one (issue 894): `Tag.view` names it (`Model::vertical_view`), and its `offset`
 is in that view's drawing plane (along the line from its start, and up), as its notes and spots are. It points at `Model::tag_point`,

@@ -12,6 +12,7 @@ use bimcraft_core::family::{Category, LabelPart};
 use bimcraft_core::ids::Guid;
 use bimcraft_core::model::{Model, Scope};
 use bimcraft_core::parameters::{definition, family_kind};
+use bimcraft_core::size_text::PartFormat;
 use bimcraft_i18n::msg;
 use egui::{
     Align, Button, Checkbox, ComboBox, Context, Grid, Id as UiId, Layout, RichText, Role, ScrollArea, TextEdit, Ui, WidgetInfo, vec2,
@@ -212,9 +213,10 @@ impl FamilyEditor {
         // does, filled in where it is placed: Project Parameters lists one or the other.
         let title_block = self.category == Category::TitleBlock;
         let rows = d.rows(&own, base, title_block);
+        let kinds = self.parameter_kinds();
         let dictionaries: Vec<(String, String)> = base.dictionaries.iter().map(|(n, r)| (n.clone(), r.path.clone())).collect();
         let (mut ok, mut cancel) = (false, false);
-        let r = Modal::new(UiId::unique("family-edit-label"), t("Edit Label")).width(980.0).show(ctx, |ui| {
+        let r = Modal::new(UiId::unique("family-edit-label"), t("Edit Label")).width(1000.0).show(ctx, |ui| {
             crate::popup::body(ui, |ui| {
                 ui.horizontal_top(|ui| {
                     ui.vertical(|ui| {
@@ -240,7 +242,7 @@ impl FamilyEditor {
                         }
                     });
                     ui.add_space(8.0);
-                    ui.vertical(|ui| label_parameters(ui, &mut d));
+                    ui.vertical(|ui| label_parameters(ui, &mut d, &kinds));
                 });
                 if let Some(e) = &d.error {
                     ui.add_space(6.0);
@@ -315,8 +317,8 @@ impl FamilyEditor {
 const LIST_HEIGHT: f32 = 220.0;
 /// How wide Category Parameters is.
 const LEFT_WIDTH: f32 = 260.0;
-/// The widths of Label Parameters' columns: Parameter Name, Prefix, Sample Value, Suffix and Break.
-const COLUMNS: [f32; 5] = [150.0, 90.0, 120.0, 90.0, 44.0];
+/// The widths of Label Parameters' columns: Parameter Name, Prefix, Sample Value, Suffix, Format and Break.
+const COLUMNS: [f32; 6] = [150.0, 90.0, 120.0, 90.0, 114.0, 44.0];
 
 /// Category Parameters: where they come from, the parameters there, one picked; New Parameter under them.
 fn category_parameters(
@@ -472,19 +474,19 @@ fn new_parameter(ui: &mut Ui, d: &mut EditLabel) {
     }
 }
 
-/// Label Parameters: the label's parts in order, each its Parameter Name, Prefix, Sample Value, Suffix and Break; one picked,
-/// Move Up and Move Down under them. Its columns keep their widths with no part at all.
-fn label_parameters(ui: &mut Ui, d: &mut EditLabel) {
+/// Label Parameters: the label's parts in order, each its Parameter Name, Prefix, Sample Value, Suffix, Format (a length's or a yes
+/// or no's, by the family's parameters' `kinds`) and Break; one picked, Move Up and Move Down under them. Its columns keep their widths
+/// with no part at all.
+fn label_parameters(ui: &mut Ui, d: &mut EditLabel, kinds: &[(String, Holds)]) {
     ui.label(RichText::new(t("Label Parameters")).strong());
     ui.label(RichText::new(t("Each part's words go round its value; Break starts the next part on a new line.")).color(pal().muted));
     egui::Frame::new().stroke(egui::Stroke::new(1.0, pal().border)).inner_margin(4).show(ui, |ui| {
         ui.set_min_height(LIST_HEIGHT + ui.spacing().interact_size.y + 4.0);
         ui.set_min_width(ui.available_width());
         let h = ui.spacing().interact_size.y;
-        Grid::new("edit-label-parts-head").num_columns(5).spacing(vec2(6.0, 4.0)).show(ui, |ui| {
-            for (head, wide) in
-                [msg!("Parameter Name"), msg!("Prefix"), msg!("Sample Value"), msg!("Suffix"), msg!("Break")].into_iter().zip(COLUMNS)
-            {
+        Grid::new("edit-label-parts-head").num_columns(6).spacing(vec2(6.0, 4.0)).show(ui, |ui| {
+            let heads = [msg!("Parameter Name"), msg!("Prefix"), msg!("Sample Value"), msg!("Suffix"), msg!("Format"), msg!("Break")];
+            for (head, wide) in heads.into_iter().zip(COLUMNS) {
                 ui.add_sized(vec2(wide, h), egui::Label::new(RichText::new(t(head)).strong()));
             }
             ui.end_row();
@@ -494,7 +496,7 @@ fn label_parameters(ui: &mut Ui, d: &mut EditLabel) {
                 ui.add_space(8.0);
                 ui.label(RichText::new(t("No parameters yet: pick one on the left and add it with →.")).color(pal().muted));
             }
-            Grid::new("edit-label-parts-grid").num_columns(5).striped(true).spacing(vec2(6.0, 4.0)).show(ui, |ui| {
+            Grid::new("edit-label-parts-grid").num_columns(6).striped(true).spacing(vec2(6.0, 4.0)).show(ui, |ui| {
                 for (k, p) in d.parts.iter_mut().enumerate() {
                     let n = k + 1;
                     let picked = d.part == Some(k);
@@ -520,8 +522,21 @@ fn label_parameters(ui: &mut Ui, d: &mut EditLabel) {
                             d.part = Some(k);
                         }
                     }
+                    // How its value is said, where there's a choice: a length in millimetres, or as a window's or a door's size is
+                    // said, in feet and small raised inches; a yes or no as a number, or by the part's own words alone.
+                    let kind = kinds.iter().find(|(name, _)| *name == p.parameter).map(|(_, kind)| *kind);
+                    let formats: &[(Option<PartFormat>, &str)] = match kind {
+                        Some(Holds::Length) => &[(None, msg!("Millimetres")), (Some(PartFormat::FeetInches), msg!("Feet and inches"))],
+                        Some(Holds::YesNo) => &[(None, msg!("1 or 0")), (Some(PartFormat::IfYes), msg!("Words if yes"))],
+                        _ => &[],
+                    };
+                    ui.allocate_ui_with_layout(vec2(COLUMNS[4], h), Layout::left_to_right(Align::Center), |ui| {
+                        if !formats.is_empty() {
+                            super::choice(ui, format!("{} {n}", t("Format")), &mut p.format, formats, COLUMNS[4]);
+                        }
+                    });
                     let name = format!("{} {n}", t("Break"));
-                    ui.allocate_ui_with_layout(vec2(COLUMNS[4], h), Layout::centered_and_justified(egui::Direction::LeftToRight), |ui| {
+                    ui.allocate_ui_with_layout(vec2(COLUMNS[5], h), Layout::centered_and_justified(egui::Direction::LeftToRight), |ui| {
                         let r = ui.add(Checkbox::without_text(&mut p.line_break));
                         r.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, p.line_break, name.as_str()));
                     });

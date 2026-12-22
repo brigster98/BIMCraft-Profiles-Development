@@ -4692,8 +4692,8 @@ impl BimApp {
             }
             Tool::Tag => {
                 if let Some(id) = hovered {
-                    let label = self.tag_label.trim();
-                    let p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "label": (!label.is_empty()).then_some(label), "orientation": self.tag_orientation});
+                    let p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "label": self.tag_label_typed(),
+                        "orientation": self.tag_orientation, "family": self.tag_family_picked()});
                     self.run("tag", p);
                 }
             }
@@ -7691,17 +7691,29 @@ impl BimApp {
             }
             Tool::Tag => {
                 if let Some(id) = hovered {
-                    let label = Some(self.tag_label.trim().to_string()).filter(|l| !l.is_empty());
-                    sketched(&Element::Tag(Tag {
+                    let family = self.tag_family_picked();
+                    // The first Size Tag is seen before the click that brings its family into the project.
+                    let with = family.as_ref().map(|hf| bimcraft_core::family::size_tag::with_family(m, &hf.family));
+                    let m = with.as_deref().unwrap_or(m);
+                    let mut tag = Tag {
                         host: m.guid(id),
                         view: in_view(),
                         ceiling: matches!(self.sheet, Sheet::Ceiling(_)),
-                        offset: m.tag_offset(id),
+                        offset: P2(0.0, 0.0),
                         leader: self.tag_leader,
-                        label,
+                        label: self.tag_label_typed(),
                         orientation: self.tag_orientation,
-                        family: None,
-                    }));
+                        family,
+                    };
+                    tag.offset = render::new_tag_offset(m, &tag);
+                    let mut d = render::sketch(m, *v, m.next_id, &Element::Tag(tag));
+                    // The paper behind its lettering has no outline once it's placed, so none is shown here.
+                    for (prim, owner) in d.prims.iter().zip(&mut d.owners) {
+                        if matches!(prim, Prim::Fill { color, .. } if *color == render::PAPER) {
+                            *owner = None;
+                        }
+                    }
+                    self::ghost(p, Place::at(origin), &d, &[m.next_id], &|pt| pt);
                 }
                 return;
             }

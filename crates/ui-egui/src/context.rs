@@ -259,7 +259,11 @@ impl BimApp {
                 groups.push(vec![Item::new(Action::OpenView, true), Item::new(Action::Delete, true)]);
             } else {
                 // A family instance selected: its family, as Revit offers it.
-                let family = self.selection.iter().any(|id| m.elements.get(id).is_some_and(|e| e.family().is_some()));
+                let family = self
+                    .selection
+                    .iter()
+                    .filter_map(|id| m.elements.get(id))
+                    .any(|e| matches!(e, bimcraft_core::model::Element::Tag(t) if t.family.is_some()) || e.family().is_some());
                 let mut edits = Vec::new();
                 if self.rehost_selected() {
                     edits.push(Item::new(Action::PickNewHost, self.rehost_available()));

@@ -2654,13 +2654,13 @@ pub static ALL: &[Command] = &[
         "{ids?: [id,…], label?, level?, view?, ceiling?, category?, offset?: [dx, dy], leader?, orientation?, family?: name | {family, type?, params?}} tags elements with a field of theirs: a door's or \
          window's mark, a room's name, else the type, or `label`, any field its category's schedule has (`Height`, `Area`, a \
          project parameter); doors, windows, walls, columns, components, floors, ceilings, roofs, toposolids, rooms, runs and stairs. `offset` \
-         mm from the point it names (beside the wall for a door or window, else up and right); without ids, every door and window \
+         mm from the point it names (beside the wall for a door or window, clear of it at the view's scale, else up and right); without ids, every door and window \
          on the level not tagged yet, or of `category`. `level` is the plan it is in: a level's, a plan view or a detail of a \
          plan; `ceiling: true`, that plan's reflected ceiling plan rather than its floor plan. `orientation` (Revit's): \
          `horizontal` (the default) or `vertical` in the view, whichever way the view is turned, or `model`, along what it \
          names as it turns (a door's or window's wall, a wall's or a run's line, a column's or component's angle; what has no \
          direction, a room or a floor, reads level, and the reply's `warnings` say so); it reads from the bottom or the right, \
-         never upside down. `modify` changes it. `view` names a section, an elevation or a detail of one instead of a plan: the \
+         never upside down. `modify` changes it, and `family`. `view` names a section, an elevation or a detail of one instead of a plan: the \
          tag is drawn there alone, pointing at its element's middle as the view sees it (a door's or window's half way up it), \
          `offset` along the view's line and up, mm (none: on a door or window, else up and right); it goes with its element, \
          and only what the view sees (along its line, between its clips, in its crop) is tagged; without ids, every door and \
@@ -18895,11 +18895,17 @@ fn tag_family_param(c: &str, s: &mut Session, v: Option<&Value>) -> Result<Optio
     };
     let hf: crate::headings::HeadingFamily =
         serde_json::from_value(given).map_err(|e| bad(c, format!("`family` is a family's name, or {{family, type?, params?}}: {e}")))?;
-    if hf.family == crate::family::size_tag::NAME && !s.model.families.contains_key(&hf.family) {
-        let f = crate::family::size_tag::starter(s.model.units).map_err(|e| bad(c, e))?;
-        s.model_mut().families.insert(hf.family.clone(), f);
-    }
+    make_size_tag(c, s, &hf.family)?;
     Ok(Some(hf))
+}
+
+/// The [`crate::family::size_tag`] made in the project, when `name` is its name and the project hasn't one.
+fn make_size_tag(c: &str, s: &mut Session, name: &str) -> Result<(), String> {
+    if name == crate::family::size_tag::NAME && !s.model.families.contains_key(name) {
+        let f = crate::family::size_tag::starter(s.model.units).map_err(|e| bad(c, e))?;
+        s.model_mut().families.insert(name.to_string(), f);
+    }
+    Ok(())
 }
 
 fn tag(s: &mut Session, p: &Value) -> R {
@@ -19021,15 +19027,19 @@ fn tag(s: &mut Session, p: &Value) -> R {
     };
     let tags: Vec<Tag> = hosts
         .iter()
-        .map(|&host| Tag {
-            host: m.guid(host),
-            view,
-            ceiling,
-            offset: offset.unwrap_or_else(|| m.tag_offset(host)),
-            leader,
-            label: label.clone(),
-            orientation,
-            family: family.clone(),
+        .map(|&host| {
+            let mut t = Tag {
+                host: m.guid(host),
+                view,
+                ceiling,
+                offset: P2(0.0, 0.0),
+                leader,
+                label: label.clone(),
+                orientation,
+                family: family.clone(),
+            };
+            t.offset = offset.unwrap_or_else(|| crate::render::new_tag_offset(m, &t));
+            t
         })
         .collect();
     // A Model tag of what runs no way (a room, a floor) reads level: say so, as Revit leaves such tags to be turned by hand.
@@ -28043,6 +28053,12 @@ fn modify(s: &mut Session, p: &Value) -> R {
     if roof_mode.as_deref() == Some("all") && fields.contains_key("slopes") {
         return Err(bad(c, "give `roof_slope_mode: all` or explicit `slopes`, not both"));
     }
+    // A tag's `family` by name, as `tag` takes it.
+    if let Some(name) = fields.get("family").and_then(|f| f.as_str().or_else(|| f.get("family")?.as_str())).map(str::trim)
+        && ids_param(c, &s.model, p)?.iter().any(|id| matches!(s.model.elements.get(*id), Some(Element::Tag(_))))
+    {
+        make_size_tag(c, s, name)?;
+    }
     let m = &s.model;
     let ids = with_hosts_carried(m, &ids_param(c, m, p)?);
     nested_apart(c, m, &ids, "change")?;
@@ -28159,6 +28175,18 @@ fn modify(s: &mut Session, p: &Value) -> R {
                     continue;
                 }
                 "work_plane" if matches!(e, Element::Component(_)) && json!(m.work_plane_name_of(e)) == *val => continue,
+                // A tag drawn by another family: the words of the one before, and the field the built-in mark showed, go.
+                "family" if matches!(e, Element::Tag(_)) && !val.is_null() => {
+                    let given = val.as_str().map_or_else(|| val.clone(), |name| json!({"family": name.trim()}));
+                    let now = obj.get("family").and_then(|f| f.get("family"));
+                    if given.get("family").is_some_and(|name| Some(name) != now) {
+                        obj.remove("family");
+                        if !fields.contains_key("label") {
+                            obj.remove("label");
+                        }
+                    }
+                    given
+                }
                 "category" if obj.get("category") == Some(val) => continue,
                 "category" => return Err(bad(c, "`category` can't change; delete the element and create another")),
                 "level" | "top_level" if val.is_string() => json!(level_param(c, m, p, k)?),
