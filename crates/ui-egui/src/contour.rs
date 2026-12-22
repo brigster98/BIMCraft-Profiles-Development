@@ -154,7 +154,8 @@ impl BimApp {
                 self.finish_nested_soffit(level, regions);
             }
             (ContourTarget::Soffit { level }, Contour::One(_)) => {
-                let Some(offset) = self.soffit_height() else { return };
+                let slope = self.soffit_arrow().map_or(0.0, |(_, s)| s);
+                let Some(offset) = self.soffit_height(slope) else { return };
                 let mut p = self.typed("soffit", json!({"level": level, "offset": offset, "sketch": lines_json, "picked": picked}));
                 if let Some((arrow, slope)) = self.soffit_arrow() {
                     p["arrow"] = json!(arrow);
@@ -230,30 +231,45 @@ impl BimApp {
         Some(([[a.0, a.1], [b.0, b.1]], slope))
     }
 
-    /// A roof's edge picked for a new soffit: its Height Offset From Level starts at the underside of the first eave picked,
-    /// unless one was typed in this sketch.
+    /// A roof's edge picked for a new soffit: its board starts under the first eave picked ([`BimApp::soffit_under_eave`]),
+    /// unless a height was typed in this sketch.
     pub(crate) fn soffit_to_eave(&mut self) {
         let Some(sk) = self.sketch.as_ref().filter(|_| !self.soffit_typed) else { return };
         let Of::Contour(ContourDraft { target: ContourTarget::Soffit { level }, .. }) = sk.of else { return };
         let hosts: Vec<_> = sk.lines.iter().filter_map(|l| sk.hosts.get(&l.guid).cloned()).collect();
         let m = &self.session.model;
         if let Some(z) = bimcraft_core::soffit::eave_offset(m, m.guid(level), &hosts) {
-            let shown = m.units.length(z);
             // Eaves at two heights: the first has it, and the one just picked says so.
             if let Some(other) = hosts.last().and_then(|k| bimcraft_core::soffit::eave_offset(m, m.guid(level), std::slice::from_ref(k)))
                 && (other - z).abs() > 1.0
             {
-                let text = tf("This eave is at {}; the soffit stays at the first eave picked, {}.", &[&m.units.length(other), &shown]);
+                let text =
+                    tf("This eave is at {}; the soffit stays at the first eave picked, {}.", &[&m.units.length(other), &m.units.length(z)]);
                 self.status = Status { text, error: false, folders: Vec::new() };
             }
-            self.soffit_offset = shown;
             self.soffit_eave = Some(z);
+            self.show_soffit_height();
+        }
+    }
+
+    /// The Height Offset From Level an eave picked gives a soffit sloped at `slope`: its type's thickness under the eave.
+    fn soffit_under_eave(&self, slope: f64) -> Option<f64> {
+        let m = &self.session.model;
+        let name = self.types.get("soffit").map(String::as_str).or_else(|| m.default_type("soffit")).unwrap_or_default();
+        self.soffit_eave.map(|z| z - bimcraft_core::soffit::eave_drop(m, name, slope))
+    }
+
+    /// The Options Bar's height while an eave gives it: it follows the type picked and the slope arrow's slope.
+    pub(crate) fn show_soffit_height(&mut self) {
+        let slope = self.soffit_arrow().map_or(0.0, |(_, s)| s);
+        if let Some(z) = self.soffit_under_eave(slope) {
+            self.soffit_offset = self.session.model.units.length(z);
         }
     }
 
     /// A soffit's Height Offset From Level, as its Options Bar has it; none, and the status says why, when it isn't a length.
-    fn soffit_height(&mut self) -> Option<f64> {
-        if let Some(z) = self.soffit_eave {
+    fn soffit_height(&mut self, slope: f64) -> Option<f64> {
+        if let Some(z) = self.soffit_under_eave(slope) {
             return Some(z);
         }
         let text = self.soffit_offset.trim();
@@ -266,7 +282,8 @@ impl BimApp {
 
     /// Finish a soffit contour of nested loops: each region its own soffit, in one undo step.
     fn finish_nested_soffit(&mut self, level: Id, regions: Vec<(Vec<P2>, Vec<Vec<P2>>)>) {
-        let Some(offset) = self.soffit_height() else { return };
+        // Its regions are level: the slope arrow is one outline's.
+        let Some(offset) = self.soffit_height(0.0) else { return };
         let params: Vec<Value> = regions
             .into_iter()
             .map(|(outer, holes)| self.typed("soffit", json!({"level": level, "offset": offset, "boundary": outer, "openings": holes})))

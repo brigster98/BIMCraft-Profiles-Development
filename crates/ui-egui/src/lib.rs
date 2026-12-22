@@ -1132,8 +1132,8 @@ pub struct BimApp {
     ceiling_height: String,
     /// A soffit's Height Offset From Level, as typed in its Options Bar while its boundary is sketched.
     soffit_offset: String,
-    /// Whether that height was typed in this sketch, which then keeps it; else the first eave picked sets it, to its underside,
-    /// held to the millimetre here as the Options Bar shows it rounded.
+    /// Whether that height was typed in this sketch, which then keeps it; else the first eave picked sets it, its
+    /// type's thickness under the eave, whose underside over the level is kept here whole, as the Options Bar rounds.
     soffit_typed: bool,
     soffit_eave: Option<f64>,
     floor_slope: String,

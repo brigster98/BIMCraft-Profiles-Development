@@ -2268,6 +2268,7 @@ impl BimApp {
         match target {
             Some(ContourTarget::Roof { .. }) => self.roof_sketch_options(ui),
             Some(ContourTarget::Soffit { .. }) => {
+                self.show_soffit_height();
                 let l = ui.label(t("Height Offset From Level:"));
                 let hint = self.session.model.units.name();
                 let field = ui.add(TextEdit::singleline(&mut self.soffit_offset).desired_width(84.0).hint_text(hint)).labelled_by(l.id);

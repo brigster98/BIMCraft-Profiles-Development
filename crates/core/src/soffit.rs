@@ -626,8 +626,14 @@ pub fn lines_of_loops(m: &Model, loops: &[Vec<Pick>], id_of: &dyn Fn(&serde_json
     Ok((out, picked, hosts))
 }
 
-/// The Height Offset From Level, from `level`, a soffit picked on `hosts` starts at: the underside of the roof at the first of
-/// them that is a level eave, so the soffit hangs at the roof and not at the level. None without one (only walls or rakes).
+/// How far under a roof's eave a new soffit of type `type_name`, sloped at `slope` degrees, starts: its thickness, plumb, so
+/// that its board is under the rafter tails it is nailed to and not inside the roof.
+pub fn eave_drop(m: &Model, type_name: &str, slope: f64) -> f64 {
+    m.types.soffit.get(type_name).map_or(0.0, |t| t.thickness) / slope.to_radians().cos().max(1e-6)
+}
+
+/// How high over `level` the underside of the roof is at the first of `hosts` that is a level eave: where the top of a soffit
+/// picked on them starts, its underside [`eave_drop`] lower. None without one (only walls or rakes).
 pub fn eave_offset(m: &Model, level: Guid, hosts: &[Lock]) -> Option<f64> {
     hosts.iter().find_map(|k| {
         let Some(Element::Roof(r)) = m.elements.id(k.host).and_then(|id| m.elements.get(id)) else { return None };

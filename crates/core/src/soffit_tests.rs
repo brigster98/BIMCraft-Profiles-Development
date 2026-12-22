@@ -528,10 +528,10 @@ fn a_flipped_wall_keeps_its_soffit_on_the_same_side() {
     assert_eq!(face(&s).as_deref(), Some("exterior-finish"));
 }
 
-/// Without `offset`, a soffit picked on a roof hangs at the underside of the first eave picked, from its own level; one given
-/// is kept, and one picked on no eave stays at the level.
+/// Without `offset`, a soffit picked on a roof has its top at the underside of the first eave picked, from its own level, its
+/// thickness measured plumb where it slopes; one given is kept, and one picked on no eave stays at the level.
 #[test]
-fn a_soffit_starts_at_the_picked_eaves_underside() {
+fn a_soffit_starts_under_the_picked_eave() {
     let (mut s, walls, roof) = house();
     let eave = match s.model.elements.get(roof) {
         Some(Element::Roof(r)) => s.model.roof_eave_height(r),
@@ -541,7 +541,14 @@ fn a_soffit_starts_at_the_picked_eaves_underside() {
     let loops = json!([roof_loop(roof), wall_loop(&walls, "exterior-finish")]);
     let id = id_of(&run(&mut s, "soffit", json!({"loops": loops})));
     let so = soffit(&s.model, id);
-    assert!((s.model.elevation(so.level) + so.offset - eave).abs() < 1e-6, "{} for {eave}", so.offset);
+    let thick = s.model.soffit_thickness(so);
+    assert!(thick > 1.0);
+    assert!((s.model.elevation(so.level) + so.offset + thick - eave).abs() < 1e-6, "{} for {eave}", so.offset);
+    let sloped = json!({"loops": loops, "slope": 30, "arrow": [[4000, -600], [4000, 0]]});
+    let id = id_of(&run(&mut s, "soffit", sloped));
+    let so = soffit(&s.model, id);
+    let plumb = thick / 30f64.to_radians().cos();
+    assert!((s.model.elevation(so.level) + so.offset + plumb - eave).abs() < 1e-6, "{} for {eave}", so.offset);
     let id = id_of(&run(&mut s, "soffit", json!({"loops": loops, "offset": 0})));
     assert_eq!(soffit(&s.model, id).offset, 0.0);
     let id = id_of(&run(&mut s, "soffit", json!({"loops": [wall_loop(&walls, "exterior-finish")]})));

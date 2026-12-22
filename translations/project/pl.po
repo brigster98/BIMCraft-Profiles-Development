@@ -234,7 +234,7 @@ msgstr "Współczynnik zapotrzebowania"
 msgid "Density"
 msgstr ""
 
-#: crates/core/src/commands.rs:23535
+#: crates/core/src/commands.rs:23536
 msgid "Dependent"
 msgstr "Zależny"
 
@@ -252,7 +252,7 @@ msgid "Desk"
 msgstr "Biurko"
 
 #: crates/core/src/commands/rebar_detail.rs:163
-#: crates/core/src/commands.rs:23328
+#: crates/core/src/commands.rs:23329
 msgid "Detail"
 msgstr "Szczegół"
 
@@ -329,9 +329,9 @@ msgstr "Instalacja oświetleniowa"
 msgid "Electrical Power"
 msgstr "Instalacja elektryczna – zasilanie"
 
-#: crates/core/src/commands.rs:23167
-#: crates/core/src/commands.rs:23195
-#: crates/core/src/commands.rs:29730
+#: crates/core/src/commands.rs:23168
+#: crates/core/src/commands.rs:23196
+#: crates/core/src/commands.rs:29731
 #: crates/core/src/site/colours.rs:51
 msgid "Elevation"
 msgstr "Widok elewacji"
@@ -661,7 +661,7 @@ msgstr "Oznaczenie"
 msgid "Masking"
 msgstr "Maskowanie"
 
-#: crates/core/src/commands.rs:17081
+#: crates/core/src/commands.rs:17082
 #: crates/core/src/schedule.rs:1513
 msgid "Mass"
 msgstr "Bryła"
@@ -700,7 +700,7 @@ msgid "Membrane"
 msgstr "Membrana"
 
 #: crates/core/src/commands.rs:6735
-#: crates/core/src/commands.rs:27805
+#: crates/core/src/commands.rs:27806
 #: crates/core/src/curtain.rs:319
 #: crates/core/src/family.rs:4636
 #: crates/core/src/model.rs:9890
@@ -984,7 +984,7 @@ msgstr ""
 msgid "Roof: Gutter"
 msgstr ""
 
-#: crates/core/src/commands.rs:18516
+#: crates/core/src/commands.rs:18517
 msgid "Room"
 msgstr "Pomieszczenie"
 
@@ -1022,8 +1022,8 @@ msgstr "Jastrych"
 msgid "Seat Height"
 msgstr "Wysokość siedziska"
 
-#: crates/core/src/commands.rs:23055
-#: crates/core/src/commands.rs:29729
+#: crates/core/src/commands.rs:23056
+#: crates/core/src/commands.rs:29730
 #: crates/core/src/schedule.rs:1491
 #: crates/core/src/schedule.rs:1510
 msgid "Section"
@@ -1256,7 +1256,7 @@ msgstr "Drewno"
 msgid "Title"
 msgstr "Tytuł"
 
-#: crates/core/src/commands.rs:14961
+#: crates/core/src/commands.rs:14962
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -1307,7 +1307,7 @@ msgstr "Wysokość nieograniczona"
 msgid "Unclassified"
 msgstr "Niesklasyfikowany"
 
-#: crates/core/src/commands.rs:23908
+#: crates/core/src/commands.rs:23909
 msgid "Unnamed"
 msgstr "Bez nazwy"
 

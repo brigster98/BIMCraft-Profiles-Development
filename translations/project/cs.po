@@ -234,7 +234,7 @@ msgstr ""
 msgid "Density"
 msgstr ""
 
-#: crates/core/src/commands.rs:23535
+#: crates/core/src/commands.rs:23536
 msgid "Dependent"
 msgstr "Závislý"
 
@@ -252,7 +252,7 @@ msgid "Desk"
 msgstr "Pracovní stůl"
 
 #: crates/core/src/commands/rebar_detail.rs:163
-#: crates/core/src/commands.rs:23328
+#: crates/core/src/commands.rs:23329
 msgid "Detail"
 msgstr ""
 
@@ -329,9 +329,9 @@ msgstr "Elektroinstalace – osvětlení"
 msgid "Electrical Power"
 msgstr "Elektroinstalace – napájení"
 
-#: crates/core/src/commands.rs:23167
-#: crates/core/src/commands.rs:23195
-#: crates/core/src/commands.rs:29730
+#: crates/core/src/commands.rs:23168
+#: crates/core/src/commands.rs:23196
+#: crates/core/src/commands.rs:29731
 #: crates/core/src/site/colours.rs:51
 msgid "Elevation"
 msgstr "Pohled"
@@ -661,7 +661,7 @@ msgstr "Označení"
 msgid "Masking"
 msgstr "Maskovací"
 
-#: crates/core/src/commands.rs:17081
+#: crates/core/src/commands.rs:17082
 #: crates/core/src/schedule.rs:1513
 msgid "Mass"
 msgstr "Objem"
@@ -700,7 +700,7 @@ msgid "Membrane"
 msgstr "Hydroizolační fólie"
 
 #: crates/core/src/commands.rs:6735
-#: crates/core/src/commands.rs:27805
+#: crates/core/src/commands.rs:27806
 #: crates/core/src/curtain.rs:319
 #: crates/core/src/family.rs:4636
 #: crates/core/src/model.rs:9890
@@ -984,7 +984,7 @@ msgstr ""
 msgid "Roof: Gutter"
 msgstr ""
 
-#: crates/core/src/commands.rs:18516
+#: crates/core/src/commands.rs:18517
 msgid "Room"
 msgstr "Místnost"
 
@@ -1022,8 +1022,8 @@ msgstr "Potěr"
 msgid "Seat Height"
 msgstr "Výška sedáku"
 
-#: crates/core/src/commands.rs:23055
-#: crates/core/src/commands.rs:29729
+#: crates/core/src/commands.rs:23056
+#: crates/core/src/commands.rs:29730
 #: crates/core/src/schedule.rs:1491
 #: crates/core/src/schedule.rs:1510
 msgid "Section"
@@ -1256,7 +1256,7 @@ msgstr "Dřevo"
 msgid "Title"
 msgstr ""
 
-#: crates/core/src/commands.rs:14961
+#: crates/core/src/commands.rs:14962
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -1307,7 +1307,7 @@ msgstr "Neohraničená výška"
 msgid "Unclassified"
 msgstr ""
 
-#: crates/core/src/commands.rs:23908
+#: crates/core/src/commands.rs:23909
 msgid "Unnamed"
 msgstr "Nepojmenovaný"
 
