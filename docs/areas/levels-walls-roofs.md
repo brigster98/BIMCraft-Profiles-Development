@@ -492,7 +492,7 @@ the same line, face names and finish fallback as the UI. Pick Walls and Walls' O
 inside. The line Pick Walls places in a
 sketch remembers its wall, face and offset only while that sketch is open: while Pick Walls is on, the line the click would
 place is previewed on the face under the pointer, and Space flips it to the other face of its wall. Typing in the Offset
-field, Space flips it too, but in feet and inches a space inside a length (`1' 6"`, `6 1/2`) is typed (`space_typed`). Lines
+field, Space flips it too, but in feet and inches a space inside a length (`1' 6"`, `6 1/2`) is typed (`space_typed`) and a second one flips. Lines
 picked on different faces, one wall's outside and the next one's inside, still run on to each other at the corner. Selecting the line in
 Modify shows the wall, Extend
 into wall (to core) and Offset, and Flip (or a double click) puts it on the other side of the wall. A line changed by hand

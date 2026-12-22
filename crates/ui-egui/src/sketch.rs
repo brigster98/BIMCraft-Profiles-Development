@@ -484,9 +484,33 @@ impl Sketch {
     /// Picks dropped from lines whose geometry was changed by something other than their pick (a grip, a trim, a fillet,
     /// an offset, a split, a vertex, a box moving them): a line drawn on by hand is an ordinary line, as in Revit.
     pub(crate) fn forget_moved_picks(&mut self, m: &Model) {
+        // A picked line is its wall's face line, or that line run on to a picked neighbour's at a corner they share
+        // (`join_picked_corners`): each end is the face line's own or another picked line's end, on the face line.
+        let ends: Vec<(usize, P2)> = self
+            .picks
+            .keys()
+            .filter_map(|&i| self.lines.get(i).map(|l| (i, l)))
+            .flat_map(|(i, l)| [(i, l.curve.start()), (i, l.curve.end())])
+            .collect();
         let lines = &self.lines;
-        self.picks
-            .retain(|&i, p| walls::face_line(m, p.wall, p.face, p.offset).is_some_and(|c| lines.get(i).is_some_and(|l| l.curve == c)));
+        self.picks.retain(|&i, p| {
+            let Some(face) = walls::face_line(m, p.wall, p.face, p.offset) else { return false };
+            let Some(line) = lines.get(i) else { return false };
+            if line.curve == face {
+                return true;
+            }
+            if line.curve.kind() != "line" || face.kind() != "line" {
+                return false;
+            }
+            let (a, b) = (face.start(), face.end());
+            let len = a.dist(b);
+            if len <= TOL {
+                return false;
+            }
+            let on_face = |q: P2| (((b.0 - a.0) * (q.1 - a.1) - (b.1 - a.1) * (q.0 - a.0)) / len).abs() <= TOL;
+            let end_kept = |q: P2, own: P2| q.dist(own) <= TOL || (on_face(q) && ends.iter().any(|&(j, e)| j != i && e.dist(q) <= TOL));
+            end_kept(line.curve.start(), a) && end_kept(line.curve.end(), b)
+        });
         // The frame's step is made; the picks now are what the next change starts from.
         self.seen_picks = self.picks.clone();
     }
@@ -530,17 +554,17 @@ impl Sketch {
                         (ext - int).abs()
                     })
                     .fold(TOL, f64::max);
-                // A line on one wall's outside and one on the next wall's inside end on the corner's diagonal.
-                let inside = |p: Pick| matches!(p.face, Face::InteriorFinish | Face::InteriorCore);
-                let diagonal = if inside(pa) == inside(pb) { 1.0 } else { std::f64::consts::SQRT_2 };
-                let reach = diagonal * (thick + 2.0 * pa.offset.abs()) + TOL;
+                let reach = thick + 2.0 * pa.offset.abs() + TOL;
+                // A line on one side of the corner and one on the other end on its diagonal. The faces' names don't say so:
+                // a wall drawn the other way round has its outside inside.
+                let diagonal = std::f64::consts::SQRT_2 * reach;
                 let (as_, ae, bs, be) = (la.curve.start(), la.curve.end(), lb.curve.start(), lb.curve.end());
                 let mut best: Option<(f64, bool, bool)> = None;
                 for (a_start, b_start) in [(true, true), (true, false), (false, true), (false, false)] {
                     let ap = if a_start { as_ } else { ae };
                     let bp = if b_start { bs } else { be };
                     let d = ap.dist(bp);
-                    if d <= reach && best.is_none_or(|(best, _, _)| d < best) {
+                    if d <= diagonal && best.is_none_or(|(best, _, _)| d < best) {
                         best = Some((d, a_start, b_start));
                     }
                 }
