@@ -3117,6 +3117,7 @@ impl BimApp {
             self.sketch_pick(ui);
             self.subdivide_offset_field(ui);
             if !ids.is_empty() {
+                self.tag_parameters(ui, &model, &ids);
                 self.parameters(ui, &model, &ids, rows);
                 if let Subject::Element(id) = subject {
                     self.stair_turns(ui, &model, id);
@@ -5112,6 +5113,78 @@ impl BimApp {
         });
         if let Some((key, value)) = change {
             self.run("circuit", json!({"id": id, key: value}));
+        }
+    }
+
+    /// What the selected tags are drawn by, in a group of its own: the built-in mark or an annotation family, and for one family
+    /// the words it leaves to fill in (a Size Tag's Comments, its second line). A word typed here is the tag's own; emptied, it
+    /// is what the tagged element says, which its field hints.
+    fn tag_parameters(&mut self, ui: &mut Ui, model: &Model, ids: &[Id]) {
+        use bimcraft_core::family::size_tag;
+        let tags: Vec<&bimcraft_core::model::Tag> = ids
+            .iter()
+            .filter_map(|id| match model.elements.get(*id) {
+                Some(Element::Tag(t)) => Some(t),
+                _ => None,
+            })
+            .collect();
+        let (Some(&id), Some(first)) = (ids.first(), tags.first()) else { return };
+        if tags.len() != ids.len() {
+            return;
+        }
+        let group = msg!("Tag");
+        let open = !self.collapsed.contains(group);
+        if group_header(ui, t(group), open) && !self.collapsed.remove(group) {
+            self.collapsed.insert(group);
+        }
+        if !open {
+            return;
+        }
+        let built_in = t("Built-in").to_string();
+        let called =
+            |tag: &bimcraft_core::model::Tag| tag.family.as_ref().map_or_else(|| built_in.clone(), |hf| size_tag::called(model, hf));
+        let now = called(first);
+        let same = tags.iter().all(|t| called(t) == now);
+        let offered = size_tag::offered(model);
+        let options: Vec<String> = std::iter::once(built_in.clone()).chain(offered.iter().map(|(n, _)| n.clone())).collect();
+        // Each word: its name, what every one of the tags says there itself, and what the elements they tag say.
+        let words: Vec<(String, String, String)> = if same {
+            let all: Vec<_> = tags.iter().map(|t| model.tag_words(t)).collect();
+            let shared = |k: usize, of: &dyn Fn(&(String, Option<String>, String)) -> String| {
+                let mut said = all.iter().filter_map(|w| w.get(k)).map(of);
+                let one = said.next().unwrap_or_default();
+                if said.all(|s| s == one) { one } else { String::new() }
+            };
+            let names = all.first().into_iter().flatten().map(|(n, ..)| n.clone()).enumerate();
+            names.map(|(k, n)| (n, shared(k, &|w| w.1.clone().unwrap_or_default()), shared(k, &|w| w.2.clone()))).collect()
+        } else {
+            Vec::new()
+        };
+        let mut change = None;
+        Frame::new().inner_margin(Margin { left: 8, right: 0, top: 2, bottom: 6 }).show(ui, |ui| {
+            let half = (ui.available_width() - ui.spacing().item_spacing.x) / 2.0;
+            Grid::new(("tag-parameters", id)).num_columns(2).striped(true).min_col_width(half).max_col_width(half).show(ui, |ui| {
+                let label = ui.label(t("Tag Family"));
+                let shown = if same { now.as_str() } else { "" };
+                if let Some(picked) = combo(ui, (id, "tag-family"), label.id, shown, &options) {
+                    // Null for the built-in mark, and for a type it leaves to the family's first.
+                    let hf = offered.iter().find(|(n, _)| *n == picked).map(|(_, hf)| json!({"family": hf.family, "type": hf.type_name}));
+                    change = Some(hf.unwrap_or(Value::Null));
+                }
+                ui.end_row();
+                for (name, own, read) in &words {
+                    let label = ui.label(name);
+                    if let Some(typed) = self.field(ui, id, name, own.clone(), label.id, read) {
+                        let typed = typed.trim();
+                        let word = if typed.is_empty() { Value::Null } else { json!(typed) };
+                        change = Some(json!({"params": {name: word}}));
+                    }
+                    ui.end_row();
+                }
+            });
+        });
+        if let Some(change) = change {
+            self.run("modify", json!({"ids": ids, "family": change}));
         }
     }
 

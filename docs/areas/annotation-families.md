@@ -58,7 +58,7 @@ elevation. `modify` changes `at`, `angle`, `mirrored`, `type` and `params`; `mov
   right side on it; its top, middle or bottom: `annotation::text_box`); without `wrap` it is as wide as its lettering, and
   without `box_height` as tall. Nothing is drawn of the box; it is what the Family Editor resizes, snaps to and aligns.
   Without `text_type` the family's stroke lettering is used at `height`, as before.
-  A label lists its `parts`, as Revit's Edit Label does: each `{parameter, prefix?, suffix?, sample?, break?}`, the
+  A label lists its `parts`, as Revit's Edit Label does: each `{parameter, prefix?, suffix?, sample?, format?, break?}`, the
   parameter one of the family's (up to 32 parts; words on one line, without braces). Parts on a line are joined by
   nothing but their own words (a space between two is one a suffix or a prefix says), and `break` starts the next one on a
   line of its own; a part whose parameter says nothing is left out, its
@@ -68,7 +68,8 @@ elevation. `modify` changes `at`, `angle`, `mirrored`, `type` and `params`; `mov
   build from before parts letters the same, so a file with parts needed no new `format`. A build before this one put a
   space between two parts on a line, and wrote `value` so: a label whose `value` says that (`Label::settle`) has the space
   put at the end of the first one's suffix when it is read, in a project and in a `.bimf` alike, so it letters as it did. A parameter's rename follows into
-  its parts.
+  its parts. A length's part has its `format` in Edit Label's Format column, and a label its `background` in Properties, under
+  Graphics ([both](#tags-and-the-size-tag)).
 - `dot` — a filled dot.
 
 ## Text types
@@ -131,7 +132,7 @@ On the Create tab (a 2D family has no Annotate tab), its Detail panel:
   it, turned with it, wherever its alignment puts it.
 - **Label** — a click places a label in the text type new texts take and opens **Edit Label** on it
   (`editor/edit_label.rs`), as Revit's does: parameters on the left (Category Parameters, each with its kind), the
-  label's parts on the right (Label Parameters: Parameter Name, Prefix, Sample Value, Suffix, Break; the Sample Value
+  label's parts on the right (Label Parameters: Parameter Name, Prefix, Sample Value, Suffix, Format, Break; the Sample Value
   field greys its parameter's name, what is shown until it has one), Add (→) and Remove (←) between them, a double click
   on a parameter adding it, and Move Up and Move Down under the parts. The left lists, by its drop-down, the family's
   parameters, the open project's shared ones (Project Parameters: a dictionary's brought in, as one made in Project

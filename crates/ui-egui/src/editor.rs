@@ -1919,6 +1919,19 @@ fn symbol_properties(ed: &mut FamilyEditor, ui: &mut Ui, i: usize, choices: &Sty
     });
     document::group(ui, msg!("Graphics"), |ui| {
         let w = crate::adaptive_editor::field_width(ui);
+        // What lies behind an annotation's lettering: whatever the view draws there, or the paper.
+        if y.part == Part::Text && annotation {
+            use bimcraft_core::size_text::LabelBackground;
+            ui.label(t("Background"));
+            choice(
+                ui,
+                format!("{} {n}", t("Symbol Background")),
+                &mut y.background,
+                &[(LabelBackground::Transparent, msg!("Transparent")), (LabelBackground::Opaque, msg!("Opaque"))],
+                w,
+            );
+            ui.end_row();
+        }
         if visible_row(ui, &mut y.visible, format!("{} {n}", t("Symbol Visible")), &values) {
             let typed = y.visible.trim().to_string();
             links.request = Some(crate::adaptive_editor::associating(
@@ -2291,6 +2304,10 @@ impl BimApp {
         // A shared nested instance's family is opened as the project has it loaded; one it hasn't on its own isn't offered.
         let selected = self.selection.iter().find_map(|id| {
             let e = m.elements.get(id)?;
+            // A tag's is the one that draws it.
+            if let bimcraft_core::model::Element::Tag(tag) = e {
+                return tag.family.as_ref().map(|hf| hf.family.clone());
+            }
             let (f, _) = e.family()?;
             if matches!(e, bimcraft_core::model::Element::Nested(_)) && !m.families.contains_key(f) {
                 return None;

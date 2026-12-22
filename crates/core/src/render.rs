@@ -10664,6 +10664,35 @@ fn tag(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms) {
     tag_at(d, m, t, rooms, anchor, turn);
 }
 
+/// Where a new tag `t` of a plan goes from what it names: [`Model::tag_offset`], and for one a family draws beside a door or a
+/// window, as much farther from the wall as its lettering needs at its view's scale and turn to stand clear of it.
+pub fn new_tag_offset(m: &Model, t: &Tag) -> P2 {
+    let by = m.tag_offset(t.host);
+    let Some((hf, family)) = t.family.as_ref().and_then(|hf| Some((hf, m.families.get(&hf.family)?))) else { return by };
+    let far = P2(0.0, 0.0).dist(by);
+    if !matches!(m.elements.get(t.host), Some(Element::Door(_) | Element::Window(_))) || far < TOL || hf.offset != [0.0, 0.0] {
+        return by;
+    }
+    let (n, angle) = m.annotation_plan(&Element::Tag(t.clone())).map_or((1.0, 0.0), |v| (scale_of(m, v), view_angle(m, v)));
+    let k = if family.paper_scale() { n } else { 1.0 };
+    let (way, (sin, cos)) = (by * (1.0 / far), (tag_turn(m, t, angle) - angle).to_radians().sin_cos());
+    let values = m.tag_values(t, &crate::rooms::Rooms::new(m)).unwrap_or_default();
+    // How far its lettering reaches back to the wall from its point.
+    let back = crate::family::annotation::marks(family, &values)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|mark| annotation_label_corners(m, family, mark))
+        .flatten()
+        .map(|p| -P2(p.0 * cos - p.1 * sin, p.0 * sin + p.1 * cos).dot(way) * k)
+        .fold(0.0, f64::max);
+    // The point is TAG_CLEAR past the wall's face: enough for lettering that reaches no farther back than that.
+    let more = back + TAG_GAP * n - crate::model::TAG_CLEAR;
+    if more.is_finite() && more > 0.0 { way * (far + more).round() } else { by }
+}
+
+/// The least between a wall and a family's tag beside it, mm on paper.
+const TAG_GAP: f64 = 1.0;
+
 /// How far a tag's lettering is turned on its view, degrees counter-clockwise: none when it is Horizontal, a right angle when
 /// Vertical, and for Model its host's direction ([`Model::tag_direction`]; level in the model without one), as the view turns
 /// the model. Read from the bottom or the
