@@ -7,7 +7,7 @@ This PR adds both. A framing callout is a line drawn across the members, and its
 
 It also carries one separate fix that is worth reviewing on its own: when a floor was rotated or mirrored, upstream kept its `framing_angle`, so its joists kept running the old way. They now turn with the floor (commit a0306a65).
 
-First of a stack of five PRs: two for framing plans (this one and #968, species, grade and headers), then three roof improvements (#969 Rafter Cut, #970 Plate Offset From Base, #971 Rafter or Truss and roofs that follow their walls). Draft: review this one first.
+First of a stack of five PRs: two for framing plans (this one and #968, species, grade and headers), then three roof improvements (#969 Rafter Cut, #970 Plate Offset From Base, #971 Rafter or Truss and roofs that follow their walls). Review this one first; it depends on no open PR. Up to date with main at `77029ecb`, and CI passes 12 of 12.
 
 ## What it adds
 
@@ -20,7 +20,7 @@ First of a stack of five PRs: two for framing plans (this one and #968, species,
 - Desktop: Annotate > Tag > Framing Callout and Framing Tag.
 - Fixes found along the way: a callout reads the field's own size rather than a deeper hip rafter's; a callout across a hipped slope stays on the roof; a callout's line ends where its span does at any zoom.
 
-Format 22 notes are added for floor and roof `framing_edits` and for a tag's `attach` and `rotate`. No `FORMAT` bump, since 22 is unreleased.
+Format 22 notes are added for floor and roof `framing_edits` and for a tag's `attach`. No `FORMAT` bump, since 22 is unreleased.
 
 ## Tests
 
