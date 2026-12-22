@@ -262,7 +262,9 @@ fn tag_all_takes_several_kinds_at_once() {
 /// The four corners of the box tag `id` draws its words in, in the model, and the plan it is in.
 fn box_of(s: &Session, id: u64) -> Vec<P2> {
     let level = s.model.levels()[0].0;
-    let d = render::plan(&s.model, level, 4000, 3000);
+    // As near as shows lettering at its size on paper: it is held to a tenth and ten times.
+    let d =
+        [4000, 2000, 1000, 500, 250].into_iter().map(|w| render::plan(&s.model, level, w, w)).find(|d| d.k > 0.11 && d.k < 9.9).unwrap();
     let ring = d.prims.iter().zip(&d.owners).find_map(|(p, o)| match p {
         Prim::Fill { rings, .. } if *o == Some(id as Id) => Some(rings[0].clone()),
         _ => None,
@@ -344,7 +346,11 @@ fn a_leader_comes_when_a_tag_is_moved_away_and_goes_when_it_is_back() {
     let (_, d) = door(&mut s);
     run(&mut s, "tag_type", json!({"name": "D", "of": "door", "position": "above"}));
     let t = placed(&mut s, d, "D");
-    let led = |s: &Session| prims(s, t).iter().any(|p| matches!(p, Prim::Line { pts, closed: false, .. } if pts.len() == 2));
+    let led = |s: &Session| {
+        let d = render::plan(&s.model, s.model.levels()[0].0, 1200, 900);
+        let from = d.view.px(s.model.tag_head(&tag(s, t)).unwrap().0);
+        prims(s, t).iter().any(|p| matches!(p, Prim::Line { pts, closed: false, .. } if pts.len() == 2 && pts[0] == from))
+    };
     assert!(!led(&s));
     run(&mut s, "move", json!({"ids": [t], "by": [2500, 1500]}));
     assert!(led(&s), "clear of its door, it says which");
