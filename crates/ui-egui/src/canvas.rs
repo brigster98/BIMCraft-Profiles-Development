@@ -3160,9 +3160,7 @@ impl BimApp {
                                     self.run("move", json!({"ids": [id], "by": point(by), "end": "mark"}))
                                 }
                                 // Let go where its type puts it, it is its type's to place again.
-                                [id] if self.tag_home(&model, by).is_some() => {
-                                    self.run("modify", json!({"id": id, "offset": Value::Null}))
-                                }
+                                [id] if self.tag_home(&model, by).is_some() => self.run("modify", json!({"id": id, "offset": Value::Null})),
                                 _ => self.run("move", json!({"ids": self.selection, "by": point(by)})),
                             };
                         }

@@ -402,3 +402,14 @@ fn a_mirrored_or_turned_element_s_tag_stays_above_it() {
     let e = s.execute("tag_type", &json!({"name": "C", "gap": -1})).unwrap_err();
     assert!(e.contains("`gap`"), "{e}");
 }
+
+#[test]
+fn a_part_names_the_type_mark_by_its_first_name_after_a_rename() {
+    let mut s = Session::new();
+    let (wall, _) = door(&mut s);
+    let name = crate::element_json(&s.model, wall)["type"].clone();
+    run(&mut s, "type_parameter", json!({"category": "wall", "type": name, "values": {"Type Mark": "W1"}}));
+    run(&mut s, "parameter", json!({"name": "Type Mark", "rename": "Build up"}));
+    run(&mut s, "tag_type", json!({"name": "Walls", "of": "wall", "parts": [{"parameter": "Type Mark", "prefix": "("}]}));
+    assert_eq!(s.model.tag_types["Walls"].parts[0].parameter, "Build up");
+}
