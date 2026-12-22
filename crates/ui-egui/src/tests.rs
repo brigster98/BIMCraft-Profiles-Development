@@ -1068,6 +1068,38 @@ fn a_selection_of_several_categories_is_narrowed_to_one_in_properties_and_its_ed
 }
 
 #[test]
+fn properties_of_several_elements_show_what_their_lengths_and_areas_come_to() {
+    let mut h = app(concat!(
+        "wall {\"points\": [[0, 0], [4000, 0]]}\n",
+        "wall {\"points\": [[0, 5000], [2500, 5000]]}\n",
+        "detail_line {\"points\": [[0, 8000], [1500, 8000]]}\n",
+        "detail_line {\"points\": [[0, 9000], [1500, 9000]]}\n",
+        "filled_region {\"sketch\": [[[6000, 0], [8000, 0]], [[8000, 0], [8000, 1000]], [[8000, 1000], [6000, 1000]], [[6000, 1000], [6000, 0]]]}\n",
+        "filled_region {\"sketch\": [[[6000, 3000], [9000, 3000]], [[9000, 3000], [9000, 4000]], [[9000, 4000], [6000, 4000]], [[6000, 4000], [6000, 3000]]]}",
+    ));
+    let select = |h: &mut Harness<'_, BimApp>, ids: Vec<Id>| {
+        h.state_mut().selection = ids;
+        h.run();
+    };
+    let walls = ids(&h, "wall");
+    select(&mut h, walls.clone());
+    assert!(h.query_by_label_contains("Total 6500").is_some(), "two walls' lengths");
+    let thickness = field(&h, walls[0], "thickness").as_f64().unwrap();
+    assert!(h.query_by_label_contains(&format!("Total {}", 2.0 * thickness)).is_none(), "a thickness doesn't add up");
+    // Two alike: their total, not the length of each.
+    let lines = ids(&h, "line");
+    select(&mut h, lines.clone());
+    assert!(h.query_by_label_contains("Total 3000").is_some(), "two lines' lengths");
+    let regions = ids(&h, "region");
+    select(&mut h, regions);
+    assert!(h.query_by_label_contains("Total 5").is_some(), "two regions' areas");
+    // One alone reads as it did.
+    select(&mut h, vec![lines[0]]);
+    assert!(h.query_by_label_contains("Total").is_none());
+    assert!(h.query_by_label_contains("1500").is_some());
+}
+
+#[test]
 fn the_wheel_zooms_about_the_cursor_and_the_middle_button_pans() {
     let mut h = app(SAMPLE);
     let (p, q) = (P2(8000.0, 3500.0), P2(0.0, 0.0));

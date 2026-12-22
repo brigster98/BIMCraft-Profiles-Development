@@ -701,7 +701,9 @@ Properties' filter. With a selection of several categories, the line under the T
 (`BimApp::selection_categories`): Multiple Categories first, then each category with its count. One picked is what the palette shows
 and edits, the selection staying as it is: `BimApp::palette_ids` is the selection narrowed to it, and the palette's subject, the Type
 Selector, Edit Type (from the palette, the ribbon or the right-click menu) and every edit the palette sends read it, never the selection.
-`palette_filter` keeps the selection it was picked for, so a new selection starts it over.
+`palette_filter` keeps the selection it was picked for, so a new selection starts it over. Of several elements a length, an area, a
+volume or a weight reads as what they come to together ("Total 6500", `properties::total`); a thickness doesn't add up, so it
+shows only where they share it.
 A sheet's **Size** and **Orientation** are drop-downs in Properties, not typed strings: every named paper and `Custom…`; and
 `Landscape` or `Portrait`, with the paper it gives shown beneath (`297 × 210 mm`). `Custom…` shows Width and Height, numbers in mm
 from 100 to 1219.2, and writes a `width x height` size when one is typed; `BimApp::sheet_custom` keeps the chosen sheet custom while

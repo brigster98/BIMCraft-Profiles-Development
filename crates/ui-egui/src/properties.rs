@@ -154,6 +154,23 @@ fn field_of(e: &Value, key: &str, kind: Kind) -> Value {
     }
 }
 
+/// Whether the amounts parameter `key` holds add up over several elements: lengths run, areas, volumes and weights do, a
+/// thickness, a width or an elevation doesn't.
+fn adds_up(key: &str, kind: Kind) -> bool {
+    match kind {
+        AreaShown | Mm2Shown | VolumeShown | Mm3Shown | Weight | MetresShown => true,
+        LengthShown => key == "length",
+        _ => false,
+    }
+}
+
+/// What parameter `key` comes to over the elements `all` (as their JSON has them), those without it left out; none where no
+/// element has it.
+fn total(all: &[Arc<Value>], key: &str, kind: Kind) -> Option<f64> {
+    let amounts: Vec<f64> = all.iter().filter_map(|e| field_of(e, key, kind).as_f64()).collect();
+    (!amounts.is_empty()).then(|| amounts.iter().sum::<f64>()).filter(|t| t.is_finite())
+}
+
 /// Whether parameter `key` means anything for the one element `e` (as its JSON has it): a detail line's Center Mark Visible is
 /// for an arc or a circle, its Revision for a cloud; on any other line they would only be switches that do nothing.
 fn relevant(e: &Value, key: &str) -> bool {
@@ -3757,7 +3774,8 @@ impl BimApp {
     }
 
     /// The element's parameters, group by group.
-    /// The elements' parameters, group by group: what they share shows, what varies is blank.
+    /// The elements' parameters, group by group: what they share shows, what varies is blank, and
+    /// lengths, areas, volumes and weights show their total ([`adds_up`]).
     /// An edit changes all of them, in one step.
     fn parameters(&mut self, ui: &mut Ui, model: &Model, ids: &[Id], rows: &[Row]) {
         self.headed.clear();
@@ -3888,6 +3906,11 @@ impl BimApp {
                         // An angle's degrees; else lengths.
                         Values if v["kind"] == "angular" => {
                             ui.label(RichText::new(shown(Angle, val, &f)).color(pal().muted));
+                        }
+                        // Of several elements, what they come to together, and said to be: never read as each one's.
+                        _ if ids.len() > 1 && adds_up(key, kind) => {
+                            let said = total(&all, key, kind).map(|t| tf("Total {}", &[&shown(kind, &json!(t), &f)]));
+                            ui.label(RichText::new(said.unwrap_or_default()).color(pal().muted));
                         }
                         LengthShown | AreaShown | Mm2Shown | VolumeShown | Mm3Shown | Weight | Ratio | MetresShown | Values => {
                             ui.label(RichText::new(shown(kind, val, &f)).color(pal().muted));
