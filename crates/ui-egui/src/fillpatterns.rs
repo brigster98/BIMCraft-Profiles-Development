@@ -5,6 +5,7 @@
 //! back with the pattern previewed, to keep (OK), pick again, or drop. Patterns also come in from a PAT file and go out to
 //! one. The filled region types are edited from a region, with Edit Type: the same draft, on the type's own page.
 
+mod bond;
 mod rings;
 mod scatter;
 
@@ -84,6 +85,8 @@ pub(crate) struct FillPatternsDialog {
     held: (BTreeMap<String, FillPattern>, BTreeMap<String, FilledRegionType>),
     /// New Pattern > Custom, picking in the plan: the dialog is hidden meanwhile.
     pub(crate) picking: Option<Picking>,
+    /// The units lengths are shown and typed in.
+    units: Units,
     /// The pattern the lines and corners picked make, previewed: OK, Pick Again or Cancel; and those lines, picked again by
     /// Pick Again.
     made: Option<Made>,
@@ -98,6 +101,8 @@ pub(crate) struct FillPatternsDialog {
     /// New Pattern > Drawn Tile, or Redefine of one: what is picked makes a tile (its curves, pens, colours and solid shapes),
     /// not families of lines.
     tile: bool,
+    /// New Pattern > Bond, or Edit Bond: the page shown in place of the list.
+    bond: Option<bond::BondForm>,
 }
 
 /// How a drawn tile repeats, as typed.
@@ -202,6 +207,7 @@ impl FillPatternsDialog {
             replace: false,
             held,
             picking: None,
+            units: m.units,
             made: None,
             picked: Vec::new(),
             redefine: None,
@@ -209,6 +215,7 @@ impl FillPatternsDialog {
             repeats: Repeats::Grid,
             repeats_error: None,
             tile: false,
+            bond: None,
         }
     }
 
@@ -341,6 +348,18 @@ impl FillPatternsDialog {
         }
     }
 
+    /// The bond on the page kept: the row's it was opened from, or a new pattern.
+    fn keep_bond(&mut self, b: &bond::BondForm) {
+        let Ok(pattern) = b.made(self.units) else { return };
+        match b.row.and_then(|i| self.patterns.get_mut(i)) {
+            Some(r) => (r.name, r.pattern) = (b.name.trim().to_string(), pattern),
+            None => {
+                self.patterns.push(PatternRow { was: None, name: b.name.trim().to_string(), pattern });
+                self.gone.push(false);
+            }
+        }
+    }
+
     /// The pattern lines picked made: the row being redefined's, as drafting or model as it is; else a new row, a model
     /// pattern named anew.
     fn keep(&mut self, made: &Made) {
@@ -354,6 +373,9 @@ impl FillPatternsDialog {
         self.gone.push(false);
     }
 }
+
+/// How many points a mm of paper is in a sample.
+const PAPER_PX: f64 = 5.0;
 
 /// How many of the patterns a file left out the dialog names; the rest it counts.
 const LEFT_OUT_SHOWN: usize = 5;
@@ -430,6 +452,7 @@ pub(crate) fn paint_pattern(ui: &Ui, rect: egui::Rect, p: Option<&FillPattern>, 
     let px = sample_scale(p, rect.size());
     let (w, h) = (f64::from(rect.width()) / px, f64::from(rect.height()) / px);
     let ring = vec![P2(0.0, 0.0), P2(w, 0.0), P2(w, h), P2(0.0, h)];
+    let p = &*p.at_scale(PAPER_PX / px);
     let ready = fills::Ready::new(p, 1.0, 0.1 / px, false);
     // Rings are shown about their centre, or, where they start far from it, at their top.
     let rings = p.tile.as_ref().and_then(Tile::rings);
@@ -446,7 +469,7 @@ const SAMPLE_RINGS: u32 = 2;
 /// How many points a pattern's mm is in a sample of `size`: the same for all of a kind, and a drawn tile too big for that as
 /// much smaller as shows all of it.
 pub(crate) fn sample_scale(p: &FillPattern, size: egui::Vec2) -> f64 {
-    let px: f64 = if p.target == Target::Model { 0.1 } else { 5.0 };
+    let px: f64 = if p.target == Target::Model { 0.1 } else { PAPER_PX };
     let Some(tile) = &p.tile else { return px };
     if let Some(r) = tile.rings() {
         return px.min(f64::from(size.y) / (2.0 * rings::view(r, SAMPLE_RINGS).1).max(1e-6));
@@ -669,15 +692,16 @@ fn on_canvas([r, g, b]: [u8; 3]) -> Color32 {
 fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<FileAsk> {
     ui.add(
         egui::Label::new(t(
-            "Families of parallel lines, or drawn tiles: drafting ones mm on paper, the same at any scale; model ones mm in the building.",
+            "Families of parallel lines, drawn tiles, or bonds: drafting ones mm on paper, the same at any scale; model ones mm in the building.",
         ))
         .wrap(),
     );
     ui.add_space(4.0);
     let ink = ui.visuals().text_color();
-    let (mut delete, mut redefine) = (None, None);
-    // Edit Lines and Redefine share a column: one width, the wider name's, in any language.
-    let row_width = [t("Edit Lines"), t("Redefine")]
+    let units = d.units;
+    let (mut delete, mut redefine, mut bond) = (None, None, None);
+    // Edit Lines, Redefine and Edit Bond share a column: one width, the wider name's, in any language.
+    let row_width = [t("Edit Lines"), t("Redefine"), t("Edit Bond")]
         .map(|x| ui.painter().layout_no_wrap(x.to_string(), egui::TextStyle::Button.resolve(ui.style()), ink).size().x)
         .into_iter()
         .fold(0.0, f32::max)
@@ -696,11 +720,16 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                 let label = tf("{}: Type", &[&who]);
                 let shown = t(if r.pattern.target == Target::Model { "Model" } else { "Drafting" });
                 let target = r.pattern.target;
-                let c = ComboBox::from_id_salt(("fill-target", i)).selected_text(shown).width(90.0).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut r.pattern.target, Target::Drafting, t("Drafting"));
-                    ui.selectable_value(&mut r.pattern.target, Target::Model, t("Model"));
+                // A bond's units are their size in the building.
+                let bonded = r.pattern.bond.is_some();
+                let c = ui.add_enabled_ui(!bonded, |ui| {
+                    ComboBox::from_id_salt(("fill-target", i)).selected_text(shown).width(90.0).show_ui(ui, |ui| {
+                        ui.selectable_value(&mut r.pattern.target, Target::Drafting, t("Drafting"));
+                        ui.selectable_value(&mut r.pattern.target, Target::Model, t("Model"));
+                    })
                 });
-                c.response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, label.clone()));
+                let c = c.inner;
+                c.response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, !bonded, label.clone()));
                 // One made of lines is rescaled: drafting, it is the drawing on paper at its view's scale.
                 if r.pattern.target != target {
                     let to = r.pattern.target;
@@ -709,6 +738,8 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                 }
                 let tip = if r.pattern.is_solid() {
                     t("Solid Fill").to_string()
+                } else if let Some(b) = &r.pattern.bond {
+                    bond::coursing(b, units)
                 } else if let Some(tile) = &r.pattern.tile {
                     let n = tile.scatter().map_or(tile.marks.len(), |s| s.each.len().max(1));
                     let said = match (&tile.repeat, n) {
@@ -729,7 +760,12 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                 sample.on_hover_text(tip);
                 // Whole lines are edited line by line; one made of lines drawn is made again from lines picked; another (dashed,
                 // imported or a starter's) is kept as it came.
-                if r.pattern.drawn.is_some() {
+                if let Some(b) = &r.pattern.bond {
+                    let tip = t("How the units are laid, their size and joint");
+                    if row_button(ui, t("Edit Bond"), tf("{}: Edit Bond", &[&who]), tip, row_width) {
+                        bond = Some(bond::BondForm::edit(i, &who, b, units));
+                    }
+                } else if r.pattern.drawn.is_some() {
                     let tip = t("Pick the lines and the tile's corners again: the pattern keeps its name");
                     if row_button(ui, t("Redefine"), tf("{}: Redefine", &[&who]), tip, row_width) {
                         redefine = Some(i);
@@ -763,6 +799,9 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
             }
         }
     }
+    if bond.is_some() {
+        (d.bond, d.editing) = (bond, None);
+    }
     let mut ask = None;
     if redefine.is_some() {
         d.tile = redefine.and_then(|i| d.patterns.get(i)).is_some_and(|r| r.pattern.tile.is_some());
@@ -773,6 +812,11 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
         ui.menu_button(t("New Pattern"), |ui| {
             simple =
                 ui.button(t("Simple Lines")).on_hover_text(t("Parallel lines at an angle and a spacing, crosshatched or not")).clicked();
+            let tip = t("Brick, block, tile, paving, siding or shingles by the unit's size, the joint and how they are laid");
+            if ui.button(t("Bond")).on_hover_text(tip).clicked() {
+                let taken: Vec<&str> = d.live().map(|(_, p)| p.name.as_str()).collect();
+                (d.bond, d.editing) = (Some(bond::BondForm::new(units, &taken)), None);
+            }
             let tip = t("Made of detail lines picked in the plan, repeating the rectangle between two corners");
             if ui.button(t("Custom")).on_hover_text(tip).clicked() {
                 (d.redefine, d.repeats, d.tile, ask) = (None, Repeats::Grid, false, Some(FileAsk::Custom));
@@ -785,7 +829,8 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
         if simple {
             let taken: Vec<&str> = d.live().map(|(_, p)| p.name.as_str()).collect();
             let name = fresh(t("Pattern"), &taken);
-            let pattern = FillPattern { target: Target::Drafting, lines: vec![HatchLine::simple(45.0, 2.0)], drawn: None, tile: None };
+            let pattern =
+                FillPattern { target: Target::Drafting, lines: vec![HatchLine::simple(45.0, 2.0)], drawn: None, tile: None, bond: None };
             d.patterns.push(PatternRow { was: None, name, pattern });
             d.gone.push(false);
         }
@@ -817,9 +862,10 @@ impl FillPatternsDialog {
         for (_, r) in self.live() {
             if r.was.as_ref().and_then(|w| m.fill_patterns.get(w)) != Some(&r.pattern) {
                 let p = &r.pattern;
-                let (key, of) = match &p.tile {
-                    Some(tile) => ("tile", json!(tile)),
-                    None => ("lines", json!(p.lines)),
+                let (key, of) = match (&p.bond, &p.tile) {
+                    (Some(b), _) => ("bond", bond::told(b)),
+                    (None, Some(tile)) => ("tile", json!(tile)),
+                    (None, None) => ("lines", json!(p.lines)),
                 };
                 out.push(("fill_pattern", json!({"name": r.name, "target": p.target, key: of, "drawn": p.drawn})));
             }
@@ -882,8 +928,10 @@ impl BimApp {
         }
         let editing = d.subject.is_some();
         let (mut ok, mut apply, mut cancel, mut ask, mut step) = (false, false, false, None, None);
-        let width = if editing && d.tab == 0 && d.made.is_none() { typeprops::WIDTH } else { WIDTH };
+        let mut bond_right = false;
+        let width = if editing && d.tab == 0 && d.made.is_none() && d.bond.is_none() { typeprops::WIDTH } else { WIDTH };
         let units = self.session.model.units;
+        d.units = units;
         let repeats = d.repeats.clone();
         let r = Modal::new(UiId::unique("fill-patterns"), t(if editing { "Type Properties" } else { msg!("Fill Patterns") }))
             .width(width)
@@ -892,6 +940,12 @@ impl BimApp {
                     if let Some(made) = &d.made {
                         let of = d.redefine.and_then(|i| d.patterns.get(i)).map(|r| r.name.as_str());
                         made_preview(ui, made, of, units, d.tile.then_some((&mut d.repeats, d.repeats_error.as_deref())));
+                        return;
+                    }
+                    if let Some(mut b) = d.bond.take() {
+                        let taken: Vec<&str> = d.live().map(|(_, p)| p.name.as_str()).collect();
+                        bond_right = b.ask(ui, units, &taken);
+                        d.bond = Some(b);
                         return;
                     }
                     if editing && d.tab == 0 {
@@ -915,7 +969,9 @@ impl BimApp {
                 });
                 crate::popup::footer(ui, |ui| {
                     if d.made.is_some() {
-                        step = made_foot(ui, d.repeats_error.is_none());
+                        step = made_foot(ui, d.repeats_error.is_none(), true);
+                    } else if d.bond.is_some() {
+                        step = made_foot(ui, bond_right, false);
                     } else {
                         (ok, cancel, apply) = typeprops::foot(ui);
                     }
@@ -923,6 +979,13 @@ impl BimApp {
             });
         if d.made.is_some() && d.repeats != repeats {
             d.relay(&self.session.model, units);
+        }
+        if let Some(b) = d.bond.take() {
+            match step.take() {
+                Some(Step::Keep) => d.keep_bond(&b),
+                Some(_) => {}
+                None => d.bond = Some(b),
+            }
         }
         match step {
             Some(Step::Keep) => {
@@ -1155,6 +1218,10 @@ impl BimApp {
                     if !out.is_empty() {
                         said = format!("{said}. {}", tf("Left out, since a PAT file holds straight lines only: {}", &[&names(&out)]));
                     }
+                    let single: Vec<&str> = lost.single.iter().map(String::as_str).collect();
+                    if !single.is_empty() {
+                        said = format!("{said}. {}", tf("Each joint as one line: {}", &[&names(&single)]));
+                    }
                     let plain: Vec<&str> = lost.plain.iter().map(String::as_str).collect();
                     if !plain.is_empty() {
                         said = format!("{said}. {}", tf("Without their line weights and colors: {}", &[&names(&plain)]));
@@ -1275,12 +1342,15 @@ fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: Units, repeat
     painter.extend(Shape::dashed_line(&tile, Stroke::new(1.5, pal().accent), 6.0, 4.0));
 }
 
-/// The preview's buttons: OK, if what it shows is `right`, keeps the pattern, Pick Again picks its lines and corners anew, Cancel drops it.
-fn made_foot(ui: &mut Ui, right: bool) -> Option<Step> {
+/// The preview's buttons: OK, if what it shows is `right`, keeps the pattern, Pick Again, for one `picked`, picks its lines and corners anew, Cancel drops it.
+fn made_foot(ui: &mut Ui, right: bool, picked: bool) -> Option<Step> {
     let mut step = None;
     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
         let size = vec2(76.0, 0.0);
         for (label, what) in [("Cancel", Step::Drop), (msg!("Pick Again"), Step::Again), ("OK", Step::Keep)] {
+            if what == Step::Again && !picked {
+                continue;
+            }
             if ui.add_enabled(right || what != Step::Keep, Button::new(t(label)).min_size(size)).clicked() {
                 step = Some(what);
             }

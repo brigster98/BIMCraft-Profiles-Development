@@ -9343,13 +9343,19 @@ fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>
     let [lo, hi] = d.view.shown();
     let window = (lo, hi);
     // A drafting pattern's mm are the view's paper's.
+    let on_paper = (sheet::DENSITY as f32 * d.paper) as f64 / d.view.scale;
     let k = match p.target {
-        crate::fills::Target::Drafting => (sheet::DENSITY as f32 * d.paper) as f64 / d.view.scale,
+        crate::fills::Target::Drafting => on_paper,
         crate::fills::Target::Model => 1.0,
     };
     if p.legible(k * d.view.scale) {
         let own = |c: Option<[u8; 3]>| c.map_or(color, |[r, g, b]| Rgb(r, g, b));
-        match crate::fills::Ready::new(p, k, CURVE_STRAY / d.view.scale, d.outlines).drawn(rings, window, 50_000, placed.clone()) {
+        match crate::fills::Ready::new(&p.at_scale(on_paper), k, CURVE_STRAY / d.view.scale, d.outlines).drawn(
+            rings,
+            window,
+            50_000,
+            placed.clone(),
+        ) {
             Some(drawn) => {
                 for mark in drawn {
                     match mark {

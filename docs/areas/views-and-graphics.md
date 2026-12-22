@@ -819,7 +819,7 @@ in the Options Bar), Properties (the Type Selector above the instance fields, Li
 Annotation Settings > Fill Patterns (`fillpatterns.rs`: the patterns as one draft, each a name, drafting or model and a
 swatch; New Pattern > Drawn Tile, or Redefine of one, picks as Custom does and takes solid filled regions too; one of whole lines (Simple Lines, `FillPattern::whole_lines`) edited line by line with Edit Lines (an angle, an origin
 and a spacing each: a shift only staggers dashes, and dashed patterns are drawn and made with Custom), one made of lines
-redefined from lines (Redefine, as wide as Edit Lines), any other (dashed, imported or a starter's) kept as it came, and Import and Export of PAT files at the right, Replace imported by same name saying what an import does
+redefined from lines (Redefine, as wide as Edit Lines), a bond asked for again with Edit Bond, any other (dashed, imported or a starter's) kept as it came, and Import and Export of PAT files at the right, Replace imported by same name saying what an import does
 with a name the list has; region types are edited from a region with Edit Type, on the same draft).
 
 A `FillPattern` may be a drawn tile (`fills/tile.rs`) in place of lines, never both: `Tile` holds marks and how they repeat.
@@ -827,7 +827,7 @@ A mark is a curve (`curves::Curve`: a line, an arc, a circle, a spline), in a pe
 inside closed curves, one inside another a hole; `Repeat::Grid` moves them by every whole number of two vectors, square to each
 other or not, so a second row can stand half a tile along. Its lengths are its target's, as a pattern of lines' are, and it is
 scaled whole. PAT patterns and their files are as they were, but for the `pen` a family of lines may have (`HatchLine::pen`).
-A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never whether `lines` is empty.
+A pattern with no lines, no tile and no bond is solid: ask `FillPattern::is_solid`, never whether `lines` is empty.
 
 - **Drawing.** Whatever draws a pattern draws it through `fills::Ready`, lines and tiles alike: made once for a scale, asked
   for each area. Each mark is drawn in every tile before the next mark is, so a shape that reaches over the next tile doesn't
@@ -878,6 +878,22 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   fills about 450 m² at 1 : 50, 1,800 m² at 1 : 100 and 7,200 m² at 1 : 200, Planting about 3,000 m². Every stone is a path of
   its own in a PDF, about 550 KB for 100 m² of Gravel at 1 : 50. (The `scatter` command is another thing: families over a site.) The
   starters Gravel (paper) and Planting (building) are scatters; Sand and Grass stay lines, as they are in people's files.
+- **Bonds.** `FillPattern::bond` (`fills/bond.rs`, `fill_pattern`'s `bond`, New Pattern > Bond and Edit Bond:
+  `fillpatterns/bond.rs`) is units by their size: `length`, `height` and `joint`, laid in a `kind`, so another size is another
+  number, not another pattern. The bond is all a file keeps: `lines` or `tile` are made from it as it is read or changed
+  (`FillPattern::of_bond`), and `Model::check` refuses a pattern where they disagree, so change the bond, never its `tile`. An
+  earlier build of format 22 leaves the bond out and fills solid. A unit's bottom left corner, on top of its bed joint, is at the
+  pattern's origin (`pattern_origin`, and on a line followed, `offset`). Bonds are model patterns only.
+  - *Kinds.* Stack; Running, each course `shift` of a unit on (a half); Common, headers `every` 6 courses; English; Flemish;
+    Herringbone, of any length up to 12 heights; Basketweave, whose units must make squares (the refusal names the height that
+    does, and the page has a button for it); Courses, bed joints alone: siding, shingles, or boards when `turned` 90, the
+    batten being the joint. A header is half a unit less half a joint.
+  - *Joints.* `scale` (one line down the middle, or both edges where the joint is `EDGES`, 0.5 mm, or more on that view's paper),
+    `line` or `edges`. The two forms are made by `Bond::made`, and `FillPattern::at_scale` picks one: whatever draws a pattern on
+    paper goes through it. PAT files get the lines (`Losses::single`).
+  - *In rings.* `round` lays a course to a ring, each with as many whole units as fit it (`Rings::courses`: a tile of several
+    courses, each its own marks and length), so headers and stretchers keep their size. The kinds without level courses are refused.
+  - *Left out.* The page doesn't ask for the pens (`bed_pen`, `head_pen`), which it keeps, nor for bed and head joints of two widths.
 - **Following a line.** The pattern says how it repeats, the element says where: `pattern_along` (`fills/along.rs`, `Along`) on a
   `FilledRegion`, a `Floor` or a `Toposolid` has its patterns run along a line, a soldier course round an elliptical arch, brick
   along a curved path. A PAT file's pattern does it as a drawn tile does; one in rings goes round its own centre and doesn't. The

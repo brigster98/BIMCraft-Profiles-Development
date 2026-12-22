@@ -3938,7 +3938,7 @@ pub static ALL: &[Command] = &[
         ui_msg!("Fill Patterns"),
         &[],
         "{name?, target?: drafting|model, lines?: [{angle, spacing, origin?: [x, y], shift?, dashes?: [mm, -mm, …]}, …], \
-         drawn?: scale | null, tile?: {repeat, marks}, rename?, delete?: true} a fill pattern of the project's, as Revit's (and a PAT file's): families of parallel lines, each at \
+         drawn?: scale | null, tile?: {repeat, marks}, bond?: {kind, length, height, joint?, …}, rename?, delete?: true} a fill pattern of the project's, as Revit's (and a PAT file's): families of parallel lines, each at \
          `angle` degrees through `origin`, its lines `spacing` apart and each `shift` along from the last, whole or dashed \
          (`dashes`: a dash's length, a space's as a negative one, 0 a dot), in `pen` (0 to 16; none, thin); no lines, it fills \
          solid. Or, in place of lines, a drawn `tile`: `repeat` is `{kind: \"grid\", across: [x, y], up: [x, y]}`, the two \
@@ -3954,7 +3954,12 @@ pub static ALL: &[Command] = &[
          `spacing`, each holding one of the tile's drawings, strayed in it by `loose` (0 to 1, 0.8), turned up to `turn` degrees either way (0 to 180, 180) and \
          sized up or down by `size` (0 to 0.9, 0.3: from 0.7 to 1.3 times); the same in every view, another arrangement for another `seed`. `each` says how many of the marks, in \
          order, each drawing is ([2, 1]: the first two are one, the third another; none given, all are one). `edge` is cut (the default), at the area's edge, or whole: \
-         a drawing whose middle is in the area is drawn over the edge too, and any other left out. Giving `lines` takes a tile away, and the other way round. A drafting pattern's \
+         a drawing whose middle is in the area is drawn over the edge too, and any other left out. Or a `bond`, units by their size, always a model pattern: \
+         `kind` is stack, running (each course `shift` of a unit on, 0.5), common (a course of headers `every` 6 courses), english, flemish, herringbone, basketweave, or courses (bed joints \
+         alone, with no length: siding, shingles, boards); a unit is `length` by `height` with a `joint` (0) between, all mm without the joint; \
+         a header is half a unit less half a joint; `turned` turns it, degrees; `joints` is scale (both edges where the joint is 0.5 mm or more on paper, else one line), \
+         line or edges; `bed_pen` and `head_pen` (0 to 16) are the pens along the units and at their ends; `round: {inner?, rings?}` lays a course to a ring. One changed keeps what it isn't told. \
+         `lines`, a `tile` and a `bond` take each other's place. A drafting pattern's \
          lengths are mm on paper, the same at any scale; a model pattern's mm in the building. A project starts with Solid \
          fill, Diagonal Up and Down, Crosshatch, Diagonal Crosshatch, Horizontal, Vertical, Sand, Brick 225 x 75, Tile 300, Grass, Gravel and Planting. \
          `rename` renames it, the region types filling with it following; `delete` takes it away while no type uses it. \
@@ -4054,7 +4059,7 @@ pub static ALL: &[Command] = &[
         "{path?, names?: [name, …]} the project's fill patterns (those `names` says, else all but the solid ones, which a PAT \
          file can't hold) as a PAT file in mm, written to `path`, or returned as `text` without it. A tile of straight lines is \
          written as families of lines; one a PAT file can't hold (a curve, a solid shape) is in `left_out`, with why, and those \
-         whose pens and colours it can't in `plain`",
+         whose pens and colours it can't in `plain`, and the bonds whose joints it writes as one line each in `joints_as_one_line`",
         export_fill_patterns,
         Files::Write,
     ),
@@ -34203,12 +34208,47 @@ fn export_fill_patterns(s: &mut Session, p: &Value) -> R {
     if !lost.plain.is_empty() {
         out["plain"] = json!(lost.plain);
     }
+    if !lost.single.is_empty() {
+        out["joints_as_one_line"] = json!(lost.single);
+    }
     Ok(out)
+}
+
+/// The bond `told` makes of `was`: it keeps what it isn't told, but for what only its old kind had.
+fn bond_told(c: &str, was: Option<&crate::fills::Bond>, told: &Value) -> Result<crate::fills::Bond, String> {
+    use crate::fills::bond::Kind;
+    let shape = "{kind: stack|running|common|english|flemish|herringbone|basketweave|courses, length, height, joint?, shift?, every?, turned?, \
+                 joints?: scale|line|edges, bed_pen?, head_pen?, round?: {inner?, rings?}}";
+    let Value::Object(told) = told else { return Err(bad(c, format!("`bond` must be {shape}"))) };
+    let mut now = match was.map(serde_json::to_value) {
+        Some(Ok(Value::Object(was))) => was,
+        _ => serde_json::Map::new(),
+    };
+    if let (Some(was), Some(kind)) = (was, told.get("kind").and_then(|k| serde_json::from_value::<Kind>(k.clone()).ok())) {
+        let gone: &[(&str, bool)] = &[
+            ("shift", was.kind != kind),
+            ("every", was.kind != kind),
+            ("length", kind == Kind::Courses),
+            ("head_pen", kind == Kind::Courses),
+            ("round", !kind.coursed()),
+        ];
+        for (key, _) in gone.iter().filter(|(_, gone)| *gone) {
+            now.remove(*key);
+        }
+    }
+    for (key, v) in told {
+        if v.is_null() {
+            now.remove(key);
+        } else {
+            now.insert(key.clone(), v.clone());
+        }
+    }
+    serde_json::from_value(Value::Object(now)).map_err(|e| bad(c, format!("`bond` must be {shape}: {e}")))
 }
 
 fn fill_pattern(s: &mut Session, p: &Value) -> R {
     let c = "fill_pattern";
-    only(c, p, &["name", "target", "lines", "tile", "drawn", "rename", "delete"])?;
+    only(c, p, &["name", "target", "lines", "tile", "bond", "drawn", "rename", "delete"])?;
     let Some(name) = name_param(c, p, "name")? else {
         return Ok(json!({"patterns": s.model.fill_patterns}));
     };
@@ -34227,12 +34267,15 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         }
         return Ok(json!({"deleted": name}));
     }
-    let mut pattern = match (m.fill_patterns.get(&name), ["lines", "tile", "target"].iter().all(|k| absent(p.get(k)))) {
+    let mut pattern = match (m.fill_patterns.get(&name), ["lines", "tile", "bond", "target"].iter().all(|k| absent(p.get(k)))) {
         (Some(was), _) => was.clone(),
         (None, false) => FillPattern::default(),
         (None, true) => {
             let there: Vec<&str> = m.fill_patterns.keys().map(String::as_str).collect();
-            return Err(bad(c, format!("there's no fill pattern `{name}`; make one with `lines` or a `tile`{}", known_names(&there))));
+            return Err(bad(
+                c,
+                format!("there's no fill pattern `{name}`; make one with `lines`, a `tile` or a `bond`{}", known_names(&there)),
+            ));
         }
     };
     match p.get("drawn") {
@@ -34247,14 +34290,26 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         "tile",
         "{repeat: {kind: \"grid\", across: [x, y], up: [x, y]} | {kind: \"rings\", unit, depth, inner?, count?, shift?, rings?} | {kind: \"scatter\", spacing, loose?, turn?, size?, seed?, each?, edge?}, marks: [{kind: line|fill, …}, …]}",
     )?;
+    let bond = match p.get("bond") {
+        v if absent(v) => None,
+        Some(v) => Some(bond_told(c, pattern.bond.as_ref(), v)?),
+        None => None,
+    };
+    if [lines.is_some(), tile.is_some(), bond.is_some()].iter().filter(|x| **x).count() > 1 {
+        return Err(bad(c, "give `lines`, a `tile` or a `bond`: a pattern is one of them, not both"));
+    }
+    if let Some(b) = bond {
+        b.check(&name).map_err(|e| bad(c, e))?;
+        pattern = FillPattern::of_bond(b);
+    }
     if let Some(t) = shaped::<Target>(c, p, "target", "drafting or model")? {
-        pattern = if lines.is_none() && tile.is_none() { pattern.retargeted(t) } else { FillPattern { target: t, ..pattern } };
+        pattern =
+            if lines.is_none() && tile.is_none() && bond.is_none() { pattern.retargeted(t) } else { FillPattern { target: t, ..pattern } };
     }
     // One takes the other's place.
     match (lines, tile) {
-        (Some(_), Some(_)) => return Err(bad(c, "give `lines` or a `tile`, not both: a pattern is one or the other")),
-        (Some(lines), None) => (pattern.lines, pattern.tile) = (lines, None),
-        (None, Some(tile)) => (pattern.lines, pattern.tile) = (Vec::new(), Some(tile)),
+        (Some(lines), _) => (pattern.lines, pattern.tile, pattern.bond) = (lines, None, None),
+        (None, Some(tile)) => (pattern.lines, pattern.tile, pattern.bond) = (Vec::new(), Some(tile), None),
         (None, None) => {}
     }
     let name = match name_param(c, p, "rename")? {

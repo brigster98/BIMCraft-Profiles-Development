@@ -354,6 +354,8 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// kind of repeat it doesn't know. A file without them needs no step.
 /// 22 also: a drawn tile may be scattered (`Repeat::Scatter`, `{kind: "scatter", ...}`), as the starters Gravel and Planting are;
 /// an earlier build of 22 leaves such a pattern out as it does one in rings.
+/// 22 also: a fill pattern may be a bond by size (`FillPattern::bond`), its file holding the bond alone; an earlier build of 22
+/// reads it as a pattern of no lines, and so fills solid.
 /// 22 also: a floor's, a toposolid's and a filled region's patterns may follow a line (`pattern_along`); an earlier build of 22
 /// would leave the line out and draw them straight. A file without one needs no step.
 pub const FORMAT: u32 = 22;

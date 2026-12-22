@@ -444,7 +444,15 @@ pub fn tile_laid(m: &Model, ids: &[Id], a: P2, b: P2, how: How) -> Result<Made, 
     let trimmed = marks.iter().filter(|(_, pts)| centre.is_some_and(|y| pts.iter().any(|q| q.1 < y))).count();
     let marks = marks.into_iter().map(|(m, _)| m.map(|c| c.map(|q| q - lo))).collect();
     let repeat = match laid {
-        Some(l) => Repeat::Rings(Rings { unit: size.0, depth: size.1, inner: l.inner, count: l.count, shift: l.shift, rings: l.rings }),
+        Some(l) => Repeat::Rings(Rings {
+            unit: size.0,
+            depth: size.1,
+            inner: l.inner,
+            count: l.count,
+            shift: l.shift,
+            rings: l.rings,
+            courses: Vec::new(),
+        }),
         None => Repeat::Grid { across: sides.0, up: sides.1 },
     };
     let pattern = FillPattern { target: Target::Model, tile: Some(Tile { repeat, marks }), ..Default::default() };

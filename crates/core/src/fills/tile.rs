@@ -192,7 +192,7 @@ impl Tile {
     pub fn check(&self, who: &str) -> Result<(), String> {
         let (a, b) = self.sides();
         if let Some(r) = self.rings() {
-            r.check(who)?;
+            r.check(who, self.marks.len())?;
         }
         if let Some(s) = self.scatter() {
             if !(MIN_SPACING..=MAX_SPACING).contains(&s.spacing) {
@@ -292,12 +292,13 @@ impl Tile {
         };
         let each: Vec<Vec<Mark>> = self.marks.iter().map(of).collect();
         let mut repeat = self.repeat.clone();
-        if let Repeat::Scatter(s) = &mut repeat {
-            // As many drawings, of more marks.
-            let mut counts = each.iter().map(|m| m.len() as u32);
-            for n in &mut s.each {
-                *n = counts.by_ref().take(*n as usize).sum();
-            }
+        // As many drawings or courses, of more marks.
+        let mut counts = each.iter().map(|m| m.len() as u32);
+        let mut more = |n: &mut u32| *n = counts.by_ref().take(*n as usize).sum();
+        match &mut repeat {
+            Repeat::Scatter(s) => s.each.iter_mut().for_each(more),
+            Repeat::Rings(r) => r.courses.iter_mut().for_each(|c| more(&mut c.marks)),
+            Repeat::Grid { .. } => {}
         }
         Tile { repeat, marks: each.concat() }
     }

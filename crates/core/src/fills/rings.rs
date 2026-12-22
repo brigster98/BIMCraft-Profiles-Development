@@ -9,7 +9,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::tile::{Cutter, Drawn, Flat, Lies, MAX_OUTLINE, MAX_POINTS_DRAWN, Place, extent, inside, meets, ring_of};
-use super::{FilledRegion, MAX_SPACING, MAX_WORK, Placed};
+use super::{FilledRegion, MAX_SPACING, MAX_WORK, MIN_SPACING, Placed};
 use crate::geom::{self, P2};
 use crate::graphics::Detail;
 use crate::ids::Key;
@@ -31,7 +31,7 @@ const SPAN_BEND: f64 = 32.0;
 const MAX_SPANS: f64 = 512.0;
 
 /// How a tile repeats in rings. Its lengths are its pattern's.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rings {
     /// The tile's length round the ring. A copy's own is this or near it, whatever closes the ring, unless `count` says.
@@ -51,7 +51,24 @@ pub struct Rings {
     /// How many rings; none, as many as reach what they fill.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rings: Option<u32>,
+    /// A tile of several courses, laid one to a ring and over again: each its own marks and its own length. None: one, `unit`
+    /// long, of all the marks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub courses: Vec<Course>,
 }
+
+/// One of the courses a tile in rings holds, drawn from the tile's own origin as if it were the only one.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Course {
+    /// How long it is till it comes again, as [`Rings::unit`] is.
+    pub unit: f64,
+    /// How many of the tile's marks are its, the ones after the last course's.
+    pub marks: u32,
+}
+
+/// The most courses a tile in rings holds.
+const MAX_RING_COURSES: usize = 64;
 
 fn none(x: &f64) -> bool {
     *x == 0.0
@@ -59,7 +76,8 @@ fn none(x: &f64) -> bool {
 
 impl Rings {
     pub fn scaled(&self, k: f64) -> Rings {
-        Rings { unit: self.unit * k, depth: self.depth * k, inner: self.inner * k, ..*self }
+        let courses = self.courses.iter().map(|c| Course { unit: c.unit * k, ..*c }).collect();
+        Rings { unit: self.unit * k, depth: self.depth * k, inner: self.inner * k, courses, ..*self }
     }
 
     /// How far on ring `n` starts, a part of its copy. By size, each ring holds a few copies more than the last, so with any one
@@ -79,7 +97,7 @@ impl Rings {
     }
 
     /// An error saying what to fix, its tile's sides aside.
-    pub fn check(&self, who: &str) -> Result<(), String> {
+    pub fn check(&self, who: &str, marks: usize) -> Result<(), String> {
         if !(self.inner.is_finite() && (0.0..=MAX_SPACING).contains(&self.inner)) {
             return Err(format!("{who}: the rings' `inner`, the radius the first starts at, is 0 to {MAX_SPACING}"));
         }
@@ -92,6 +110,19 @@ impl Rings {
         if self.rings.is_some_and(|n| !(1..=MAX_RINGS).contains(&n)) {
             return Err(format!("{who}: the tile goes round in 1 to {MAX_RINGS} `rings`, or none given, as many as fit"));
         }
+        if self.courses.len() > MAX_RING_COURSES {
+            return Err(format!("{who}: {} `courses` in the rings' tile, more than {MAX_RING_COURSES}", self.courses.len()));
+        }
+        if let Some(c) = self.courses.iter().find(|c| !(c.unit.is_finite() && (MIN_SPACING..=MAX_SPACING).contains(&c.unit))) {
+            return Err(format!(
+                "{who}: a course's `unit`, its length till it comes again, is {MIN_SPACING} to {MAX_SPACING}, not {}",
+                c.unit
+            ));
+        }
+        let of: usize = self.courses.iter().map(|c| c.marks as usize).fold(0, usize::saturating_add);
+        if !self.courses.is_empty() && of != marks {
+            return Err(format!("{who}: the rings' `courses` have {of} marks between them, and the tile {marks}"));
+        }
         Ok(())
     }
 
@@ -100,11 +131,19 @@ impl Rings {
         self.inner + n * self.depth
     }
 
+    /// The length of a copy in ring `n`, and which of the tile's marks it draws.
+    fn course(&self, n: f64, marks: usize) -> (f64, std::ops::Range<usize>) {
+        let i = if self.courses.is_empty() { 0 } else { n.rem_euclid(self.courses.len() as f64) as usize };
+        let Some(c) = self.courses.get(i) else { return (self.unit, 0..marks) };
+        let from = self.courses.iter().take(i).map(|c| c.marks as usize).sum();
+        (c.unit, from..from + c.marks as usize)
+    }
+
     /// How many copies ring `n` holds.
     pub fn copies(&self, n: f64) -> f64 {
         match self.count {
             Some(c) => f64::from(c),
-            None => (std::f64::consts::TAU * (self.radius(n) + self.depth * 0.5) / self.unit).round().max(1.0),
+            None => (std::f64::consts::TAU * (self.radius(n) + self.depth * 0.5) / self.course(n, 0).0).round().max(1.0),
         }
     }
 
@@ -113,7 +152,7 @@ impl Rings {
         std::f64::consts::TAU * (self.radius(n) + self.depth * 0.5) / self.copies(n)
     }
 
-    /// The first copy of the first ring, all round, its centre at the origin: what a preview marks as the tile.
+    /// The first copy of the first ring (of its first course), all round, its centre at the origin: what a preview marks as the tile.
     pub fn outline(&self) -> Vec<P2> {
         let ring = Ring { foot: self.inner, copies: self.copies(0.0), phase: 0.0, unit: self.unit, fine: 1e-3 * (self.inner + self.depth) };
         let mut out = ring.bend(&[P2(0.0, 0.0), P2(self.unit, 0.0), P2(self.unit, self.depth), P2(0.0, self.depth)], true, 1_000);
@@ -534,10 +573,11 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
     let straight: usize = marks.iter().map(|f| f.what.points()).sum();
     let each = edges.saturating_add(marks.len());
     let mut work = 0usize;
-    let mut rows: Vec<(Ring, f64, usize)> = Vec::new();
+    let mut rows: Vec<(Ring, f64, usize, std::ops::Range<usize>)> = Vec::new();
     let mut n = first;
     while n <= last {
-        let ring = Ring { foot: of.radius(n), copies: of.copies(n), phase: of.phase(n), unit: of.unit, fine: fine.max(1e-3) };
+        let (unit, its) = of.course(n, marks.len());
+        let ring = Ring { foot: of.radius(n), copies: of.copies(n), phase: of.phase(n), unit, fine: fine.max(1e-3) };
         let (from, count) = match round {
             None => (0.0, ring.copies),
             Some((a, b)) => {
@@ -550,7 +590,7 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
         if work > MAX_WORK {
             return None;
         }
-        rows.push((ring, from, count as usize));
+        rows.push((ring, from, count as usize, its));
         n += 1.0;
     }
     let apart = |(a, b): (P2, P2)| a.0 > hi.0 || b.0 < lo.0 || a.1 > hi.1 || b.1 < lo.1;
@@ -566,7 +606,7 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
     let radii = |ring: &Ring, a: P2, b: P2| ((ring.foot + a.1).max(0.0), (ring.foot + b.1).max(0.0));
     // How each whole tile lies.
     let mut lies: Vec<Vec<Lies>> = Vec::with_capacity(rows.len());
-    for (ring, from, count) in &rows {
+    for (ring, from, count, _) in &rows {
         let mut row = Vec::with_capacity(*count);
         for i in 0..*count {
             let b = ring.boxed(radii(ring, whole.0, whole.1), (whole.0.0, whole.1.0), from + i as f64);
@@ -585,9 +625,9 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
     }
     let cutter = Cutter::new(rings, (lo, hi));
     let mut points = 0usize;
-    for f in marks {
-        for ((ring, from, _), row) in rows.iter().zip(&lies) {
-            if row.iter().all(|l| *l == Lies::Outside) {
+    for (k, f) in marks.iter().enumerate() {
+        for ((ring, from, _, its), row) in rows.iter().zip(&lies) {
+            if !its.contains(&k) || row.iter().all(|l| *l == Lies::Outside) {
                 continue;
             }
             // A solid shape that turns far: its spans, straight, and bent once a copy is cut.

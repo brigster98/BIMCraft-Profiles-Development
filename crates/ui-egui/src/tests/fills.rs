@@ -660,7 +660,7 @@ fn a_drawn_tile_is_laid_in_rings_in_its_preview_and_redefined_as_it_was() {
     assert!(h.query_by_label_contains("Drawn tile in rings").is_some());
     choose(&mut h, "Pattern 1: Type", "Drafting");
     press(&mut h, "OK");
-    let rings = |h: &Harness<BimApp>| *h.state().session.model.fill_patterns["Pattern 1"].tile.as_ref().unwrap().rings().unwrap();
+    let rings = |h: &Harness<BimApp>| h.state().session.model.fill_patterns["Pattern 1"].tile.as_ref().unwrap().rings().unwrap().clone();
     let scale = h.state().session.model.fill_patterns["Pattern 1"].drawn.unwrap();
     let made = rings(&h);
     assert_eq!((made.count, made.shift, made.rings), (Some(12), None, None));
@@ -739,6 +739,138 @@ fn find_opens_fill_patterns_by_what_people_call_them() {
     assert!(h.state_mut().execute_action(&ctx, "ui.manage.fill_patterns"));
     h.run();
     assert!(h.query_by_label("New Pattern").is_some());
+}
+
+#[test]
+fn a_bond_is_made_by_size_edited_and_undone() {
+    let mut h = app(BOX);
+    let steps = h.state().session.history().len();
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "New Pattern");
+    press(&mut h, "Bond");
+    // The name follows the numbers till one is typed.
+    let named = |h: &Harness<BimApp>| text_field(h, "Bond name").value().unwrap_or_default();
+    type_into(&mut h, "Length", "215");
+    type_into(&mut h, "Height", "65");
+    type_into(&mut h, "Joint", "10");
+    assert!(named(&h).starts_with("Running 215") && named(&h).contains("x 65"), "{}", named(&h));
+    assert!(h.query_by_label_contains("3 courses = 225").is_some(), "the coursing those make");
+    choose(&mut h, "Laid in", "Flemish");
+    assert!(named(&h).starts_with("Flemish 215"), "{}", named(&h));
+    type_into(&mut h, "Bond name", "House Brick");
+    type_into(&mut h, "Height", "50");
+    assert_eq!(named(&h), "House Brick");
+    // What can't be laid is said, and not kept.
+    type_into(&mut h, "Joint", "80");
+    assert!(h.query_by_label_contains("no wider than the unit").is_some());
+    press(&mut h, "OK");
+    assert!(h.query_by_label("Bond name").is_some(), "the page stays");
+    type_into(&mut h, "Joint", "10");
+    press(&mut h, "OK");
+    assert!(h.query_by_label("House Brick: Edit Bond").is_some());
+    press(&mut h, "OK");
+    assert!(h.state().fill_patterns_dialog.is_none(), "{}", h.state().status.text);
+    let bond = |h: &Harness<BimApp>| h.state().session.model.fill_patterns["House Brick"].bond.unwrap();
+    assert_eq!((bond(&h).length, bond(&h).height, bond(&h).joint), (215.0, 50.0, 10.0));
+    assert_eq!(h.state().session.history().len(), steps + 1, "one undo step");
+
+    // Edited, by a bond that has a height that fits: its button types it. The name stays.
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "House Brick: Edit Bond");
+    choose(&mut h, "Laid in", "Basketweave");
+    h.get_by_label_contains("Make the height").click();
+    h.run();
+    press(&mut h, "OK");
+    press(&mut h, "OK");
+    let b = bond(&h);
+    assert!(b.kind == bimcraft_core::fills::bond::Kind::Basketweave && (4.0 * (b.height + 10.0) - 225.0).abs() < 1e-6, "{b:?}");
+    h.state_mut().run("undo", json!({}));
+    assert_eq!(bond(&h).height, 50.0);
+
+    // Cancel on the page keeps the list as it was, and so do both OKs with nothing changed.
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "House Brick: Edit Bond");
+    type_into(&mut h, "Height", "99");
+    press(&mut h, "Cancel");
+    press(&mut h, "House Brick: Edit Bond");
+    press(&mut h, "OK");
+    let steps = h.state().session.history().len();
+    press(&mut h, "OK");
+    assert_eq!((bond(&h).height, h.state().session.history().len()), (50.0, steps));
+}
+
+#[test]
+fn a_bond_in_feet_and_inches_keeps_the_size_picked_exactly() {
+    let mut h = app(BOX);
+    h.state_mut().run("units", json!({"length": "ft-in"}));
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "New Pattern");
+    press(&mut h, "Bond");
+    // Inches alone, as brick is told, and read back when typed so.
+    assert_eq!(text_field(&h, "Bond name").value().unwrap_or_default(), "Running 7 5/8\" x 2 1/4\"");
+    type_into(&mut h, "Joint", "1/2\"");
+    assert!(h.query_by_label_contains("8 1/8\" x 2 3/4\"").is_some(), "with the joint typed");
+    type_into(&mut h, "Joint", "3/8\"");
+    press(&mut h, "OK");
+    press(&mut h, "OK");
+    let (name, p) = h.state().session.model.fill_patterns.iter().find(|(_, p)| p.bond.is_some()).expect("made");
+    let b = p.bond.unwrap();
+    assert_eq!((b.length, b.height, b.joint), (193.675, 57.15, 9.525), "{name}");
+}
+
+/// Screenshots for a look (not a check) of bonds on the canvas and the Bond page, light and dark:
+/// `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui bond_shots -- --ignored`.
+#[test]
+#[ignore]
+fn bond_shots() {
+    let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    let kinds = ["stack", "running", "common", "english", "flemish", "herringbone", "basketweave", "courses"];
+    for (name, dark) in [("light", false), ("dark", true)] {
+        let mut h = super::software::drawn(BOX, crate::style::Profile::Rev, dark, false);
+        let s = &mut h.state_mut().session;
+        s.execute("units", &json!({"length": "ft-in"})).unwrap();
+        for (i, kind) in kinds.iter().chain(["round"].iter()).enumerate() {
+            let mut bond = json!({"kind": kind, "length": 193.675, "height": 57.15, "joint": 9.525});
+            match *kind {
+                "courses" => bond = json!({"kind": kind, "height": 101.6}),
+                "basketweave" => bond["height"] = json!(203.2 / 3.0 - 9.525),
+                "round" => {
+                    bond["kind"] = json!("english");
+                    bond["round"] = json!({"inner": 150});
+                }
+                _ => {}
+            }
+            s.execute("fill_pattern", &json!({"name": kind, "bond": bond})).unwrap();
+            s.execute("filled_region_type", &json!({"name": kind, "foreground": kind})).unwrap();
+            let (x, y) = (300.0 + 1700.0 * (i % 5) as f64, 3300.0 - 1900.0 * (i / 5) as f64);
+            let c = [[x, y], [x + 1500.0, y], [x + 1500.0, y + 1700.0], [x, y + 1700.0]];
+            let sketch: Vec<_> = (0..4).map(|i| json!([c[i], c[(i + 1) % 4]])).collect();
+            s.execute("filled_region", &json!({"sketch": sketch, "type": kind})).unwrap();
+        }
+        let save = |h: &mut Harness<BimApp>, what: &str| {
+            h.run();
+            h.render().unwrap().save(std::path::Path::new(&folder).join(format!("bond-{what}-{name}.png"))).unwrap();
+        };
+        save(&mut h, "canvas");
+        annotation(&mut h, "Fill Patterns");
+        save(&mut h, "list");
+        press(&mut h, "New Pattern");
+        press(&mut h, "Bond");
+        save(&mut h, "running");
+        choose(&mut h, "Laid in", "Herringbone");
+        press(&mut h, "Turned 45°");
+        save(&mut h, "herringbone");
+        choose(&mut h, "Laid in", "Basketweave");
+        save(&mut h, "basketweave");
+        choose(&mut h, "Laid in", "English");
+        press(&mut h, "In rings");
+        save(&mut h, "rings");
+        choose(&mut h, "Laid in", "Courses");
+        type_into(&mut h, "Exposure", "4\"");
+        type_into(&mut h, "Joint", "0");
+        save(&mut h, "courses");
+    }
 }
 
 /// Screenshots for a look (not a check) of rings on the canvas, their centre's grip, and the dialog, light and dark:

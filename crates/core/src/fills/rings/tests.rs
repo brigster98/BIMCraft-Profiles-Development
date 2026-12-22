@@ -10,7 +10,7 @@ const ALL: (P2, P2) = (P2(-1e9, -1e9), P2(1e9, 1e9));
 const O: P2 = P2(0.0, 0.0);
 
 fn of(unit: f64, depth: f64) -> Rings {
-    Rings { unit, depth, inner: 0.0, count: None, shift: None, rings: None }
+    Rings { unit, depth, inner: 0.0, count: None, shift: None, rings: None, courses: Vec::new() }
 }
 
 fn pattern(r: Rings, marks: Vec<Mark>) -> FillPattern {
@@ -53,7 +53,7 @@ fn a_ring_holds_a_whole_number_of_copies_by_size_or_as_many_as_told() {
     // One upright joint to a copy, all of three rings 100 deep from the centre 1000 out.
     let joint = vec![line(P2(0.0, 0.0), P2(0.0, 100.0))];
     let sized = Rings { inner: 1000.0, rings: Some(3), ..of(200.0, 100.0) };
-    let d = drawn(&pattern(sized, joint.clone()), &[square(O, 5000.0)], 0.5, O);
+    let d = drawn(&pattern(sized.clone(), joint.clone()), &[square(O, 5000.0)], 0.5, O);
     let count = |from: f64| d.iter().filter(|x| (points(x)[0].length() - from).abs() < 1e-6).count();
     assert_eq!([count(1000.0), count(1100.0), count(1200.0)], [33, 36, 39], "2 pi r / 200, r the ring's middle");
     assert_eq!(d.len(), 33 + 36 + 39, "three rings and no more");
@@ -238,23 +238,23 @@ fn a_centre_kilometres_away_costs_what_the_view_shows_and_stays_true() {
 fn rings_are_checked_and_too_many_are_given_up_before_they_are_drawn() {
     let joint = || vec![line(O, P2(0.0, 100.0))];
     let good = of(200.0, 100.0);
-    assert_eq!(pattern(good, joint()).check("x"), Ok(()));
+    assert_eq!(pattern(good.clone(), joint()).check("x"), Ok(()));
     for (bad, why) in [
-        (Rings { unit: 0.0, ..good }, "across"),
-        (Rings { depth: f64::NAN, ..good }, "up"),
-        (Rings { inner: -1.0, ..good }, "inner"),
-        (Rings { count: Some(0), ..good }, "count"),
-        (Rings { count: Some(3601), ..good }, "count"),
-        (Rings { shift: Some(1.0), ..good }, "shift"),
-        (Rings { shift: Some(f64::NAN), ..good }, "shift"),
-        (Rings { rings: Some(0), ..good }, "rings"),
+        (Rings { unit: 0.0, ..good.clone() }, "across"),
+        (Rings { depth: f64::NAN, ..good.clone() }, "up"),
+        (Rings { inner: -1.0, ..good.clone() }, "inner"),
+        (Rings { count: Some(0), ..good.clone() }, "count"),
+        (Rings { count: Some(3601), ..good.clone() }, "count"),
+        (Rings { shift: Some(1.0), ..good.clone() }, "shift"),
+        (Rings { shift: Some(f64::NAN), ..good.clone() }, "shift"),
+        (Rings { rings: Some(0), ..good.clone() }, "rings"),
     ] {
         let e = pattern(bad, joint()).check("x").unwrap_err();
         assert!(e.contains(why), "{e}");
     }
     // A ring either side of its own, and a tile, but no further.
-    assert_eq!(pattern(good, vec![line(P2(-150.0, -90.0), P2(350.0, 190.0))]).check("x"), Ok(()));
-    let e = pattern(good, vec![line(O, P2(0.0, 250.0))]).check("x").unwrap_err();
+    assert_eq!(pattern(good.clone(), vec![line(P2(-150.0, -90.0), P2(350.0, 190.0))]).check("x"), Ok(()));
+    let e = pattern(good.clone(), vec![line(O, P2(0.0, 250.0))]).check("x").unwrap_err();
     assert!(e.contains("reaches more than 1 tiles"), "{e}");
     let dense = pattern(Rings { count: Some(3600), ..of(1.0, 0.05) }, joint_small());
     let t = std::time::Instant::now();

@@ -412,15 +412,17 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
         under.part = Part::Pattern;
         for (pattern, color) in layers.into_iter().flatten() {
             let Some(p) = m.fill_patterns.get(pattern).filter(|p| !p.is_solid()) else { continue };
+            let on_paper = sheet::DENSITY * f64::from(d.paper) / d.view.scale;
             let k = match p.target {
-                crate::fills::Target::Drafting => sheet::DENSITY * f64::from(d.paper) / d.view.scale,
+                crate::fills::Target::Drafting => on_paper,
                 crate::fills::Target::Model => 1.0,
             };
             if !p.legible(k * d.view.scale * square) {
                 continue;
             }
             // A tile's solid shapes as their outlines: what is hidden is found along lines.
-            let ready = crate::fills::Ready::new(p, k, CURVE_STRAY / d.view.scale, true);
+            let shown = p.at_scale(on_paper);
+            let ready = crate::fills::Ready::new(&shown, k, CURVE_STRAY / d.view.scale, true);
             let left = MAX_LINES.saturating_sub(under.prims.len());
             let Some(drawn) = ready.drawn(&rings, window, left, (P2(0.0, 0.0), 0.0)) else {
                 let scattered = p.tile.as_ref().is_some_and(|t| t.scatter().is_some());

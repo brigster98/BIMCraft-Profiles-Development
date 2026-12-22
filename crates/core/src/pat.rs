@@ -12,6 +12,7 @@
 //! bounded: the first [`MAX_PATTERNS`] patterns are read and the rest only counted, [`Read::left_out`] names the first
 //! [`MAX_LEFT_OUT`] left out, and a bad line is echoed short.
 
+use crate::fills::bond::Joints;
 use crate::fills::{FillPattern, HatchLine, MAX_DASHES, MAX_FAMILIES, Mark, Target, make};
 use crate::geom::P2;
 
@@ -183,8 +184,16 @@ pub fn losses<'a>(patterns: impl IntoIterator<Item = (&'a String, &'a FillPatter
         if p.lines.iter().any(|l| l.pen.is_some()) {
             out.plain.push(name.clone());
         }
-        let Some(tile) = &p.tile else { continue };
-        match make::families_of(tile) {
+        let two = p.bond.is_some_and(|b| b.joint > 0.0 && b.joints != Joints::Line);
+        let Some(tile) = &p.tile else {
+            out.single.extend(two.then(|| name.clone()));
+            continue;
+        };
+        let families = make::families_of(tile);
+        if two && families.is_ok() {
+            out.single.push(name.clone());
+        }
+        match families {
             Err(why) => out.left_out.push((name.clone(), why)),
             Ok(_) if tile.marks.iter().any(|m| matches!(m, Mark::Line { pen, color, .. } if pen.is_some() || color.is_some())) => {
                 out.plain.push(name.clone());
@@ -195,11 +204,13 @@ pub fn losses<'a>(patterns: impl IntoIterator<Item = (&'a String, &'a FillPatter
     out
 }
 
-/// See [`losses`]: the patterns `left_out`, and those written `plain`, without their pens and colours.
+/// See [`losses`]: the patterns `left_out`, those written `plain`, without their pens and colours.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Losses {
     pub left_out: Vec<(String, String)>,
     pub plain: Vec<String>,
+    /// Bonds, each joint one line down its middle whatever the scale.
+    pub single: Vec<String>,
 }
 
 /// `patterns` as a PAT file in millimetres, solid ones left out (a PAT file has no way to say solid), and tiles it can't hold

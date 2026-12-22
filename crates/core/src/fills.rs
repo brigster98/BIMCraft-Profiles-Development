@@ -25,12 +25,14 @@ use crate::pen::Pen;
 use crate::sketch::SketchLine;
 
 pub mod along;
+pub mod bond;
 pub mod make;
 pub mod rings;
 pub mod scatter;
 pub mod tile;
 
 pub use along::Along;
+pub use bond::Bond;
 pub use rings::Rings;
 pub use tile::{Drawn, Mark, Ready, Repeat, Tile};
 
@@ -80,17 +82,52 @@ impl HatchLine {
 /// ([`make`]) remembers that view's scale, `drawn`: drafting, it is the drawing on paper at that scale, model, the drawing
 /// itself, so turning it from one to the other rescales it; and the desktop offers to redefine it from lines again.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "Stored", into = "Stored")]
 pub struct FillPattern {
-    #[serde(default)]
     pub target: Target,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lines: Vec<HatchLine>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drawn: Option<f64>,
     /// Marks drawn once and repeated, in place of `lines`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tile: Option<Tile>,
+    /// Units laid in a bond, of which the lines or the tile are made: a file keeps the bond and not them.
+    pub bond: Option<Bond>,
+}
+
+/// A [`FillPattern`] as a file has it.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Stored {
+    #[serde(default)]
+    target: Target,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    lines: Vec<HatchLine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    drawn: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    tile: Option<Tile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bond: Option<Bond>,
+}
+
+impl TryFrom<Stored> for FillPattern {
+    type Error = String;
+
+    fn try_from(s: Stored) -> Result<FillPattern, String> {
+        match s.bond {
+            None => Ok(FillPattern { target: s.target, lines: s.lines, drawn: s.drawn, tile: s.tile, bond: None }),
+            Some(_) if !s.lines.is_empty() || s.tile.is_some() => {
+                Err("a fill pattern is `lines`, a `tile` or a `bond`, one of them".into())
+            }
+            Some(bond) => Ok(FillPattern { target: s.target, drawn: s.drawn, ..FillPattern::of_bond(bond) }),
+        }
+    }
+}
+
+impl From<FillPattern> for Stored {
+    fn from(p: FillPattern) -> Stored {
+        let (lines, tile) = if p.bond.is_some() { (Vec::new(), None) } else { (p.lines, p.tile) };
+        Stored { target: p.target, lines, drawn: p.drawn, tile, bond: p.bond }
+    }
 }
 
 /// The most line families a pattern has, and dashes a family has.
@@ -103,7 +140,7 @@ pub const MAX_SPACING: f64 = 100_000.0;
 impl FillPattern {
     /// Whether it fills solid: the one test for it, since a tile has no `lines` either.
     pub fn is_solid(&self) -> bool {
-        self.lines.is_empty() && self.tile.is_none()
+        self.lines.is_empty() && self.tile.is_none() && self.bond.is_none()
     }
 
     /// Whether it can be read at `k` px to each of its lengths: its lines a pixel apart or more, a tile's rows two.
@@ -117,7 +154,7 @@ impl FillPattern {
     /// Whether it is lines alone, whole (no dashes) and not shifted along: what the Fill Patterns dialog's Simple Lines
     /// makes and its Edit Lines edits, an angle, an origin and a spacing for each family. A shift only staggers dashes.
     pub fn whole_lines(&self) -> bool {
-        !self.lines.is_empty() && self.lines.iter().all(|l| l.dashes.is_empty() && l.shift == 0.0)
+        self.bond.is_none() && !self.lines.is_empty() && self.lines.iter().all(|l| l.dashes.is_empty() && l.shift == 0.0)
     }
 
     /// The pattern as a `target` one: one made of lines drawn is rescaled (drafting, the drawing on paper at the scale it was
@@ -133,6 +170,9 @@ impl FillPattern {
 
     /// The same pattern `k` times as big: its origins, shifts, spacings and dashes, or its tile. Pens stay.
     pub fn scaled(&self, k: f64) -> FillPattern {
+        if let Some(b) = &self.bond {
+            return FillPattern { target: self.target, drawn: self.drawn, ..FillPattern::of_bond(b.scaled(k)) };
+        }
         let lines = (self.lines.iter())
             .map(|l| HatchLine {
                 angle: l.angle,
@@ -143,7 +183,7 @@ impl FillPattern {
                 pen: l.pen,
             })
             .collect();
-        FillPattern { target: self.target, lines, drawn: self.drawn, tile: self.tile.as_ref().map(|t| t.scaled(k)) }
+        FillPattern { target: self.target, lines, drawn: self.drawn, tile: self.tile.as_ref().map(|t| t.scaled(k)), bond: None }
     }
 
     /// Whether it's one family or two square to each other, all whole and through the origin: what the Fill Patterns
@@ -164,6 +204,17 @@ impl FillPattern {
         let who = format!("fill pattern `{name}`");
         if self.drawn.is_some_and(|k| !(k.is_finite() && k > 0.0 && k <= MAX_SPACING)) {
             return Err(format!("{who}: the scale it was drawn at is a number above 0, at most {MAX_SPACING}"));
+        }
+        if let Some(b) = &self.bond {
+            if self.target != Target::Model {
+                return Err(format!(
+                    "{who}: a bond is a model pattern, its units their size in the building; a drafting one is lines or a tile"
+                ));
+            }
+            b.check(&who)?;
+            if (&self.lines, &self.tile) != (&b.made(false).0, &b.made(false).1) {
+                return Err(format!("{who}: what it draws isn't what its bond makes"));
+            }
         }
         if let Some(t) = &self.tile {
             if !self.lines.is_empty() {
@@ -476,8 +527,8 @@ pub const GRASS: &str = msg!("Grass");
 /// The fill patterns a project starts with, named in `language`: our own, drafting ones mm on paper and model ones mm in the
 /// building.
 pub fn patterns(language: Language) -> BTreeMap<String, FillPattern> {
-    let drafting = |lines: Vec<HatchLine>| FillPattern { target: Target::Drafting, lines, drawn: None, tile: None };
-    let model = |lines: Vec<HatchLine>| FillPattern { target: Target::Model, lines, drawn: None, tile: None };
+    let drafting = |lines: Vec<HatchLine>| FillPattern { target: Target::Drafting, lines, drawn: None, tile: None, bond: None };
+    let model = |lines: Vec<HatchLine>| FillPattern { target: Target::Model, lines, drawn: None, tile: None, bond: None };
     let s = HatchLine::simple;
     [
         (SOLID_FILL, drafting(Vec::new())),
@@ -574,7 +625,7 @@ mod tests {
 
     #[test]
     fn a_placed_pattern_turns_its_lines_by_its_angle() {
-        let p = FillPattern { target: Target::Model, lines: vec![HatchLine::simple(0.0, 1000.0)], drawn: None, tile: None };
+        let p = FillPattern { target: Target::Model, lines: vec![HatchLine::simple(0.0, 1000.0)], drawn: None, tile: None, bond: None };
         let rings = vec![square(0.0, 0.0, 5000.0)];
         let flat = strokes_placed(&p, &rings, 1.0, ALL, 10_000, (P2(0.0, 0.0), 0.0)).unwrap();
         let turned = strokes_placed(&p, &rings, 1.0, ALL, 10_000, (P2(0.0, 0.0), 30.0)).unwrap();
@@ -588,7 +639,7 @@ mod tests {
 
     #[test]
     fn a_family_of_lines_fills_inside_the_outline_and_not_its_hole() {
-        let p = FillPattern { target: Target::Model, lines: vec![HatchLine::simple(0.0, 100.0)], drawn: None, tile: None };
+        let p = FillPattern { target: Target::Model, lines: vec![HatchLine::simple(0.0, 100.0)], drawn: None, tile: None, bond: None };
         let rings = vec![square(0.0, 0.0, 1000.0), square(400.0, 400.0, 200.0)];
         let s = strokes(&p, &rings, 1.0, ALL, 10_000).unwrap();
         // Lines at y = 0 … 900 (an edge's lower side is inside, its upper side out, so 1000 is left out); those through the
@@ -607,6 +658,7 @@ mod tests {
             lines: vec![HatchLine { dashes: vec![2.0, -1.0, 0.0, -1.0], ..HatchLine::simple(0.0, 1.0) }],
             drawn: None,
             tile: None,
+            bond: None,
         };
         let ring = vec![square(0.0, 0.0, 400.0)];
         // At 1 : 100 a mm of paper is 100 mm: lines 100 apart, a 200 dash, a dot, every 400.
@@ -647,7 +699,7 @@ mod tests {
         for (n, p) in default_patterns() {
             assert_eq!(p.check(&n), Ok(()));
         }
-        let bad = FillPattern { target: Target::Drafting, lines: vec![HatchLine::simple(0.0, 0.0)], drawn: None, tile: None };
+        let bad = FillPattern { target: Target::Drafting, lines: vec![HatchLine::simple(0.0, 0.0)], drawn: None, tile: None, bond: None };
         assert!(bad.check("x").unwrap_err().contains("apart"));
         let gapless =
             FillPattern { lines: vec![HatchLine { dashes: vec![1.0, 2.0], ..HatchLine::simple(0.0, 1.0) }], ..Default::default() };
@@ -1128,6 +1180,7 @@ mod tests {
             lines: (0..32).map(|i| HatchLine::simple(f64::from(i) * 5.0, 20.0)).collect(),
             drawn: None,
             tile: None,
+            bond: None,
         };
         let ring: Vec<P2> = (0..10_000)
             .map(|i| {
@@ -1148,6 +1201,7 @@ mod tests {
             lines: vec![HatchLine { dashes: vec![0.0, -0.05], ..HatchLine::simple(0.0, 10_000.0) }],
             drawn: None,
             tile: None,
+            bond: None,
         };
         assert_eq!(p.check("dots"), Ok(()));
         let (r, steps) = counted(|| strokes(&p, &[square(0.0, 0.0, 100_000.0)], 1.0, (P2(-1.0, -1.0), P2(101_000.0, 101_000.0)), 50_000));
