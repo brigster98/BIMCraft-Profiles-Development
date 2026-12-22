@@ -14,11 +14,14 @@ use crate::view3d::{P3, PatternedFace, Surfaces, add, cross, dot, mul, sub};
 /// together.
 const FACING: f64 = 0.17;
 
+/// The place of the material of a face that has none.
+const NO_MATERIAL: u32 = u32::MAX;
+
 /// The most lines all the faces of a view draw between them.
 const MAX_LINES: usize = 50_000;
 
-/// How long a stretch behind something may be, in pixels, and still be drawn through: a face's edge is a pixel's rounding
-/// off its pixels.
+/// How long a stretch whose pixels show another face of the same element may be, in pixels, and still be drawn through: a
+/// face's edge is a pixel's rounding off its pixels.
 const BRIDGE: usize = 2;
 
 /// Whether material `x` draws a pattern of lines on its surface, in front or behind.
@@ -28,8 +31,9 @@ fn patterned(m: &Model, x: &Material) -> bool {
 }
 
 /// The material element `e`'s face `face` shows: what it is painted, else its outermost layer there. None for a face that shows
-/// no pattern: an end, a slab's edge, an opening's side.
-fn material_of<'a>(m: &'a Model, id: Id, e: &'a Element, face: &str) -> Option<&'a str> {
+/// no pattern: an end, a slab's edge, an opening's side; one inside where the face has no material, which a view may yet give a
+/// pattern.
+fn material_of<'a>(m: &'a Model, id: Id, e: &'a Element, face: &str) -> Option<Option<&'a str>> {
     let layers = match e {
         Element::Wall(w) if matches!(face, "exterior" | "interior") => {
             // A curtain wall's parts and an imported shape are in materials of their own.
@@ -47,7 +51,7 @@ fn material_of<'a>(m: &'a Model, id: Id, e: &'a Element, face: &str) -> Option<&
     let paint = e.params().and_then(|p| p.get(crate::paint::KEY)).and_then(|p| p.get(face)).and_then(serde_json::Value::as_str);
     let mut thick = layers.iter().filter(|l| l.thickness > 1e-9);
     let outer = if matches!(face, "exterior" | "top") { thick.next() } else { thick.next_back() };
-    paint.or_else(|| outer.map(|l| l.material.as_str()))
+    Some(paint.or_else(|| outer.map(|l| l.material.as_str())))
 }
 
 /// What decides which faces of a scene are patterned.
@@ -101,7 +105,7 @@ impl<'a> Finder<'a> {
                 if hides_layers_of(m, look, f.owner) {
                     return None;
                 }
-                material_of(m, f.owner, e, f.face).and_then(|name| place.get(name).copied())
+                material_of(m, f.owner, e, f.face).map(|name| name.and_then(|n| place.get(n).copied()).unwrap_or(NO_MATERIAL))
             });
             // A wall's sweep, a roof's fascia and a framing member are in materials of their own.
             if f.trim {
@@ -249,11 +253,20 @@ fn joined(drawn: Vec<crate::fills::Drawn>) -> Vec<crate::fills::Drawn> {
     out
 }
 
-/// The stretches of the line through pixels `pts` that `seen` says show, tried a pixel apart; one hidden for no more than
-/// [`BRIDGE`] of them goes on through.
-fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> bool) -> Vec<Vec<(f32, f32)>> {
+/// What a pixel of a face's line shows: the face, another of its element's, or something else.
+#[derive(Clone, Copy, PartialEq)]
+enum Seen {
+    Face,
+    Element,
+    Other,
+}
+
+/// The stretches of the line through pixels `pts` that `seen` says show, tried a pixel apart. One that shows the rest of its
+/// element for no more than [`BRIDGE`] of them goes on through, and so does its last pixel at either end, whatever it shows:
+/// the line ends at its face's edge exactly, and the pixel there may be the next thing's. Anything nearer, however thin, cuts it.
+fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> Seen) -> Vec<Vec<(f32, f32)>> {
     // Each step: where it starts and ends, and whether it shows.
-    let mut steps: Vec<((f64, f64), (f64, f64), bool, bool)> = Vec::new();
+    let mut steps: Vec<((f64, f64), (f64, f64), Seen, bool)> = Vec::new();
     for (a, b) in pts.iter().zip(pts.iter().skip(1)) {
         let at = |t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
         // The part of it in the picture.
@@ -283,14 +296,16 @@ fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> bo
             steps.push((start, end, seen(middle.0, middle.1), std::mem::take(&mut fresh)));
         }
     }
-    if !steps.iter().any(|s| s.2) {
+    if !steps.iter().any(|s| s.2 == Seen::Face) {
         return Vec::new();
     }
     let mut at = 0;
     while at < steps.len() {
-        let run = steps[at..].iter().take_while(|s| !s.2).count();
-        if (1..=BRIDGE).contains(&run) {
-            steps[at..at + run].iter_mut().for_each(|s| s.2 = true);
+        let run = steps[at..].iter().take_while(|s| s.2 != Seen::Face).count();
+        let own = steps[at..at + run].iter().all(|s| s.2 == Seen::Element);
+        let end = at == 0 || at + run == steps.len();
+        if (own && run <= BRIDGE) || (end && run <= 1) {
+            steps[at..at + run].iter_mut().for_each(|s| s.2 = Seen::Face);
         }
         at += run.max(1);
     }
@@ -298,7 +313,7 @@ fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> bo
     let mut out: Vec<Vec<(f32, f32)>> = Vec::new();
     let mut open = false;
     for (start, end, shows, fresh) in steps {
-        if !shows {
+        if shows != Seen::Face {
             open = false;
             continue;
         }
@@ -351,6 +366,14 @@ pub(super) fn draw(d: &mut Drawing, m: &Model, id: Id, img: &Image) {
         let tris: Vec<[P2; 3]> = s.tris.iter().map(|t| t.map(|p| frame.flat(p))).collect();
         let rings = crate::component_geometry::boundary(&tris);
         let square = dot(frame.normal, back);
+        let seen = |x: f64, y: f64| {
+            let (x, y) = (x / size.0, y / size.1);
+            match () {
+                _ if img.surface_at(x, y) == Some(at as u32) => Seen::Face,
+                _ if img.element_at(x, y) == Some(s.owner) => Seen::Element,
+                _ => Seen::Other,
+            }
+        };
         under.owner = Some(s.owner);
         under.part = Part::Pattern;
         for (pattern, color) in layers.into_iter().flatten() {
@@ -388,7 +411,7 @@ pub(super) fn draw(d: &mut Drawing, m: &Model, id: Id, img: &Image) {
                         (x, y)
                     })
                     .collect();
-                for line in stretches(&pts, size, |x, y| img.surface_at(x / size.0, y / size.1) == Some(at as u32)) {
+                for line in stretches(&pts, size, seen) {
                     under.stroke(line, pen.unwrap_or(Pen::FINE), own.map_or(color, |c| colour(Some(c))), None, false);
                 }
             }

@@ -8690,9 +8690,17 @@ impl Image {
 
     /// Which patterned face shows at `(x, y)`, from 0 to 1 across and down the picture.
     pub(crate) fn surface_at(&self, x: f64, y: f64) -> Option<u32> {
+        self.surfaces.as_ref()?.of.get(&self.hit_at(x, y)?).copied()
+    }
+
+    /// Which element shows at `(x, y)`, from 0 to 1 across and down the picture.
+    pub(crate) fn element_at(&self, x: f64, y: f64) -> Option<Id> {
+        self.owners.get(self.hit_at(x, y)? as usize).copied()
+    }
+
+    fn hit_at(&self, x: f64, y: f64) -> Option<u32> {
         let at = |v: f64, n: u32| ((v * f64::from(n)).max(0.0) as usize).min((n as usize).saturating_sub(1));
-        let hit = self.hit.get(at(y, self.height) * self.width as usize + at(x, self.width))?;
-        self.surfaces.as_ref()?.of.get(hit).copied()
+        self.hit.get(at(y, self.height) * self.width as usize + at(x, self.width)).copied()
     }
 
     /// Whether it is `other` to the pixel: its colours, and what each pixel picks, its face, and whether it's covered.

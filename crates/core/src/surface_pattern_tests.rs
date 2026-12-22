@@ -230,6 +230,39 @@ fn pattern_lines_take_halftone_pick_as_their_element_and_go_when_too_fine() {
     assert!(lines(&d, id).is_empty());
 }
 
+/// A view's override gives a pattern to a face whose material has none, or that has no material, and to nothing else of it.
+#[test]
+fn a_views_override_reaches_a_plain_wall_and_one_of_no_material() {
+    let mut s = clad();
+    let plain = wall(&mut s, [1000.0, 0.0], [4000.0, 0.0]);
+    run(&mut s, "wall", json!({"points": [[7000, 0], [4500, 0]], "height": 3000}));
+    let bare = *s.model.elements.iter().rev().find(|(_, e)| e.category() == "wall").unwrap().0;
+    let south = from_south(&mut s);
+    let d = drawn(&s, south);
+    assert!(lines(&d, plain).is_empty() && lines(&d, bare).is_empty());
+    let front = json!({"pattern": "Courses", "color": [255, 0, 0]});
+    run(&mut s, "graphics", json!({"view": south, "categories": {"wall": {"projection": {"foreground": front}}}}));
+    let d = drawn(&s, south);
+    assert!(lines(&d, plain).len() > 20 && lines(&d, bare).len() > 20, "{} {}", lines(&d, plain).len(), lines(&d, bare).len());
+}
+
+/// However thin what is nearer is, a course stops at it: here two posts a pixel or two wide.
+#[test]
+fn a_thin_post_in_front_cuts_the_courses() {
+    let mut s = clad();
+    let id = wall(&mut s, [7000.0, 0.0], [1000.0, 0.0]);
+    for x in [3000.0, 5000.0] {
+        run(&mut s, "wall", json!({"points": [[x, -1000], [x, -1015]], "height": 3000}));
+    }
+    let south = from_south(&mut s);
+    // 200 of wall thickness is two pixels at this scale.
+    let view = View { scale: 0.01, width: 200, height: 100, ..VIEW };
+    run(&mut s, "fill_pattern", json!({"name": "Courses", "target": "model", "lines": [{"angle": 0, "spacing": 1000}]}));
+    let d = render::section_picture_and_over(&s.model, south, view, view, &[]).1;
+    let courses: Vec<_> = lines(&d, id).into_iter().filter(|l| (l[0].1 - 2000.0).abs() < 1.0).map(|l| ends(&l)).collect();
+    assert_eq!(courses.len(), 3, "{courses:?}");
+}
+
 /// A drawn tile's curves come round a corner of what hides them whole, in its own pen, and the picture is as it was.
 #[test]
 fn a_drawn_tile_keeps_its_pens_and_the_picture_is_untouched() {

@@ -3517,16 +3517,38 @@ mod tests {
                 };
                 let other = (0..n).filter(|&k| picked(&image, k) != picked(&cpu, k)).count();
                 assert!(other * 100 <= n, "{id}: {other} pixels of {n} pick otherwise");
-                // The surface patterns over it, by how long their lines are: an end behind something is to a pixel.
+                // The surface patterns over it, by how long their lines are where they show: an end behind something is to a
+                // pixel, and inside what the line cuts, which its fill covers, the two may see different backs.
                 let inked = |i: &bimcraft_core::view3d::Image| -> f64 {
+                    use bimcraft_core::geom::{P2, contains, dist_to_segment};
                     let d = render::section_over(&m, id, view, i);
-                    let long =
-                        |pts: &[(f32, f32)]| pts.windows(2).map(|w| f64::from((w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))).sum::<f64>();
-                    let of = |(p, part): (&render::Prim, &render::Part)| match p {
-                        render::Prim::Line { pts, .. } if *part == render::Part::Pattern => long(pts),
-                        _ => 0.0,
+                    let at = |p: &(f32, f32)| P2(f64::from(p.0), f64::from(p.1));
+                    let cut: Vec<Vec<P2>> = d
+                        .prims
+                        .iter()
+                        .zip(&d.parts)
+                        .filter_map(|(p, part)| match p {
+                            render::Prim::Fill { rings, .. } if *part == render::Part::Cut => Some(rings),
+                            _ => None,
+                        })
+                        .flatten()
+                        .map(|r| r.iter().map(at).collect())
+                        .collect();
+                    let covered = |q: P2| {
+                        cut.iter().any(|r| {
+                            contains(r, q) || r.iter().zip(r.iter().cycle().skip(1)).any(|(a, b)| dist_to_segment(q, *a, *b) < 1.5)
+                        })
                     };
-                    d.prims.iter().zip(&d.parts).map(of).sum()
+                    let mut shown = 0.0;
+                    for (p, _) in d.prims.iter().zip(&d.parts).filter(|(_, part)| **part == render::Part::Pattern) {
+                        let render::Prim::Line { pts, .. } = p else { continue };
+                        for (a, b) in pts.iter().zip(pts.iter().skip(1)).map(|(a, b)| (at(a), at(b))) {
+                            let n = a.dist(b).ceil().max(1.0);
+                            let clear = (0..n as usize).filter(|k| !covered(a + (b - a) * ((*k as f64 + 0.5) / n))).count();
+                            shown += a.dist(b) * clear as f64 / n;
+                        }
+                    }
+                    shown
                 };
                 let (ours, theirs) = (inked(&image), inked(&cpu));
                 assert!((ours - theirs).abs() <= 0.02 * theirs + 50.0, "{id}: {ours} px of pattern lines, the processor's {theirs}");
