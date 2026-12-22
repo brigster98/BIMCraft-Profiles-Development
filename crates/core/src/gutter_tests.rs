@@ -637,7 +637,9 @@ fn a_gutter_keeps_to_its_eave_when_its_roofs_outline_is_given_again_in_another_o
     run(&mut s, "edit_boundary", json!({"id": id, "sketch": lines}));
     let r = roof(&s.model, id);
     let south = (0..r.boundary.len())
-        .find(|k| crate::fascia::edge_run(r, *k).is_some_and(|(a, b)| a.1.abs() < 1e-6 && b.1.abs() < 1e-6))
+        .find(|k| {
+            crate::fascia::edge_runs(&s.model, r).get(*k).copied().flatten().is_some_and(|(a, b)| a.1.abs() < 1e-6 && b.1.abs() < 1e-6)
+        })
         .expect("a south edge");
     assert_eq!(r.gutters[0].edges, vec![south]);
     assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= 1e-6), "still along the south eave");
@@ -678,6 +680,7 @@ fn a_gutter_hangs_where_the_fascia_does_on_a_two_cut_eave_and_a_raised_one() {
         let mut p = set;
         p["id"] = json!(id);
         run(&mut s, "modify", p);
+        use crate::gutter::GutterOn;
         for on in [GutterOn::Bottom, GutterOn::Top] {
             let at = if on == GutterOn::Bottom { crate::fascia::FasciaAt::Bottom } else { crate::fascia::FasciaAt::Top };
             for k in 0..4 {
