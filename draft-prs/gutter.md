@@ -21,7 +21,7 @@ The fascia it builds on is in `main` (batch 19), so the diff against `main` is t
   - `fascia` with `corner`: any corner of the placed fascia's outline, each of which is an edge along the eave. With no `corner` it takes the outermost.
   - A gutter on a fascia moves with the fascia's type, offsets, angle and flips.
 - **Options:** `horizontal` and `vertical` offsets (±10 m), `angle` (-360° to 360°), `flip` and `upside_down` (Flip About Vertical and Horizontal Axis), and `mark`.
-- **Gutter types** (`types.gutter`, `type {category: gutter, name, profile, profile_type, material?}`): the type holds the profile and the material. Purge, rename, Insert from File and family rename all follow them.
+- **Gutter types** (`types.gutter`, `type {category: gutter, name, profile, profile_type, material?}`): the type holds the profile and the material. Purge, rename, Insert from File, family rename and material rename all follow them.
 - **Joins:** two runs mitre only when they are the same gutter (type, host edge, offsets, angle and flips) and their origins meet at the same x, y and z. A gutter never mitres with a fascia or a wall sweep. There is no join switch. Mitres look only at the same gutters on roofs whose footprint touches, so the cost grows with the roofs, not with their square.
 - **It follows the roof.** Edge numbers are renumbered when a command changes the footprint (`gutter::keep`, using the fascia's `remap_edges`). An eave that becomes a gable isn't built until it is an eave again.
 - **It follows the fascia.** A gutter comes off each eave its fascia leaves and is deleted with the fascia when it has no eaves left. `fascia_remove` says so in its reply.
@@ -58,6 +58,8 @@ A gutter hung on a cornice fascia, mitred at the corner:
 
 - Engine (`cargo test -p bimcraft-core`): 4,850 passed, 0 failed across 45 test binaries, 16 ignored, including `hostile_params_never_panic_or_break_the_model`. Run on ecbea577.
 - Desktop (`cargo test -p bimcraft-ui-egui`): 2,984 passed, 15 ignored. One test fails here, `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, because the cloud machine has no real graphics card. It does not touch gutters.
+
+On 6ac18a55: 147 engine tests on gutters, fascias and materials and 6 desktop gutter, Roof menu and icon tests pass, and Rust 1.100 clippy, fmt and `cargo i18n check` are clean.
 
 On 14fa9bea: 164 engine tests and 64 desktop gutter, fascia, schedule and menu tests pass, and Rust 1.100 clippy, fmt and `cargo i18n check` are clean.
 
