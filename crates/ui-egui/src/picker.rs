@@ -57,6 +57,8 @@ pub(crate) struct Trip {
     doc: DocId,
     row: Slot,
     dialog: Parked,
+    /// Type Properties that Edit Railing stood over, which waits with it.
+    under: Option<Box<TypeDialog>>,
     /// The family once the project has it from its document, and the type shown there.
     drawn: Option<RailProfile>,
 }
@@ -110,12 +112,35 @@ impl Slot {
             Slot::Upright(_) | Slot::Start(_) | Slot::End(_) => Category::Baluster,
         }
     }
+
+    /// What a family drawn for it is called, before its number.
+    fn name(self) -> &'static str {
+        t(match self {
+            Slot::Rail(_) => msg!("Rail Profile"),
+            Slot::Upright(_) => msg!("Baluster"),
+            Slot::Start(_) | Slot::End(_) => msg!("Newel"),
+            Slot::Fascia => msg!("Fascia Profile"),
+            Slot::Mullion => msg!("Mullion Profile"),
+            Slot::Nosing => msg!("Nosing"),
+            Slot::Cove => msg!("Cove"),
+        })
+    }
 }
 
 impl BimApp {
     /// What a dialog's picker asked for: the Family Editor opened and the dialog set aside, or a file asked for with the
     /// dialog left as it is. The dialog given back is still open.
-    pub(crate) fn picker_asked(&mut self, ctx: &Context, dialog: Parked, ask: Ask) -> Option<Parked> {
+    pub(crate) fn picker_asked(&mut self, ctx: &Context, mut dialog: Parked, ask: Ask) -> Option<Parked> {
+        // One dialog waits at a time: a second would put the first, and what was typed in it, out of reach.
+        if let Some(trip) = self.picker_trip.as_ref().filter(|_| ask.work != Work::Load) {
+            dialog.say(match self.family_of(trip.doc) {
+                Some(ed) => {
+                    tf("Another dialog waits for {}, which is still open: load it into the project or close it first.", &[ed.title()])
+                }
+                None => t("Another dialog waits to come back: close this one first.").to_string(),
+            });
+            return Some(dialog);
+        }
         let of = ask.now.as_ref().and_then(|p| Some((p, self.session.model.families.get(&p.family)?.clone())));
         let doc = match (ask.work, of) {
             (Work::Load, _) => {
@@ -132,7 +157,7 @@ impl BimApp {
             }
             (Work::New, _) => match ask.start {
                 Ok(f) => {
-                    let name = self.next_family_name();
+                    let name = self.free_family_name(&format!("{} ", ask.row.name()), 1);
                     self.open_new_family(&name, &f, None)
                 }
                 Err(text) => {
@@ -146,13 +171,16 @@ impl BimApp {
                 doc
             }
             (Work::Duplicate, Some((p, f))) => {
-                let taken = &self.session.model.families;
-                let name = (2..).map(|i| format!("{} {i}", p.family)).find(|n| !taken.contains_key(n)).unwrap_or_default();
+                // Nosing 1's copy is Nosing 2, and Bullnose's Bullnose 2.
+                let base = p.family.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end();
+                let base = if base.is_empty() { p.family.as_str() } else { base };
+                let name = self.free_family_name(&format!("{base} "), 2);
                 self.open_new_family(&name, &f, Some(&p.type_name))
             }
             (Work::Edit | Work::Duplicate, None) => return Some(dialog),
         };
-        self.picker_trip = Some(Trip { doc, row: ask.row, dialog, drawn: None });
+        let under = matches!(dialog, Parked::Railing(_)).then(|| self.type_dialog.take()).flatten().map(Box::new);
+        self.picker_trip = Some(Trip { doc, row: ask.row, dialog, under, drawn: None });
         let text = t("Load into Project and Close goes back to the dialog with this family picked").to_string();
         self.status = Status { text, error: false, folders: Vec::new() };
         None
@@ -181,7 +209,14 @@ impl BimApp {
                 let type_name = f.types.keys().next().cloned().unwrap_or_default();
                 d.set(row, RailProfile { family: name.to_string(), type_name });
             }
-            None => d.say(tf("{} isn't one of these: it is loaded, and not picked here", &[name])),
+            None => {
+                let of = |c| crate::editor::category_label(c);
+                let is = self.session.model.families.get(name).map(|f| of(f.category)).unwrap_or_default();
+                d.say(tf(
+                    "{} is of the category {}, and this list takes {}. It is loaded into the project, not picked here.",
+                    &[name, &is, &of(row.category())],
+                ));
+            }
         }
         self.reopen(d);
         true
@@ -197,13 +232,17 @@ impl BimApp {
 
     /// The dialog that waits for a family, back once its document is closed, or left with the family loaded; as it was, but
     /// for the family picked in the row that asked.
-    pub(crate) fn picker_return(&mut self) {
+    pub(crate) fn picker_return(&mut self, ctx: &Context) {
         let Some(trip) = &self.picker_trip else { return };
         let here = matches!(self.sheet, Sheet::Family(d, _) if d == trip.doc);
         if self.doc(trip.doc).is_some() && (here || trip.drawn.is_none()) {
             return;
         }
-        let Some(Trip { row, mut dialog, drawn, .. }) = self.picker_trip.take() else { return };
+        // Another opened meanwhile: this one waits till it is closed.
+        if self.railing_editor.is_some() || self.type_dialog.is_some() {
+            return;
+        }
+        let Some(Trip { row, mut dialog, under, drawn, .. }) = self.picker_trip.take() else { return };
         if let Some(mut p) = drawn
             && let Some(f) = self.session.model.families.get(&p.family)
         {
@@ -212,14 +251,16 @@ impl BimApp {
             }
             dialog.set(row, p);
         }
-        // Another project's by now, its type gone, or another opened meanwhile: nothing to come back to.
+        // Another project's by now, or its type gone: nothing to come back to.
         let m = &self.session.model;
         let still = match &dialog {
-            Parked::Railing(d) => self.railing_editor.is_none() && m.types.railing.contains_key(d.name()),
-            Parked::Type(d) => self.type_dialog.is_none() && d.still_of(m),
+            Parked::Railing(d) => m.types.railing.contains_key(d.name()),
+            Parked::Type(d) => d.still_of(m),
         };
+        self.type_dialog = under.filter(|d| d.still_of(m)).map(|d| *d);
         if still {
             self.reopen(dialog);
         }
+        crate::typeprops::still_shown(ctx);
     }
 }

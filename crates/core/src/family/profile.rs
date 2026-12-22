@@ -461,7 +461,6 @@ pub fn template_notes(template: &str) -> Result<(&'static str, serde_json::Value
     let Some(name) = PROFILE_TEMPLATES.iter().copied().find(|t| t.eq_ignore_ascii_case(template.trim())) else {
         return Err(format!("`template` is one of {}, not `{template}`", PROFILE_TEMPLATES.join(", ")));
     };
-    let note = |x: f64, y: f64, value: &str, align: &str, valign: &str| serde_json::json!({"text": {"at": [x, y], "height": NOTE, "value": value, "align": align, "valign": valign}});
     let gap = NOTE / 2.0;
     let notes = match name {
         // The host on the left of its face, the vertical centre plane.
@@ -513,6 +512,14 @@ pub fn template_family(template: &str) -> Result<Family, String> {
 }
 
 /// A profile to start drawing from: `template`'s notes, an outline of `lines` sized by `parameters`, and one type.
+/// A note of a template: `value` at (`x`, `y`) on the side of it `align` and `valign` say.
+fn note(x: f64, y: f64, value: &str, align: &str, valign: &str) -> serde_json::Value {
+    serde_json::json!({"text": {"at": [x, y], "height": NOTE, "value": value, "align": align, "valign": valign}})
+}
+
+/// What the one type of a profile to start from is called: a name that stays true once its outline is changed.
+pub const STANDARD: &str = "Standard";
+
 fn starter(template: &str, type_name: &str, parameters: &[(&str, f64)], lines: serde_json::Value) -> Result<Family, String> {
     use serde_json::json;
     if let Some((name, v)) = parameters.iter().find(|(_, v)| !v.is_finite() || *v <= 0.0 || *v > MAX_COORD) {
@@ -584,5 +591,10 @@ pub fn cove_starter(type_name: &str, size: f64) -> Result<Family, String> {
         {"start": ["Size", "-Size / 8"], "end": ["Size / 8", "-Size"], "turn": 90},
         {"start": ["Size / 8", "-Size"], "end": ["0", "-Size"]},
         {"start": ["0", "-Size"], "end": ["0", "0"]}]);
-    starter("Profile", type_name, &[("Size", size)], lines)
+    let mut f = starter("Profile", type_name, &[("Size", size)], lines)?;
+    let notes =
+        serde_json::json!([note(-NOTE, NOTE, "Tread Underside", "right", "bottom"), note(-NOTE, -OUT, "Riser Face", "right", "middle")]);
+    f.symbols = serde_json::from_value(notes).map_err(|e| e.to_string())?;
+    f.check(&|_| true)?;
+    Ok(f)
 }

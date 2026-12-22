@@ -14,6 +14,7 @@ use std::sync::Arc;
 use bimcraft_core::curtain::MullionPosition;
 use bimcraft_core::dims::{self, Signs};
 use bimcraft_core::element_json_with;
+use bimcraft_core::family::profile::STANDARD;
 use bimcraft_core::family::{Kind as Holds, Under, Val, profile};
 use bimcraft_core::library::Kind as LibKind;
 use bimcraft_core::model::{
@@ -6141,15 +6142,14 @@ impl BimApp {
         if let Some((row, work)) = work {
             let units = model.units;
             let size = |key: &str, usual: f64| d.size(key, units).filter(|v| *v > 0.0).unwrap_or(usual);
-            let sized = |a: f64, b: f64| format!("{} x {}", units.length(a), units.length(b));
             let (now, start) = match row {
                 Slot::Mullion => {
                     let (w, h) = (size("width", 50.0), size("depth", 150.0));
-                    (d.mullion_profile.as_ref().map(|(now, _)| now.clone()), profile::mullion_starter(&sized(w, h), w, h))
+                    (d.mullion_profile.as_ref().map(|(now, _)| now.clone()), profile::mullion_starter(STANDARD, w, h))
                 }
                 _ => {
                     let (w, h) = FASCIA_BOARD;
-                    (d.fascia_profile.clone(), profile::fascia_starter(&sized(w, h), w, h))
+                    (d.fascia_profile.clone(), profile::fascia_starter(STANDARD, w, h))
                 }
             };
             d.ask = Some(Ask { row, work, now: now.as_deref().and_then(labelled), start });

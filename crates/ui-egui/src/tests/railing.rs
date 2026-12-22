@@ -291,7 +291,7 @@ fn a_rails_profile_is_drawn_from_edit_railing_which_waits_for_it() {
     press(&mut h, "Top Rail");
     press(&mut h, "New");
     h.run();
-    assert_eq!(title(&h).as_deref(), Some("Family1"), "the Family Editor, on a profile to change");
+    assert_eq!(title(&h).as_deref(), Some("Rail Profile 1"), "the Family Editor, on a profile to change");
     assert!(!shown(&h), "the dialog waits");
     let f = h.state().active_family().unwrap().family().unwrap();
     assert!(f.is_profile());
@@ -304,7 +304,7 @@ fn a_rails_profile_is_drawn_from_edit_railing_which_waits_for_it() {
     // The baluster every type has until told otherwise, and the one added.
     assert_eq!((before.posts.len(), t.posts.len()), (0, 2), "what was typed is kept");
     let top = t.rails.iter().find(|r| r.name == "Top Rail").unwrap();
-    assert_eq!(top.profile.as_ref().map(|p| p.family.as_str()), Some("Family1"));
+    assert_eq!(top.profile.as_ref().map(|p| p.family.as_str()), Some("Rail Profile 1"));
     // It starts at the rail's own shape and size, so the railing stands as high as it did.
     assert_eq!(bimcraft_core::railings::height(&t), bimcraft_core::railings::height(&before));
 
@@ -313,7 +313,7 @@ fn a_rails_profile_is_drawn_from_edit_railing_which_waits_for_it() {
     press(&mut h, "Top Rail");
     press(&mut h, "Duplicate");
     h.run();
-    assert_eq!(title(&h).as_deref(), Some("Family1 2"));
+    assert_eq!(title(&h).as_deref(), Some("Rail Profile 2"));
     press(&mut h, "Close Family");
     h.run();
     if h.query_by_label("Close Without Loading").is_some() {
@@ -323,7 +323,7 @@ fn a_rails_profile_is_drawn_from_edit_railing_which_waits_for_it() {
     assert!(shown(&h));
     press(&mut h, "Edit");
     h.run();
-    assert_eq!(title(&h).as_deref(), Some("Family1"));
+    assert_eq!(title(&h).as_deref(), Some("Rail Profile 1"));
     press(&mut h, "Load into Project and Close");
     h.run();
     assert!(shown(&h));
@@ -359,7 +359,7 @@ fn a_balusters_family_is_loaded_from_edit_railing() {
     press(&mut h, "Baluster");
     press(&mut h, "Load…");
     answer(&mut h, &stool);
-    assert!(h.query_by_label_contains("Stool isn't one of these").is_some());
+    assert!(h.query_by_label_contains("Stool is of the category").is_some());
     // A load given up at its question is not picked, nor is the next one that no row asked for.
     press(&mut h, "Load…");
     answer(&mut h, &there);

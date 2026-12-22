@@ -2,7 +2,7 @@
 //! project's building code decides, and its number shows greyed); how its stairs show in plan on the level below, their
 //! own level and the level above; and the line patterns and the fill they are drawn with.
 
-use bimcraft_core::family::profile;
+use bimcraft_core::family::profile::{self, STANDARD};
 use bimcraft_core::model::{Model, PlanPart, PlanShow, StairType};
 use bimcraft_core::stairs::trim;
 use bimcraft_core::units::Units;
@@ -75,6 +75,8 @@ pub(crate) struct StairDraft {
     cove_material: String,
     /// What a family's New, Edit, Duplicate or Load asked for this frame.
     pub(crate) ask: Option<Ask>,
+    /// Tread Return as ticked this frame, where a profile draws the nosing.
+    returned: Option<bool>,
     /// Whether its plans number its treads.
     numbers: bool,
     /// A monolithic stair's step profile, as it reads: square, or the riser slanted back by the nosing.
@@ -206,6 +208,7 @@ impl StairDraft {
             cove_profile: kind.cove_profile.map_or(String::new(), |p| profile_label(&p.family, &p.type_name)),
             cove_material: kind.cove_material,
             ask: None,
+            returned: None,
             numbers: kind.numbers,
             begin_riser: !kind.start_tread,
             end_riser: !kind.end_tread,
@@ -301,7 +304,7 @@ impl StairDraft {
         let c = self.construction;
         // A profile sets how far its piece stands out.
         if (key == "nosing_cove" && !self.cove_profile.is_empty())
-            || (matches!(key, "nosing" | "cover_nosing" | "nosing_return") && !self.nosing_profile.is_empty())
+            || (matches!(key, "nosing" | "cover_nosing") && !self.nosing_profile.is_empty())
         {
             return c == "monolithic" && key == "nosing" && self.slanted();
         }
@@ -436,16 +439,9 @@ impl StairDraft {
         tb.note(t("A finish laid over the treads and risers, such as stone or timber. Risers are measured from finish to finish."));
         size(tb, "tread_cover", msg!("Tread Finish Thickness"), msg!("How thick the finish on each tread and landing is. 0 for none."));
         size(tb, "riser_cover", msg!("Riser Finish Thickness"), msg!("How thick the finish on the face of each riser is. 0 for none."));
+        // A nosing drawn by a profile stands out as far as that does.
         if self.nosing_profile.is_empty() {
-            // A nosing drawn by a profile stands out as far as that does.
-            if self.nosing_profile.is_empty() {
-                size(
-                    tb,
-                    "cover_nosing",
-                    msg!("Finish Nosing"),
-                    msg!("How far the tread finish stands out past the riser finish below it."),
-                );
-            }
+            size(tb, "cover_nosing", msg!("Finish Nosing"), msg!("How far the tread finish stands out past the riser finish below it."));
         }
         if self.has_open_side() {
             size(tb, "cover_side", msg!("Finish Side Overhang"), msg!("How far the tread finish stands out past an open side."));
@@ -490,6 +486,13 @@ impl StairDraft {
         );
         choose(tb, t("Cut Mark"), &mut self.cut_mark, &CUT_MARKS);
         tb.check_about(t("Tread Numbers"), &mut self.numbers, t("Number each tread in plan, from the bottom up."));
+        // Tread Return ticked or not for a nosing a profile draws, whose length it then has.
+        if let Some(on) = self.returned.take()
+            && let Some((_, _, _, typed, original)) = fields.iter_mut().find(|f| f.1 == "nosing_return")
+        {
+            *typed = m.field(if on { trim::nosing(m, &kind).reach().max(1.0) } else { 0.0 });
+            original.edited = true;
+        }
     }
 }
 
@@ -511,13 +514,12 @@ impl StairDraft {
         let out = m.length(trim::nosing(m, kind).reach());
         let thick = trim::thickness(kind);
         let usual = |v: f64, or: f64| if v > 0.0 { v } else { or };
-        let units = m.units;
 
         let of_sizes = t("Shaped by Its Sizes");
         let shared = sharing(m, "stair", name, labelled(&self.nosing_profile));
         if let Some(work) = tb.family(t("Nosing Profile"), &mut self.nosing_profile, Some(of_sizes), &profiles, shared) {
             let (n, thick) = (usual(kind.nosing, NOSING), usual(thick, TREAD));
-            let start = profile::nosing_starter(&format!("{} x {}", units.length(n), units.length(thick)), n, thick);
+            let start = profile::nosing_starter(STANDARD, n, thick);
             self.ask = Some(Ask { row: Slot::Nosing, work, now: labelled(&self.nosing_profile), start });
         }
         if self.nosing_profile.is_empty() {
@@ -533,6 +535,19 @@ impl StairDraft {
             }
         } else {
             tb.shown(t("Nosing Length"), &out);
+            // The profile says how far; whether it goes round an open side is still the type's.
+            if self.has_open_side() {
+                let was = kind.nosing_return > 0.0;
+                let mut on = was;
+                tb.check_about(
+                    t("Tread Return"),
+                    &mut on,
+                    t("The nosing's profile is carried round the end of each tread at an open side."),
+                );
+                if on != was {
+                    self.returned = Some(on);
+                }
+            }
         }
         let same = t("Same as Tread").to_string();
         or_same(tb, t("Nosing Material"), &mut self.nosing_material, &same, materials);
@@ -540,7 +555,7 @@ impl StairDraft {
         let shared = sharing(m, "stair", name, labelled(&self.cove_profile));
         if let Some(work) = tb.family(t("Cove Profile"), &mut self.cove_profile, Some(of_sizes), &profiles, shared) {
             let c = usual(kind.nosing_cove, COVE);
-            let start = profile::cove_starter(&units.length(c), c);
+            let start = profile::cove_starter(STANDARD, c);
             self.ask = Some(Ask { row: Slot::Cove, work, now: labelled(&self.cove_profile), start });
         }
         if self.cove_profile.is_empty() {

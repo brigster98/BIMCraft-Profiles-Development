@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use bimcraft_core::family::Category;
+use bimcraft_core::family::profile::STANDARD;
 use bimcraft_core::geom::P2;
 use bimcraft_core::model::{
     Element, Id, Model, PanelPart, ParameterKind, PartAt, PartShape, Placing, PostKind, PostPart, RailPart, RailProfile, RailingPartKind,
@@ -51,9 +52,16 @@ pub(crate) struct RailingEditor {
     ask: Option<Ask>,
 }
 
-/// How long the preview's side view is, mm: two bays of the posts' spacing, or 2.4 m.
+/// How long the preview's side view is, mm: two bays of the posts' spacing, or 2.4 m; never so long that it reads as a
+/// sliver, for posts that only stand at the ends.
 fn sample_length(posts: &[PostPart]) -> f64 {
-    posts.iter().filter(|p| p.kind == PostKind::Post && p.spacing > 0.0).map(|p| p.spacing * 2.0).reduce(f64::min).unwrap_or(2400.0)
+    posts
+        .iter()
+        .filter(|p| p.kind == PostKind::Post && p.spacing > 0.0)
+        .map(|p| p.spacing * 2.0)
+        .reduce(f64::min)
+        .unwrap_or(2400.0)
+        .min(6000.0)
 }
 
 /// A length in a field of the project's units, dragged or typed.
@@ -108,18 +116,13 @@ fn under(ui: &mut Ui, m: &Model, name: &str, now: Option<&RailProfile>) -> Optio
     work
 }
 
-/// What a family's type of these sizes is called, in the project's units.
-fn size_name(units: Units, round: bool, w: f64, h: f64) -> String {
-    if round { units.length(w) } else { format!("{} x {}", units.length(w), units.length(h)) }
-}
-
 /// The baluster a new family starts as: New Family's, as wide as the part it is drawn for.
-fn upright_starter(units: Units, width: f64) -> Result<bimcraft_core::family::Family, String> {
+fn upright_starter(width: f64) -> Result<bimcraft_core::family::Family, String> {
     let mut f = crate::editor::FamilyEditor::blank(Category::Baluster).family()?;
     if let Some(p) = f.parameters.iter_mut().find(|p| p.name == "Width") {
         p.value = json!(width);
     }
-    f.types = [(units.length(width), std::collections::BTreeMap::new())].into();
+    f.types = [(STANDARD.to_string(), std::collections::BTreeMap::new())].into();
     Ok(f)
 }
 
@@ -446,7 +449,7 @@ impl RailingEditor {
                     if let Some(work) = under(ui, m, &name, r.profile.as_ref()) {
                         let round = r.shape == PartShape::Circle;
                         let (w, h) = (r.width, if round { r.width } else { r.depth });
-                        let start = bimcraft_core::family::profile::rail_starter(&size_name(units, round, w, h), round, w, h);
+                        let start = bimcraft_core::family::profile::rail_starter(STANDARD, round, w, h);
                         ask = Some(Ask { row: Slot::Rail(i), work, now: r.profile.clone(), start });
                     }
                     if r.profile.is_none() {
@@ -515,7 +518,7 @@ impl RailingEditor {
                         (q.shape, q.family) = now;
                     }
                     if let Some(work) = under(ui, m, &name, q.family.as_ref()) {
-                        ask = Some(Ask { row: Slot::Upright(i), work, now: q.family.clone(), start: upright_starter(units, q.width) });
+                        ask = Some(Ask { row: Slot::Upright(i), work, now: q.family.clone(), start: upright_starter(q.width) });
                     }
                     if q.family.is_none() {
                         let round = q.shape == PartShape::Circle;
@@ -544,7 +547,7 @@ impl RailingEditor {
                         ] {
                             row(ui, label, |ui| pick(ui, salt, own, &others));
                             if let Some(work) = under(ui, m, &name, own.as_ref()) {
-                                ask = Some(Ask { row: at, work, now: own.clone(), start: upright_starter(units, q.width) });
+                                ask = Some(Ask { row: at, work, now: own.clone(), start: upright_starter(q.width) });
                             }
                         }
                     });

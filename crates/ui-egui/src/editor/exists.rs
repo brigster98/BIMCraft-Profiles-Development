@@ -384,6 +384,8 @@ impl BimApp {
                 self.component = Some((loading.name, first));
             }
         }
+        // Refused, it isn't the row's; nor is the next file loaded.
+        self.picker_load = None;
     }
 
     /// Several projects open: Load into Project asks which project takes the family, then loads it there. Cancel, the

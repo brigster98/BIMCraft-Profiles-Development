@@ -151,6 +151,22 @@ pub(crate) fn head(
 
 /// The type's parameters: a table of two columns under its header, its rows drawn by `add`. It scrolls in what the window has
 /// left over the dialog's foot, `below` tall (its buttons, and what it says under the table).
+fn table_shown() -> UiId {
+    UiId::unique("type-properties-shown")
+}
+
+/// Whether a type's table was on screen a frame ago.
+fn shown_last(ctx: &egui::Context) -> bool {
+    let now = ctx.cumulative_frame_nr();
+    ctx.data(|d| d.get_temp::<u64>(table_shown())).is_some_and(|n| n + 1 >= now)
+}
+
+/// A type's table counts as on screen now: also one that comes back from a trip, which goes on from where it was scrolled to.
+pub(crate) fn still_shown(ctx: &egui::Context) {
+    let now = ctx.cumulative_frame_nr();
+    ctx.data_mut(|d| d.insert_temp(table_shown(), now));
+}
+
 pub(crate) fn table(ui: &mut Ui, salt: &str, below: f32, add: impl FnOnce(&mut Table)) {
     ui.label(RichText::new(t("Type Parameters")).font(semibold(13.0)));
     ui.add_space(4.0);
@@ -169,36 +185,40 @@ pub(crate) fn table(ui: &mut Ui, salt: &str, below: f32, add: impl FnOnce(&mut T
         }
         p.line_segment([pos2(r.left() + split, r.top()), pos2(r.left() + split, r.bottom())], Stroke::new(1.0, pal().border));
         p.line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0, pal().border));
-        ScrollArea::vertical().id_salt((salt, "rows")).max_height(body).min_scrolled_height(body).auto_shrink([false, false]).show(
-            ui,
-            |ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                let top = ui.cursor().top();
-                let mut table = Table {
-                    ui,
-                    salt: UiId::unique((salt, "table")),
-                    split,
-                    open: true,
-                    group_no: 0,
-                    row_no: 0,
-                    enabled: true,
-                    rows: Vec::new(),
-                    lit: Vec::new(),
-                    seek: false,
-                };
-                add(&mut table);
-                let Table { ui, rows, .. } = table;
-                // The column's rule runs down through the empty rows under the last.
-                let used = ui.cursor().top() - top;
-                if used < body {
-                    ui.allocate_exact_size(vec2(width, body - used), Sense::hover());
-                }
-                let x = ui.min_rect().left() + split;
-                for (a, b) in rows.into_iter().chain([(top + used, ui.cursor().top())]) {
-                    ui.painter().line_segment([pos2(x, a), pos2(x, b)], Stroke::new(1.0, pal().border));
-                }
-            },
-        );
+        let mut rows =
+            ScrollArea::vertical().id_salt((salt, "rows")).max_height(body).min_scrolled_height(body).auto_shrink([false, false]);
+        // Opened anew it starts at its top, not where the last type's was left.
+        if !shown_last(ui.ctx()) {
+            rows = rows.vertical_scroll_offset(0.0);
+        }
+        still_shown(ui.ctx());
+        rows.show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let top = ui.cursor().top();
+            let mut table = Table {
+                ui,
+                salt: UiId::unique((salt, "table")),
+                split,
+                open: true,
+                group_no: 0,
+                row_no: 0,
+                enabled: true,
+                rows: Vec::new(),
+                lit: Vec::new(),
+                seek: false,
+            };
+            add(&mut table);
+            let Table { ui, rows, .. } = table;
+            // The column's rule runs down through the empty rows under the last.
+            let used = ui.cursor().top() - top;
+            if used < body {
+                ui.allocate_exact_size(vec2(width, body - used), Sense::hover());
+            }
+            let x = ui.min_rect().left() + split;
+            for (a, b) in rows.into_iter().chain([(top + used, ui.cursor().top())]) {
+                ui.painter().line_segment([pos2(x, a), pos2(x, b)], Stroke::new(1.0, pal().border));
+            }
+        });
     });
 }
 

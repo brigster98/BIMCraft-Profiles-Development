@@ -10056,6 +10056,8 @@ impl BimApp {
         self.roof_slope_window(ctx);
         self.check_roof_edge_edit();
         self.site_windows(ctx);
+        // Before both windows it brings back, so Edit Railing comes up over Type Properties again.
+        self.picker_return(ctx);
         self.type_properties(ctx);
         self.curtain_location_window(ctx);
         self.delete_rooms_window(ctx);
@@ -10114,7 +10116,6 @@ impl BimApp {
         self.section_type_window(ctx);
         self.elevation_type_window(ctx);
         self.curtain_editor_window(ctx);
-        self.picker_return();
         self.railing_editor_window(ctx);
         self.go_to_view_window(ctx);
         self.curtain_message(ctx);

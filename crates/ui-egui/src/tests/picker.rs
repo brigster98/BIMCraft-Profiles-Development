@@ -45,14 +45,21 @@ fn a_stairs_nosing_and_cove_are_drawn_from_its_type_which_waits_for_them() {
     // Its length is the profile's now, shown and not typed, and so is its return.
     assert!(h.query_by_role_and_label(Role::TextInput, "Nosing Length").is_none());
     assert!(h.query_by_role_and_label(Role::TextInput, "Tread Return").is_none());
+    // Whether it is returned round the open side is still the type's to say.
+    let tick = h.get_by_role_and_label(Role::CheckBox, "Tread Return");
+    tick.scroll_to_me();
+    h.run();
+    h.get_by_role_and_label(Role::CheckBox, "Tread Return").click();
+    h.run();
     work(&mut h, "Cove Profile", "New");
     press(&mut h, "Load into Project and Close");
     h.run();
     press(&mut h, "OK");
     let t = &h.state().session.model.types.stair["Cut"];
     assert!((t.stringer_width - 44.45).abs() < 1e-6, "what was typed is kept: {}", t.stringer_width);
-    assert_eq!(t.nosing_profile.as_ref().map(|p| p.family.as_str()), Some("Family1"));
-    assert_eq!(t.cove_profile.as_ref().map(|p| p.family.as_str()), Some("Family2"));
+    assert_eq!(t.nosing_profile.as_ref().map(|p| p.family.as_str()), Some("Nosing 1"));
+    assert_eq!(t.cove_profile.as_ref().map(|p| p.family.as_str()), Some("Cove 1"));
+    assert_eq!(t.nosing_return, 0.0, "the return taken off");
     assert!((t.nosing - 32.0).abs() < 0.1, "New starts at the size it had: {}", t.nosing);
 }
 
@@ -103,6 +110,51 @@ fn a_mullions_and_a_fascias_profile_have_the_same_buttons() {
     h.run();
     press(&mut h, "OK");
     assert!(h.state().session.model.types.mullion[&mullion].is_profiled());
+}
+
+/// As a person gets there: a railing picked, Edit Type, Rail Structure's Edit. Type Properties, which Edit Railing stands
+/// over, waits too, and both come back in their order.
+#[test]
+fn edit_railing_opened_from_type_properties_leaves_the_drawing_clear() {
+    let mut h = app(BOX);
+    h.set_size(vec2(1400., 1000.));
+    let m = std::sync::Arc::clone(&h.state().session.model);
+    h.state_mut().type_dialog = Some(crate::properties::TypeDialog::new(&m, "railing", "Railing - 1000mm".into(), Vec::new(), false));
+    h.run();
+    press(&mut h, "Edit…");
+    press(&mut h, "Top Rail");
+    press(&mut h, "New");
+    h.run();
+    assert_eq!(h.state().active_family().map(|e| e.title().to_string()).as_deref(), Some("Rail Profile 1"));
+    assert!(h.state().type_dialog.is_none() && h.state().railing_editor.is_none(), "nothing over the drawing");
+
+    // Another type opened meanwhile asks for a family too: it is told, and the first still waits.
+    h.state_mut().open_sheet(crate::Sheet::Plan(m.levels()[0].0));
+    h.run();
+    assert!(h.state().railing_editor.is_none(), "the family is still open");
+    h.state_mut().open_railing_editor("Railing - 1000mm");
+    h.run();
+    press(&mut h, "Top Rail");
+    press(&mut h, "New");
+    h.run();
+    assert!(h.query_by_label_contains("Another dialog waits for Rail Profile 1").is_some());
+    press(&mut h, "Cancel");
+    let doc = h.state().families[0].id;
+    h.state_mut().open_sheet(crate::Sheet::Family(doc, Some(bimcraft_core::family::views::Which::Plan)));
+    h.run();
+    press(&mut h, "Load into Project and Close");
+    h.run();
+    h.run();
+    assert!(h.state().type_dialog.is_some() && h.state().railing_editor.is_some(), "both are back");
+    // Edit Railing stands over Type Properties, as before: its OK is the lower one.
+    let oks: Vec<Pos2> = h.get_all_by_label("OK").map(|n| n.rect().center()).collect();
+    let lower = oks.iter().copied().max_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+    click_at(&mut h, lower);
+    h.run();
+    assert!(h.state().railing_editor.is_none() && h.state().type_dialog.is_some(), "{oks:?}");
+    press(&mut h, "OK");
+    let t = &h.state().session.model.types.railing["Railing - 1000mm"];
+    assert_eq!(t.rails[0].profile.as_ref().map(|p| p.family.as_str()), Some("Rail Profile 1"));
 }
 
 /// What the rows look like: `BIMCRAFT_SHOTS=<folder>` writes a stair type's Nosing and Cove, a fascia type and Edit Railing
