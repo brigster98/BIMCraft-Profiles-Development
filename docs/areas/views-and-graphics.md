@@ -886,7 +886,8 @@ without `lines`), it is rescaled (`retargeted`), and the dialog offers Redefine 
 picks the lines and corners again and keeps its name and type. A pattern holds at most `MAX_FAMILIES`
 (256) families. In the desktop, New Pattern > Custom hides the dialog while the lines are picked as anything is (Enter, or the
 right-click menu's Finish), then the corners (`Tool::PatternCorner`), and brings it back with the pattern previewed: OK, Pick
-Again, Cancel. Esc, another tool or another view brings the dialog back. `pat.rs` reads and writes PAT files (`;%UNITS`,
+Again, Cancel. Detail Line and a filled region's sketch may draw what is picked meanwhile; Esc, another tool or another view
+brings the dialog back. `pat.rs` reads and writes PAT files (`;%UNITS`,
 `;%TYPE`, a negative offset stepping the other way; a pattern that can't be one left out with why) for the dialog and for the
 `import_fill_patterns` and `export_fill_patterns` commands. A PAT file is hostile input: `read` stops after `MAX_PATTERNS`
 (2,000) patterns and counts the rest, `Read::left_out` names the first `MAX_LEFT_OUT` (100) with `left_out_count` for all, a line

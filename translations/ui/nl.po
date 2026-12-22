@@ -265,8 +265,8 @@ msgstr "<Ontbreekt>"
 #: crates/ui-egui/src/adaptive_editor.rs:750
 #: crates/ui-egui/src/display.rs:34
 #: crates/ui-egui/src/editor/dimensions.rs:27
-#: crates/ui-egui/src/fillpatterns.rs:400
-#: crates/ui-egui/src/fillpatterns.rs:402
+#: crates/ui-egui/src/fillpatterns.rs:405
+#: crates/ui-egui/src/fillpatterns.rs:407
 #: crates/ui-egui/src/graphics.rs:809
 #: crates/ui-egui/src/graphics.rs:1668
 #: crates/ui-egui/src/graphics.rs:1670
@@ -1199,7 +1199,7 @@ msgstr "Bordes toevoegen"
 msgid "Add Landings Due"
 msgstr "Vereiste bordessen toevoegen"
 
-#: crates/ui-egui/src/fillpatterns.rs:453
+#: crates/ui-egui/src/fillpatterns.rs:458
 #: crates/ui-rune/src/discipline/patternlines.rs:160
 msgid "Add Line"
 msgstr "Lijn toevoegen"
@@ -2932,7 +2932,7 @@ msgstr "Terug naar de pennen waarmee een project begint"
 msgid "Back to the project ({}D)"
 msgstr "Terug naar het project ({}D)"
 
-#: crates/ui-egui/src/fillpatterns.rs:784
+#: crates/ui-egui/src/fillpatterns.rs:790
 msgid "Back to the type"
 msgstr "Terug naar het type"
 
@@ -2948,7 +2948,7 @@ msgstr "Terug naar {}"
 msgid "Background"
 msgstr "Achtergrond"
 
-#: crates/ui-egui/src/fillpatterns.rs:510
+#: crates/ui-egui/src/fillpatterns.rs:515
 msgid "Background Color"
 msgstr "Achtergrondkleur"
 
@@ -2961,7 +2961,7 @@ msgstr "Achtergrondkleur"
 msgid "Background Grids"
 msgstr "Achtergrondrasters"
 
-#: crates/ui-egui/src/fillpatterns.rs:510
+#: crates/ui-egui/src/fillpatterns.rs:515
 msgid "Background Pattern"
 msgstr "Achtergrondpatroon"
 
@@ -4357,7 +4357,7 @@ msgstr "Wijzigingen toegepast."
 msgid "Changes nothing: both projects go on using the same file."
 msgstr "Verandert niets: beide projecten blijven hetzelfde bestand gebruiken."
 
-#: crates/ui-egui/src/fillpatterns.rs:527
+#: crates/ui-egui/src/fillpatterns.rs:532
 msgid "Changes to a type affect every filled region of that type."
 msgstr "Wijzigingen aan een type gelden voor elk gevuld gebied van dat type."
 
@@ -7321,7 +7321,7 @@ msgstr "Gebogen"
 
 #: crates/ui-egui/src/codes.rs:1029
 #: crates/ui-egui/src/export/mod.rs:882
-#: crates/ui-egui/src/fillpatterns.rs:665
+#: crates/ui-egui/src/fillpatterns.rs:671
 #: crates/ui-egui/src/footer.rs:311
 #: crates/ui-egui/src/materials.rs:360
 #: crates/ui-egui/src/standards.rs:802
@@ -7765,8 +7765,8 @@ msgstr "Graden, 6:12 of 50%. Druk op Enter en dan op Toepassen. Leeg/0 gebruikt 
 #: crates/ui-egui/src/editor/nested.rs:401
 #: crates/ui-egui/src/editor/sketch.rs:2178
 #: crates/ui-egui/src/electrical.rs:277
-#: crates/ui-egui/src/fillpatterns.rs:441
-#: crates/ui-egui/src/fillpatterns.rs:633
+#: crates/ui-egui/src/fillpatterns.rs:446
+#: crates/ui-egui/src/fillpatterns.rs:639
 #: crates/ui-egui/src/graphics.rs:592
 #: crates/ui-egui/src/linestyles/creator.rs:182
 #: crates/ui-egui/src/linestyles.rs:211
@@ -8599,7 +8599,7 @@ msgstr "Niet"
 msgid "Don't Save"
 msgstr "Niet opslaan"
 
-#: crates/ui-egui/src/fillpatterns.rs:456
+#: crates/ui-egui/src/fillpatterns.rs:461
 #: crates/ui-egui/src/lib.rs:6288
 #: crates/ui-egui/src/lib.rs:6453
 msgid "Done"
@@ -8737,7 +8737,7 @@ msgstr "BIMCraft {} downloaden…"
 msgid "Downloads and checks the update; BIMCraft then closes, updates and starts again."
 msgstr "Downloadt en controleert de update; BIMCraft sluit dan, werkt bij en start opnieuw."
 
-#: crates/ui-egui/src/fillpatterns.rs:597
+#: crates/ui-egui/src/fillpatterns.rs:602
 msgid "Drafting"
 msgstr "Tekenen"
 
@@ -8871,6 +8871,10 @@ msgstr "Vóór het model tekenen"
 msgid "Draw one outline, with any openings inside it: these lines make {} separate outlines."
 msgstr "Teken één omtrek, met eventuele openingen erin: deze lijnen maken {} afzonderlijke omtrekken."
 
+#: crates/ui-egui/src/lib.rs:9028
+msgid "Draw or select the tile's detail lines and filled regions, then press Enter. Esc goes back to Fill Patterns."
+msgstr ""
+
 #: crates/ui-egui/src/export/mod.rs:608
 msgid "Draw region…"
 msgstr "Gebied tekenen…"
@@ -8934,7 +8938,7 @@ msgstr "Voorbeeld wordt getekend…"
 msgid "Drawing…"
 msgstr "Tekening…"
 
-#: crates/ui-egui/src/fillpatterns.rs:669
+#: crates/ui-egui/src/fillpatterns.rs:675
 msgid "Drawn Tile"
 msgstr ""
 
@@ -8943,7 +8947,11 @@ msgstr ""
 msgid "Drawn by"
 msgstr "Getekend door"
 
-#: crates/ui-egui/src/fillpatterns.rs:610
+#: crates/ui-egui/src/fillpatterns.rs:616
+msgid "Drawn tile, {} mark"
+msgstr ""
+
+#: crates/ui-egui/src/fillpatterns.rs:616
 msgid "Drawn tile, {} marks"
 msgstr ""
 
@@ -9071,7 +9079,7 @@ msgstr "Elk is een lengte, en Bovenkant mag leeg blijven voor het niveau erboven
 msgid "Each line of a pattern: its angle, its origin and the spacing of its parallel lines. Dashes and shifts stay as the pattern has them."
 msgstr "Elke lijn van een patroon: de hoek, de oorsprong en de afstand tussen de evenwijdige lijnen. Streepjes en verschuivingen blijven zoals in het patroon."
 
-#: crates/ui-egui/src/fillpatterns.rs:626
+#: crates/ui-egui/src/fillpatterns.rs:632
 msgid "Each line's angle, origin and spacing"
 msgstr "De hoek, de oorsprong en de tussenafstand van elke lijn"
 
@@ -9340,8 +9348,8 @@ msgstr "Hosts bewerken: kies de trappen, hellingbanen, vloeren, daken en toposol
 msgid "Edit Label"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:577
-#: crates/ui-egui/src/fillpatterns.rs:626
+#: crates/ui-egui/src/fillpatterns.rs:582
+#: crates/ui-egui/src/fillpatterns.rs:632
 msgid "Edit Lines"
 msgstr "Lijnen bewerken"
 
@@ -10177,7 +10185,7 @@ msgstr "Export geannuleerd: {} naar {} geschreven voordat hij stopte."
 msgid "Export {} Checked…"
 msgstr "{} aangevinkte exporteren…"
 
-#: crates/ui-egui/src/fillpatterns.rs:682
+#: crates/ui-egui/src/fillpatterns.rs:688
 #: crates/ui-egui/src/parameters.rs:993
 #: crates/ui-egui/src/parameters.rs:1572
 msgid "Export..."
@@ -10342,7 +10350,7 @@ msgstr "Families"
 msgid "Families checked: {}   Parameters to create: {}"
 msgstr "Gecontroleerde families: {}   Aan te maken parameters: {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:569
+#: crates/ui-egui/src/fillpatterns.rs:574
 msgid "Families of parallel lines, or drawn tiles: drafting ones mm on paper, the same at any scale; model ones mm in the building."
 msgstr ""
 
@@ -10611,7 +10619,7 @@ msgstr "Lijnen van het vulpatroon"
 
 #: crates/core/src/commands.rs:3937
 #: crates/ui-egui/src/asset_manager.rs:20
-#: crates/ui-egui/src/fillpatterns.rs:767
+#: crates/ui-egui/src/fillpatterns.rs:773
 msgid "Fill Patterns"
 msgstr "Vulpatronen"
 
@@ -10637,12 +10645,12 @@ msgstr "Vulkleur"
 msgid "Fill of the Visible Part"
 msgstr "Vulling van het zichtbare deel"
 
-#: crates/ui-egui/src/fillpatterns.rs:825
-#: crates/ui-egui/src/fillpatterns.rs:829
+#: crates/ui-egui/src/fillpatterns.rs:831
+#: crates/ui-egui/src/fillpatterns.rs:835
 msgid "Fill patterns"
 msgstr "Vulpatronen"
 
-#: crates/ui-egui/src/fillpatterns.rs:1002
+#: crates/ui-egui/src/fillpatterns.rs:1013
 msgid "Fill patterns exported to {}"
 msgstr "Vulpatronen geëxporteerd naar {}"
 
@@ -10680,7 +10688,7 @@ msgstr "Gevuld gebied: een zone die de plattegronden van de familie vullen, onde
 msgid "Filled Region: click its ring's corners, then its first corner again or Enter"
 msgstr "Gevuld gebied: klik op de hoeken van de omtrek, daarna opnieuw op de eerste hoek of Enter"
 
-#: crates/ui-egui/src/fillpatterns.rs:474
+#: crates/ui-egui/src/fillpatterns.rs:479
 msgid "Filled region"
 msgstr "Gevuld gebied"
 
@@ -10954,7 +10962,7 @@ msgstr "Voltooi of annuleer eerst de schets."
 msgid "Finish or cancel the sketch first: Cut and Join work on forms, not on a sketch's lines."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:841
+#: crates/ui-egui/src/fillpatterns.rs:847
 msgid "Finish or cancel the sketch first: a pattern's lines are picked in the plan."
 msgstr "Voltooi of annuleer eerst de schets: de lijnen van een patroon worden in de plattegrond gekozen."
 
@@ -11423,11 +11431,11 @@ msgstr "Voor wenteltrappen: de spil in het midden. Laat op 0 voor geen."
 msgid "Foreground"
 msgstr "Voorgrond"
 
-#: crates/ui-egui/src/fillpatterns.rs:509
+#: crates/ui-egui/src/fillpatterns.rs:514
 msgid "Foreground Color"
 msgstr "Voorgrondkleur"
 
-#: crates/ui-egui/src/fillpatterns.rs:509
+#: crates/ui-egui/src/fillpatterns.rs:514
 msgid "Foreground Pattern"
 msgstr "Voorgrondpatroon"
 
@@ -13156,7 +13164,7 @@ msgstr "Importeenheden"
 msgid "Import {}"
 msgstr "{} importeren"
 
-#: crates/ui-egui/src/fillpatterns.rs:685
+#: crates/ui-egui/src/fillpatterns.rs:691
 #: crates/ui-egui/src/parameters.rs:986
 #: crates/ui-egui/src/parameters.rs:1567
 msgid "Import..."
@@ -13167,7 +13175,7 @@ msgstr "Importeren..."
 msgid "Import/Export"
 msgstr "Importeren/exporteren"
 
-#: crates/ui-egui/src/fillpatterns.rs:689
+#: crates/ui-egui/src/fillpatterns.rs:695
 msgid "Import: a pattern of the file replaces the one of its name in this list; unchecked, it is left out"
 msgstr "Importeren: een patroon uit het bestand vervangt het patroon met dezelfde naam in deze lijst; uitgevinkt wordt het weggelaten"
 
@@ -14352,7 +14360,7 @@ msgstr "Weggelaten of gewijzigd ({})"
 msgid "Left out {} outliers: {}"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1012
+#: crates/ui-egui/src/fillpatterns.rs:1023
 msgid "Left out, since a PAT file holds straight lines only: {}"
 msgstr ""
 
@@ -14771,7 +14779,7 @@ msgstr "Lijnen en vulling"
 msgid "Lines intersect ({}): a loop can't cross itself or another loop."
 msgstr "Lijnen snijden elkaar ({}): een lus kan zichzelf of een andere lus niet kruisen."
 
-#: crates/ui-egui/src/fillpatterns.rs:417
+#: crates/ui-egui/src/fillpatterns.rs:422
 #: crates/ui-rune/src/discipline/patternlines.rs:158
 msgid "Lines of {}"
 msgstr "Lijnen van {}"
@@ -15241,11 +15249,11 @@ msgstr "MDF"
 msgid "Macros"
 msgstr "Macro's"
 
-#: crates/ui-egui/src/fillpatterns.rs:668
+#: crates/ui-egui/src/fillpatterns.rs:674
 msgid "Made of detail lines and solid filled regions picked in the plan: arcs, line weights and colors are kept"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:664
+#: crates/ui-egui/src/fillpatterns.rs:670
 msgid "Made of detail lines picked in the plan, repeating the rectangle between two corners"
 msgstr "Gemaakt van detaillijnen die in de plattegrond gekozen zijn en de rechthoek tussen twee hoeken herhalen"
 
@@ -15539,7 +15547,7 @@ msgid "Marker"
 msgstr "Markering"
 
 #: crates/core/src/fills.rs:442
-#: crates/ui-egui/src/fillpatterns.rs:522
+#: crates/ui-egui/src/fillpatterns.rs:527
 msgid "Masking"
 msgstr "Maskering"
 
@@ -16093,7 +16101,7 @@ msgstr "Modus"
 #: crates/ui-egui/src/editor/document.rs:848
 #: crates/ui-egui/src/editor/document.rs:3071
 #: crates/ui-egui/src/export/mod.rs:156
-#: crates/ui-egui/src/fillpatterns.rs:598
+#: crates/ui-egui/src/fillpatterns.rs:603
 #: crates/ui-egui/src/lib.rs:8672
 #: crates/ui-egui/src/stairtype.rs:292
 #: crates/ui-rune/src/discipline/framing_system.rs:272
@@ -16932,7 +16940,7 @@ msgstr ""
 msgid "New Parameter…"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:661
+#: crates/ui-egui/src/fillpatterns.rs:667
 #: crates/ui-egui/src/linestyles.rs:261
 msgid "New Pattern"
 msgstr "Nieuw patroon"
@@ -17009,7 +17017,7 @@ msgstr "Nieuwe knop"
 msgid "New chat"
 msgstr "Nieuwe chat"
 
-#: crates/ui-egui/src/fillpatterns.rs:1043
+#: crates/ui-egui/src/fillpatterns.rs:1054
 msgid "New drawn tile"
 msgstr ""
 
@@ -17053,7 +17061,7 @@ msgstr "Nieuw toont de eerste {} hiervan; schuif er een omhoog om het te tonen. 
 msgid "New name"
 msgstr "Nieuwe naam"
 
-#: crates/ui-egui/src/fillpatterns.rs:1043
+#: crates/ui-egui/src/fillpatterns.rs:1054
 msgid "New pattern from lines"
 msgstr "Nieuw patroon uit lijnen"
 
@@ -18352,7 +18360,7 @@ msgstr ""
 msgid "Open a plan or the 3D view to sketch a toposolid in."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:843
+#: crates/ui-egui/src/fillpatterns.rs:849
 msgid "Open a plan to pick the pattern's lines in: detail lines are drawn in plans."
 msgstr "Open een plattegrond om de lijnen van het patroon in te kiezen: detaillijnen worden in plattegronden getekend."
 
@@ -18899,7 +18907,7 @@ msgstr "Papierformaat"
 msgid "Parallel"
 msgstr "Evenwijdig"
 
-#: crates/ui-egui/src/fillpatterns.rs:663
+#: crates/ui-egui/src/fillpatterns.rs:669
 msgid "Parallel lines at an angle and a spacing, crosshatched or not"
 msgstr "Evenwijdige lijnen onder een hoek en met een tussenafstand, al dan niet met kruisarcering"
 
@@ -19167,7 +19175,7 @@ msgstr "Pad naar Python"
 #: crates/ui-egui/src/editor.rs:1679
 #: crates/ui-egui/src/editor.rs:1688
 #: crates/ui-egui/src/fillpatterns.rs:268
-#: crates/ui-egui/src/fillpatterns.rs:675
+#: crates/ui-egui/src/fillpatterns.rs:681
 #: crates/ui-egui/src/linestyles.rs:276
 #: crates/ui-egui/src/materials.rs:571
 #: crates/ui-rune/src/discipline/patternlines.rs:135
@@ -19191,7 +19199,7 @@ msgstr "Patroonnaam"
 msgid "Pattern offset"
 msgstr "Patroonverschuiving"
 
-#: crates/ui-egui/src/fillpatterns.rs:1054
+#: crates/ui-egui/src/fillpatterns.rs:1073
 msgid "Pattern preview"
 msgstr "Voorbeeld van het patroon"
 
@@ -19203,7 +19211,7 @@ msgstr "Patronen"
 msgid "Patterns appear in plans, ceiling plans, section cuts and filled regions."
 msgstr "Patronen verschijnen in plattegronden, plafondplattegronden, doorsneden en gevulde gebieden."
 
-#: crates/ui-egui/src/fillpatterns.rs:685
+#: crates/ui-egui/src/fillpatterns.rs:691
 msgid "Patterns from a PAT file, AutoCAD's and Revit's"
 msgstr "Patronen uit een PAT-bestand, van AutoCAD en Revit"
 
@@ -19342,7 +19350,7 @@ msgstr "Fasering"
 msgid "Phasing (PH): the project's phases in order, the phase filters that show them, and how a filter draws each"
 msgstr "Fasering (PH): de fases van het project op volgorde, de fasefilters die ze tonen en hoe een filter elk tekent"
 
-#: crates/ui-egui/src/fillpatterns.rs:1085
+#: crates/ui-egui/src/fillpatterns.rs:1104
 msgid "Pick Again"
 msgstr "Opnieuw kiezen"
 
@@ -19817,7 +19825,7 @@ msgstr "Kies de lijn die tot daar bijgesneden of verlengd moet worden, op het de
 msgid "Pick the line to trim or extend to: a line, a wall or a grid."
 msgstr "Kies de lijn om tot daar bij te snijden of te verlengen: een lijn, een wand of een stramien."
 
-#: crates/ui-egui/src/fillpatterns.rs:621
+#: crates/ui-egui/src/fillpatterns.rs:627
 msgid "Pick the lines and the tile's corners again: the pattern keeps its name"
 msgstr "Kies de lijnen en de hoeken van de tegel opnieuw: het patroon behoudt zijn naam"
 
@@ -21777,8 +21785,8 @@ msgstr "Rechthoek: vier lijnen tussen twee tegenoverliggende hoeken"
 msgid "Rectangular Mullion"
 msgstr "Rechthoekige stijl"
 
-#: crates/ui-egui/src/fillpatterns.rs:577
-#: crates/ui-egui/src/fillpatterns.rs:622
+#: crates/ui-egui/src/fillpatterns.rs:582
+#: crates/ui-egui/src/fillpatterns.rs:628
 msgid "Redefine"
 msgstr "Opnieuw definiëren"
 
@@ -22396,7 +22404,7 @@ msgstr "Vervangen door tekst:"
 msgid "Replace everything"
 msgstr "Alles vervangen"
 
-#: crates/ui-egui/src/fillpatterns.rs:688
+#: crates/ui-egui/src/fillpatterns.rs:694
 msgid "Replace imported by same name"
 msgstr "Geïmporteerde vervangen bij dezelfde naam"
 
@@ -23324,7 +23332,7 @@ msgstr "Zelfde plaats"
 msgid "Same as start"
 msgstr "Zelfde als begin"
 
-#: crates/ui-egui/src/fillpatterns.rs:586
+#: crates/ui-egui/src/fillpatterns.rs:591
 #: crates/ui-egui/src/texttypes.rs:233
 msgid "Sample"
 msgstr "Voorbeeld"
@@ -24073,10 +24081,6 @@ msgstr "Selecteren op id: selecteer elementen op hun id's, GUID's of IFC-GlobalI
 msgid "Select by ID: select what the family holds by its IDs or GUIDs, as many as you paste"
 msgstr "Selecteren op id: selecteer elementen van de familie op hun id's of GUID's, zoveel als je plakt"
 
-#: crates/ui-egui/src/lib.rs:9028
-msgid "Select detail lines and filled regions then press Enter"
-msgstr ""
-
 #: crates/ui-egui/src/reinforce.rs:429
 #: crates/ui-rune/src/discipline/reinforce.rs:251
 msgid "Select elements of one kind: all beams, all columns, all footings or all floors."
@@ -24151,11 +24155,11 @@ msgstr "Selecteer iets om de id's te zien."
 msgid "Select the buildings (masses) first."
 msgstr "Selecteer eerst de gebouwen (massa's)."
 
-#: crates/ui-egui/src/fillpatterns.rs:882
+#: crates/ui-egui/src/fillpatterns.rs:889
 msgid "Select the detail lines and filled regions the tile is made of, then press Enter."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:884
+#: crates/ui-egui/src/fillpatterns.rs:891
 msgid "Select the detail lines the pattern is made of, then press Enter."
 msgstr "Selecteer de detaillijnen waaruit het patroon bestaat en druk dan op Enter."
 
@@ -24900,7 +24904,7 @@ msgstr "Borstwering vergrendeld: {}"
 msgid "Sill: {}"
 msgstr "Borstwering: {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:663
+#: crates/ui-egui/src/fillpatterns.rs:669
 msgid "Simple Lines"
 msgstr "Eenvoudige lijnen"
 
@@ -25346,7 +25350,7 @@ msgstr "Effen zwart"
 msgid "Solid Color"
 msgstr "Effen kleur"
 
-#: crates/ui-egui/src/fillpatterns.rs:608
+#: crates/ui-egui/src/fillpatterns.rs:613
 #: crates/ui-egui/src/materials.rs:45
 msgid "Solid Fill"
 msgstr "Effen vulling"
@@ -25465,7 +25469,7 @@ msgstr "Tussenruimte"
 msgid "Space flips the hand or facing; the flip controls on the plan do the same."
 msgstr "Spatie draait de draairichting of gebruikszijde om; de omdraaiknoppen op de plattegrond doen hetzelfde."
 
-#: crates/ui-egui/src/fillpatterns.rs:423
+#: crates/ui-egui/src/fillpatterns.rs:428
 #: crates/ui-egui/src/framing_diagram.rs:50
 #: crates/ui-egui/src/framing_diagram.rs:56
 #: crates/ui-egui/src/framing_ui.rs:816
@@ -26595,7 +26599,7 @@ msgid "System"
 msgstr "Systeem"
 
 #: crates/ui-egui/src/dimtypes.rs:103
-#: crates/ui-egui/src/fillpatterns.rs:474
+#: crates/ui-egui/src/fillpatterns.rs:479
 #: crates/ui-egui/src/gridtypes.rs:74
 #: crates/ui-egui/src/leveltypes.rs:181
 #: crates/ui-egui/src/leveltypes.rs:327
@@ -27774,7 +27778,7 @@ msgid "The move is no distance."
 msgstr "De verplaatsing heeft geen afstand."
 
 #: crates/ui-egui/src/fillpatterns.rs:236
-#: crates/ui-egui/src/fillpatterns.rs:479
+#: crates/ui-egui/src/fillpatterns.rs:484
 #: crates/ui-egui/src/linestyles/creator.rs:243
 #: crates/ui-egui/src/linestyles.rs:96
 msgid "The name `{}` is already in use."
@@ -28636,7 +28640,7 @@ msgstr "Deze lijnen kunnen niet afgerond worden: kies twee rechte lijnen die elk
 msgid "These lines don't meet: pick two that would, on the parts to keep."
 msgstr "Deze lijnen raken elkaar niet: kies er twee die dat wel zouden doen, op de delen die blijven."
 
-#: crates/ui-egui/src/fillpatterns.rs:682
+#: crates/ui-egui/src/fillpatterns.rs:688
 msgid "These patterns to a PAT file, but the solid ones"
 msgstr "Deze patronen naar een PAT-bestand, behalve de massieve"
 
@@ -29187,7 +29191,7 @@ msgstr "Toiletten, wastafels en andere toestellen die een gebouw nodig heeft voo
 msgid "Tokens used"
 msgstr "Gebruikte tokens"
 
-#: crates/ui-egui/src/fillpatterns.rs:1072
+#: crates/ui-egui/src/fillpatterns.rs:1091
 msgid "Too dense to preview at this size."
 msgstr "Te dicht om in dit formaat een voorbeeld te tonen."
 
@@ -31590,7 +31594,7 @@ msgstr "Draden"
 msgid "Without the code: the host lets you in"
 msgstr "Zonder de code: de host laat je binnen"
 
-#: crates/ui-egui/src/fillpatterns.rs:1016
+#: crates/ui-egui/src/fillpatterns.rs:1027
 msgid "Without their line weights and colors: {}"
 msgstr ""
 
@@ -31741,7 +31745,7 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/nested.rs:301
 #: crates/ui-egui/src/editor/options.rs:174
-#: crates/ui-egui/src/fillpatterns.rs:423
+#: crates/ui-egui/src/fillpatterns.rs:428
 #: crates/ui-rune/src/messages.rs:403
 msgid "X"
 msgstr "X"
@@ -31765,7 +31769,7 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/nested.rs:302
 #: crates/ui-egui/src/editor/options.rs:174
-#: crates/ui-egui/src/fillpatterns.rs:423
+#: crates/ui-egui/src/fillpatterns.rs:428
 #: crates/ui-rune/src/messages.rs:404
 msgid "Y"
 msgstr "Y"
@@ -33385,7 +33389,7 @@ msgstr "{}-sjabloon"
 msgid "{} across, {} up"
 msgstr "{} dwars, {} omhoog"
 
-#: crates/ui-egui/src/fillpatterns.rs:996
+#: crates/ui-egui/src/fillpatterns.rs:1007
 msgid "{} already exists: save under a name ending in .pat to replace it."
 msgstr "{} bestaat al: sla op onder een naam die op .pat eindigt om te vervangen."
 
@@ -33839,15 +33843,15 @@ msgstr "{} weggelaten: deze BIMCraft kan ze niet lezen."
 msgid "{} left the session: {}"
 msgstr "{} verliet de sessie: {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:612
+#: crates/ui-egui/src/fillpatterns.rs:618
 msgid "{} line families"
 msgstr "{} lijnfamilies"
 
-#: crates/ui-egui/src/fillpatterns.rs:1050
+#: crates/ui-egui/src/fillpatterns.rs:1069
 msgid "{} line families, repeating a tile {} × {} (outlined)."
 msgstr "{} lijnfamilies, die een tegel van {} × {} herhalen (omlijnd)."
 
-#: crates/ui-egui/src/fillpatterns.rs:430
+#: crates/ui-egui/src/fillpatterns.rs:435
 #: crates/ui-rune/src/discipline/patternlines.rs:107
 #: crates/ui-rune/src/discipline/patternlines.rs:153
 msgid "{} line {}: {}"
@@ -33878,7 +33882,11 @@ msgstr "{} m/s"
 msgid "{} made at {}"
 msgstr "{} gemaakt op {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:1049
+#: crates/ui-egui/src/fillpatterns.rs:1063
+msgid "{} mark, repeating a tile {} × {} (outlined)."
+msgstr ""
+
+#: crates/ui-egui/src/fillpatterns.rs:1065
 msgid "{} marks, repeating a tile {} × {} (outlined)."
 msgstr ""
 
@@ -34039,11 +34047,11 @@ msgstr "{} px"
 msgid "{} ran."
 msgstr "{} uitgevoerd."
 
-#: crates/ui-egui/src/fillpatterns.rs:1042
+#: crates/ui-egui/src/fillpatterns.rs:1053
 msgid "{} redefined from lines"
 msgstr "{} opnieuw gedefinieerd uit lijnen"
 
-#: crates/ui-egui/src/fillpatterns.rs:1041
+#: crates/ui-egui/src/fillpatterns.rs:1052
 msgid "{} redefined from what was picked"
 msgstr ""
 
@@ -34314,7 +34322,7 @@ msgstr "{}: er wordt een getal verwacht"
 msgid "{}: Colour"
 msgstr "{}: kleur"
 
-#: crates/ui-egui/src/fillpatterns.rs:633
+#: crates/ui-egui/src/fillpatterns.rs:639
 #: crates/ui-egui/src/linestyles.rs:211
 #: crates/ui-egui/src/linestyles.rs:246
 msgid "{}: Delete"
@@ -34324,11 +34332,11 @@ msgstr "{}: verwijderen"
 msgid "{}: Edit"
 msgstr "{}: bewerken"
 
-#: crates/ui-egui/src/fillpatterns.rs:626
+#: crates/ui-egui/src/fillpatterns.rs:632
 msgid "{}: Edit Lines"
 msgstr "{}: lijnen bewerken"
 
-#: crates/ui-egui/src/fillpatterns.rs:518
+#: crates/ui-egui/src/fillpatterns.rs:523
 msgid "{}: Edit Patterns"
 msgstr "{}: patronen bewerken"
 
@@ -34340,7 +34348,7 @@ msgstr "{}: Einde"
 msgid "{}: Line Weight"
 msgstr "{}: lijndikte"
 
-#: crates/ui-egui/src/fillpatterns.rs:592
+#: crates/ui-egui/src/fillpatterns.rs:597
 #: crates/ui-egui/src/linestyles.rs:190
 #: crates/ui-egui/src/linestyles.rs:241
 msgid "{}: Name"
@@ -34356,7 +34364,7 @@ msgstr "{}: buiten bereik"
 msgid "{}: Pattern"
 msgstr "{}: patroon"
 
-#: crates/ui-egui/src/fillpatterns.rs:622
+#: crates/ui-egui/src/fillpatterns.rs:628
 msgid "{}: Redefine"
 msgstr "{}: opnieuw definiëren"
 
@@ -34369,7 +34377,7 @@ msgstr "{}: Begin"
 msgid "{}: This field is required"
 msgstr "{}: dit veld is verplicht"
 
-#: crates/ui-egui/src/fillpatterns.rs:593
+#: crates/ui-egui/src/fillpatterns.rs:598
 msgid "{}: Type"
 msgstr "{}: type"
 
@@ -34585,7 +34593,7 @@ msgid "{}: {}, {} selected. Click to follow"
 msgstr "{}: {}, {} geselecteerd. Klik om te volgen"
 
 #: crates/ui-egui/src/fillpatterns.rs:193
-#: crates/ui-egui/src/fillpatterns.rs:1006
+#: crates/ui-egui/src/fillpatterns.rs:1017
 #: crates/ui-egui/src/sketch.rs:737
 #: crates/ui-rune/src/family/sketch/finish.rs:67
 msgid "{}; and {} more"
@@ -34627,7 +34635,7 @@ msgstr "… en nog {}"
 msgid "…and {} more"
 msgstr "…en nog {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:784
+#: crates/ui-egui/src/fillpatterns.rs:790
 msgid "‹ Back"
 msgstr "‹ Terug"
 
@@ -46916,3 +46924,6 @@ msgstr "Boven"
 #: crates/ui-egui/src/fillpatterns.rs:520
 #~ msgid "Families of parallel lines: drafting ones mm on paper, the same at any scale; model ones mm in the building."
 #~ msgstr "Families van evenwijdige lijnen: tekenlijnen in mm op papier, op elke schaal gelijk; modellijnen in mm in het gebouw."
+#: crates/ui-egui/src/lib.rs:9028
+#~ msgid "Select detail lines and filled regions then press Enter"
+#~ msgstr ""

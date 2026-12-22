@@ -333,11 +333,6 @@ pub(crate) fn swatch(ui: &mut Ui, p: Option<&FillPattern>, width: f32, colour: C
 }
 
 pub(crate) fn paint_pattern(ui: &Ui, rect: egui::Rect, p: Option<&FillPattern>, colour: Color32) {
-    paint_pattern_as(ui, rect, p, colour, |[r, g, b]| Color32::from_rgb(r, g, b));
-}
-
-/// [`paint_pattern`], a tile's own colours as `own` shows them (on the canvas, as the canvas does).
-fn paint_pattern_as(ui: &Ui, rect: egui::Rect, p: Option<&FillPattern>, colour: Color32, own: fn([u8; 3]) -> Color32) {
     // Off the screen (a scroll area's rows past its edge) there is nothing to paint, and a long list is not worked out each frame.
     if !ui.is_rect_visible(rect) {
         return;
@@ -348,21 +343,31 @@ fn paint_pattern_as(ui: &Ui, rect: egui::Rect, p: Option<&FillPattern>, colour: 
         painter.rect_filled(rect, 0.0, colour);
         return;
     }
-    let px = if p.target == Target::Model { 0.1 } else { 5.0 };
+    let px = sample_scale(p, rect.size());
     let (w, h) = (f64::from(rect.width()) / px, f64::from(rect.height()) / px);
     let ring = vec![P2(0.0, 0.0), P2(w, 0.0), P2(w, h), P2(0.0, h)];
     let ready = fills::Ready::new(p, 1.0, 0.1 / px, false);
     let drawn = ready.drawn(std::slice::from_ref(&ring), (P2(0.0, 0.0), P2(w, h)), 4000, (P2(0.0, 0.0), 0.0)).unwrap_or_default();
     let at = |q: P2| pos2(rect.left() + (q.0 * px) as f32, rect.bottom() - (q.1 * px) as f32);
-    paint_drawn(&painter, &drawn, at, colour, own);
+    paint_drawn(&painter, &drawn, at, colour);
 }
 
-/// A pattern's lines and shapes, each where `at` puts it, in its own colour as `own` shows it, else `colour`.
-fn paint_drawn(painter: &egui::Painter, drawn: &[Drawn], at: impl Fn(P2) -> egui::Pos2, colour: Color32, own: fn([u8; 3]) -> Color32) {
+/// How many points a pattern's mm is in a sample of `size`: the same for all of a kind, and a drawn tile too big for that as
+/// much smaller as shows all of it.
+pub(crate) fn sample_scale(p: &FillPattern, size: egui::Vec2) -> f64 {
+    let px: f64 = if p.target == Target::Model { 0.1 } else { 5.0 };
+    let Some(tile) = &p.tile else { return px };
+    let (a, b) = tile.vectors();
+    let (w, h) = (a.0.abs() + b.0.abs(), a.1.abs() + b.1.abs());
+    px.min(f64::from(size.x) / w.max(1e-6)).min(f64::from(size.y) / h.max(1e-6))
+}
+
+/// A pattern's lines and shapes, each where `at` puts it, in its own colour as the canvas shows it, else `colour`.
+fn paint_drawn(painter: &egui::Painter, drawn: &[Drawn], at: impl Fn(P2) -> egui::Pos2, colour: Color32) {
     for mark in drawn {
         match mark {
             Drawn::Line { pts, closed, pen, color } => {
-                let colour = color.map_or(colour, own);
+                let colour = color.map_or(colour, on_canvas);
                 let pts: Vec<egui::Pos2> = pts.iter().map(|q| at(*q)).collect();
                 match pts.as_slice() {
                     [a, b] if a.distance(*b) < 0.5 => {
@@ -381,7 +386,7 @@ fn paint_drawn(painter: &egui::Painter, drawn: &[Drawn], at: impl Fn(P2) -> egui
                 }
             }
             Drawn::Fill { rings, color } => {
-                let colour = color.map_or(colour, own);
+                let colour = color.map_or(colour, on_canvas);
                 let rings: Vec<Vec<(f32, f32)>> = rings.iter().map(|r| r.iter().map(|q| at(*q)).map(|q| (q.x, q.y)).collect()).collect();
                 let mut mesh = egui::Mesh::default();
                 for (i, t) in bimcraft_core::text::triangles(&rings).iter().enumerate() {
@@ -545,7 +550,7 @@ fn preview(ui: &mut Ui, r: &TypeRow, patterns: &[PatternRow]) {
     }
     for (row, rgb) in [(r.background, r.background_color), (r.foreground, r.foreground_color)] {
         let p = row.and_then(|i| patterns.get(i));
-        paint_pattern_as(ui, inner, p.map(|p| &p.pattern), on_canvas(rgb), on_canvas);
+        paint_pattern(ui, inner, p.map(|p| &p.pattern), on_canvas(rgb));
     }
     if !r.masking {
         line();
@@ -607,7 +612,8 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                 let tip = if r.pattern.is_solid() {
                     t("Solid Fill").to_string()
                 } else if let Some(tile) = &r.pattern.tile {
-                    tf("Drawn tile, {} marks", &[&tile.marks.len().to_string()])
+                    let n = tile.marks.len();
+                    tf(if n == 1 { msg!("Drawn tile, {} mark") } else { msg!("Drawn tile, {} marks") }, &[&n.to_string()])
                 } else {
                     tf("{} line families", &[&r.pattern.lines.len().to_string()])
                 };
@@ -746,12 +752,13 @@ impl FillPatternsDialog {
 
 impl BimApp {
     /// The Fill Patterns dialog, while it's open; away while a custom pattern's lines and corners are picked in the plan (Esc,
-    /// another tool or another view brings it back).
+    /// another tool than one that draws them, or another view brings it back).
     pub(crate) fn fill_patterns_window(&mut self, ctx: &Context) {
         let Some(mut d) = self.fill_patterns_dialog.take() else { return };
         if let Some(p) = &d.picking {
             let on = match p {
-                Picking::Lines => self.tool == Tool::Modify,
+                // Detail Line and a filled region's sketch draw what it is to be made of.
+                Picking::Lines => self.sketch.is_some() || matches!(self.tool, Tool::Modify | Tool::DetailLine(_)),
                 Picking::Corners(_) => matches!(self.tool, Tool::PatternCorner(_)),
             };
             if on && self.plan_level().is_some() {
@@ -855,9 +862,12 @@ impl BimApp {
         }
     }
 
-    /// Whether a custom pattern's lines are being picked: Enter and the menu's Finish take them.
+    /// Whether a custom pattern's lines are being picked: Enter and the menu's Finish take them. Not while a tool is in hand to
+    /// draw more of them, whose Enter it is.
     pub(crate) fn picking_pattern_lines(&self) -> bool {
-        self.fill_patterns_dialog.as_ref().is_some_and(|d| d.picking == Some(Picking::Lines))
+        self.tool == Tool::Modify
+            && self.sketch.is_none()
+            && self.fill_patterns_dialog.as_ref().is_some_and(|d| d.picking == Some(Picking::Lines))
     }
 
     /// Whether what is being picked makes a drawn tile, which filled regions are part of too.
@@ -892,8 +902,12 @@ impl BimApp {
         self.set_tool(Tool::PatternCorner(None));
     }
 
-    /// Esc while a custom pattern is being picked: back to the dialog. Whether there was one.
+    /// Esc while a custom pattern is being picked: back to the dialog. Whether there was one. A tool in hand meanwhile, to
+    /// draw what the pattern is made of, is let go first.
     pub(crate) fn cancel_pattern_pick(&mut self) -> bool {
+        if self.sketch.is_some() || !matches!(self.tool, Tool::Modify | Tool::PatternCorner(_)) {
+            return false;
+        }
         let Some(d) = self.fill_patterns_dialog.as_mut().filter(|d| d.picking.is_some()) else { return false };
         d.picking = None;
         self.status = Status::default();
@@ -1046,7 +1060,15 @@ fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: bimcraft_core
     let families = made.pattern.lines.len().to_string();
     let (w, h) = (units.length(made.tile.0), units.length(made.tile.1));
     ui.label(match tile {
-        Some(x) => tf("{} marks, repeating a tile {} × {} (outlined).", &[&x.marks.len().to_string(), &w, &h]),
+        Some(x) => {
+            let n = x.marks.len();
+            let said = if n == 1 {
+                msg!("{} mark, repeating a tile {} × {} (outlined).")
+            } else {
+                msg!("{} marks, repeating a tile {} × {} (outlined).")
+            };
+            tf(said, &[&n.to_string(), &w, &h])
+        }
         None => tf("{} line families, repeating a tile {} × {} (outlined).", &[&families, &w, &h]),
     });
     ui.add_space(4.0);
@@ -1067,7 +1089,7 @@ fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: bimcraft_core
     let ring = vec![lo, P2(hi.0, lo.1), hi, P2(lo.0, hi.1)];
     let ready = fills::Ready::new(&made.pattern, 1.0, 0.1 / px, false);
     match ready.drawn(std::slice::from_ref(&ring), (lo, hi), 40_000, (P2(0.0, 0.0), 0.0)) {
-        Some(drawn) => paint_drawn(&painter, &drawn, at, ink, on_canvas),
+        Some(drawn) => paint_drawn(&painter, &drawn, at, ink),
         None => {
             let text = t("Too dense to preview at this size.");
             painter.text(rect.center(), egui::Align2::CENTER_CENTER, text, egui::FontId::proportional(13.0), ink);

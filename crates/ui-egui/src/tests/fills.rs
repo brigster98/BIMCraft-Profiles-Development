@@ -475,7 +475,10 @@ fn a_drawn_tile_is_made_of_lines_arcs_and_regions_picked_and_kept_as_one_step() 
     annotation(&mut h, "Fill Patterns");
     press(&mut h, "New Pattern");
     pick(&mut h, Role::Button, "Drawn Tile");
-    assert_eq!(h.state().prompt(), "Select detail lines and filled regions then press Enter");
+    assert_eq!(
+        h.state().prompt(),
+        "Draw or select the tile's detail lines and filled regions, then press Enter. Esc goes back to Fill Patterns."
+    );
     click(&mut h, P2(2000.0, 1000.0));
     click_with(&mut h, P2(1000.0, 2500.0), Modifiers::COMMAND);
     click_with(&mut h, P2(2000.0, 1200.0 + 800.0 * (2.0_f64.sqrt() - 1.0)), Modifiers::COMMAND);
@@ -501,12 +504,46 @@ fn a_drawn_tile_is_made_of_lines_arcs_and_regions_picked_and_kept_as_one_step() 
     // Redefined, it is a tile still, made of regions too.
     annotation(&mut h, "Fill Patterns");
     press(&mut h, "Stone: Redefine");
-    assert_eq!(h.state().prompt(), "Select detail lines and filled regions then press Enter");
+    assert_eq!(
+        h.state().prompt(),
+        "Draw or select the tile's detail lines and filled regions, then press Enter. Esc goes back to Fill Patterns."
+    );
     // And Custom after it is of lines again.
     key(&mut h, Key::Escape);
     press(&mut h, "New Pattern");
     pick(&mut h, Role::Button, "Custom");
     assert_eq!(h.state().prompt(), "Select fill pattern lines then press Enter");
+}
+
+#[test]
+fn a_big_tile_of_one_line_drawn_while_picking_is_said_in_the_singular_and_shows_in_its_sample() {
+    let mut h = app(BOX);
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "New Pattern");
+    pick(&mut h, Role::Button, "Drawn Tile");
+    // Nothing drawn yet: a line is, with its tool, and Esc lets go of the tool, not of the pattern.
+    h.state_mut().set_tool(Tool::DetailLine(Vec::new()));
+    h.run();
+    assert!(h.query_by_label("New Pattern").is_none(), "the dialog stays away while the line is drawn");
+    h.state_mut().session.execute("detail_line", &json!({"start": [1000, 2500], "end": [4000, 2500]})).unwrap();
+    key(&mut h, Key::Escape);
+    assert!(h.state().tool == Tool::Modify && h.state().picking_pattern_lines() && h.state().picking_pattern_tile());
+    click(&mut h, P2(2000.0, 2500.0));
+    key(&mut h, Key::Enter);
+    click(&mut h, P2(1000.0, 1000.0));
+    click(&mut h, P2(3800.0, 3800.0));
+    assert!(h.query_by_label_contains("1 mark, repeating a tile").is_some(), "{}", h.state().status.text);
+    press(&mut h, "OK");
+    assert!(h.query_by_label("Drawn tile, 1 mark").is_some());
+    press(&mut h, "OK");
+    let p = h.state().session.model.fill_patterns["Pattern 1"].clone();
+    let size = egui::vec2(110.0, 20.0);
+    let k = crate::fillpatterns::sample_scale(&p, size);
+    let (w, t) = (110.0 / k, 20.0 / k);
+    let ring = vec![P2(0.0, 0.0), P2(w, 0.0), P2(w, t), P2(0.0, t)];
+    let ready = bimcraft_core::fills::Ready::new(&p, 1.0, 0.1 / k, false);
+    let drawn = ready.drawn(&[ring], (P2(0.0, 0.0), P2(w, t)), 4000, (P2(0.0, 0.0), 0.0)).unwrap();
+    assert!(!drawn.is_empty(), "the sample shows its line, 1500 up a tile 2800 high");
 }
 
 #[test]

@@ -265,8 +265,8 @@ msgstr "<Eksik>"
 #: crates/ui-egui/src/adaptive_editor.rs:750
 #: crates/ui-egui/src/display.rs:34
 #: crates/ui-egui/src/editor/dimensions.rs:27
-#: crates/ui-egui/src/fillpatterns.rs:400
-#: crates/ui-egui/src/fillpatterns.rs:402
+#: crates/ui-egui/src/fillpatterns.rs:405
+#: crates/ui-egui/src/fillpatterns.rs:407
 #: crates/ui-egui/src/graphics.rs:809
 #: crates/ui-egui/src/graphics.rs:1668
 #: crates/ui-egui/src/graphics.rs:1670
@@ -1199,7 +1199,7 @@ msgstr "Sahanlık Ekle"
 msgid "Add Landings Due"
 msgstr "Gereken Sahanlıkları Ekle"
 
-#: crates/ui-egui/src/fillpatterns.rs:453
+#: crates/ui-egui/src/fillpatterns.rs:458
 #: crates/ui-rune/src/discipline/patternlines.rs:160
 msgid "Add Line"
 msgstr "Çizgi Ekle"
@@ -2932,7 +2932,7 @@ msgstr "Bir projenin başladığı kalemlere dön"
 msgid "Back to the project ({}D)"
 msgstr "Projeye dön ({}B)"
 
-#: crates/ui-egui/src/fillpatterns.rs:784
+#: crates/ui-egui/src/fillpatterns.rs:790
 msgid "Back to the type"
 msgstr "Tipe dön"
 
@@ -2948,7 +2948,7 @@ msgstr "{} Görünümüne Dön"
 msgid "Background"
 msgstr "Arka Plan"
 
-#: crates/ui-egui/src/fillpatterns.rs:510
+#: crates/ui-egui/src/fillpatterns.rs:515
 msgid "Background Color"
 msgstr "Arka Plan Rengi"
 
@@ -2961,7 +2961,7 @@ msgstr "Arka Plan Rengi"
 msgid "Background Grids"
 msgstr "Arka Plan Izgaraları"
 
-#: crates/ui-egui/src/fillpatterns.rs:510
+#: crates/ui-egui/src/fillpatterns.rs:515
 msgid "Background Pattern"
 msgstr "Arka Plan Deseni"
 
@@ -4357,7 +4357,7 @@ msgstr "Değişiklikler uygulandı."
 msgid "Changes nothing: both projects go on using the same file."
 msgstr "Hiçbir şeyi değiştirmez: iki proje de aynı dosyayı kullanmayı sürdürür."
 
-#: crates/ui-egui/src/fillpatterns.rs:527
+#: crates/ui-egui/src/fillpatterns.rs:532
 msgid "Changes to a type affect every filled region of that type."
 msgstr "Bir tipte yapılan değişiklikler o tipteki her dolgulu bölgeyi etkiler."
 
@@ -7321,7 +7321,7 @@ msgstr "Eğri"
 
 #: crates/ui-egui/src/codes.rs:1029
 #: crates/ui-egui/src/export/mod.rs:882
-#: crates/ui-egui/src/fillpatterns.rs:665
+#: crates/ui-egui/src/fillpatterns.rs:671
 #: crates/ui-egui/src/footer.rs:311
 #: crates/ui-egui/src/materials.rs:360
 #: crates/ui-egui/src/standards.rs:802
@@ -7765,8 +7765,8 @@ msgstr "Derece, 6:12 veya %50. Enter'a, sonra Uygula'ya basın. Boş/0 varsayıl
 #: crates/ui-egui/src/editor/nested.rs:401
 #: crates/ui-egui/src/editor/sketch.rs:2178
 #: crates/ui-egui/src/electrical.rs:277
-#: crates/ui-egui/src/fillpatterns.rs:441
-#: crates/ui-egui/src/fillpatterns.rs:633
+#: crates/ui-egui/src/fillpatterns.rs:446
+#: crates/ui-egui/src/fillpatterns.rs:639
 #: crates/ui-egui/src/graphics.rs:592
 #: crates/ui-egui/src/linestyles/creator.rs:182
 #: crates/ui-egui/src/linestyles.rs:211
@@ -8599,7 +8599,7 @@ msgstr "Verme"
 msgid "Don't Save"
 msgstr "Kaydetme"
 
-#: crates/ui-egui/src/fillpatterns.rs:456
+#: crates/ui-egui/src/fillpatterns.rs:461
 #: crates/ui-egui/src/lib.rs:6288
 #: crates/ui-egui/src/lib.rs:6453
 msgid "Done"
@@ -8737,7 +8737,7 @@ msgstr "BIMCraft {} indiriliyor…"
 msgid "Downloads and checks the update; BIMCraft then closes, updates and starts again."
 msgstr "Güncellemeyi indirir ve denetler; ardından BIMCraft kapanır, güncellenir ve yeniden başlar."
 
-#: crates/ui-egui/src/fillpatterns.rs:597
+#: crates/ui-egui/src/fillpatterns.rs:602
 msgid "Drafting"
 msgstr "Çizim"
 
@@ -8871,6 +8871,10 @@ msgstr "Modelin Önünde Çiz"
 msgid "Draw one outline, with any openings inside it: these lines make {} separate outlines."
 msgstr "Varsa içindeki boşluklarla birlikte tek bir dış hat çizin: bu çizgiler {} ayrı dış hat oluşturuyor."
 
+#: crates/ui-egui/src/lib.rs:9028
+msgid "Draw or select the tile's detail lines and filled regions, then press Enter. Esc goes back to Fill Patterns."
+msgstr ""
+
 #: crates/ui-egui/src/export/mod.rs:608
 msgid "Draw region…"
 msgstr "Bölge çiz…"
@@ -8934,7 +8938,7 @@ msgstr "Önizleme çiziliyor…"
 msgid "Drawing…"
 msgstr "Çiziliyor…"
 
-#: crates/ui-egui/src/fillpatterns.rs:669
+#: crates/ui-egui/src/fillpatterns.rs:675
 msgid "Drawn Tile"
 msgstr ""
 
@@ -8943,7 +8947,11 @@ msgstr ""
 msgid "Drawn by"
 msgstr "Çizen"
 
-#: crates/ui-egui/src/fillpatterns.rs:610
+#: crates/ui-egui/src/fillpatterns.rs:616
+msgid "Drawn tile, {} mark"
+msgstr ""
+
+#: crates/ui-egui/src/fillpatterns.rs:616
 msgid "Drawn tile, {} marks"
 msgstr ""
 
@@ -9071,7 +9079,7 @@ msgstr "Her biri bir uzunluktur; Üst, bir üst kat için boş bırakılabilir."
 msgid "Each line of a pattern: its angle, its origin and the spacing of its parallel lines. Dashes and shifts stay as the pattern has them."
 msgstr "Desenin her çizgisi: açısı, başlangıç noktası ve paralel çizgilerinin aralığı. Kesikler ve kaydırmalar desendeki gibi kalır."
 
-#: crates/ui-egui/src/fillpatterns.rs:626
+#: crates/ui-egui/src/fillpatterns.rs:632
 msgid "Each line's angle, origin and spacing"
 msgstr "Her çizginin açısı, başlangıç noktası ve aralığı"
 
@@ -9340,8 +9348,8 @@ msgstr "Taşıyıcıları Düzenle: korkuluğun üzerinde durduğu merdivenleri,
 msgid "Edit Label"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:577
-#: crates/ui-egui/src/fillpatterns.rs:626
+#: crates/ui-egui/src/fillpatterns.rs:582
+#: crates/ui-egui/src/fillpatterns.rs:632
 msgid "Edit Lines"
 msgstr "Çizgileri Düzenle"
 
@@ -10177,7 +10185,7 @@ msgstr "Dışa aktarma iptal edildi: durmadan önce {} şuraya yazıldı: {}."
 msgid "Export {} Checked…"
 msgstr "İşaretli {} Dışa Aktar…"
 
-#: crates/ui-egui/src/fillpatterns.rs:682
+#: crates/ui-egui/src/fillpatterns.rs:688
 #: crates/ui-egui/src/parameters.rs:993
 #: crates/ui-egui/src/parameters.rs:1572
 msgid "Export..."
@@ -10342,7 +10350,7 @@ msgstr "Aileler"
 msgid "Families checked: {}   Parameters to create: {}"
 msgstr "İşaretli aileler: {}   Oluşturulacak parametreler: {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:569
+#: crates/ui-egui/src/fillpatterns.rs:574
 msgid "Families of parallel lines, or drawn tiles: drafting ones mm on paper, the same at any scale; model ones mm in the building."
 msgstr ""
 
@@ -10611,7 +10619,7 @@ msgstr "Tarama Deseni Çizgileri"
 
 #: crates/core/src/commands.rs:3937
 #: crates/ui-egui/src/asset_manager.rs:20
-#: crates/ui-egui/src/fillpatterns.rs:767
+#: crates/ui-egui/src/fillpatterns.rs:773
 msgid "Fill Patterns"
 msgstr "Tarama Desenleri"
 
@@ -10637,12 +10645,12 @@ msgstr "Dolgu rengi"
 msgid "Fill of the Visible Part"
 msgstr "Görünen Parçanın Dolgusu"
 
-#: crates/ui-egui/src/fillpatterns.rs:825
-#: crates/ui-egui/src/fillpatterns.rs:829
+#: crates/ui-egui/src/fillpatterns.rs:831
+#: crates/ui-egui/src/fillpatterns.rs:835
 msgid "Fill patterns"
 msgstr "Tarama desenleri"
 
-#: crates/ui-egui/src/fillpatterns.rs:1002
+#: crates/ui-egui/src/fillpatterns.rs:1013
 msgid "Fill patterns exported to {}"
 msgstr "Tarama desenleri şuraya dışa aktarıldı: {}"
 
@@ -10680,7 +10688,7 @@ msgstr "Dolgulu Bölge: ailenin planlarının çizgilerinin altında doldurduğu
 msgid "Filled Region: click its ring's corners, then its first corner again or Enter"
 msgstr "Dolgulu Bölge: konturunun köşelerine, sonra yeniden ilk köşesine tıklayın ya da Enter'a basın"
 
-#: crates/ui-egui/src/fillpatterns.rs:474
+#: crates/ui-egui/src/fillpatterns.rs:479
 msgid "Filled region"
 msgstr "Dolgulu bölge"
 
@@ -10954,7 +10962,7 @@ msgstr "Önce taslağı bitirin veya iptal edin."
 msgid "Finish or cancel the sketch first: Cut and Join work on forms, not on a sketch's lines."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:841
+#: crates/ui-egui/src/fillpatterns.rs:847
 msgid "Finish or cancel the sketch first: a pattern's lines are picked in the plan."
 msgstr "Önce taslağı bitirin veya iptal edin: desenin çizgileri planda seçilir."
 
@@ -11423,11 +11431,11 @@ msgstr "Helezon merdivenler için: ortadaki dikme. Olmaması için 0 bırakın."
 msgid "Foreground"
 msgstr "Ön Plan"
 
-#: crates/ui-egui/src/fillpatterns.rs:509
+#: crates/ui-egui/src/fillpatterns.rs:514
 msgid "Foreground Color"
 msgstr "Ön Plan Rengi"
 
-#: crates/ui-egui/src/fillpatterns.rs:509
+#: crates/ui-egui/src/fillpatterns.rs:514
 msgid "Foreground Pattern"
 msgstr "Ön Plan Deseni"
 
@@ -13156,7 +13164,7 @@ msgstr "İçe aktarma birimleri"
 msgid "Import {}"
 msgstr "{} İçe Aktar"
 
-#: crates/ui-egui/src/fillpatterns.rs:685
+#: crates/ui-egui/src/fillpatterns.rs:691
 #: crates/ui-egui/src/parameters.rs:986
 #: crates/ui-egui/src/parameters.rs:1567
 msgid "Import..."
@@ -13167,7 +13175,7 @@ msgstr "İçe Aktar..."
 msgid "Import/Export"
 msgstr "İçe/Dışa Aktar"
 
-#: crates/ui-egui/src/fillpatterns.rs:689
+#: crates/ui-egui/src/fillpatterns.rs:695
 msgid "Import: a pattern of the file replaces the one of its name in this list; unchecked, it is left out"
 msgstr "İçe Aktar: dosyadaki bir desen, bu listedeki aynı adlı deseni değiştirir; işaretsizse dışarıda bırakılır"
 
@@ -14352,7 +14360,7 @@ msgstr "Dışarıda bırakılan veya değişen ({})"
 msgid "Left out {} outliers: {}"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1012
+#: crates/ui-egui/src/fillpatterns.rs:1023
 msgid "Left out, since a PAT file holds straight lines only: {}"
 msgstr ""
 
@@ -14771,7 +14779,7 @@ msgstr "Çizgiler ve Dolgu"
 msgid "Lines intersect ({}): a loop can't cross itself or another loop."
 msgstr "Çizgiler kesişiyor ({}): bir kontur kendini veya başka bir konturu kesemez."
 
-#: crates/ui-egui/src/fillpatterns.rs:417
+#: crates/ui-egui/src/fillpatterns.rs:422
 #: crates/ui-rune/src/discipline/patternlines.rs:158
 msgid "Lines of {}"
 msgstr "{} çizgileri"
@@ -15241,11 +15249,11 @@ msgstr "MDF"
 msgid "Macros"
 msgstr "Makrolar"
 
-#: crates/ui-egui/src/fillpatterns.rs:668
+#: crates/ui-egui/src/fillpatterns.rs:674
 msgid "Made of detail lines and solid filled regions picked in the plan: arcs, line weights and colors are kept"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:664
+#: crates/ui-egui/src/fillpatterns.rs:670
 msgid "Made of detail lines picked in the plan, repeating the rectangle between two corners"
 msgstr "Planda seçilen detay çizgilerinden yapılmış, iki köşe arasındaki dikdörtgeni yineleyen"
 
@@ -15539,7 +15547,7 @@ msgid "Marker"
 msgstr "İşaretleyici"
 
 #: crates/core/src/fills.rs:442
-#: crates/ui-egui/src/fillpatterns.rs:522
+#: crates/ui-egui/src/fillpatterns.rs:527
 msgid "Masking"
 msgstr "Maskeleme"
 
@@ -16093,7 +16101,7 @@ msgstr "Kip"
 #: crates/ui-egui/src/editor/document.rs:848
 #: crates/ui-egui/src/editor/document.rs:3071
 #: crates/ui-egui/src/export/mod.rs:156
-#: crates/ui-egui/src/fillpatterns.rs:598
+#: crates/ui-egui/src/fillpatterns.rs:603
 #: crates/ui-egui/src/lib.rs:8672
 #: crates/ui-egui/src/stairtype.rs:292
 #: crates/ui-rune/src/discipline/framing_system.rs:272
@@ -16932,7 +16940,7 @@ msgstr ""
 msgid "New Parameter…"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:661
+#: crates/ui-egui/src/fillpatterns.rs:667
 #: crates/ui-egui/src/linestyles.rs:261
 msgid "New Pattern"
 msgstr "Yeni Desen"
@@ -17009,7 +17017,7 @@ msgstr "Yeni düğme"
 msgid "New chat"
 msgstr "Yeni sohbet"
 
-#: crates/ui-egui/src/fillpatterns.rs:1043
+#: crates/ui-egui/src/fillpatterns.rs:1054
 msgid "New drawn tile"
 msgstr ""
 
@@ -17053,7 +17061,7 @@ msgstr "Yeni bunların ilk {} tanesini listeler; listelemek için birini yukarı
 msgid "New name"
 msgstr "Yeni ad"
 
-#: crates/ui-egui/src/fillpatterns.rs:1043
+#: crates/ui-egui/src/fillpatterns.rs:1054
 msgid "New pattern from lines"
 msgstr "Çizgilerden yeni desen"
 
@@ -18352,7 +18360,7 @@ msgstr ""
 msgid "Open a plan or the 3D view to sketch a toposolid in."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:843
+#: crates/ui-egui/src/fillpatterns.rs:849
 msgid "Open a plan to pick the pattern's lines in: detail lines are drawn in plans."
 msgstr "Desenin çizgilerini seçmek için bir plan açın: detay çizgileri planlarda çizilir."
 
@@ -18899,7 +18907,7 @@ msgstr "Kâğıt Boyutu"
 msgid "Parallel"
 msgstr "Paralel"
 
-#: crates/ui-egui/src/fillpatterns.rs:663
+#: crates/ui-egui/src/fillpatterns.rs:669
 msgid "Parallel lines at an angle and a spacing, crosshatched or not"
 msgstr "Bir açıda ve aralıkta paralel çizgiler, çapraz taralı ya da değil"
 
@@ -19167,7 +19175,7 @@ msgstr "Python Yolu"
 #: crates/ui-egui/src/editor.rs:1679
 #: crates/ui-egui/src/editor.rs:1688
 #: crates/ui-egui/src/fillpatterns.rs:268
-#: crates/ui-egui/src/fillpatterns.rs:675
+#: crates/ui-egui/src/fillpatterns.rs:681
 #: crates/ui-egui/src/linestyles.rs:276
 #: crates/ui-egui/src/materials.rs:571
 #: crates/ui-rune/src/discipline/patternlines.rs:135
@@ -19191,7 +19199,7 @@ msgstr "Desen Adı"
 msgid "Pattern offset"
 msgstr "Desen ötelemesi"
 
-#: crates/ui-egui/src/fillpatterns.rs:1054
+#: crates/ui-egui/src/fillpatterns.rs:1073
 msgid "Pattern preview"
 msgstr "Desen önizlemesi"
 
@@ -19203,7 +19211,7 @@ msgstr "Desenler"
 msgid "Patterns appear in plans, ceiling plans, section cuts and filled regions."
 msgstr "Desenler planlarda, tavan planlarında, kesitlerde ve dolgulu bölgelerde görünür."
 
-#: crates/ui-egui/src/fillpatterns.rs:685
+#: crates/ui-egui/src/fillpatterns.rs:691
 msgid "Patterns from a PAT file, AutoCAD's and Revit's"
 msgstr "Bir PAT dosyasından desenler, AutoCAD'in ve Revit'in"
 
@@ -19342,7 +19350,7 @@ msgstr "Evreleme"
 msgid "Phasing (PH): the project's phases in order, the phase filters that show them, and how a filter draws each"
 msgstr "Evreleme (PH): projenin evreleri sırasıyla, bunları gösteren evre filtreleri ve bir filtrenin her birini nasıl çizdiği"
 
-#: crates/ui-egui/src/fillpatterns.rs:1085
+#: crates/ui-egui/src/fillpatterns.rs:1104
 msgid "Pick Again"
 msgstr "Yeniden Seç"
 
@@ -19817,7 +19825,7 @@ msgstr "Ona kırpılacak veya uzatılacak çizgiyi, kalacak parçasından seçin
 msgid "Pick the line to trim or extend to: a line, a wall or a grid."
 msgstr "Kırpılacak veya uzatılacak çizgiyi seçin: bir çizgi, duvar veya aks."
 
-#: crates/ui-egui/src/fillpatterns.rs:621
+#: crates/ui-egui/src/fillpatterns.rs:627
 msgid "Pick the lines and the tile's corners again: the pattern keeps its name"
 msgstr "Çizgileri ve desen biriminin köşelerini yeniden seçin: desen adını korur"
 
@@ -21777,8 +21785,8 @@ msgstr "Dikdörtgen: iki karşı köşe arasında dört çizgi"
 msgid "Rectangular Mullion"
 msgstr "Dikdörtgen Doğrama"
 
-#: crates/ui-egui/src/fillpatterns.rs:577
-#: crates/ui-egui/src/fillpatterns.rs:622
+#: crates/ui-egui/src/fillpatterns.rs:582
+#: crates/ui-egui/src/fillpatterns.rs:628
 msgid "Redefine"
 msgstr "Yeniden Tanımla"
 
@@ -22396,7 +22404,7 @@ msgstr "Metinle Değiştir:"
 msgid "Replace everything"
 msgstr "Her şeyi değiştir"
 
-#: crates/ui-egui/src/fillpatterns.rs:688
+#: crates/ui-egui/src/fillpatterns.rs:694
 msgid "Replace imported by same name"
 msgstr "Aynı adlı içe aktarılanlarla değiştir"
 
@@ -23324,7 +23332,7 @@ msgstr "Aynı Yer"
 msgid "Same as start"
 msgstr "Başlangıçla aynı"
 
-#: crates/ui-egui/src/fillpatterns.rs:586
+#: crates/ui-egui/src/fillpatterns.rs:591
 #: crates/ui-egui/src/texttypes.rs:233
 msgid "Sample"
 msgstr "Numune"
@@ -24073,10 +24081,6 @@ msgstr "Kimliğe Göre Seç: yapıştırdığınız kadar elemanı, kimlikleri, 
 msgid "Select by ID: select what the family holds by its IDs or GUIDs, as many as you paste"
 msgstr "Kimliğe Göre Seç: ailenin tuttuklarını, yapıştırdığınız kadar kimlik veya GUID ile seçin"
 
-#: crates/ui-egui/src/lib.rs:9028
-msgid "Select detail lines and filled regions then press Enter"
-msgstr ""
-
 #: crates/ui-egui/src/reinforce.rs:429
 #: crates/ui-rune/src/discipline/reinforce.rs:251
 msgid "Select elements of one kind: all beams, all columns, all footings or all floors."
@@ -24151,11 +24155,11 @@ msgstr "Kimliklerini görmek için bir şey seçin."
 msgid "Select the buildings (masses) first."
 msgstr "Önce binaları (kütleleri) seçin."
 
-#: crates/ui-egui/src/fillpatterns.rs:882
+#: crates/ui-egui/src/fillpatterns.rs:889
 msgid "Select the detail lines and filled regions the tile is made of, then press Enter."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:884
+#: crates/ui-egui/src/fillpatterns.rs:891
 msgid "Select the detail lines the pattern is made of, then press Enter."
 msgstr "Desenin yapıldığı detay çizgilerini seçin, sonra Enter'a basın."
 
@@ -24900,7 +24904,7 @@ msgstr "Denizlik kilitli: {}"
 msgid "Sill: {}"
 msgstr "Denizlik: {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:663
+#: crates/ui-egui/src/fillpatterns.rs:669
 msgid "Simple Lines"
 msgstr "Basit Çizgiler"
 
@@ -25346,7 +25350,7 @@ msgstr "Dolu Siyah"
 msgid "Solid Color"
 msgstr "Düz Renk"
 
-#: crates/ui-egui/src/fillpatterns.rs:608
+#: crates/ui-egui/src/fillpatterns.rs:613
 #: crates/ui-egui/src/materials.rs:45
 msgid "Solid Fill"
 msgstr "Dolu Dolgu"
@@ -25465,7 +25469,7 @@ msgstr "Aradaki boşluk"
 msgid "Space flips the hand or facing; the flip controls on the plan do the same."
 msgstr "Boşluk tuşu yönü veya bakışı çevirir; plandaki çevirme denetimleri aynısını yapar."
 
-#: crates/ui-egui/src/fillpatterns.rs:423
+#: crates/ui-egui/src/fillpatterns.rs:428
 #: crates/ui-egui/src/framing_diagram.rs:50
 #: crates/ui-egui/src/framing_diagram.rs:56
 #: crates/ui-egui/src/framing_ui.rs:816
@@ -26595,7 +26599,7 @@ msgid "System"
 msgstr "Sistem"
 
 #: crates/ui-egui/src/dimtypes.rs:103
-#: crates/ui-egui/src/fillpatterns.rs:474
+#: crates/ui-egui/src/fillpatterns.rs:479
 #: crates/ui-egui/src/gridtypes.rs:74
 #: crates/ui-egui/src/leveltypes.rs:181
 #: crates/ui-egui/src/leveltypes.rs:327
@@ -27774,7 +27778,7 @@ msgid "The move is no distance."
 msgstr "Taşıma mesafesi sıfır."
 
 #: crates/ui-egui/src/fillpatterns.rs:236
-#: crates/ui-egui/src/fillpatterns.rs:479
+#: crates/ui-egui/src/fillpatterns.rs:484
 #: crates/ui-egui/src/linestyles/creator.rs:243
 #: crates/ui-egui/src/linestyles.rs:96
 msgid "The name `{}` is already in use."
@@ -28636,7 +28640,7 @@ msgstr "Bu çizgiler yuvarlatılamaz: buluşan iki düz çizgi seçin."
 msgid "These lines don't meet: pick two that would, on the parts to keep."
 msgstr "Bu çizgiler buluşmuyor: kalacak parçalarından, buluşabilecek iki çizgi seçin."
 
-#: crates/ui-egui/src/fillpatterns.rs:682
+#: crates/ui-egui/src/fillpatterns.rs:688
 msgid "These patterns to a PAT file, but the solid ones"
 msgstr "Bu desenler bir PAT dosyasına, dolu olanlar hariç"
 
@@ -29187,7 +29191,7 @@ msgstr "Bir binanın içindeki insanlar için gereken klozetler, lavabolar ve di
 msgid "Tokens used"
 msgstr "Kullanılan token"
 
-#: crates/ui-egui/src/fillpatterns.rs:1072
+#: crates/ui-egui/src/fillpatterns.rs:1091
 msgid "Too dense to preview at this size."
 msgstr "Bu boyutta önizlenemeyecek kadar sık."
 
@@ -31590,7 +31594,7 @@ msgstr "İletkenler"
 msgid "Without the code: the host lets you in"
 msgstr "Kod olmadan: oturum sahibi sizi içeri alır"
 
-#: crates/ui-egui/src/fillpatterns.rs:1016
+#: crates/ui-egui/src/fillpatterns.rs:1027
 msgid "Without their line weights and colors: {}"
 msgstr ""
 
@@ -31741,7 +31745,7 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/nested.rs:301
 #: crates/ui-egui/src/editor/options.rs:174
-#: crates/ui-egui/src/fillpatterns.rs:423
+#: crates/ui-egui/src/fillpatterns.rs:428
 #: crates/ui-rune/src/messages.rs:403
 msgid "X"
 msgstr "X"
@@ -31765,7 +31769,7 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/nested.rs:302
 #: crates/ui-egui/src/editor/options.rs:174
-#: crates/ui-egui/src/fillpatterns.rs:423
+#: crates/ui-egui/src/fillpatterns.rs:428
 #: crates/ui-rune/src/messages.rs:404
 msgid "Y"
 msgstr "Y"
@@ -33385,7 +33389,7 @@ msgstr "{} Şablonu"
 msgid "{} across, {} up"
 msgstr "{} yatay, {} düşey"
 
-#: crates/ui-egui/src/fillpatterns.rs:996
+#: crates/ui-egui/src/fillpatterns.rs:1007
 msgid "{} already exists: save under a name ending in .pat to replace it."
 msgstr "{} zaten var: değiştirmek için .pat ile biten bir adla kaydedin."
 
@@ -33839,15 +33843,15 @@ msgstr "{} dışarıda bırakıldı: bu BIMCraft onları okuyamıyor."
 msgid "{} left the session: {}"
 msgstr "{} oturumdan ayrıldı: {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:612
+#: crates/ui-egui/src/fillpatterns.rs:618
 msgid "{} line families"
 msgstr "{} çizgi ailesi"
 
-#: crates/ui-egui/src/fillpatterns.rs:1050
+#: crates/ui-egui/src/fillpatterns.rs:1069
 msgid "{} line families, repeating a tile {} × {} (outlined)."
 msgstr "{} çizgi ailesi, {} × {} birimi yineleyerek (dış hatlı)."
 
-#: crates/ui-egui/src/fillpatterns.rs:430
+#: crates/ui-egui/src/fillpatterns.rs:435
 #: crates/ui-rune/src/discipline/patternlines.rs:107
 #: crates/ui-rune/src/discipline/patternlines.rs:153
 msgid "{} line {}: {}"
@@ -33878,7 +33882,11 @@ msgstr "{} m/s"
 msgid "{} made at {}"
 msgstr "{} şurada oluşturuldu: {}"
 
-#: crates/ui-egui/src/fillpatterns.rs:1049
+#: crates/ui-egui/src/fillpatterns.rs:1063
+msgid "{} mark, repeating a tile {} × {} (outlined)."
+msgstr ""
+
+#: crates/ui-egui/src/fillpatterns.rs:1065
 msgid "{} marks, repeating a tile {} × {} (outlined)."
 msgstr ""
 
@@ -34039,11 +34047,11 @@ msgstr "{} px"
 msgid "{} ran."
 msgstr "{} çalıştı."
 
-#: crates/ui-egui/src/fillpatterns.rs:1042
+#: crates/ui-egui/src/fillpatterns.rs:1053
 msgid "{} redefined from lines"
 msgstr "{} çizgilerden yeniden tanımlandı"
 
-#: crates/ui-egui/src/fillpatterns.rs:1041
+#: crates/ui-egui/src/fillpatterns.rs:1052
 msgid "{} redefined from what was picked"
 msgstr ""
 
@@ -34314,7 +34322,7 @@ msgstr "{}: Bir sayı bekleniyor"
 msgid "{}: Colour"
 msgstr "{}: Renk"
 
-#: crates/ui-egui/src/fillpatterns.rs:633
+#: crates/ui-egui/src/fillpatterns.rs:639
 #: crates/ui-egui/src/linestyles.rs:211
 #: crates/ui-egui/src/linestyles.rs:246
 msgid "{}: Delete"
@@ -34324,11 +34332,11 @@ msgstr "{}: Sil"
 msgid "{}: Edit"
 msgstr "{}: Düzenle"
 
-#: crates/ui-egui/src/fillpatterns.rs:626
+#: crates/ui-egui/src/fillpatterns.rs:632
 msgid "{}: Edit Lines"
 msgstr "{}: Çizgileri Düzenle"
 
-#: crates/ui-egui/src/fillpatterns.rs:518
+#: crates/ui-egui/src/fillpatterns.rs:523
 msgid "{}: Edit Patterns"
 msgstr "{}: Desenleri Düzenle"
 
@@ -34340,7 +34348,7 @@ msgstr "{}: Bitiş"
 msgid "{}: Line Weight"
 msgstr "{}: Çizgi Kalınlığı"
 
-#: crates/ui-egui/src/fillpatterns.rs:592
+#: crates/ui-egui/src/fillpatterns.rs:597
 #: crates/ui-egui/src/linestyles.rs:190
 #: crates/ui-egui/src/linestyles.rs:241
 msgid "{}: Name"
@@ -34356,7 +34364,7 @@ msgstr "{}: Aralığın dışında"
 msgid "{}: Pattern"
 msgstr "{}: Desen"
 
-#: crates/ui-egui/src/fillpatterns.rs:622
+#: crates/ui-egui/src/fillpatterns.rs:628
 msgid "{}: Redefine"
 msgstr "{}: Yeniden Tanımla"
 
@@ -34369,7 +34377,7 @@ msgstr "{}: Başlangıç"
 msgid "{}: This field is required"
 msgstr "{}: Bu alan zorunludur"
 
-#: crates/ui-egui/src/fillpatterns.rs:593
+#: crates/ui-egui/src/fillpatterns.rs:598
 msgid "{}: Type"
 msgstr "{}: Tip"
 
@@ -34585,7 +34593,7 @@ msgid "{}: {}, {} selected. Click to follow"
 msgstr "{}: {}, {} seçili. İzlemek için tıklayın"
 
 #: crates/ui-egui/src/fillpatterns.rs:193
-#: crates/ui-egui/src/fillpatterns.rs:1006
+#: crates/ui-egui/src/fillpatterns.rs:1017
 #: crates/ui-egui/src/sketch.rs:737
 #: crates/ui-rune/src/family/sketch/finish.rs:67
 msgid "{}; and {} more"
@@ -34627,7 +34635,7 @@ msgstr "… ve {} tane daha"
 msgid "…and {} more"
 msgstr "…ve {} tane daha"
 
-#: crates/ui-egui/src/fillpatterns.rs:784
+#: crates/ui-egui/src/fillpatterns.rs:790
 msgid "‹ Back"
 msgstr "‹ Geri"
 
@@ -38185,3 +38193,6 @@ msgstr "Üst"
 #: crates/ui-egui/src/fillpatterns.rs:520
 #~ msgid "Families of parallel lines: drafting ones mm on paper, the same at any scale; model ones mm in the building."
 #~ msgstr "Paralel çizgi aileleri: çizim desenleri kâğıtta mm'dir, her ölçekte aynıdır; model desenleri binada mm'dir."
+#: crates/ui-egui/src/lib.rs:9028
+#~ msgid "Select detail lines and filled regions then press Enter"
+#~ msgstr ""

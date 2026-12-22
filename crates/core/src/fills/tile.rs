@@ -158,7 +158,7 @@ impl Tile {
                 return Err(format!("{who}: the tile's `{what}` is a vector {MIN_SPACING} to {MAX_SPACING} long"));
             }
         }
-        if !(self.row() >= MIN_SPACING) {
+        if self.row() < MIN_SPACING {
             return Err(format!(
                 "{who}: the tile's `across` and `up` run along one line, or nearly: its rows would lie {} apart, and {MIN_SPACING} is the least",
                 self.row()
