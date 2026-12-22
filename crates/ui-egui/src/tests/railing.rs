@@ -72,6 +72,23 @@ fn balusters_are_spaced_by_one_choice_that_shows_its_own_rows() {
     assert_eq!(baluster(&h), (0, false));
 }
 
+#[test]
+fn newels_only_at_the_ends_is_a_choice_and_not_a_zero_to_know_about() {
+    let mut h = app(BOX);
+    edit_railing(&mut h);
+    press(&mut h, "+ Post");
+    assert!(h.query_by_label("Most space between").is_some());
+    h.get_all_by_role(Role::ComboBox).find(|c| c.value().as_deref() == Some("Spread evenly")).unwrap().click_accesskit();
+    h.run();
+    press(&mut h, "None: only at ends and corners");
+    h.run();
+    assert!(h.query_by_label("Most space between").is_none(), "no space to give");
+    press(&mut h, "Apply");
+    let t = &h.state().session.model.types.railing["Railing - 1000mm"];
+    let post = t.posts.iter().find(|p| p.kind == bimcraft_core::model::PostKind::Post).unwrap();
+    assert_eq!(post.spacing, 0.0);
+}
+
 /// What Edit Railing looks like: `BIMCRAFT_RAILING_DUMP=<folder>` writes it with a rail, a post and a baluster picked, in
 /// the three looks.
 #[test]

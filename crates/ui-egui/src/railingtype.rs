@@ -143,6 +143,8 @@ enum SpaceBy {
 /// What balusters are given when they are first spaced per tread, or by a distance they have none of, mm.
 const PER_TREAD: u32 = 2;
 const SPACING: f64 = 120.0;
+/// How far apart posts are first set again, when a type that had them only at its ends takes some between, mm.
+const POSTS_APART: f64 = 1200.0;
 
 impl SpaceBy {
     fn of(p: &PostPart) -> SpaceBy {
@@ -594,7 +596,18 @@ impl RailingEditor {
                             row(ui, msg!("Pattern offset"), |ui| length(ui, &mut q.shift, units));
                         }
                     }
+                    if post {
+                        let mut between = q.spacing > 0.0;
+                        let was = between;
+                        let choices =
+                            [(true, t(msg!("Spread evenly")).to_string()), (false, t(msg!("None: only at ends and corners")).to_string())];
+                        row(ui, msg!("Between the ends"), |ui| pick(ui, "post-between", &mut between, &choices));
+                        if between != was {
+                            q.spacing = if between { POSTS_APART } else { 0.0 };
+                        }
+                    }
                     let label = match by {
+                        _ if post && q.spacing <= 0.0 => None,
                         _ if post => Some(msg!("Most space between")),
                         SpaceBy::Distance => Some(msg!("Space between")),
                         SpaceBy::PerTread => Some(msg!("Space between on landings")),
