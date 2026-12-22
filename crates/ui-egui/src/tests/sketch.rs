@@ -468,6 +468,83 @@ fn picked_walls_with_offset_close_their_corners() {
 }
 
 #[test]
+fn a_floor_picked_on_the_walls_follows_them_and_edit_boundary_picks_its_lines_again() {
+    let mut h = app(&core_box());
+    press(&mut h, "Floor");
+    press(&mut h, "Pick Walls");
+    // Each wall's core face from inside the room, with Extend into wall (to core) on as a floor starts it.
+    for p in [P2(4000.0, 50.0), P2(7950.0, 3000.0), P2(4000.0, 5950.0), P2(50.0, 3000.0)] {
+        click(&mut h, p);
+    }
+    // Run on or cut back along their faces to meet at the corners, the lines are still picked.
+    key(&mut h, Key::Escape);
+    assert_eq!(h.state().sketch.as_ref().map(|sk| sk.picks.len()), Some(4));
+    press(&mut h, "Finish Edit Mode");
+    let f = ids(&h, "floor")[0];
+    assert_eq!(field(&h, f, "area_m2"), json!(46.61), "{}", h.state().status.text);
+    // The east wall moves out a metre: the floor's edge picked on it goes with it.
+    let east = ids(&h, "wall")[1];
+    h.state_mut().session.execute("move", &json!({"ids": [east], "by": [1000, 0]})).unwrap();
+    h.run();
+    assert_eq!(field(&h, f, "area_m2"), json!(52.51));
+    // Edit Boundary opens with its lines picked on their walls, so Offset applies to them.
+    h.state_mut().selection = vec![f];
+    h.run();
+    press(&mut h, "Modify | Floors");
+    press(&mut h, "Edit Boundary");
+    assert_eq!(h.state().sketch.as_ref().map(|sk| sk.picks.len()), Some(4));
+    press(&mut h, "Finish Edit Mode");
+    let sketch = field(&h, f, "sketch");
+    let kept = sketch.as_array().map_or(0, |ls| ls.iter().filter(|l| l["picked"]["face"] == json!("exterior-core")).count());
+    assert_eq!(kept, 4, "{sketch}");
+}
+
+#[test]
+fn a_roof_picked_on_the_walls_follows_them_and_takes_rafter_or_truss() {
+    let mut h = app(&core_box());
+    h.state_mut().roof_overhang = "600".into();
+    press(&mut h, "Roof");
+    press(&mut h, "Pick Walls");
+    for p in [P2(4000.0, -50.0), P2(8050.0, 3000.0), P2(4000.0, 6050.0), P2(-50.0, 3000.0)] {
+        click(&mut h, p);
+    }
+    key(&mut h, Key::Escape);
+    assert_eq!(h.state().sketch.as_ref().map(|sk| sk.picks.len()), Some(4));
+    press(&mut h, "Finish Edit Mode");
+    let r = ids(&h, "roof")[0];
+    let picked = |h: &Harness<BimApp>| {
+        field(h, r, "sketch").as_array().map_or(0, |ls| ls.iter().filter(|l| l["picked"]["offset"] == json!(600.0)).count())
+    };
+    assert_eq!(picked(&h), 4, "{} {}", h.state().status.text, field(&h, r, "sketch"));
+    let east = |h: &Harness<BimApp>| {
+        let Some(Element::Roof(roof)) = h.state().session.model.elements.get(r) else { panic!("no roof") };
+        roof.boundary.iter().map(|p| p.0).fold(f64::MIN, f64::max)
+    };
+    // 100 of wall and 600 of overhang past the east wall's centre line; the wall moved out a metre takes its eave with it.
+    assert!((east(&h) - 8700.0).abs() < 1e-6, "{}", east(&h));
+    let wall = ids(&h, "wall")[1];
+    h.state_mut().session.execute("move", &json!({"ids": [wall], "by": [1000, 0]})).unwrap();
+    h.run();
+    assert!((east(&h) - 9700.0).abs() < 1e-6, "{}", east(&h));
+    // Edit Boundary opens with its lines picked, and finishes with them so.
+    h.state_mut().selection = vec![r];
+    h.run();
+    press(&mut h, "Modify | Roofs");
+    press(&mut h, "Edit Boundary");
+    assert_eq!(h.state().sketch.as_ref().map(|sk| sk.picks.len()), Some(4));
+    press(&mut h, "Finish Edit Mode");
+    assert_eq!(picked(&h), 4, "{} {}", h.state().status.text, field(&h, r, "sketch"));
+    assert!((east(&h) - 9700.0).abs() < 1e-6, "the overhang isn't added again: {}", east(&h));
+    // Properties: Rafter or Truss, none until it is set, and none again.
+    h.state_mut().selection = vec![r];
+    h.run();
+    choose(&mut h, "Rafter or Truss", "Truss");
+    assert_eq!(field(&h, r, "rafter_or_truss"), json!("truss"), "{}", h.state().status.text);
+    choose(&mut h, "Rafter or Truss", "None");
+    assert_eq!(field(&h, r, "rafter_or_truss"), Value::Null, "{}", h.state().status.text);
+}
+
+#[test]
 fn picked_walls_of_an_l_with_offset_close_every_corner() {
     let mut h = app(&core_l());
     press(&mut h, "Floor");
