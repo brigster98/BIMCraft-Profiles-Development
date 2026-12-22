@@ -687,6 +687,37 @@ pub(super) fn inside(rings: &[Vec<P2>], q: P2) -> bool {
     rings.iter().filter(|r| geom::contains(r, q)).count() % 2 == 1
 }
 
+/// Whether a point is inside an odd number of the rings `edges` are of, when they are all of those that reach its height.
+pub(super) fn inside_edges(edges: &[(P2, P2)], q: P2) -> bool {
+    geom::crossings(edges.iter().copied(), q) % 2 == 1
+}
+
+/// The runs of the line from `a` along unit `u`, `len` long, that lie inside the rings whose `edges` these are, all of those that
+/// reach its height; only the ones that meet the box from `lo` to `hi`, which holds the line, are taken across it.
+fn runs(edges: &[(P2, P2)], (lo, hi): (P2, P2), a: P2, u: P2, len: f64) -> Vec<(f64, f64)> {
+    #[cfg(test)]
+    super::done(edges.len());
+    let n = u.perp();
+    let mut ts = vec![0.0, len];
+    for (c, d) in edges.iter().filter(|e| meets(**e, lo, hi)) {
+        let (sc, sd) = ((*c - a).dot(n), (*d - a).dot(n));
+        if (sc > 0.0) != (sd > 0.0) {
+            ts.push((*c + (*d - *c) * (sc / (sc - sd)) - a).dot(u).clamp(0.0, len));
+        }
+    }
+    ts.sort_by(f64::total_cmp);
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for (x, y) in ts.iter().copied().zip(ts.iter().copied().skip(1)).filter(|(x, y)| y > x) {
+        if inside_edges(edges, a + u * ((x + y) * 0.5)) {
+            match out.last_mut().filter(|(_, to)| *to == x) {
+                Some((_, to)) => *to = y,
+                None => out.push((x, y)),
+            }
+        }
+    }
+    out
+}
+
 /// Where a copy of a mark lies: sized and turned about the origin, then moved.
 #[derive(Clone, Copy)]
 pub(super) struct Place {
@@ -728,10 +759,23 @@ impl<'a> Cutter<'a> {
 
     /// Puts in `out` what of the copy of `f` at `place`, in the box from `a` to `b`, is in the area, and adds what that takes to
     /// `work`: none, with nothing more done, once it is more than a drawing does.
-    pub(super) fn cut(&self, f: &Flat, place: Place, (a, b): (P2, P2), work: &mut usize, out: &mut Vec<Drawn>) -> Option<()> {
+    pub(super) fn cut(&self, f: &Flat, place: Place, around: (P2, P2), work: &mut usize, out: &mut Vec<Drawn>) -> Option<()> {
+        self.cut_near(f, place, around, None, work, out)
+    }
+
+    /// [`Cutter::cut`], a line against no more than `near`, if given: the area's edges that reach the box's height, all of them.
+    pub(super) fn cut_near(
+        &self,
+        f: &Flat,
+        place: Place,
+        (a, b): (P2, P2),
+        near: Option<&[(P2, P2)]>,
+        work: &mut usize,
+        out: &mut Vec<Drawn>,
+    ) -> Option<()> {
         // What cutting this copy takes, before it's done.
         let cost = match &f.what {
-            Drawn::Line { pts, .. } => pts.len().saturating_mul(self.edges),
+            Drawn::Line { pts, .. } => pts.len().saturating_mul(near.map_or(self.edges, <[_]>::len)),
             Drawn::Fill { rings: shape, .. } => {
                 // Taking the shape and the area apart, the first time.
                 let first = if f.pieces.get().is_none() { piecing(shape) } else { 0 };
@@ -748,9 +792,11 @@ impl<'a> Cutter<'a> {
         }
         match &f.what {
             Drawn::Line { pts, closed, pen, color } => {
-                for pts in line_inside(pts, *closed, place, self.rings, self.within) {
-                    out.push(Drawn::Line { pts, closed: false, pen: *pen, color: *color });
-                }
+                let cut = match near {
+                    Some(edges) => line_inside(pts, *closed, place, self.within, |q, u, len| runs(edges, (a, b), q, u, len)),
+                    None => line_inside(pts, *closed, place, self.within, |q, u, _| spans(self.rings, q, u, u.perp())),
+                };
+                out.extend(cut.into_iter().map(|pts| Drawn::Line { pts, closed: false, pen: *pen, color: *color }));
             }
             Drawn::Fill { color, .. } => {
                 let area = self.area.get_or_init(|| {
@@ -862,9 +908,15 @@ fn within(ring: &[P2], piece: &[P2], away: bool) -> Option<Vec<P2>> {
     (r.len() >= 3 && geom::area(&r) != 0.0).then_some(r)
 }
 
-/// The stretches of the line through `pts` put at `place` that lie inside `rings` and the box `lo` to `hi`, each through as many
-/// of its points as it runs on by.
-fn line_inside(pts: &[P2], closed: bool, place: Place, rings: &[Vec<P2>], (lo, hi): (P2, P2)) -> Vec<Vec<P2>> {
+/// The stretches of the line through `pts` put at `place` that lie inside an area and the box `lo` to `hi`, each through as many
+/// of its points as it runs on by. `inside` is where a line from a point along a unit, so long, is in the area.
+fn line_inside(
+    pts: &[P2],
+    closed: bool,
+    place: Place,
+    (lo, hi): (P2, P2),
+    inside: impl Fn(P2, P2, f64) -> Vec<(f64, f64)>,
+) -> Vec<Vec<P2>> {
     let mut out: Vec<Vec<P2>> = Vec::new();
     // Whether the last stretch ends at the last point, and so runs on into the next piece.
     let mut on = false;
@@ -877,7 +929,7 @@ fn line_inside(pts: &[P2], closed: bool, place: Place, rings: &[Vec<P2>], (lo, h
         }
         let (w0, w1) = reach(a, u, lo, hi).map_or((0.0, 0.0), |(x, y)| (x.max(0.0), y.min(len)));
         let mut runs_on = false;
-        for (t0, t1) in spans(rings, a, u, u.perp()).into_iter().map(|(x, y)| (x.max(w0), y.min(w1))).filter(|(x, y)| y > x) {
+        for (t0, t1) in inside(a, u, len).into_iter().map(|(x, y)| (x.max(w0), y.min(w1))).filter(|(x, y)| y > x) {
             let end = if t1 >= len { b } else { a + u * t1 };
             match out.last_mut().filter(|_| on && t0 <= 0.0) {
                 Some(run) => run.push(end),

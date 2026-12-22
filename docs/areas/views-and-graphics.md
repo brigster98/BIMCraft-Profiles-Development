@@ -871,7 +871,11 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   side with one origin share a field, where a tile would have to be lined up by hand. The field moves and turns with
   `pattern_origin` and `pattern_angle`, as a grid does. It isn't packed: two drawings may overlap, each whole over the last.
   `edge` is `cut`, as gravel is, or `whole`, for planting: a drawing whose middle is in the area is drawn over its edge too, and
-  any other left out. The squares are counted before any is drawn, and a view that would hold too many says so. The
+  any other left out. A shrub at the edge of a shaft
+  hangs over the hole. The squares are counted before any is drawn, each tried only against the outline's edges that reach its
+  row, so a bed with a curved edge costs what a square one does. A view that would hold too many says so and draws none: Gravel
+  fills about 450 m² at 1 : 50, 1,800 m² at 1 : 100 and 7,200 m² at 1 : 200, Planting about 3,000 m². Every stone is a path of
+  its own in a PDF, about 550 KB for 100 m² of Gravel at 1 : 50. (The `scatter` command is another thing: families over a site.) The
   starters Gravel (paper) and Planting (building) are scatters; Sand and Grass stay lines, as they are in people's files.
 - **In lines only.** A section box's cap is one colour and lines, and a face in an elevation shows its pattern in lines, so solid
   shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,

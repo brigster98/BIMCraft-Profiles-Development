@@ -170,7 +170,7 @@ fn stones_are_cut_at_the_outline_and_shrubs_left_whole() {
     let edge = Scatter { edge: Edge::Whole, ..Scatter::new(50.0, Vec::new()) };
     let d = drawn(&pattern(edge, vec![block(O, P2(20.0, 10.0))]), &[outer.clone(), hole.clone()], ALL, (O, 0.0));
     assert!(d.len() > 5500 && d.iter().all(|x| points(x).len() == 4));
-    assert!(d.iter().map(middle).all(|q| inside(&[outer.clone(), hole.clone()], q)));
+    assert!(d.iter().map(middle).all(|q| super::super::tile::inside(&[outer.clone(), hole.clone()], q)));
     assert!(d.iter().flat_map(points).any(|q| q.0 > 2001.0), "over the edge");
 }
 
@@ -316,4 +316,59 @@ fn the_starters_scatter_in_a_region_near_and_far_and_say_when_there_are_too_many
     run(&mut s, "filled_region_type", json!({"name": "Gravel", "foreground": "Grit"}));
     let d = crate::render::draw(&s.model, level, View { angle: 0.0, scale: 0.5, cx: 1500.0, cy: 1500.0, width: 1600, height: 1600 });
     assert!(d.notes.iter().any(|n| n.contains("too many drawings")), "{:?}", d.notes);
+}
+
+/// A bed 24 m across with a wavy edge of `n` points and a round one cut out of its middle.
+fn bed(n: usize) -> Vec<Vec<P2>> {
+    let round = |r: &dyn Fn(f64) -> f64| {
+        let t = |k: usize| k as f64 * std::f64::consts::TAU / n as f64;
+        (0..n).map(|k| P2(t(k).cos(), t(k).sin()) * r(t(k))).collect::<Vec<P2>>()
+    };
+    vec![round(&|t| 11_000.0 + 1000.0 * (5.0 * t).sin()), round(&|_| 3000.0)]
+}
+
+#[test]
+fn a_bed_with_a_curved_edge_is_as_easy_to_fill_as_a_square_one() {
+    let p = FillPattern { tile: Some(gravel()), ..Default::default() };
+    let rings = bed(900);
+    let ready = Ready::new(&p, 50.0, 10.0, false);
+    let before = crate::fills::DONE.with(std::cell::Cell::get);
+    let d = ready.drawn(&rings, ALL, 50_000, (O, 0.0)).expect("drawn");
+    let done = crate::fills::DONE.with(std::cell::Cell::get) - before;
+    // A stone to 95 mm square.
+    let squares = rings.iter().map(|r| geom::area(r).abs()).fold(0.0, |a, b| f64::abs(a - b)) / (95.0 * 95.0);
+    assert!(d.len() as f64 > squares, "{} of {squares}", d.len());
+    assert!((done as f64) < 40.0 * squares, "{done} edges tried for {squares} squares");
+}
+
+#[test]
+fn a_line_cut_against_its_row_alone_is_cut_as_against_the_whole_outline() {
+    let mut marks = gravel().marks;
+    marks.push(line(O, P2(3.0, 0.4)));
+    let p = FillPattern { tile: Some(Tile { repeat: Repeat::Scatter(Scatter::new(4.0, vec![1; 5])), marks }), ..Default::default() };
+    let rings = bed(60);
+    let (mut inside, mut all) = (0.0, 0.0);
+    let ready = Ready::new(&p, 200.0, 40.0, false);
+    let frame = square(O, 13_000.0);
+    let long = |d: &Drawn| {
+        let mut pts = points(d);
+        if let Drawn::Line { closed: true, .. } = d {
+            pts.push(pts[0]);
+        }
+        pts.windows(2).map(|w| w[0].dist(w[1])).sum::<f64>()
+    };
+    for d in ready.drawn(&rings, ALL, 50_000, (O, 0.0)).expect("drawn") {
+        for w in points(&d).windows(2) {
+            assert!(super::super::tile::inside(&rings, (w[0] + w[1]) * 0.5), "{w:?} is outside");
+        }
+        inside += long(&d);
+    }
+    // The bed and what is round it, filled apart, are the frame's lines, none twice and none missed.
+    for d in ready.drawn(&[frame.clone(), rings[0].clone(), rings[1].clone()], ALL, 50_000, (O, 0.0)).expect("drawn") {
+        inside += long(&d);
+    }
+    for d in ready.drawn(&[frame], ALL, 50_000, (O, 0.0)).expect("drawn") {
+        all += long(&d);
+    }
+    assert!((inside - all).abs() < 1e-3 * all.sqrt(), "{inside} of {all}");
 }

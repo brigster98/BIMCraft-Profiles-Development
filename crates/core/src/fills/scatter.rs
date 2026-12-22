@@ -11,7 +11,7 @@ use std::ops::Range;
 use serde::{Deserialize, Serialize};
 
 use super::MAX_WORK;
-use super::tile::{Cutter, Drawn, Flat, Lies, MAX_POINTS_DRAWN, Mark, Place, Repeat, Tile, extent, inside, meets};
+use super::tile::{Cutter, Drawn, Flat, Lies, MAX_POINTS_DRAWN, Mark, Place, Repeat, Tile, extent, inside_edges, meets};
 use crate::curves::Curve;
 use crate::geom::{self, P2};
 
@@ -229,21 +229,23 @@ pub(super) fn strewn(
         (first, ((hi + reach) / of.spacing - 0.5 + of.loose * 0.5).floor())
     };
     let ((i0, i1), (j0, j1)) = (squares(lo.0, hi.0), squares(lo.1, hi.1));
-    let edges = rings.iter().map(Vec::len).sum::<usize>().max(1);
-    // Counted before any is drawn, so that too dense a pattern costs nothing: every square's tried against every edge.
-    let count = (i1 - i0 + 1.0).max(0.0) * (j1 - j0 + 1.0).max(0.0);
-    if !count.is_finite() || count * (edges as f64 + 1.0) > MAX_WORK as f64 {
+    let edges: Vec<(P2, P2)> = rings.iter().flat_map(|r| geom::ring_edges(r)).collect();
+    // Counted before any is drawn, so that too dense a pattern costs nothing: every edge is tried against every row of squares,
+    // and a square only against the edges that reach its row.
+    let rows = (j1 - j0 + 1.0).max(0.0);
+    let count = rows * ((i1 - i0 + 1.0).max(0.0) + edges.len() as f64);
+    if !count.is_finite() || count > MAX_WORK as f64 {
         return None;
     }
-    let mut work = count as usize * (edges + 1);
-    let lying = |(a, b): (P2, P2), q: P2| {
+    let mut work = count as usize;
+    let lying = |near: &[(P2, P2)], (a, b): (P2, P2), q: P2| {
         #[cfg(test)]
-        super::done(edges);
+        super::done(near.len());
         if a.0 > hi.0 || b.0 < lo.0 || a.1 > hi.1 || b.1 < lo.1 {
             Lies::Outside
-        } else if of.edge == Edge::Cut && rings.iter().flat_map(|r| geom::ring_edges(r)).any(|e| meets(e, a, b)) {
+        } else if of.edge == Edge::Cut && near.iter().any(|e| meets(*e, a, b)) {
             Lies::Cut
-        } else if inside(rings, q) {
+        } else if inside_edges(near, q) {
             Lies::Inside
         } else {
             Lies::Outside
@@ -253,13 +255,21 @@ pub(super) fn strewn(
     let mut points = 0usize;
     let mut j = j0;
     while j <= j1 {
+        // As high and as low as a drawing of this row reaches, a hair over: its box is rounded on its own.
+        let (middle, half) = ((j + 0.5) * of.spacing, of.loose * 0.5 * of.spacing + reach * (1.0 + 1e-9));
+        let row = |(a, b): &(P2, P2)| a.1.max(b.1) >= middle - half && a.1.min(b.1) <= middle + half;
+        let near: Vec<(P2, P2)> = edges.iter().copied().filter(row).collect();
         let mut i = i0;
         while i <= i1 {
             let (at, turned, size, which) = of.at(i, j, drawings.len());
             i += 1.0;
             let Some(d) = drawings.get(which) else { continue };
             let r = P2(d.radius, d.radius) * size;
-            let whole = lying((at - r, at + r), at);
+            work = work.saturating_add(near.len());
+            let whole = lying(&near, (at - r, at + r), at);
+            if work > MAX_WORK {
+                return None;
+            }
             if whole == Lies::Outside {
                 continue;
             }
@@ -270,12 +280,12 @@ pub(super) fn strewn(
                 let corners = [f.lo, P2(f.hi.0, f.lo.1), f.hi, P2(f.lo.0, f.hi.1)].map(|q| place.to(q));
                 let around = extent(&corners);
                 if whole == Lies::Cut {
-                    work = work.saturating_add(edges);
-                    lies = lying(around, (around.0 + around.1) * 0.5);
+                    work = work.saturating_add(near.len());
+                    lies = lying(&near, around, (around.0 + around.1) * 0.5);
                 }
                 match lies {
                     Lies::Inside => out.push(f.what.clone().map(|q| place.to(q))),
-                    Lies::Cut => cutter.cut(f, place, around, &mut work, &mut out)?,
+                    Lies::Cut => cutter.cut_near(f, place, around, Some(&near), &mut work, &mut out)?,
                     Lies::Outside => {}
                 }
             }
@@ -294,6 +304,7 @@ pub(super) fn strewn(
 pub(super) fn drawings_of(marks: Vec<Mark>, near: f64) -> (Vec<Mark>, Vec<u32>) {
     struct Shape {
         lines: Vec<Vec<P2>>,
+        edges: Vec<(P2, P2)>,
         /// Which of its lines are closed: what lies in one is in it.
         rings: bool,
         lo: P2,
@@ -302,7 +313,8 @@ pub(super) fn drawings_of(marks: Vec<Mark>, near: f64) -> (Vec<Mark>, Vec<u32>) 
     let shape = |m: &Mark| {
         let lines: Vec<Vec<P2>> = m.curves().iter().map(Curve::points).collect();
         let (lo, hi) = extent(lines.iter().flatten());
-        Shape { rings: m.curves().iter().all(Curve::is_closed), lines, lo, hi }
+        let edges = lines.iter().flat_map(|l| l.iter().copied().zip(l.iter().copied().skip(1))).collect();
+        Shape { rings: m.curves().iter().all(Curve::is_closed), lines, edges, lo, hi }
     };
     let shapes: Vec<Shape> = marks.iter().map(shape).collect();
     // The first mark of the drawing each is in.
@@ -316,14 +328,11 @@ pub(super) fn drawings_of(marks: Vec<Mark>, near: f64) -> (Vec<Mark>, Vec<u32>) 
         let holds = |a: &Shape, b: &Shape| {
             a.rings && b.lines.first().and_then(|l| l.first()).is_some_and(|q| a.lines.iter().any(|r| geom::contains(r, *q)))
         };
-        let edges =
-            |s: &Shape| s.lines.iter().flat_map(|l| l.windows(2).filter_map(|w| Some((*w.first()?, *w.last()?)))).collect::<Vec<_>>();
         holds(a, b) || holds(b, a) || {
-            let others = edges(b);
-            edges(a).into_iter().any(|(p, q)| {
+            a.edges.iter().any(|&(p, q)| {
                 let (lo, hi) = extent(&[p, q]);
                 let (lo, hi) = (lo - far, hi + far);
-                others.iter().any(|o| meets(*o, lo, hi) && close((p, q), *o, near))
+                b.edges.iter().any(|o| meets(*o, lo, hi) && close((p, q), *o, near))
             })
         }
     };
