@@ -572,13 +572,15 @@ Such a tag holds no `offset` until it is moved by hand: `Model::tag_head` says w
 it. It writes nothing when it moves, turns or is copied with what it names (`place_tag`), and `modify {offset: null}` puts it back.
 
 Where a type puts its tags is its `position`: `beside`, where a tag of no type goes, or `above`, `centered`, `below`, `left` or
-`right`, `gap` mm on paper clear of what they name. `Model::tag_usual_place` works it out each time, never storing it, from the tag, its host's own
-plan box (`tag_reach`: a wall's faces and length, an opening's stretch of wall, a family's bounds; a room or a floor is a point), its type and its plan's scale and
+`right`, `gap` mm on paper clear of what they name. `Model::tag_usual_place` works it out, kept for one state of the model with what the tag says (`Derived::typed_tag`) and never saved, from the tag, its host's own
+plan box (`tag_reach`: a wall's faces and length, an opening's stretch of wall and what its door's leaf sweeps or its family draws off it, a family's bounds; a room or a floor is a point), its type and its plan's scale and
 turn, and from nothing else drawn there. Up is up in the view, but for a tag whose Orientation is Model, whose own up it is. `orientation` is
 how a new tag of the type starts; the Tag tool's Options Bar says By Type, or another for the tags to come. `leader` is `auto` (once
 moved by hand clear of its host), `always` or `never`; a tag's own `leader`, true or false, wins over its type's (Leader Line in Properties: By Type, Yes or No). Dragging a tag to
 within 1.5 mm on paper of where its type puts it snaps it there, marked with a ringed cross, and let go it holds no `offset` again
 (`Model::tag_home`); Put Tag Back in its menu does the same from anywhere. `move` and the arrow keys never do.
+Tags don't make room for each other yet, a centered room tag lies on the room's own label, and a
+viewport at another scale than its view's keeps each tag where the view has it, so the gap on paper is that much more or less.
 
 A leader is straight unless the tag says otherwise: `leader_bend` bends it, `leader_end` ends it off the point the tag names, both mm
 from that point as `offset` is, so they go with the element and stay when the tag alone is dragged; `leader_side` is the side of the
