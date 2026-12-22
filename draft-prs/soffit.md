@@ -1,4 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+**Depends on #945** (roof gutters). Please take that one first. The diff here includes its commits until it lands. #958 and #960 build on this one.
+
 ## In short
 
 BIMCraft can now hang fascias and gutters on a roof's eaves, but nothing models the soffit, the board that closes the underside of the overhang between the fascia and the wall. Today it has to be faked with a floor or a ceiling, which doesn't follow the roof or the walls and doesn't schedule as a soffit.
@@ -7,7 +10,7 @@ This PR adds roof soffits. A soffit is its own element, sketched in a plan like 
 
 The payoff is that an eave can be modelled as it's built: the fascia, the gutter, and the soffit run back from the fascia to the wall. When the roof or the walls move, the soffit follows them.
 
-Draft, stacked on #945 (Roof: Gutter, draft). The fascia it builds on is now in `main` (batch 19). The diff here includes #945's gutter commits until that merges, so please review it after #945.
+The fascia it builds on is in `main` (batch 19).
 
 ## What it adds
 
