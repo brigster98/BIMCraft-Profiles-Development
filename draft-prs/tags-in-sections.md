@@ -4,7 +4,7 @@
 
 Today a BIMCraft tag can only go on a floor plan. `tag {ids, view}` ignores the view, so there's no way to mark the windows on an elevation or a door in a section, which every drawing set does.
 
-This PR lets a tag go in a section, an elevation, or a callout of one. It points at its element's middle as that view sees it (a window's tag sits on the window), it's drawn only in that view, and it moves when the element moves. Tag All works there too and tags the doors and windows the view actually sees.
+This PR lets a tag go in a section, an elevation, or a callout of one. It points at its element's middle as that view sees it (a window's tag sits on the window), it's drawn only in that view, and it moves when the element moves. Tag All works there too and tags the doors and windows the view actually shows: none behind a wall, and none seen edge-on. Any of those can still be tagged by picking it.
 
 The payoff: window and door marks on elevations and sections that stay right when the design changes, the same as in plan.
 
@@ -17,7 +17,7 @@ Closes #894. Tag Orientation (#873, from #961) is in `main` now. This builds on 
 - `Model::tag_anchor`: that point in the tag's own view (its host's plan anchor in a plan). `elements`' `at`, `move` and a host's move all go through it, so a tag follows its element in an elevation the same way it does in plan.
 - `Model::tag_seen_in`: whether the view sees the host (along its line, between its near and far clips, inside its crop, shown by its graphics). `tag` refuses what the view doesn't see, and the view draws the tag only while it does.
 - `render::section_finish` draws the view's own tags through the same `tag_at` as the plan. Horizontal and Vertical work as in plan. Model lies along a run's slope as the view sees it, and is level for everything else.
-- `tag {view}`: `view` by name, id or GUID. Refused when it's a plan (plans go by `level`), together with `level`, or with `ceiling`. Without ids, Tag All takes the doors and windows (or `category`) the view sees that have no tag in it. A door's or window's tag sits on it by default; anything else's goes 400 mm up and to the right.
+- `tag {view}`: `view` by name, id or GUID. Refused when it's a plan (plans go by `level`), together with `level`, or with `ceiling`. Without ids, Tag All takes the doors and windows (or `category`) the view sees that have no tag in it, leaving out doors and windows seen edge-on (within 15 degrees) and anything hidden: at least a quarter of an opening has to be clear in the view's own hidden-line picture (`tag_sight.rs`). `ids` tags what it left out. A door's or window's tag sits on it by default; anything else's goes 400 mm up and to the right.
 - A callout of a section is its own view and has its own tags; the parent's tags aren't drawn in it, since tags belong to one view.
 - Desktop: the Tag tool works in a section's or elevation's canvas. A click on an element tags it in that view, its head where the click is, with the Options Bar's Leader, Label and Orientation. Follow-up: the live preview that follows the cursor in plan isn't drawn in sections yet.
 - Docs: `docs/areas/desktop.md` (tags).
@@ -31,6 +31,7 @@ Closes #894. Tag Orientation (#873, from #961) is in `main` now. This builds on 
   - Vertical in an elevation.
   - Tag All in an elevation tags only what's inside its far clip, then reports nothing to tag; tagging an unseen door is refused.
   - Tag All by category in a section, and the view given by name.
+  - Tag All skips a window behind a wall and windows on the side walls, seen edge-on, and `ids` still tags them; a window a column covers a little of is tagged.
   - Hostile `view` values are refused and leave the model unchanged.
   - A tag whose element moves out of the view is kept but not drawn, and is drawn again when the element comes back.
   - A tag in a callout of an elevation is placed through its parent's drawing plane, is drawn in the callout and not in the parent, and Tag All there keeps to the callout's region.
