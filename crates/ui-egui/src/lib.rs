@@ -79,6 +79,7 @@ pub mod icons;
 mod image_grips;
 mod inquiry;
 pub mod lang;
+mod length;
 mod leveltypes;
 mod linestyles;
 mod lineweights;
@@ -101,6 +102,7 @@ mod panelsched;
 mod paper;
 mod parameters;
 mod phasing;
+mod plain;
 mod platform;
 mod plugins;
 mod popup;
@@ -2349,13 +2351,13 @@ fn rail_button(ui: &mut Ui, icon: Icon, label: &str, open: bool) -> Response {
 }
 
 /// The ribbon's name for the Wall tool drawing a curtain wall type.
-const CURTAIN_TOOL: &str = msg!("Curtain Wall");
+pub(crate) const CURTAIN_TOOL: &str = msg!("Curtain Wall");
 /// Wall: Sweep, which Revit keeps under the Wall button: in the Build panel's list and the palette, where the ribbon has no
 /// width to spare for it.
-const SWEEP_TOOL: &str = msg!("Wall: Sweep");
+pub(crate) const SWEEP_TOOL: &str = msg!("Wall: Sweep");
 const BY_FACE_TOOL: &str = msg!("Roof by Face");
 const BY_FACE_TIP: &str = msg!("Roof by Face (RB): a roof on the selected masses' top faces");
-const FASCIA_TOOL: &str = msg!("Roof: Fascia");
+pub(crate) const FASCIA_TOOL: &str = msg!("Roof: Fascia");
 const FASCIA_TIP: &str =
     msg!("Roof: Fascia: in a 3D view, click a roof's level eaves to run a profile along them under the deck; corners mitre");
 const FOOTPRINT_TOOL: &str = msg!("Roof by Footprint");
@@ -2935,7 +2937,7 @@ impl BimApp {
         // The core renames and drops the option with its set.
         self.active_option = self.session.option.clone();
         self.renovation_ran(id, params, &result);
-        result
+        result.map_err(|e| plain::said(id, e, self.session.model.units))
     }
 
     /// Command `id`'s `params` as the view on screen makes them: one that makes annotation, run in a ceiling plan, makes it in
@@ -2961,7 +2963,11 @@ impl BimApp {
             _ => self.session.transaction(label, |s| commands.iter().map(|(c, p)| s.execute(c, p)).collect()),
         };
         self.active_option = self.session.option.clone();
-        result
+        result.map_err(|e| {
+            let id =
+                commands.iter().map(|(c, _)| *c).find(|c| e.strip_prefix(c).is_some_and(|rest| rest.starts_with(": "))).unwrap_or_default();
+            plain::said(id, e, self.session.model.units)
+        })
     }
 
     /// A script as one undo step, `Script`: on a guest's window the host runs it.
@@ -3264,6 +3270,7 @@ impl BimApp {
         self.keys(&ctx);
         self.family_keys(&ctx);
         self.os_requests(&ctx);
+        length::follow(self.session.model.units);
         self.dialog_answered(&ctx);
         self.watch_window(&ctx);
         let view = self.view_title(self.sheet);
@@ -6702,9 +6709,18 @@ impl BimApp {
                 }
             }
         });
-        match picked {
-            Some(SWEEP_TOOL) => self.set_tool(Tool::WallSweep),
-            Some(label) => {
+        if let Some(label) = picked {
+            self.start_listed(label);
+        }
+        on_name
+    }
+
+    /// Start a tool the ribbon and the palette list under another's button, by its English name.
+    pub(crate) fn start_listed(&mut self, label: &str) {
+        match label {
+            SWEEP_TOOL => self.set_tool(Tool::WallSweep),
+            FASCIA_TOOL => self.set_tool(Tool::Fascia),
+            _ => {
                 let m = &self.session.model;
                 let curtain = label == CURTAIN_TOOL;
                 let name = if curtain {
@@ -6717,9 +6733,7 @@ impl BimApp {
                 }
                 self.set_tool(Tool::Wall(Vec::new()));
             }
-            None => {}
         }
-        on_name
     }
 
     /// Roof's drop-down on the ribbon, as Wall's and as Revit's: a caret by its name, which a click on the name opens. Its rows
@@ -8479,7 +8493,7 @@ impl BimApp {
                     let hint = self.session.model.units.name();
                     if self.shape_along {
                         let l = ui.label(t("Offset from Surface:"));
-                        ui.add(TextEdit::singleline(&mut self.shape_offset).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                        crate::length::tidy(ui.add(TextEdit::singleline(&mut self.shape_offset).desired_width(64.0).hint_text(hint)).labelled_by(l.id), &mut self.shape_offset, self.session.model.units);
                     } else {
                         let l = ui.label(t("Elevation:"));
                         ui.add(TextEdit::singleline(&mut self.shape_z).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
@@ -8556,7 +8570,7 @@ impl BimApp {
                         .on_hover_text(t("The line of the stair your clicks follow. It stays put when you change the width."));
                     let l = ui.label(t("Offset:"));
                     let hint = self.session.model.units.name();
-                    ui.add(TextEdit::singleline(&mut self.stair_offset).desired_width(56.0).hint_text(hint)).labelled_by(l.id);
+                    crate::length::tidy(ui.add(TextEdit::singleline(&mut self.stair_offset).desired_width(56.0).hint_text(hint)).labelled_by(l.id), &mut self.stair_offset, self.session.model.units);
                     let l = ui.label(t("Width:"));
                     let hint = self.session.model.units.name();
                     ui.add(TextEdit::singleline(&mut self.stair_width).desired_width(64.0).hint_text(hint))
@@ -8879,7 +8893,11 @@ impl BimApp {
     fn offset_options(&mut self, ui: &mut Ui) {
         let l = ui.label(t("Offset:"));
         let hint = self.session.model.units.name();
-        ui.add(TextEdit::singleline(&mut self.offset).desired_width(70.0).hint_text(hint)).labelled_by(l.id);
+        crate::length::tidy(
+            ui.add(TextEdit::singleline(&mut self.offset).desired_width(70.0).hint_text(hint)).labelled_by(l.id),
+            &mut self.offset,
+            self.session.model.units,
+        );
         ui.checkbox(&mut self.offset_copy, t("Copy"));
     }
 

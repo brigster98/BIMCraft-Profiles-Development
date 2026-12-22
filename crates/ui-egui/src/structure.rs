@@ -286,10 +286,18 @@ impl BimApp {
             });
             c.response.labelled_by(l.id);
             let l = ui.label(t("Offset:"));
-            ui.add(TextEdit::singleline(&mut self.beam_offset).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+            crate::length::tidy(
+                ui.add(TextEdit::singleline(&mut self.beam_offset).desired_width(64.0).hint_text(hint)).labelled_by(l.id),
+                &mut self.beam_offset,
+                self.session.model.units,
+            );
         } else {
             let l = ui.label(t("Top Offset:"));
-            ui.add(TextEdit::singleline(&mut self.footing_top).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+            crate::length::tidy(
+                ui.add(TextEdit::singleline(&mut self.footing_top).desired_width(64.0).hint_text(hint)).labelled_by(l.id),
+                &mut self.footing_top,
+                self.session.model.units,
+            );
         }
         ui.checkbox(&mut self.chain, t("Chain"));
     }
@@ -313,7 +321,11 @@ impl BimApp {
         let l = ui.label(t("Thickness:"));
         ui.add(TextEdit::singleline(&mut self.footing_thickness).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
         let l = ui.label(t("Top Offset:"));
-        ui.add(TextEdit::singleline(&mut self.footing_top).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+        crate::length::tidy(
+            ui.add(TextEdit::singleline(&mut self.footing_top).desired_width(64.0).hint_text(hint)).labelled_by(l.id),
+            &mut self.footing_top,
+            self.session.model.units,
+        );
     }
 
     /// The parameters a run made between `a` and `b` on `level` has, from the Options Bar: its heights as typed, and the type

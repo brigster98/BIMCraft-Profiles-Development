@@ -75,7 +75,7 @@ fn text_rows(tb: &mut Table, f: &mut TextForm<'_>, find: &mut String, fonts: &[S
     if !drawn.family().eq_ignore_ascii_case(f.font.trim()) {
         tb.shown("", &tf("Not on this system: drawn with {}", &[drawn.family()]));
     }
-    tb.drag(t("Text Size"), DragValue::new(f.size).range(0.5..=50.0).speed(0.1).max_decimals(2).suffix(" mm"));
+    tb.drag(t("Text Size"), crate::length::paper(f.size, 0.5..=50.0));
     tb.check(t("Bold"), f.bold);
     tb.check(t("Italic"), f.italic);
     tb.check(t("Underline"), f.underline);
@@ -216,7 +216,7 @@ impl BimApp {
                         } else {
                             SpotElevationSymbol::AnnotationFamily
                         };
-                        tb.drag(t("Symbol Size"), DragValue::new(&mut d.t.symbol_size).range(0.0..=50.0).speed(0.1).max_decimals(2));
+                        tb.drag(t("Symbol Size"), crate::length::paper(&mut d.t.symbol_size, 0.0..=50.0));
                         let mut form = TextForm {
                             font: &mut d.t.font,
                             size: &mut d.t.text_size,
@@ -363,7 +363,7 @@ impl BimApp {
                         } else {
                             LevelSymbol::AnnotationFamily
                         };
-                        tb.drag(t("Symbol Size"), DragValue::new(&mut d.t.symbol_size).range(0.0..=50.0).speed(0.1).max_decimals(2));
+                        tb.drag(t("Symbol Size"), crate::length::paper(&mut d.t.symbol_size, 0.0..=50.0));
                         let mut form = TextForm {
                             font: &mut d.t.font,
                             size: &mut d.t.text_size,

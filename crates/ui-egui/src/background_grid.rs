@@ -151,7 +151,8 @@ fn grid_fields(ui: &mut Ui, units: Units, grid: &mut BackgroundGrid) {
                     .range(0.001..=MAX_COORD)
                     .speed(10.0)
                     .custom_formatter(move |n, _| units.with_unit(n))
-                    .custom_parser(move |s| units.parse(s).filter(|n| (0.001..=MAX_COORD).contains(n))),
+                    .custom_parser(move |s| units.parse(s).filter(|n| (0.001..=MAX_COORD).contains(n)))
+                    .update_while_editing(false),
             )
             .labelled_by(l.id);
         });

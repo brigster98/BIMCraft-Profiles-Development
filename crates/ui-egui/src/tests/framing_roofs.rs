@@ -114,7 +114,7 @@ fn frame_says_in_the_status_bar_what_a_roof_couldnt_be_framed_as_the_type_says_a
     select(&mut h, &[extruded]);
     structural(&mut h, "Frame");
     let said = &h.state().status;
-    assert!(said.error && said.text.contains("only a roof by footprint is framed"), "{}", said.text);
+    assert!(said.error && said.text.contains("Only a roof drawn with Roof by Footprint is framed"), "{}", said.text);
     assert_eq!(field(&h, extruded, "framing"), Value::Null);
 }
 

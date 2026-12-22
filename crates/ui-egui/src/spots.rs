@@ -74,7 +74,7 @@ impl SpotTypeDialog {
 
 /// Lengths on paper, from 0 to 50 mm.
 fn mm(x: &mut f64) -> DragValue<'_> {
-    DragValue::new(x).range(0.0..=50.0).speed(0.1).max_decimals(2).suffix(" mm")
+    crate::length::paper(x, 0.0..=50.0)
 }
 
 /// A row choosing one of `options`, each a value and its label.
@@ -300,7 +300,7 @@ fn type_rows(tb: &mut Table, d: &mut SpotTypeDialog, fonts: &[String]) {
     tb.check(t("Underline"), &mut x.underline);
     tb.check(t("Italic"), &mut x.italic);
     tb.check(t("Bold"), &mut x.bold);
-    tb.drag(t("Text Size"), DragValue::new(&mut x.text_size).range(0.1..=100.0).speed(0.1).max_decimals(2).suffix(" mm"));
+    tb.drag(t("Text Size"), crate::length::paper(&mut x.text_size, 0.1..=100.0));
     tb.drag(t("Text Offset from Leader"), mm(&mut x.text_offset_leader));
     tb.drag(t("Text Offset from Symbol"), mm(&mut x.text_offset_symbol));
     choice(

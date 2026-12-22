@@ -392,6 +392,7 @@ impl BimApp {
             ui.checkbox(&mut self.drawing.radius_on, t("Radius:"));
             let r = ui.add_enabled(self.drawing.radius_on, field(&mut self.drawing.radius, 70.0, bad == Some(Field::Radius)));
             r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, t("Radius")));
+            crate::length::tidy(r, &mut self.drawing.radius, self.session.model.units);
         }
         // A detail arc or circle can mark its centre, as Revit's Center Mark Visible.
         let round = matches!(shape, Shape::Circle | Shape::Arc | Shape::CentreArc | Shape::TangentArc);
@@ -401,7 +402,7 @@ impl BimApp {
         if shape.takes_offset() {
             let l = ui.label(t("Offset:"));
             let edit = field(&mut self.drawing.offset, 70.0, bad == Some(Field::Offset)).id(egui::Id::unique("draw-offset"));
-            ui.add(edit).labelled_by(l.id);
+            crate::length::tidy(ui.add(edit).labelled_by(l.id), &mut self.drawing.offset, self.session.model.units);
         }
     }
 

@@ -2128,6 +2128,9 @@ impl BimApp {
                 ui.label(t(name));
                 ui.separator();
                 super::sketch::options_bar(ui, ed, units);
+                if let Some(e) = ed.sketch.as_mut().and_then(|s| super::typed::length_bar(ui, s)) {
+                    self.status = Status { text: e, error: true, folders: Vec::new() };
+                }
             });
             return true;
         }
@@ -2179,8 +2182,8 @@ impl BimApp {
             // How deep Create Form extrudes a closed profile.
             if lines {
                 ui.separator();
-                let l = ui.label(t("Depth (mm)"));
-                ui.add(egui::DragValue::new(&mut ed.modeller.depth).speed(5.).range(1.0..=100_000.0)).labelled_by(l.id);
+                let l = ui.label(t("Depth"));
+                ui.add(crate::length::model(&mut ed.modeller.depth, 1.0..=100_000.0)).labelled_by(l.id);
             }
             // Component's family and type (T6a).
             super::nested::placing_options(ui, ed);
@@ -2686,6 +2689,14 @@ impl BimApp {
         if self.snap_once.is_some() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
             self.snap_once = None;
             return;
+        }
+        // The numbers of the shape being drawn, before a letter or Escape is read as anything else.
+        let units = self.session.model.units;
+        if !egui::Popup::is_any_open(ctx)
+            && let Some(s) = self.active_family_mut().and_then(|ed| ed.sketch.as_mut())
+            && let Some(e) = s.type_numbers(ctx, units)
+        {
+            self.status = Status { text: e, error: true, folders: Vec::new() };
         }
         // Letters typed, but not while a menu has the keys.
         if !egui::Popup::is_any_open(ctx) {

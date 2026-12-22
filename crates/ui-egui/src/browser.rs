@@ -278,6 +278,8 @@ enum Act {
     EditType(&'static str, String),
     /// A system family's New Type…: Type Properties over a fresh name, made on OK.
     NewType(&'static str),
+    /// A family's Edit Family: its document in the Family Editor.
+    EditFamily(String),
     /// A type's Select All Instances submenu, followed by its chosen scope.
     Instances(serde_json::Value),
     SelectInstances(serde_json::Value, crate::context::InstanceScope),
@@ -731,6 +733,7 @@ impl BimApp {
                     Some(crate::properties::TypeDialog::new(&self.session.model, category, name, Vec::new(), self.show_units));
             }
             Some(Act::NewType(category)) => self.new_type(category),
+            Some(Act::EditFamily(name)) => self.edit_family(&name),
             Some(Act::SelectInstances(params, scope)) => self.select_instances(params, scope),
             Some(Act::FindIndex(cloud)) => self.find_cloud_index(ui.ctx(), cloud),
             Some(Act::DeleteIndex(cloud)) => self.index_delete = Some(cloud),
@@ -1867,18 +1870,25 @@ impl BimApp {
                 (!names.is_empty())
                     .then(|| Node::group(&crate::lang::category(category, true), false, vec![Node::group(family, false, leaves)]))
             });
+        let edit = |name: &str| (msg!("Edit Family"), Act::EditFamily(name.to_string()));
         let family_node = |name: &str, f: &bimcraft_core::family::Family| {
             let types = f
                 .types
                 .keys()
                 .map(|ty| {
                     let on = self.tool == Tool::Component && self.component.as_ref() == Some(&(name.to_string(), ty.clone()));
-                    Node::leaf(ty, Act::Place(name.to_string(), ty.clone()), on)
-                        .with_menu(type_menu(serde_json::json!({"family": name, "type": ty})))
-                        .renamed(Ren::Type { category: None, family: Some(name.to_string()), name: ty.clone() })
+                    let mut menu = vec![edit(name)];
+                    menu.extend(type_menu(serde_json::json!({"family": name, "type": ty})));
+                    Node::leaf(ty, Act::Place(name.to_string(), ty.clone()), on).with_menu(menu).renamed(Ren::Type {
+                        category: None,
+                        family: Some(name.to_string()),
+                        name: ty.clone(),
+                    })
                 })
                 .collect();
-            Node::group(name, false, types).with_menu(delete(serde_json::json!({"family": name}))).renamed(Ren::Family(name.to_string()))
+            let mut menu = vec![edit(name)];
+            menu.extend(delete(serde_json::json!({"family": name})));
+            Node::group(name, false, types).with_menu(menu).renamed(Ren::Family(name.to_string()))
         };
         let mut annotations: Vec<Node> =
             m.families.iter().filter(|(_, f)| f.is_annotation()).map(|(name, f)| family_node(name, f)).collect();

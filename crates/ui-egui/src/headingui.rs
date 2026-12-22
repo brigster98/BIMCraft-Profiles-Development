@@ -5,7 +5,7 @@ use bimcraft_core::family::Family;
 use bimcraft_core::headings::{Heading, HeadingFamily};
 use bimcraft_core::model::Model;
 use bimcraft_i18n::msg;
-use egui::{DragValue, TextEdit};
+use egui::TextEdit;
 
 use crate::lang::t;
 use crate::typeprops::Table;
@@ -110,8 +110,8 @@ pub(crate) fn family_rows(
         tb.pick(t("Family Type"), &mut ty, &types);
         if let Some(f) = family {
             f.type_name = Some(ty);
-            tb.drag(t("Family Offset X"), DragValue::new(&mut f.offset[0]).range(-1000.0..=1000.0).speed(0.1).suffix(" mm"));
-            tb.drag(t("Family Offset Y"), DragValue::new(&mut f.offset[1]).range(-1000.0..=1000.0).speed(0.1).suffix(" mm"));
+            tb.drag(t("Family Offset X"), crate::length::paper(&mut f.offset[0], -1000.0..=1000.0));
+            tb.drag(t("Family Offset Y"), crate::length::paper(&mut f.offset[1], -1000.0..=1000.0));
         }
         let text_parameters: Vec<String> =
             found.parameters.iter().filter(|p| p.instance && p.kind.text()).map(|p| p.name.clone()).collect();
@@ -140,8 +140,8 @@ pub(crate) fn family_rows(
 /// The built-in label and text offset, which draw when no family does.
 pub(crate) fn text_rows(tb: &mut Table, h: &mut Heading, kind: HeadingKind) {
     tb.group("Heading Text");
-    tb.drag(t("Text Offset X"), DragValue::new(&mut h.text_offset[0]).range(-1000.0..=1000.0).speed(0.1).suffix(" mm"));
-    tb.drag(t("Text Offset Y"), DragValue::new(&mut h.text_offset[1]).range(-1000.0..=1000.0).speed(0.1).suffix(" mm"));
+    tb.drag(t("Text Offset X"), crate::length::paper(&mut h.text_offset[0], -1000.0..=1000.0));
+    tb.drag(t("Text Offset Y"), crate::length::paper(&mut h.text_offset[1], -1000.0..=1000.0));
     tb.row(t("Label"), |ui, l| {
         let mut label = h.label.clone().unwrap_or_default();
         let response = ui.add(TextEdit::singleline(&mut label).hint_text(kind.sources()).desired_width(ui.available_width()));

@@ -305,7 +305,7 @@ fn text_rows(ui: &mut Ui, salt: &str, f: &mut TextForm<'_>, fonts: &[String]) {
     *f.font = font;
     ui.end_row();
     ui.label(t("Text Size"));
-    ui.add(DragValue::new(f.size).range(0.5..=50.0).speed(0.1).max_decimals(2).suffix(" mm"));
+    ui.add(crate::length::paper(f.size, 0.5..=50.0));
     ui.end_row();
     ui.label(t("Bold"));
     ui.checkbox(f.bold, "");
@@ -356,7 +356,7 @@ fn level_type_fields(ui: &mut Ui, name: &str, t: &mut LevelType, fonts: &[String
         };
         ui.end_row();
         ui.label("Symbol size");
-        ui.add(DragValue::new(&mut t.symbol_size).range(0.0..=50.0).speed(0.1).max_decimals(2).suffix(" mm"));
+        ui.add(crate::length::paper(&mut t.symbol_size, 0.0..=50.0));
         ui.end_row();
         let mut form = TextForm {
             font: &mut t.font,
@@ -400,7 +400,7 @@ fn spot_type_fields(ui: &mut Ui, name: &str, t: &mut SpotElevationType, fonts: &
         };
         ui.end_row();
         ui.label("Symbol size");
-        ui.add(DragValue::new(&mut t.symbol_size).range(0.0..=50.0).speed(0.1).max_decimals(2).suffix(" mm"));
+        ui.add(crate::length::paper(&mut t.symbol_size, 0.0..=50.0));
         ui.end_row();
         let mut form = TextForm {
             font: &mut t.font,
@@ -461,7 +461,7 @@ fn dimension_type_fields(ui: &mut Ui, name: &str, dim: &mut DimensionType, fonts
         dim.tick = tick;
         ui.end_row();
         ui.label("Tick Mark Size");
-        ui.add(DragValue::new(&mut dim.tick_size).range(0.0..=50.0).speed(0.1).max_decimals(2).suffix(" mm"));
+        ui.add(crate::length::paper(&mut dim.tick_size, 0.0..=50.0));
         ui.end_row();
         ui.label("Line Weight");
         ui.add(DragValue::new(&mut dim.line_pen.0).range(0..=bimcraft_core::pen::MAX_PEN));
@@ -470,7 +470,7 @@ fn dimension_type_fields(ui: &mut Ui, name: &str, dim: &mut DimensionType, fonts
         ui.add(DragValue::new(&mut dim.tick_pen.0).range(0..=bimcraft_core::pen::MAX_PEN));
         ui.end_row();
         ui.label("Dimension Line Extension");
-        ui.add(DragValue::new(&mut dim.line_extension).range(0.0..=50.0).speed(0.1).max_decimals(2).suffix(" mm"));
+        ui.add(crate::length::paper(&mut dim.line_extension, 0.0..=50.0));
         ui.end_row();
         ui.label("Witness Line Control");
         let mut witness = dim.witness;
@@ -493,7 +493,7 @@ fn dimension_type_fields(ui: &mut Ui, name: &str, dim: &mut DimensionType, fonts
             ("Text Offset", &mut dim.text_offset),
         ] {
             ui.label(label);
-            ui.add(DragValue::new(value).range(0.0..=50.0).speed(0.1).max_decimals(2).suffix(" mm"));
+            ui.add(crate::length::paper(value, 0.0..=50.0));
             ui.end_row();
         }
         ui.label("Center Marks");
@@ -512,7 +512,7 @@ fn dimension_type_fields(ui: &mut Ui, name: &str, dim: &mut DimensionType, fonts
         dim.font = font;
         ui.end_row();
         ui.label("Text Size");
-        ui.add(DragValue::new(&mut dim.text_size).range(0.1..=100.0).speed(0.1).max_decimals(2).suffix(" mm"));
+        ui.add(crate::length::paper(&mut dim.text_size, 0.1..=100.0));
         ui.end_row();
         ui.label("Bold");
         ui.checkbox(&mut dim.bold, "");

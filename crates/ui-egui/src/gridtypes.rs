@@ -128,7 +128,7 @@ impl BimApp {
                     if !drawn.family().eq_ignore_ascii_case(d.t.font.trim()) {
                         tb.shown("", &tf("Not on this system: drawn with {}", &[drawn.family()]));
                     }
-                    tb.drag(t("Text Size"), DragValue::new(&mut d.t.text_size).range(0.5..=50.0).speed(0.1).max_decimals(2).suffix(" mm"));
+                    tb.drag(t("Text Size"), crate::length::paper(&mut d.t.text_size, 0.5..=50.0));
                     tb.check(t("Bold"), &mut d.t.bold);
                     tb.check(t("Italic"), &mut d.t.italic);
                     tb.check(t("Underline"), &mut d.t.underline);

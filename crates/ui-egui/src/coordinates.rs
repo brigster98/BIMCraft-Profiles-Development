@@ -435,7 +435,8 @@ fn length_field(ui: &mut Ui, mm: &mut f64, units: Units, name: String) -> bool {
             .speed(10.0)
             .range(-1e9..=1e9)
             .custom_formatter(move |v, _| units.length(v))
-            .custom_parser(move |s| units.parse(s)),
+            .custom_parser(move |s| units.parse(s))
+            .update_while_editing(false),
     );
     r.widget_info(|| WidgetInfo::labeled(Role::SpinButton, true, name.clone()));
     r.changed()

@@ -173,3 +173,52 @@ fn new_family_has_the_keys_while_it_is_open_and_esc_closes_it() {
     shortcut(&mut h, "WA");
     assert!(matches!(h.state().tool, Tool::Wall(_)));
 }
+
+#[test]
+fn new_familys_list_goes_to_the_letters_typed_and_the_arrows() {
+    use bimcraft_core::family::Category;
+    let mut h = app(BOX);
+    h.state_mut().new_family_dialog = Some(Category::Generic);
+    h.run();
+    for c in ["w", "i"] {
+        h.event(egui::Event::Text(c.into()));
+    }
+    h.run();
+    assert_eq!(h.state().new_family_dialog, Some(Category::Window));
+    h.key_press(Key::ArrowUp);
+    h.run();
+    assert_eq!(h.state().new_family_dialog, Some(Category::Door));
+    press(&mut h, "OK");
+    assert!(h.state().active_family().is_some() && h.state().new_family_dialog.is_none());
+}
+
+#[test]
+fn a_familys_menu_in_the_browser_opens_it() {
+    let mut h = app(BOX);
+    h.state_mut().run(
+        "family",
+        json!({"name": "Shelf", "types": {"A": {}}, "forms": [{"profile": [[0, 0], [100, 0], [100, 50], [0, 50]], "from": 0, "to": 60}]}),
+    );
+    h.run();
+    h.state_mut().browser_find = "Shelf".into();
+    h.run();
+    h.run();
+    browser_row_node(&h, "Shelf").click_secondary();
+    h.run();
+    press(&mut h, "Edit Family");
+    assert_eq!(open_family(&h).as_deref(), Some("Shelf"));
+}
+
+/// Find knows tools listed under another's button, and the words people look a tool up by.
+#[test]
+fn find_knows_mullion_and_baseboard() {
+    let mut h = app(BOX);
+    let labels = |h: &Harness<BimApp>, q: &str| h.state().find_matches(q).into_iter().map(|(l, ..)| l).collect::<Vec<_>>();
+    assert!(labels(&h, "mullion").contains(&"Curtain Wall".to_string()), "{:?}", labels(&h, "mullion"));
+    assert!(labels(&h, "Mullions").contains(&"Curtain Wall".to_string()));
+    assert_eq!(labels(&h, "baseboard"), ["Wall: Sweep"]);
+    h.state_mut().find = Some("baseboard".into());
+    h.run();
+    press(&mut h, "Wall: Sweep");
+    assert_eq!(h.state().tool, Tool::WallSweep);
+}

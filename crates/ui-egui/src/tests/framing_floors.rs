@@ -101,7 +101,7 @@ fn frame_says_in_the_status_bar_what_a_floor_couldnt_be_framed_as_the_type_says(
     select(&mut h, &[plain]);
     structural(&mut h, "Frame");
     let said = &h.state().status;
-    assert!(said.error && said.text.contains("structure layer"), "{}", said.text);
+    assert!(said.error && said.text.contains("set a layer's Function to Structure and tick Framed"), "{}", said.text);
     assert_eq!(field(&h, plain, "framing"), Value::Null);
 }
 

@@ -1989,6 +1989,7 @@ impl BimApp {
         if offset_changed {
             self.pick_offset = offset;
         }
+        crate::length::tidy(field, &mut self.pick_offset, self.session.model.units);
         if !(core_changed || offset_changed) {
             return;
         }

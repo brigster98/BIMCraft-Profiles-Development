@@ -5,7 +5,7 @@
 use bimcraft_core::geom::P2;
 use bimcraft_core::model::{Element, Id, Model};
 use bimcraft_core::table::{Align, Cell, Table, TableKind, TableStyle};
-use egui::{Context, DragValue, Key, Modifiers, TextEdit};
+use egui::{Context, Key, Modifiers, TextEdit};
 use serde_json::{Value, json};
 
 use crate::BimApp;
@@ -345,17 +345,17 @@ impl BimApp {
             });
             ui.horizontal(|ui| {
                 ui.label(t("Width:"));
-                ui.add(DragValue::new(&mut edit.width).speed(1.0).range(0.0..=1000.0).suffix(" mm"));
+                ui.add(crate::length::paper(&mut edit.width, 0.0..=1000.0));
                 ui.label(t("0: as wide as the cells need"));
             });
             ui.horizontal(|ui| {
                 ui.label(t("Row heights (0: automatic):"));
                 ui.label(t("Title:"));
-                ui.add(DragValue::new(&mut edit.style.title_row_height).speed(1.0).range(0.0..=500.0).suffix(" mm"));
+                ui.add(crate::length::paper(&mut edit.style.title_row_height, 0.0..=500.0));
                 ui.label(t("Header:"));
-                ui.add(DragValue::new(&mut edit.style.heading_height).speed(1.0).range(0.0..=500.0).suffix(" mm"));
+                ui.add(crate::length::paper(&mut edit.style.heading_height, 0.0..=500.0));
                 ui.label(t("Rows:"));
-                ui.add(DragValue::new(&mut edit.style.row_height).speed(1.0).range(0.0..=500.0).suffix(" mm"));
+                ui.add(crate::length::paper(&mut edit.style.row_height, 0.0..=500.0));
             });
             if kind == TableKind::Legend {
                 ui.horizontal(|ui| {

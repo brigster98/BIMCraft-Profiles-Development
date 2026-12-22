@@ -35,6 +35,7 @@ mod sketch_dims;
 pub(crate) mod tabs;
 mod temp_hide;
 pub(crate) mod text_types;
+pub(crate) mod typed;
 mod types_dialog;
 pub(crate) mod view_graphics;
 pub(crate) mod views;
@@ -719,7 +720,6 @@ pub(crate) struct FamilyEditor {
     /// The step `snap_to_coordinates` rounds to, mm: 1 mm in a new family.
     pub(crate) snap_step: f64,
     /// The same step as typed, so a half-typed number isn't rounded back under the caret.
-    pub(crate) snap_step_text: String,
     /// The last repeatable tool picked in this document, session state outside its draft and undo history.
     pub(crate) last_tool: Option<&'static str>,
     /// The Component choice most recently armed or placed, including Options Bar and Create Similar.
@@ -926,7 +926,6 @@ impl FamilyEditor {
             snaps_edited: false,
             snap_to_coordinates: false,
             snap_step: 1.0,
-            snap_step_text: "1".into(),
             last_tool: None,
             last_component: None,
             nested: f.nested.clone(),
@@ -976,18 +975,8 @@ impl FamilyEditor {
                     ui.add_space(18.0);
                     ui.add_enabled_ui(self.snap_to_coordinates, |ui| {
                         ui.label(t("Step"));
-                        let r = ui.add(egui::TextEdit::singleline(&mut self.snap_step_text).desired_width(64.0).hint_text("1"));
-                        ui.label("mm");
-                        if r.changed() {
-                            let typed = self.snap_step_text.trim().replace(',', ".");
-                            if let Ok(step) = typed.parse::<f64>()
-                                && step.is_finite()
-                                && (0.001..=1000.0).contains(&step)
-                            {
-                                self.snap_step = step;
-                            }
-                        }
-                        r.on_hover_text(t("How far apart the coordinate grid's points are, in the family's millimetres (1 mm by default)"));
+                        let r = ui.add(crate::length::paper(&mut self.snap_step, 0.001..=1000.0));
+                        r.on_hover_text(t("How far apart the coordinate grid's points are (1 mm by default)"));
                     });
                 });
                 ui.add_space(4.0);
@@ -1041,8 +1030,6 @@ impl FamilyEditor {
         }
         if close || r.should_close() {
             self.snaps_open = false;
-            // A half-typed or refused number goes back to what the step is.
-            self.snap_step_text = format!("{}", self.snap_step);
         }
     }
 
@@ -1412,6 +1399,29 @@ pub(crate) const CATEGORIES: [Category; 24] = [
     Category::Annotation,
     Category::TitleBlock,
 ];
+
+/// The category New Family's list goes to for the keys of this frame: the arrows step through it, and letters typed pick the
+/// first whose name starts with them, `win` Windows; a second's pause starts another word.
+fn category_typed(ctx: &Context, picked: Category) -> Option<Category> {
+    let id = UiId::unique("new-family-typed");
+    let (now, typed, up, down) = ctx.input(|i| {
+        let typed: String = i.events.iter().filter_map(|e| if let egui::Event::Text(s) = e { Some(s.as_str()) } else { None }).collect();
+        (i.time, typed, i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown))
+    });
+    if up || down {
+        let at = CATEGORIES.iter().position(|c| *c == picked)?;
+        let to = if down { (at + 1).min(CATEGORIES.len() - 1) } else { at.saturating_sub(1) };
+        return CATEGORIES.get(to).copied();
+    }
+    if typed.is_empty() {
+        return None;
+    }
+    let (word, last): (String, f64) = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
+    let word = if now - last < 1.0 { format!("{word}{typed}") } else { typed };
+    let sought = crate::lang::fold_case(&word);
+    ctx.data_mut(|d| d.insert_temp(id, (word, now)));
+    CATEGORIES.into_iter().find(|c| crate::lang::fold_case(&category_label(*c)).starts_with(&sought))
+}
 
 /// What a paper family's one view (its plan) goes by in its tab, its title and the Project Browser.
 pub(crate) fn paper_view_name(c: Category) -> &'static str {
@@ -2081,10 +2091,12 @@ impl BimApp {
         }
     }
 
-    /// File > New > Family…: the family's category picked, as Revit's New Family picks a template, then its document opens.
+    /// File > New > Family…: the family's category picked (a click, its first letters typed, or the arrows), as Revit's New Family picks a template, then its document opens.
     pub(crate) fn new_family_window(&mut self, ctx: &Context) {
         let Some(mut picked) = self.new_family_dialog else { return };
         let (mut ok, mut close) = (false, false);
+        let found = category_typed(ctx, picked);
+        picked = found.unwrap_or(picked);
         let r = Modal::new(UiId::unique("new-family"), t("New Family")).width(360.0).show(ctx, |ui| {
             crate::popup::body(ui, |ui| {
                 ui.add_space(6.0);
@@ -2092,6 +2104,9 @@ impl BimApp {
                 // The body scrolls past the window's height: the list needs no scrolling of its own.
                 for c in CATEGORIES {
                     let row = ui.selectable_label(picked == c, category_label(c));
+                    if found == Some(c) {
+                        row.scroll_to_me(None);
+                    }
                     if row.clicked() {
                         picked = c;
                     }

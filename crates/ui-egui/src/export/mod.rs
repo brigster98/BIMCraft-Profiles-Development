@@ -802,9 +802,9 @@ fn page_setup(
             });
             if let Some(size) = &mut p.size {
                 let side = page::MIN_PAPER..=page::MAX_PAPER;
-                ui.add(DragValue::new(&mut size.0).range(side.clone()).suffix(" mm"));
+                ui.add(crate::length::paper(&mut size.0, side.clone()));
                 ui.label("×");
-                ui.add(DragValue::new(&mut size.1).range(side).suffix(" mm"));
+                ui.add(crate::length::paper(&mut size.1, side));
             }
         });
         line_after_row(ui, &mut lines);
@@ -834,7 +834,7 @@ fn page_setup(
         });
         line_after_row(ui, &mut lines);
         ui.label(t("Margin"));
-        ui.add(DragValue::new(&mut p.margin).range(0.0..=page::MAX_MARGIN).suffix(" mm"));
+        ui.add(crate::length::paper(&mut p.margin, 0.0..=page::MAX_MARGIN));
         line_after_row(ui, &mut lines);
         ui.label(t("Placement"));
         anchor_picker(ui, &mut p.anchor);

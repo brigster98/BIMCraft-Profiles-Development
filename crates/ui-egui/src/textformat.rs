@@ -92,10 +92,11 @@ impl FormatSink for typeprops::Table<'_> {
     }
 
     fn number(&mut self, field: &TextTypeField, value: &mut f64) {
-        let mut d = DragValue::new(value).range(field.min..=field.max).speed(field.speed).max_decimals(field.decimals as usize);
-        if field.mm {
-            d = d.suffix(" mm");
-        }
+        let d = if field.mm {
+            crate::length::paper(value, field.min..=field.max)
+        } else {
+            DragValue::new(value).range(field.min..=field.max).speed(field.speed).max_decimals(field.decimals as usize)
+        };
         self.drag(t(field.label), d);
     }
 

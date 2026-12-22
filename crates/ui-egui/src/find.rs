@@ -22,6 +22,10 @@ pub(crate) enum Found {
     Action(crate::shortcuts::ActionId),
     /// A family document's own command, by its English name.
     FamilyAction(&'static str),
+    /// A tool listed under another's button, by its English name (`BimApp::start_listed`).
+    Listed(&'static str),
+    /// A type's Type Properties: a category with no tool of its own to be found by.
+    Type(&'static str, String),
     View(Sheet),
     /// A 3D view: the default `{3D}` when none.
     View3D(Option<Id>),
@@ -36,6 +40,34 @@ pub(crate) fn matches(label: &str, query: &str) -> bool {
     let label = crate::lang::fold_case(label);
     let mut words = query.split_whitespace().peekable();
     words.peek().is_some() && words.all(|w| label.contains(&crate::lang::fold_case(w)))
+}
+
+/// The tools listed under another's button, which have no shortcut to be found by.
+const LISTED: [&str; 3] = [crate::CURTAIN_TOOL, crate::SWEEP_TOOL, crate::FASCIA_TOOL];
+
+/// Words people look a tool up by that its name doesn't have, each with the tools it finds.
+const ALSO: [(&str, &[&str]); 14] = [
+    ("mullion", &[crate::CURTAIN_TOOL]),
+    ("storefront", &[crate::CURTAIN_TOOL]),
+    ("glazing", &[crate::CURTAIN_TOOL, "Window"]),
+    ("cornice", &[crate::SWEEP_TOOL]),
+    ("baseboard", &[crate::SWEEP_TOOL]),
+    ("crown", &[crate::SWEEP_TOOL]),
+    ("moulding", &[crate::SWEEP_TOOL]),
+    ("molding", &[crate::SWEEP_TOOL]),
+    ("trim", &[crate::SWEEP_TOOL]),
+    ("dimension", &["Aligned Dimension"]),
+    ("handrail", &["Railing"]),
+    ("guardrail", &["Railing"]),
+    ("baluster", &["Railing"]),
+    ("furniture", &["Component"]),
+];
+
+/// Whether `query` is, or begins (three letters on), a word `tool`, by its English name, is looked up by.
+fn also(tool: &str, query: &str) -> bool {
+    let query = crate::lang::fold_case(query.trim());
+    query.chars().count() > 2
+        && ALSO.iter().any(|(word, tools)| (word.starts_with(&query) || query.strip_suffix('s') == Some(word)) && tools.contains(&tool))
 }
 
 /// The Find button on BIMCraft's title bar: a search icon, its name, and Ctrl K.
@@ -73,6 +105,12 @@ impl BimApp {
                 let keys = self.shortcuts.hints(&a.id, 2).join(", ");
                 (label, if keys.is_empty() { None } else { Some(keys) }, Found::Action(a.id.clone()))
             });
+        let listed = LISTED.into_iter().map(|label| (t(label).to_string(), None, Found::Listed(label)));
+        let types = [("mullion", t("Rectangular Mullion")), ("cornermullion", t("Corner Mullion")), ("curtainpanel", t("Generic Panel"))];
+        let types = types.into_iter().flat_map(|(category, family)| {
+            let names = self.session.model.type_names(category);
+            names.into_iter().map(move |n| (format!("{family}: {n}"), None, Found::Type(category, n.to_string())))
+        });
         let views = self.openable().into_iter().map(|(label, f)| (label, None, f));
         // The plugins' functions, as their ribbon tabs and the Tools palette list them.
         let owners = self.plugins.owners();
@@ -88,6 +126,8 @@ impl BimApp {
                 .collect::<Vec<_>>()
         });
         actions
+            .chain(listed)
+            .chain(types)
             .chain(plugin_commands)
             .chain(views)
             .filter(|(label, keys, found)| {
@@ -97,7 +137,13 @@ impl BimApp {
                     }
                     _ => String::new(),
                 };
+                let name = match found {
+                    Found::Action(id) => crate::shortcuts::registry().get(id).map(|a| a.label),
+                    Found::Listed(name) => Some(*name),
+                    _ => None,
+                };
                 matches(label, query)
+                    || name.is_some_and(|n| also(n, query))
                     || matches(keys.as_deref().unwrap_or(""), query)
                     || matches(&all_bindings, query)
                     || matches(
@@ -205,6 +251,11 @@ impl BimApp {
                 if let Some(ed) = self.active_family_mut() {
                     ed.views.show(which);
                 }
+            }
+            Some(Found::Listed(label)) => self.start_listed(label),
+            Some(Found::Type(category, name)) => {
+                self.type_dialog =
+                    Some(crate::properties::TypeDialog::new(&self.session.model, category, name, Vec::new(), self.show_units));
             }
             Some(Found::View(sheet)) => self.open_sheet(sheet),
             Some(Found::View3D(id)) => self.open_3d(id),

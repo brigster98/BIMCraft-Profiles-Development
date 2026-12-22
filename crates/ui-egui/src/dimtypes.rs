@@ -55,7 +55,7 @@ impl DimensionTypeDialog {
 
 /// Lengths on paper, from 0 to 50 mm.
 fn mm(x: &mut f64) -> DragValue<'_> {
-    DragValue::new(x).range(0.0..=50.0).speed(0.1).max_decimals(2).suffix(" mm")
+    crate::length::paper(x, 0.0..=50.0)
 }
 
 /// A row choosing one of `options`, each a value and its label.
@@ -167,7 +167,7 @@ impl BimApp {
                             .response
                             .labelled_by(l)
                     });
-                    tb.drag(t("Text Size"), DragValue::new(&mut d.t.text_size).range(0.1..=100.0).speed(0.1).max_decimals(2).suffix(" mm"));
+                    tb.drag(t("Text Size"), crate::length::paper(&mut d.t.text_size, 0.1..=100.0));
                     tb.drag(t("Text Offset"), mm(&mut d.t.text_offset));
                     tb.check(t("Bold"), &mut d.t.bold);
                     tb.check(t("Italic"), &mut d.t.italic);

@@ -1541,11 +1541,12 @@ impl crate::textformat::FormatSink for TitleFormatSink<'_> {
 
     fn number(&mut self, field: &bimcraft_core::text::TextTypeField, value: &mut f64) {
         let label = field.label;
-        let current = format!("{value}");
+        let current = if field.mm { crate::length::units().paper(*value) } else { format!("{value}") };
         let id = self.ui.make_persistent_id(("title-format-number", label));
-        if let Some(typed) = palette_format_field(self.ui, label, &current, id, if field.mm { "mm" } else { "" }) {
-            match typed.trim().parse::<f64>() {
-                Ok(v) if v.is_finite() && v >= field.min && v <= field.max => {
+        if let Some(typed) = palette_format_field(self.ui, label, &current, id, "") {
+            let read = if field.mm { crate::length::units().parse_paper(&typed) } else { typed.trim().parse::<f64>().ok() };
+            match read {
+                Some(v) if v.is_finite() && v >= field.min && v <= field.max => {
                     *value = v;
                     self.changed = true;
                 }
@@ -5454,32 +5455,33 @@ impl BimApp {
         }
 
         grid(ui, ("viewport-title-place", first_id), |ui| {
-            let margin = if same_margin { format!("{}", first.title_margin) } else { String::new() };
+            let u = model.units;
+            let margin = if same_margin { u.paper(first.title_margin) } else { String::new() };
             let l = ui.label(t("Title Margin"));
-            if let Some(typed) = self.field(ui, first_id, "title_margin", margin, l.id, "mm") {
-                match typed.trim().parse::<f64>() {
-                    Ok(v) if v.is_finite() && v >= 0.0 => change = Some(("title_margin", json!(v))),
+            if let Some(typed) = self.field(ui, first_id, "title_margin", margin, l.id, "") {
+                match u.parse_paper(&typed) {
+                    Some(v) if v.is_finite() && v >= 0.0 => change = Some(("title_margin", json!(v))),
                     _ => field_error = Some(tf("`{}` is not a number 0 or more", &[typed.trim()])),
                 }
             }
             ui.end_row();
 
             let (x, y) = (first.title_offset.0, first.title_offset.1);
-            let xc = if same_offset { format!("{x}") } else { String::new() };
+            let xc = if same_offset { u.paper(x) } else { String::new() };
             let l = ui.label(t("Title Offset X"));
-            if let Some(typed) = self.field(ui, first_id, "title_offset_x", xc, l.id, "mm") {
-                match typed.trim().parse::<f64>() {
-                    Ok(v) if v.is_finite() => change = Some(("title_offset", json!([v, y]))),
+            if let Some(typed) = self.field(ui, first_id, "title_offset_x", xc, l.id, "") {
+                match u.parse_paper(&typed) {
+                    Some(v) if v.is_finite() => change = Some(("title_offset", json!([v, y]))),
                     _ => field_error = Some(tf("`{}` is not a number", &[typed.trim()])),
                 }
             }
             ui.end_row();
 
-            let yc = if same_offset { format!("{y}") } else { String::new() };
+            let yc = if same_offset { u.paper(y) } else { String::new() };
             let l = ui.label(t("Title Offset Y"));
-            if let Some(typed) = self.field(ui, first_id, "title_offset_y", yc, l.id, "mm") {
-                match typed.trim().parse::<f64>() {
-                    Ok(v) if v.is_finite() => change = Some(("title_offset", json!([x, v]))),
+            if let Some(typed) = self.field(ui, first_id, "title_offset_y", yc, l.id, "") {
+                match u.parse_paper(&typed) {
+                    Some(v) if v.is_finite() => change = Some(("title_offset", json!([x, v]))),
                     _ => field_error = Some(tf("`{}` is not a number", &[typed.trim()])),
                 }
             }
