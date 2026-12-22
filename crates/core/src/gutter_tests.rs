@@ -666,3 +666,26 @@ fn a_gutter_travels_with_its_edge_when_its_roof_is_moved_turned_or_mirrored() {
     let pts = on(rect, 3, "mirror", json!({"axis": [[3000, 0], [3000, 1000]]}));
     assert!(pts.iter().all(|q| q[0] >= 6000.0 - 1e-6), "mirrored, the west eave's gutter is on the east: {pts:?}");
 }
+
+#[test]
+fn a_gutter_hangs_where_the_fascia_does_on_a_two_cut_eave_and_a_raised_one() {
+    for (what, set) in [
+        ("two cut plumb", json!({"rafter_cut": "two_cut_plumb", "fascia_depth": 80})),
+        ("two cut square", json!({"rafter_cut": "two_cut_square", "fascia_depth": 80})),
+        ("a raised eave", json!({"plate_offsets": [400, 0, 0, 0]})),
+    ] {
+        let (mut s, id) = hip();
+        let mut p = set;
+        p["id"] = json!(id);
+        run(&mut s, "modify", p);
+        for on in [GutterOn::Bottom, GutterOn::Top] {
+            let at = if on == GutterOn::Bottom { crate::fascia::FasciaAt::Bottom } else { crate::fascia::FasciaAt::Top };
+            for k in 0..4 {
+                let line = crate::gutter::host_line(&s.model, id, k, on, None).expect("a gutter's line");
+                let eave = crate::fascia::eave_line(&s.model, id, k, at).expect("a fascia's line");
+                let apart = line.iter().flatten().zip(eave.iter().flatten()).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
+                assert!(apart < 1e-6, "{what}, edge {k}, {on:?}: {line:?} and {eave:?}");
+            }
+        }
+    }
+}
