@@ -1,4 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+**Depends on #957** (roof soffits), which depends on #945 (roof gutters). Please take those first. The diff here includes their commits until they land.
+
 ## In short
 
 Some placing tools still trip people up under the mouse. In Wall: Sweep, a click that misses every wall still adds a sweep to the last wall hovered. In Fascia and Gutter, a click on empty space puts up an error, when it should end the run. Pick Walls takes one wall per click. And there is no quick way to start the last tool again.
@@ -7,7 +10,7 @@ This PR makes those tools behave as users of BIM tools expect. A click on empty 
 
 The payoff is fewer stray elements and fewer clicks. A roof footprint or a floor round a building becomes Tab and one click instead of one click per wall.
 
-Draft, stacked on #945 (Roof: Gutter) and #957 (Roof soffits, sketched in plan). The fascia tool under them is in main. The diff here includes their commits until they merge, so please review it after those.
+The fascia tool is in `main`.
 
 ## What it changes
 
