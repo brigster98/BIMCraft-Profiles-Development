@@ -15,6 +15,7 @@ The first of three roof improvements, with #970 and #971. Draft, stacked on the 
 - `Model::roof_eave_cuts` gives each face's cut planes. `roof_prisms` is the roof as built, with the cuts. `roof_layer_prisms` is uncut, and the framed section and `under_at` read it.
 - A wall attached under a two cut stops at the level cut.
 - The 3D view builds a cut roof from its pieces.
+- A fascia hangs from the eave as it is cut (`fascia::eave_origin`): at the foot of the plumb face, or of the square face with its profile turned square to the slope. A roof switched to a two cut takes its fascias with it.
 - IFC still writes plumb eaves. That's left to a follow-up, as said in the docs.
 
 Format 22 note added. No bump.
