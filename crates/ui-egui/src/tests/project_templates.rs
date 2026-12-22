@@ -332,3 +332,32 @@ fn templates_screenshots() {
         h.render().unwrap().save(Path::new(&folder).join(format!("save-as-{look}.png"))).unwrap();
     }
 }
+
+#[test]
+fn save_as_copy_for_main_leaves_out_what_main_refuses_says_so_and_the_project_keeps_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut h = with_templates(dir.path(), &[]);
+    let project = dir.path().join("House.bimc");
+    let ctx = h.ctx.clone();
+    h.state_mut().save_as(&ctx, None);
+    answer(&mut h, &project);
+    let layers = json!([{"function": "structure", "thickness": 100}, {"function": "finish", "thickness": 50}]);
+    h.state_mut().run("type", json!({"category": "wall", "name": "Studs", "layers": layers})).expect("a wall type with a core");
+    let mut wall = |y: i64| {
+        let made = h.state_mut().run("wall", json!({"points": [[0, y], [5000, y]], "type": "Studs"})).expect("a wall");
+        made["ids"][0].clone()
+    };
+    let refs: Vec<Value> = [wall(20000), wall(23000)].iter().map(|id| json!({"id": id, "face": "core-left"})).collect();
+    h.state_mut().run("dimension", json!({"refs": refs, "at": [2000, 21000]})).expect("a dimension to the walls' cores");
+    h.run();
+    press(&mut h, "File");
+    press(&mut h, "Save As");
+    press(&mut h, "Copy for main BIMCraft…");
+    answer(&mut h, &dir.path().join("Copy"));
+    let copy: Value = serde_json::from_str(&std::fs::read_to_string(dir.path().join("Copy.bimc")).unwrap()).unwrap();
+    assert!(copy["elements"].as_object().unwrap().values().all(|e| e["category"] != "dimension"));
+    let said = h.state().status.text.clone();
+    assert!(said.contains("1 dimensions to a wall's core or layers") && !h.state().status.error, "{said}");
+    assert_eq!(h.state().session.path.as_deref(), Some(project.as_path()), "the project keeps its own file");
+    assert_eq!(ids(&h, "dimension").len(), 1, "and its dimension");
+}

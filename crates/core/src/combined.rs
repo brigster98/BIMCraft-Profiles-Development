@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 
 /// Whether `format` is one of the earlier combined builds', which [`from_24`] brings back.
 pub(crate) fn is_newer(format: u64) -> bool {
-    matches!(format, 23 | 24)
+    format == 24
 }
 
 fn object<'a>(v: &'a mut Value, key: &str) -> Option<&'a mut Map<String, Value>> {
@@ -114,7 +114,7 @@ fn rings(lines: &Value) -> Option<Value> {
     (!out.is_empty()).then_some(Value::Array(out))
 }
 
-/// A file of the earlier combined builds (format 23 or 24) as one of 22, and what was left out of it, by its path.
+/// A file of the earlier combined builds (format 24) as one of 22, and what was left out of it, by its path.
 pub(crate) fn from_24(v: &mut Value) -> Vec<String> {
     let mut gone = Vec::new();
     if let Some(es) = object(v, "elements") {
