@@ -385,6 +385,52 @@ fn space_flips_a_picked_wall_line_to_the_other_face() {
     assert!((line_y(&h, 0) + 50.0).abs() < 1e-6, "Space puts it on the other core face: {:?}", lines(&h));
 }
 
+/// Types `text` as a keyboard does, a key press and its letter for each space, into the field that has the focus.
+fn type_keys(h: &mut Harness<BimApp>, text: &str) {
+    for c in text.chars() {
+        if c == ' ' {
+            h.key_press(Key::Space);
+        }
+        h.event(egui::Event::Text(c.to_string()));
+        h.run();
+    }
+}
+
+#[test]
+fn a_space_inside_feet_and_inches_is_typed_and_after_them_flips() {
+    let mut h = app(&core_box());
+    h.state_mut().run("units", json!({"length": "ft-in"})).unwrap();
+    press(&mut h, "Floor");
+    press(&mut h, "Pick Walls");
+    text_field(&h, "Offset:").focus();
+    h.run();
+    type_keys(&mut h, "1' 6\"");
+    assert_eq!(h.state().pick_offset, "1' 6\"");
+    assert!(!h.state().pick_flip, "the space is part of the length");
+    // The south wall's inner core face is at 50, and 1'-6" is 457.2.
+    click(&mut h, P2(4000.0, 50.0));
+    assert!((line_y(&h, 0) - 507.2).abs() < 1e-6, "{:?}", lines(&h));
+    // After a finished length, Space flips the side as it does in millimetres.
+    text_field(&h, "Offset:").focus();
+    h.run();
+    key(&mut h, Key::Space);
+    assert_eq!(h.state().pick_offset, "1' 6\"");
+    assert!(h.state().pick_flip);
+}
+
+#[test]
+fn a_space_in_a_drawn_lines_offset_is_typed_in_feet_and_inches() {
+    let mut h = app(&core_box());
+    h.state_mut().run("units", json!({"length": "ft-in"})).unwrap();
+    press(&mut h, "Wall");
+    text_field(&h, "Offset:").focus();
+    h.run();
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    type_keys(&mut h, "6 1/2\"");
+    assert_eq!(h.state().drawing.offset, "6 1/2\"");
+    assert!(!h.state().drawing.offset_flip);
+}
+
 #[test]
 fn pick_walls_offset_moves_the_line_away_from_the_wall() {
     let mut h = app(&core_box());
@@ -461,6 +507,23 @@ fn picked_walls_with_offset_close_their_corners() {
             );
         }
     }
+    press(&mut h, "Finish Edit Mode");
+    assert_eq!(ids(&h, "floor").len(), 1, "{}", h.state().status.text);
+}
+
+#[test]
+fn picked_walls_on_different_faces_close_their_corners() {
+    let mut h = app(&core_box());
+    press(&mut h, "Floor");
+    press(&mut h, "Pick Walls");
+    press(&mut h, "Extend into wall (to core)");
+    // The south and west walls on their outer finish faces, the other two on their inner ones.
+    for p in [P2(4000.0, -50.0), P2(7950.0, 3000.0), P2(4000.0, 5950.0), P2(-50.0, 3000.0)] {
+        click(&mut h, p);
+    }
+    let ls = lines(&h);
+    assert_eq!(ls.len(), 4, "{ls:?}");
+    assert!((line_y(&h, 0) + 100.0).abs() < 1e-6 && (line_y(&h, 2) - 5900.0).abs() < 1e-6, "{ls:?}");
     press(&mut h, "Finish Edit Mode");
     assert_eq!(ids(&h, "floor").len(), 1, "{}", h.state().status.text);
 }

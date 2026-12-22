@@ -530,7 +530,10 @@ impl Sketch {
                         (ext - int).abs()
                     })
                     .fold(TOL, f64::max);
-                let reach = thick + 2.0 * pa.offset.abs() + TOL;
+                // A line on one wall's outside and one on the next wall's inside end on the corner's diagonal.
+                let inside = |p: Pick| matches!(p.face, Face::InteriorFinish | Face::InteriorCore);
+                let diagonal = if inside(pa) == inside(pb) { 1.0 } else { std::f64::consts::SQRT_2 };
+                let reach = diagonal * (thick + 2.0 * pa.offset.abs()) + TOL;
                 let (as_, ae, bs, be) = (la.curve.start(), la.curve.end(), lb.curve.start(), lb.curve.end());
                 let mut best: Option<(f64, bool, bool)> = None;
                 for (a_start, b_start) in [(true, true), (true, false), (false, true), (false, false)] {
