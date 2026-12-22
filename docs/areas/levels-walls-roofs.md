@@ -470,7 +470,9 @@ sketch) runs the outline along a face of each wall instead: `interior-...` is th
 other, and `-finish` is the finish face while `-core` is the structural core's (`walls::core_faces`), which a wall type with
 no structural layer has not, and asks for a finish face instead. `-core` is what the desktop picks first, as Revit's Pick
 Walls does with Extend into wall (to core); `centre` (with an offset too) is the wall's centre line, and no offset along it
-is still `floor_outline`'s joined outline, so a project from before this change keeps its floor. A centre-line Outline Offset
+is still `floor_outline`'s joined outline, so a project from before this change keeps its floor. A wall another one ends
+part way along is read in parts: beside a wing it is an outer wall, and across the wing's mouth it is inside the floor and
+leaves no line, so the outline takes the wing in. A centre-line Outline Offset
 goes toward the floor inside the loop by default, on every wall whatever way it was drawn; Space turns it to the outside, and
 again inside. Walls' Outline on the desktop
 opens the Options Bar instead of putting lines in at once: it chooses the line the outline follows (Wall Centre Line,

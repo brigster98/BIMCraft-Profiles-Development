@@ -6057,6 +6057,17 @@ pub fn floor_outline_faces_of(
     let inside = |q: P2| geom::contains(outer, q) && !courtyards.iter().any(|c| geom::contains(c, q));
     let mut lines: Vec<Vec<P2>> = Vec::new();
     let mut thickest: f64 = TOL;
+    let mut split = false;
+    // Where walls end, to find the ones that end part way along another.
+    let ends_on: Vec<P2> = m
+        .bounding_walls(&level, false)
+        .filter(|id| only.is_none_or(|only| only.contains(id)))
+        .filter_map(|id| {
+            let line = walls::centre_line(m, id);
+            Some([line.first().copied()?, line.last().copied()?])
+        })
+        .flatten()
+        .collect();
     for id in m.bounding_walls(&level, false).collect::<Vec<_>>() {
         if only.is_some_and(|only| !only.contains(&id)) {
             continue;
@@ -6066,44 +6077,78 @@ pub fn floor_outline_faces_of(
         let thickness = (ext - int).abs();
         thickest = thickest.max(thickness);
         let axis = Axis::of(w);
-        let mid = axis.length() / 2.0;
         // Just off either face: which side the floor's area is on.
         let probe = thickness / 2.0 + 1.0;
-        let inside_left = match (inside(axis.at(mid, probe)), inside(axis.at(mid, -probe))) {
-            (true, false) => true,
-            (false, true) => false,
-            // A wall wholly inside the floor, or outside it (a partition): the left side, as a floor round the room.
-            _ => true,
-        };
-        let side_left = match face {
-            WallFace::Centre => true,
-            WallFace::ExteriorFinish | WallFace::ExteriorCore => !inside_left,
-            WallFace::InteriorFinish | WallFace::InteriorCore => inside_left,
-        };
+        let sides = |s: f64| (inside(axis.at(s, probe)), inside(axis.at(s, -probe)));
+        // The wall in the parts its floor side changes at, where another wall ends on it part way along: beside a wing
+        // it is an outer wall, across the wing's mouth a wall inside the floor, which no outline follows.
+        let mut parts: Vec<(f64, f64, (bool, bool))> = Vec::new();
+        let length = axis.length();
+        let mut cuts = vec![0.0];
+        if axis.arc().is_none() {
+            cuts.extend(ends_on.iter().filter_map(|q| {
+                let (along, off) = axis.project(*q);
+                (off.abs() <= thickness / 2.0 + TOL && along > thickness && along < length - thickness).then_some(along)
+            }));
+            cuts.sort_by(f64::total_cmp);
+        }
+        cuts.push(length);
+        for (from, to) in cuts.iter().zip(cuts.iter().skip(1)).filter(|(from, to)| *to - *from > TOL) {
+            let at = sides((from + to) / 2.0);
+            match parts.last_mut() {
+                Some(last) if last.2 == at => last.1 = *to,
+                _ => parts.push((*from, *to, at)),
+            }
+        }
+        let whole = parts.len() == 1;
+        split |= !whole;
         let core = face.is_core();
-        let resolved = match (face == WallFace::Centre, side_left, core) {
-            (true, _, _) => WallFace::Centre,
-            (false, true, false) => WallFace::ExteriorFinish,
-            (false, false, false) => WallFace::InteriorFinish,
-            (false, true, true) => WallFace::ExteriorCore,
-            (false, false, true) => WallFace::InteriorCore,
-        };
         if core && walls::core_faces(m, w).is_none() {
             return Err(format!(
                 "wall {id} ({}): it has no core (its type has no structural layer); give a finish outline, or give the wall a core",
                 w.type_name
             ));
         }
-        // A centre-line offset goes toward the floor, into the loop, on every wall whatever way it was drawn; Space
-        // turns that round to the outside.
-        let offset = if face == WallFace::Centre {
-            let inward = if inside_left { offset } else { -offset };
-            if centre_outward { -inward } else { inward }
-        } else {
-            offset
-        };
-        if let Some(line) = walls::face_line(m, id, resolved, offset) {
-            let pts = line.points();
+        for (from, to, sides) in parts {
+            let inside_left = match sides {
+                (true, false) => true,
+                (false, true) => false,
+                (true, true) if !whole => continue,
+                // A wall wholly inside the floor, or outside it (a partition): the left side, as a floor round the room.
+                _ => true,
+            };
+            let side_left = match face {
+                WallFace::Centre => true,
+                WallFace::ExteriorFinish | WallFace::ExteriorCore => !inside_left,
+                WallFace::InteriorFinish | WallFace::InteriorCore => inside_left,
+            };
+            let resolved = match (face == WallFace::Centre, side_left, core) {
+                (true, _, _) => WallFace::Centre,
+                (false, true, false) => WallFace::ExteriorFinish,
+                (false, false, false) => WallFace::InteriorFinish,
+                (false, true, true) => WallFace::ExteriorCore,
+                (false, false, true) => WallFace::InteriorCore,
+            };
+            // A centre-line offset goes toward the floor, into the loop, on every wall whatever way it was drawn; Space
+            // turns that round to the outside.
+            let offset = if face == WallFace::Centre {
+                let inward = if inside_left { offset } else { -offset };
+                if centre_outward { -inward } else { inward }
+            } else {
+                offset
+            };
+            let Some(line) = walls::face_line(m, id, resolved, offset) else { continue };
+            let mut pts = line.points();
+            // A part's end at another wall lies on the same line, square across from where that wall ends.
+            if let (false, [first, .., last]) = (whole, pts.as_mut_slice()) {
+                let off = axis.project(*first).1;
+                if from > 0.0 {
+                    *first = axis.at(from, off);
+                }
+                if to < length {
+                    *last = axis.at(to, off);
+                }
+            }
             if pts.len() >= 2 {
                 lines.push(pts);
             }
@@ -6112,7 +6157,9 @@ pub fn floor_outline_faces_of(
     // Lines of walls of different thickness meet at a corner a little apart: each pair of ends that belong to the same
     // corner is run on to the point where their lines cross, so a corner stays square and is not cut at 45°. Offset
     // moves the ends too, so the gap a corner may leave grows with it by twice.
-    let reach = thickest + 2.0 * offset.abs() + TOL;
+    // Where a wall ends part way along another, its far face stands half a wall off the end the other was cut at.
+    let corner = if split { 1.5 * thickest } else { thickest };
+    let reach = corner + 2.0 * offset.abs() + TOL;
     let ends: Vec<(usize, usize, P2)> = lines
         .iter()
         .enumerate()

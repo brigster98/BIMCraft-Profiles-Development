@@ -601,6 +601,27 @@ fn a_floor_can_follow_a_face_of_the_walls() {
 }
 
 #[test]
+fn a_floors_face_outline_takes_in_a_wing_whose_walls_end_on_another_wall() {
+    let mut s = Session::new();
+    core_house(&mut s);
+    // A wing on the north wall, open where it meets it: its walls end part way along that wall, not at a corner.
+    run(&mut s, "wall", json!({"points": [[2000, 6000], [2000, 10000], [5000, 10000], [5000, 6000]], "type": "C60"}));
+    let area = |s: &mut Session, p: Value| run(s, "floor", p)["area_m2"].as_f64().unwrap_or_default();
+    let near = |got: f64, want: f64| assert!((got - want).abs() < 1e-6, "{got}, not {want}");
+    near(area(&mut s, json!({"outline": "centre"})), 8.0 * 6.0 + 3.0 * 4.0);
+    // The north wall's outside is the outline beside the wing; between the wing's walls it is a wall inside the floor.
+    near(area(&mut s, json!({"outline": "exterior-core"})), 8.1 * 6.1 + 3.1 * 4.0);
+    near(area(&mut s, json!({"outline": "exterior-finish"})), 8.2 * 6.2 + 3.2 * 4.0);
+    near(area(&mut s, json!({"outline": "interior-core"})), 7.9 * 5.9 + 2.9 * 4.0);
+    near(area(&mut s, json!({"outline": "interior-finish"})), 7.8 * 5.8 + 2.8 * 4.0);
+    near(area(&mut s, json!({"outline": "centre", "outline_offset": 100})), 7.8 * 5.8 + 2.8 * 4.0);
+    // A partition across the house, ending on its outer walls, moves nothing.
+    run(&mut s, "wall", json!({"points": [[6000, 0], [6000, 6000]], "type": "C60"}));
+    near(area(&mut s, json!({"outline": "exterior-core"})), 8.1 * 6.1 + 3.1 * 4.0);
+    near(area(&mut s, json!({"outline": "interior-core"})), 7.9 * 5.9 + 2.9 * 4.0);
+}
+
+#[test]
 fn sketch_can_read_one_walls_face_line() {
     let mut s = Session::new();
     let ids = core_house(&mut s);
