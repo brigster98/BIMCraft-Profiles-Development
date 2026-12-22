@@ -569,7 +569,7 @@ impl<'a> Scene<'a> {
                 Element::Tag(t) if in_either(m, e, view) && m.elements.id(t.host).is_some_and(|id| look.shows(id)) => {
                     if let Some((host, head)) = m.tag_head(t) {
                         s.points.push((head, Kind::Anchor, of));
-                        if t.leader {
+                        if t.leader == Some(true) {
                             s.points.push((host, Kind::Anchor, of));
                         }
                     }

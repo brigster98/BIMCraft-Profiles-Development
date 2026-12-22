@@ -358,11 +358,15 @@ fn a_leader_comes_when_a_tag_is_moved_away_and_goes_when_it_is_back() {
     assert!(!led(&s));
     run(&mut s, "modify", json!({"id": t, "leader": true}));
     assert!(led(&s), "this tag's own");
-    run(&mut s, "modify", json!({"id": t, "leader": false, "offset": null}));
+    run(&mut s, "modify", json!({"id": t, "leader": null, "offset": null}));
     run(&mut s, "tag_type", json!({"name": "D", "leader": "auto"}));
     assert!(!led(&s));
     run(&mut s, "tag_type", json!({"name": "D", "leader": "always"}));
     assert!(led(&s));
+    run(&mut s, "modify", json!({"id": t, "leader": false}));
+    assert!(!led(&s), "this one told to have none");
+    run(&mut s, "modify", json!({"id": t, "leader": null}));
+    assert!(led(&s), "as its type says again");
 }
 
 #[test]

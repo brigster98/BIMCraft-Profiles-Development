@@ -2629,7 +2629,7 @@ pub static ALL: &[Command] = &[
          direction, a room or a floor, reads level, and the reply's `warnings` say so); it reads from the bottom or the right, \
          never upside down. `type` names a tag type (`tag_type`), which says what the tag shows and its shape (without one, or a `label`, what it names \
          has its kind's default; null, no type); `category` may list several kinds; such a tag \
-         stands where its type puts it until it is moved. `modify` changes it: `type` (null for none), and `offset: null` puts it \
+         stands where its type puts it until it is moved. `leader` runs a line to what it names, or none; without it, or null, as its type says. `modify` changes it: `type` (null for none), and `offset: null` puts it \
          back where it belongs",
         tag,
     ),
@@ -18796,7 +18796,7 @@ fn tag(s: &mut Session, p: &Value) -> R {
     only(c, p, &["ids", "id", "label", "level", "ceiling", "category", "offset", "leader", "orientation", "type"])?;
     let m = &s.model;
     let offset = point_opt(c, p, "offset")?;
-    let leader = flag(c, p, "leader")?;
+    let leader = if absent(p.get("leader")) { None } else { Some(flag(c, p, "leader")?) };
     let label = string(c, p, "label")?.filter(|l| !l.trim().is_empty());
     let orientation = match string(c, p, "orientation")? {
         None => None,

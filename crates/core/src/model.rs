@@ -2724,9 +2724,9 @@ pub struct Tag {
     /// Its type (`Model::tag_types`): what it says and how it is drawn. None, one field, as `label` says.
     #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
     pub type_name: Option<String>,
-    /// A line from the tag to what it names.
-    #[serde(default)]
-    pub leader: bool,
+    /// Whether a line runs from the tag to what it names; none, as its type says, and none without a type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leader: Option<bool>,
     /// The field of its host it shows, by the name a schedule of its category gives it (`Type`, `Height`, a project parameter's);
     /// none for the category's usual one (`Tag::usual`).
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -59,6 +59,8 @@ enum Kind {
     /// A mass's top outline: corners as `x, y`, parted by `;`, or blank for none.
     Outline,
     Flag,
+    /// A flag its type sets, unless it says yes or no itself: a drop-down, By Type first; a flag alone where it has no type.
+    TypedFlag,
     Level,
     /// A level, shown by name; read only.
     LevelName,
@@ -482,7 +484,7 @@ fn rows(category: &str) -> &'static [Row] {
             ("Extents", "scope_box", "Scope Box", ScopeBox),
         ],
         "tag" => &[
-            ("Graphics", "leader", msg!("Leader Line"), Flag),
+            ("Graphics", "leader", msg!("Leader Line"), TypedFlag),
             (
                 "Graphics",
                 "orientation",
@@ -3985,7 +3987,16 @@ impl BimApp {
                                 change = Some((key, Ok(json!(v.round().clamp(0.0, 100.0) as u8))));
                             }
                         }
-                        Flag => {
+                        TypedFlag if v["type"].is_string() => {
+                            let names = [t("By Type").to_string(), t("Yes").to_string(), t("No").to_string()];
+                            let now = val.as_bool().map_or(0, |on| if on { 1 } else { 2 });
+                            if let Some(i) =
+                                combo(ui, (id, key), name.id, &names[now], &names).and_then(|j| names.iter().position(|n| *n == j))
+                            {
+                                change = Some((key, Ok([Value::Null, json!(true), json!(false)][i].clone())));
+                            }
+                        }
+                        Flag | TypedFlag => {
                             let mut on = val.as_bool().unwrap_or(false);
                             let r = ui.checkbox(&mut on, "");
                             // A checkbox without text names itself "" for screen readers: give it its row's name.

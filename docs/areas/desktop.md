@@ -576,7 +576,7 @@ Where a type puts its tags is its `position`: `beside`, where a tag of no type g
 plan box (`tag_reach`: a wall's faces and length, an opening's stretch of wall, a family's bounds; a room or a floor is a point), its type and its plan's scale and
 turn, and from nothing else drawn there. Up is up in the view, but for a tag whose Orientation is Model, whose own up it is. `orientation` is
 how a new tag of the type starts; the Tag tool's Options Bar says By Type, or another for the tags to come. `leader` is `auto` (once
-moved by hand clear of its host), `always` or `never`; a tag's own `leader: true` puts one there whatever its type says. Dragging a tag to
+moved by hand clear of its host), `always` or `never`; a tag's own `leader`, true or false, wins over its type's (Leader Line in Properties: By Type, Yes or No). Dragging a tag to
 within 1.5 mm on paper of where its type puts it snaps it there, marked with a ringed cross, and let go it holds no `offset` again
 (`Model::tag_home`); Put Tag Back in its menu does the same from anywhere. `move` and the arrow keys never do.
 

@@ -150,7 +150,7 @@ impl TagPosition {
     }
 }
 
-/// When a line runs from a tag of a type to what it names. A tag's own `leader` puts one there whatever its type says.
+/// When a line runs from a tag of a type to what it names. A tag's own `leader` wins over it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TagLeader {
@@ -473,8 +473,8 @@ impl Model {
 
     /// Whether a line runs from tag `t`, standing `place` from the point it names and saying `text`, to that point.
     pub(crate) fn tag_leads(&self, t: &Tag, place: P2, text: &str) -> bool {
-        if t.leader {
-            return true;
+        if let Some(told) = t.leader {
+            return told;
         }
         let Some(ty) = self.tag_type(t) else { return false };
         match ty.leader {

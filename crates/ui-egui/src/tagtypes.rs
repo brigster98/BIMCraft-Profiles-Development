@@ -226,7 +226,10 @@ impl BimApp {
         }
         if ok {
             let kinds: Vec<&str> = d.kinds.iter().filter(|k| k.2).map(|k| k.0.as_str()).collect();
-            let mut p = json!({"level": d.plan, "ceiling": d.ceiling, "category": kinds, "leader": self.tag_leader});
+            let mut p = json!({"level": d.plan, "ceiling": d.ceiling, "category": kinds});
+            if self.tag_leader {
+                p["leader"] = json!(true);
+            }
             if let Some(o) = self.tag_orientation {
                 p["orientation"] = json!(o);
             }
