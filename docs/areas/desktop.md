@@ -580,6 +580,14 @@ moved by hand clear of its host), `always` or `never`; a tag's own `leader`, tru
 within 1.5 mm on paper of where its type puts it snaps it there, marked with a ringed cross, and let go it holds no `offset` again
 (`Model::tag_home`); Put Tag Back in its menu does the same from anywhere. `move` and the arrow keys never do.
 
+A leader is straight unless the tag says otherwise: `leader_bend` bends it, `leader_end` ends it off the point the tag names, both mm
+from that point as `offset` is, so they go with the element and stay when the tag alone is dragged; `leader_side` is the side of the
+words it leaves from. One bent or ended by hand is drawn however near the tag stands (`never` draws none), and putting the tag back clears
+all three (`settle_tag`). Mirrored or turned with its element, it keeps its shape, and leaves from the side that is there now
+(`place_tag`). Its type ends it with `leader_arrowhead`, the spot coordinates' own list and drawing (none by default), `arrowhead_size` mm
+on paper. `render::tag_leader` gives a front end the line it draws; the desktop puts three grips on it (`tagleader.rs`): the end, which
+snaps and attaches again on its element's point, the middle, which bends it and lets go of a bend near the straight line, and the words.
+
 Each kind of element has a default tag type (`Model::tag_defaults`): a category, or, for components, `component/` and the family's
 category before plain `component` (`Model::tag_kinds`). A new tag takes its element's (`Model::default_tag_type`) unless it is given a
 `type` (null for none) or a `label`; new projects start with a type for each common kind (`load_starters`, also `tag_type {starters:

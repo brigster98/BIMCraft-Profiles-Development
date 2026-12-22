@@ -149,6 +149,7 @@ mod style;
 mod swap;
 mod tabcolors;
 mod table_edit;
+mod tagleader;
 mod tagtypes;
 mod takeoff;
 mod templates;
@@ -1206,6 +1207,8 @@ pub struct BimApp {
     elevation_type_dialog: Option<sectiontypes::ElevationTypeDialog>,
     /// The spot coordinate whose leader's end is being dragged.
     spot_grip: Option<Id>,
+    /// The selected tag's leader's grip being dragged.
+    tag_grip: Option<(Id, tagleader::Part)>,
     /// The selected image's corner being dragged: the image, and which corner.
     pub(crate) image_grip: Option<(Id, usize)>,
     /// The selected scope box's grip being dragged (`scope_box.rs`).
@@ -2568,6 +2571,7 @@ impl BimApp {
             section_type_dialog: None,
             elevation_type_dialog: None,
             spot_grip: None,
+            tag_grip: None,
             image_grip: None,
             scope_box_grip: None,
             pdf_page_box: None,

@@ -4,7 +4,8 @@
 use bimcraft_core::family::{LabelPart, MAX_LABEL_PARTS};
 use bimcraft_core::model::{Element, Id, Model, TagOrientation};
 use bimcraft_core::rooms::Rooms;
-use bimcraft_core::tag_types::{MAX_GAP, TagBackground, TagLeader, TagPosition, TagShape, TagType, category_of, part};
+use bimcraft_core::spots::Arrowhead;
+use bimcraft_core::tag_types::{MAX_GAP, MAX_HEAD, TagBackground, TagLeader, TagPosition, TagShape, TagType, category_of, part};
 use bimcraft_i18n::msg;
 use egui::{Align, Checkbox, ComboBox, Context, DragValue, Id as UiId, Layout, Role, TextEdit, Ui, WidgetInfo, vec2};
 use serde_json::{Value, json};
@@ -293,6 +294,11 @@ impl BimApp {
                     ];
                     one_of(tb, msg!("Orientation of New Tags"), &mut d.t.orientation, &lies);
                     one_of(tb, msg!("Leader"), &mut d.t.leader, &TagLeader::ALL.map(|l| (l, l.name())));
+                    one_of(tb, "Leader Arrowhead", &mut d.t.leader_arrowhead, &crate::spots::ARROWHEADS);
+                    if d.t.leader_arrowhead != Arrowhead::None {
+                        let size = DragValue::new(&mut d.t.arrowhead_size).range(0.0..=MAX_HEAD).speed(0.1).max_decimals(2).suffix(" mm");
+                        tb.drag(t("Arrowhead Size"), size);
+                    }
                 });
                 typeprops::error(ui, d.error.as_deref());
             });

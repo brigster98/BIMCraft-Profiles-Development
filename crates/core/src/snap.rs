@@ -570,7 +570,7 @@ impl<'a> Scene<'a> {
                     if let Some((host, head)) = m.tag_head(t) {
                         s.points.push((head, Kind::Anchor, of));
                         if t.leader == Some(true) {
-                            s.points.push((host, Kind::Anchor, of));
+                            s.points.push((host + t.leader_end.unwrap_or(P2(0.0, 0.0)), Kind::Anchor, of));
                         }
                     }
                 }

@@ -137,3 +137,41 @@ fn tag_all_gives_an_older_project_the_starter_types() {
     let types: Vec<_> = ids(&h, "tag").into_iter().map(|t| type_of(&h, t)).collect();
     assert_eq!(types, [Some("Door Tag".to_string()), Some("Door Tag".to_string())]);
 }
+
+#[test]
+fn a_leader_s_grips_end_it_bend_it_and_turn_it_to_another_side() {
+    let mut h = app(WALL);
+    let tags = ids(&h, "tag");
+    h.state_mut().run("delete", json!({"ids": tags}));
+    h.state_mut().run("tag_type", json!({"name": "Over", "of": "door", "position": "above"}));
+    let door = ids(&h, "door")[0];
+    h.state_mut().run("tag", json!({"ids": [door], "type": "Over"}));
+    let id = ids(&h, "tag")[0];
+    h.state_mut().run("modify", json!({"id": id, "offset": [2500, 1800]}));
+    h.state_mut().selection = vec![id];
+    h.run();
+    let of = |h: &Harness<BimApp>| match h.state().session.model.elements.get(id) {
+        Some(Element::Tag(t)) => t.clone(),
+        other => panic!("{other:?}"),
+    };
+    let anchor = P2(2000.0, 0.0);
+    // The end, off the door and back on it.
+    drag(&mut h, anchor, P2(2600.0, 300.0));
+    let end = of(&h).leader_end.unwrap();
+    assert!(end.dist(P2(600.0, 300.0)) < 60.0, "{end:?}");
+    drag(&mut h, anchor + end, anchor);
+    assert_eq!(of(&h).leader_end, None);
+    // The middle bends it, and near the straight line lets go of the bend.
+    h.state_mut().run("modify", json!({"id": id, "leader_bend": [1200, 1800]}));
+    h.run();
+    drag(&mut h, anchor + P2(1200.0, 1800.0), anchor + P2(900.0, 1500.0));
+    assert!(of(&h).leader_bend.unwrap().dist(P2(900.0, 1500.0)) < 30.0);
+    drag(&mut h, anchor + P2(900.0, 1500.0), anchor + P2(1000.0, 720.0));
+    assert_eq!(of(&h).leader_bend, None);
+    assert!(of(&h).offset.unwrap().dist(P2(2500.0, 1800.0)) < 0.01, "the tag itself stayed");
+    // The menu's two.
+    h.state_mut().run("modify", json!({"id": id, "leader_bend": [900, 1500], "leader_end": [300, 0]}));
+    h.state_mut().act(crate::context::Action::StraightenLeader);
+    h.state_mut().act(crate::context::Action::ReattachLeader);
+    assert_eq!((of(&h).leader_bend, of(&h).leader_end), (None, None));
+}
