@@ -901,8 +901,8 @@ impl BimApp {
         if !(ok || cancel || r.should_close()) {
             // A family to draw for one of its rows: it waits, whole, till that is done.
             self.railing_editor = match d.ask.take() {
-                Some(ask) => match self.picker_asked(ctx, Parked::Railing(d), ask) {
-                    Some(Parked::Railing(d)) => Some(d),
+                Some(ask) => match self.picker_asked(ctx, Parked::Railing(Box::new(d)), ask) {
+                    Some(Parked::Railing(d)) => Some(*d),
                     _ => None,
                 },
                 None => Some(d),

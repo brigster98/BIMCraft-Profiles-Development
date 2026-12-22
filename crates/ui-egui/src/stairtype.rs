@@ -438,9 +438,14 @@ impl StairDraft {
         size(tb, "riser_cover", msg!("Riser Finish Thickness"), msg!("How thick the finish on the face of each riser is. 0 for none."));
         if self.nosing_profile.is_empty() {
             // A nosing drawn by a profile stands out as far as that does.
- if self.nosing_profile.is_empty() {
-size(tb, "cover_nosing", msg!("Finish Nosing"), msg!("How far the tread finish stands out past the riser finish below it."));
-}
+            if self.nosing_profile.is_empty() {
+                size(
+                    tb,
+                    "cover_nosing",
+                    msg!("Finish Nosing"),
+                    msg!("How far the tread finish stands out past the riser finish below it."),
+                );
+            }
         }
         if self.has_open_side() {
             size(tb, "cover_side", msg!("Finish Side Overhang"), msg!("How far the tread finish stands out past an open side."));

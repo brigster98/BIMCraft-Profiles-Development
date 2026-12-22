@@ -21,7 +21,7 @@ pub(crate) enum Work {
 
 /// The dialogs with a picker, set aside while a family is drawn for one.
 pub(crate) enum Parked {
-    Railing(RailingEditor),
+    Railing(Box<RailingEditor>),
     Type(Box<TypeDialog>),
 }
 
@@ -173,7 +173,7 @@ impl BimApp {
         let open = if at_type {
             self.type_dialog.take().map(|d| Parked::Type(Box::new(d)))
         } else {
-            self.railing_editor.take().map(Parked::Railing)
+            self.railing_editor.take().map(|d| Parked::Railing(Box::new(d)))
         };
         let Some(mut d) = open else { return false };
         match self.session.model.families.get(name).filter(|f| f.category == row.category()) {
@@ -190,7 +190,7 @@ impl BimApp {
     /// Dialog `d` open again as it is.
     fn reopen(&mut self, d: Parked) {
         match d {
-            Parked::Railing(d) => self.railing_editor = Some(d),
+            Parked::Railing(d) => self.railing_editor = Some(*d),
             Parked::Type(d) => self.type_dialog = Some(*d),
         }
     }

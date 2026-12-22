@@ -264,7 +264,7 @@ fn edit_railing_shapes_a_baluster_by_a_family() {
     h.get_all_by_role(Role::ComboBox).find(|c| c.value().as_deref() == Some("Rectangle")).unwrap().click_accesskit();
     h.run();
     assert!(h.query_by_label("Circle").is_some(), "the plain shapes stay in the list");
-    press(&mut h, "Spindle : 45");
+    press(&mut h, "Spindle : Standard");
     assert!(h.query_by_label("Width (across)").is_none(), "its family sizes it");
     if let Ok(folder) = std::env::var("BIMCRAFT_RAILING_DUMP") {
         std::fs::create_dir_all(&folder).unwrap();
@@ -273,7 +273,7 @@ fn edit_railing_shapes_a_baluster_by_a_family() {
     }
     press(&mut h, "OK");
     let t = h.state().session.model.types.railing.get("Railing - 1000mm").cloned().unwrap();
-    assert_eq!(t.posts[0].family.as_ref().map(|f| (f.family.as_str(), f.type_name.as_str())), Some(("Spindle", "45")));
+    assert_eq!(t.posts[0].family.as_ref().map(|f| (f.family.as_str(), f.type_name.as_str())), Some(("Spindle", "Standard")));
 }
 
 /// New, Edit, Duplicate and Load beside a row's list of families: the dialog waits while the family is drawn, and comes back
@@ -363,7 +363,7 @@ fn a_balusters_family_is_loaded_from_edit_railing() {
     // A load given up at its question is not picked, nor is the next one that no row asked for.
     press(&mut h, "Load…");
     answer(&mut h, &there);
-    press(&mut h, "Cancel");
+    press_near(&mut h, "Cancel", "Overwrite the existing version");
     h.run();
     assert!(h.state().family_loading.is_none() && h.state().picker_load.is_none());
     press(&mut h, "Load…");
