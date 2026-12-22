@@ -11953,6 +11953,18 @@ impl Model {
         }
     }
 
+    /// The fields a tag's `label` may name, by category: those of each category the project has something of to tag.
+    pub fn tag_fields(&self) -> Vec<(&'static str, Vec<String>)> {
+        let mut cats: BTreeSet<&'static str> = BTreeSet::new();
+        for (id, e) in self.elements.iter() {
+            let cat = e.category();
+            if !cats.contains(cat) && (matches!(e, Element::Door(_) | Element::Window(_)) || self.anchor(id).is_some()) {
+                cats.insert(cat);
+            }
+        }
+        cats.into_iter().map(|c| (c, crate::schedule::fields(self, c).into_iter().map(|(n, _)| n).collect())).collect()
+    }
+
     /// What a tag shows: the field of its host it names (as a schedule shows it, in the project's units), `?` while that has no
     /// value (a door's mark before it has one).
     pub fn tag_text(&self, t: &Tag) -> String {

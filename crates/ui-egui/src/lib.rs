@@ -7214,9 +7214,15 @@ impl BimApp {
         })
     }
 
-    /// The field the Tag tool's tags show, typed in its Options Bar: the built-in mark's alone.
-    pub(crate) fn tag_label_typed(&self) -> Option<String> {
-        Some(self.tag_label.trim().to_string()).filter(|l| !l.is_empty() && self.tag_family_picked().is_none())
+    /// The field a tag of `host` shows, picked in the Tag tool's Options Bar: the built-in mark's alone, and only where `host`
+    /// has it. A wall clicked while the doors' Width is picked shows what a wall's tag usually does.
+    pub(crate) fn tag_label_for(&self, host: impl bimcraft_core::ids::Key) -> Option<String> {
+        let m = &self.session.model;
+        let has = |l: &String| {
+            let cat = m.elements.get(host).map(Element::category);
+            cat.is_some_and(|c| bimcraft_core::schedule::fields(m, c).iter().any(|(n, _)| n == l))
+        };
+        Some(self.tag_label.clone()).filter(|l| !l.is_empty() && self.tag_family_picked().is_none() && has(l))
     }
 
     fn view_tab(&mut self, ui: &mut Ui) {
@@ -8810,7 +8816,29 @@ impl BimApp {
                     if self.tag_family_picked().is_none() {
                         ui.separator();
                         let l = ui.label(t("Label:"));
-                        ui.add(TextEdit::singleline(&mut self.tag_label).desired_width(160.0).hint_text(t("a field, such as Type or Height")))
+                        let shown = if self.tag_label.is_empty() { t("Mark or type") } else { t(&self.tag_label) }.to_string();
+                        egui::ComboBox::from_id_salt("tag-label")
+                            .selected_text(shown)
+                            .width(150.0)
+                            .height(420.0)
+                            .truncate()
+                            .show_ui(ui, |ui| {
+                                let about = t("A door's or a window's mark, a room's name, and the type of anything else");
+                                if ui.selectable_label(self.tag_label.is_empty(), t("Mark or type")).on_hover_text(about).clicked() {
+                                    self.tag_label.clear();
+                                }
+                                // The fields of what the project has to tag, under each category's name.
+                                for (cat, fields) in model.tag_fields() {
+                                    ui.separator();
+                                    ui.label(RichText::new(lang::category(cat, true)).small().color(pal().muted));
+                                    for f in fields {
+                                        if ui.selectable_label(self.tag_label == f, t(&f)).clicked() {
+                                            self.tag_label = f;
+                                        }
+                                    }
+                                }
+                            })
+                            .response
                             .labelled_by(l.id);
                     }
                 }

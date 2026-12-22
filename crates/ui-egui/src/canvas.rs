@@ -4692,7 +4692,7 @@ impl BimApp {
             }
             Tool::Tag => {
                 if let Some(id) = hovered {
-                    let p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "label": self.tag_label_typed(),
+                    let p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "label": self.tag_label_for(id),
                         "orientation": self.tag_orientation, "family": self.tag_family_picked()});
                     self.run("tag", p);
                 }
@@ -7701,7 +7701,7 @@ impl BimApp {
                         ceiling: matches!(self.sheet, Sheet::Ceiling(_)),
                         offset: P2(0.0, 0.0),
                         leader: self.tag_leader,
-                        label: self.tag_label_typed(),
+                        label: self.tag_label_for(id),
                         orientation: self.tag_orientation,
                         family,
                     };

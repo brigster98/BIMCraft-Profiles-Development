@@ -5149,8 +5149,10 @@ impl BimApp {
         let options: Vec<String> = std::iter::once(built_in.clone()).chain(offered.iter().map(|(n, _)| n.clone())).collect();
         // Each word: its name, what every one of the tags says there itself, and what the elements they tag say.
         let words: Vec<(String, String, String)> = if same {
-            let all: Vec<_> = tags.iter().map(|t| model.tag_words(t)).collect();
-            let shared = |k: usize, of: &dyn Fn(&(String, Option<String>, String)) -> String| {
+            // Its name, the tag's own, and what the element says.
+            type Word = (String, Option<String>, String);
+            let all: Vec<Vec<Word>> = tags.iter().map(|t| model.tag_words(t)).collect();
+            let shared = |k: usize, of: &dyn Fn(&Word) -> String| {
                 let mut said = all.iter().filter_map(|w| w.get(k)).map(of);
                 let one = said.next().unwrap_or_default();
                 if said.all(|s| s == one) { one } else { String::new() }
