@@ -311,10 +311,12 @@ pub static ALL: &[Command] = &[
     other_files(
         "save",
         ui_msg!("Save"),
-        "{path?, ifc_origin?, compress?} .bimc saves the project (Save As with a path); .bimt saves it as a template, which `open` starts \
+        "{path?, ifc_origin?, compress?, for_main?} .bimc saves the project (Save As with a path); .bimt saves it as a template, which `open` starts \
          a new project from, and the project keeps its own file (the reply says `template: true`): compact JSON, \
          or with `compress: true` the same JSON in a zip of one entry, `project.json`, deflated on every core (several times \
-         smaller, slower to save and open; a .json path is always plain; `open` reads either); .ifc exports IFC4, its \
+         smaller, slower to save and open; a .json path is always plain; `open` reads either), or with `for_main: true` as a copy \
+         upstream's BIMCraft opens, without what it doesn't know yet (`without` lists it), the project keeping its file and all \
+         of it; .ifc exports IFC4, its \
          coordinates' origin at `ifc_origin`: internal (the default), base (the Project Base Point), survey (the Survey Point) or \
          shared (the map's coordinates themselves), with the active location's IfcMapConversion and IfcProjectedCRS, true north, \
          and the site's latitude and longitude where the project has a CRS; .glb exports the default 3D view's scene as \
@@ -8160,6 +8162,20 @@ pub(crate) fn save_at(s: &mut Session, file: Option<&Path>, p: &Value) -> R {
         let level = level_param(c, &s.model, &json!({}), "view")?;
         write_plan(&render::plan(&s.seen(), level, 1600, 1000), &path)?;
         return Ok(json!({"path": path, "format": format}));
+    }
+    // The combined build's own: a copy as upstream main opens it (`combined.rs`). The project keeps its own file.
+    if flag(c, p, "for_main")? {
+        if s.path.as_deref().is_some_and(|own| same_file(own, &path)) {
+            return Err(bad(
+                c,
+                "`for_main` leaves out what upstream's BIMCraft can't read: save it as another file, not the project's own",
+            ));
+        }
+        let text = s.model.to_json().map_err(|e| bad(c, e))?;
+        let mut v: Value = serde_json::from_str(&text).map_err(|e| bad(c, e))?;
+        let without = crate::combined::for_main(&mut v, &s.model);
+        crate::autosave::atomic_write(&path, &v.to_string()).map_err(|e| bad(c, e))?;
+        return Ok(json!({"path": path, "format": "bimcraft", "saved": true, "for_main": true, "without": without}));
     }
     let compressed = write_project(s, c, p, &path)?;
     // A template is a copy for new projects to start from: the project still saves to its own file.

@@ -5854,6 +5854,20 @@ impl BimApp {
         });
     }
 
+    /// Saves a copy upstream's BIMCraft opens, and says what it goes without; the project keeps its file.
+    fn save_for_main(&mut self, ctx: &Context) {
+        self.ask_path(ctx, msg!("BIMCraft project"), &files::SAVED, |app, p| {
+            let Some(r) = app.run("save", json!({"path": p, "for_main": true})) else { return };
+            let without: Vec<&str> = r["without"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let text = if without.is_empty() {
+                t("Saved a copy for main BIMCraft: nothing left out").to_string()
+            } else {
+                tf("Saved a copy for main BIMCraft, without: {}", &[&without.join("; ")])
+            };
+            app.status = Status { text, error: false, folders: Vec::new() };
+        });
+    }
+
     /// Asks, in the system's file dialog, where to save, and calls `then` with the path in a later frame: the first of `exts` is
     /// what it offers and what a path with none of them gets.
     pub(crate) fn ask_path(&mut self, ctx: &Context, what: &str, exts: &[&str], then: impl FnOnce(&mut BimApp, PathBuf) + 'static) {
@@ -6703,6 +6717,10 @@ impl BimApp {
                 }
                 if item(ui, msg!("Template…"), None) {
                     self.save_as_template(ctx);
+                }
+                // The combined build's own: a copy the regular BIMCraft opens.
+                if item(ui, msg!("Copy for main BIMCraft…"), None) {
+                    self.save_for_main(ctx);
                 }
             });
             // As in Settings > Files: kept for every save after.

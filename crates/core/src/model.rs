@@ -8451,6 +8451,9 @@ impl Model {
         }
         let mut v: Value = crate::memory::json(text, budget)?;
         let format = v.get("format").map_or(Some(0), Value::as_u64).ok_or("`format` must be a whole number")?;
+        // The combined build's own: a file of its earlier builds, brought back to this format (`combined.rs`).
+        let (format, mut left_out) =
+            if crate::combined::is_newer(format) { (22, crate::combined::from_24(&mut v)) } else { (format, Vec::new()) };
         if format > u64::from(FORMAT) {
             return Err(format!(
                 "it was saved by a newer BIMCraft (file format {format}; this one reads up to {FORMAT}): update BIMCraft to open it"
@@ -8459,7 +8462,6 @@ impl Model {
         if format < 4 {
             pens_from_pixels(&mut v);
         }
-        let mut left_out = Vec::new();
         // An element is an internally tagged enum, which serde reads whole: each is looked into as its category's struct.
         let mut elements = v.get_mut("elements").map_or(Value::Null, Value::take);
         if let Value::Object(es) = &mut elements {

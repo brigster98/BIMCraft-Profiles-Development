@@ -1,0 +1,95 @@
+//! The combined build's own files (`combined.rs`): those of its format 24 builds read, and copies for upstream main.
+use serde_json::{Value, json};
+
+use crate::engine::Session;
+
+fn run(s: &mut Session, id: &str, p: Value) -> Value {
+    s.execute(id, &p).unwrap_or_else(|e| panic!("{id} {p}: {e}"))
+}
+
+fn file(name: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("bimcraft-combined-{}-{name}.bimc", std::process::id()))
+}
+
+/// A project's file, as JSON.
+fn written(s: &mut Session, name: &str, p: Value) -> (std::path::PathBuf, Value, Value) {
+    let path = file(name);
+    let mut p = p;
+    p["path"] = json!(path);
+    let said = run(s, "save", p);
+    let v = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    (path, v, said)
+}
+
+#[test]
+fn a_file_of_format_24_opens_with_its_sheet_its_turned_tag_and_its_filled_region() {
+    let mut s = Session::new();
+    run(&mut s, "type", json!({"category": "floor", "name": "2x8", "layers": [{"function": "structure", "thickness": 184}]}));
+    run(&mut s, "type", json!({"category": "framing", "name": "Cabin", "spacing": 406.4}));
+    let floor = run(&mut s, "floor", json!({"boundary": [[0, 0], [4000, 0], [4000, 3000], [0, 3000]], "type": "2x8"}))["id"].clone();
+    run(&mut s, "frame", json!({"id": floor, "type": "Cabin", "angle": 90}));
+    let members = run(&mut s, "framing", json!({"id": floor}))["members"].clone();
+    let joist = members.as_array().unwrap().iter().find(|m| m["role"] == "joist").unwrap()["key"].clone();
+    let tag = run(&mut s, "tag", json!({"id": floor, "member": joist}))["ids"][0].to_string();
+    run(&mut s, "sheet", json!({"name": "Plans", "size": "A2"}));
+    run(
+        &mut s,
+        "family",
+        json!({"name": "Blob", "category": "annotation", "types": {"A": {}}, "symbols": [{"fill": {"rings": [[[0, 0], [5, 0], [5, 5]]]}}]}),
+    );
+    let (path, mut v, _) = written(&mut s, "24", json!({}));
+    // As the builds with #939 wrote it.
+    v["format"] = json!(24);
+    v["elements"][&tag]["rotate"] = json!(true);
+    let o = v["elements"].as_object_mut().unwrap();
+    o.insert("150000".into(), json!({"category": "array", "guid": crate::ids::Guid::new(), "kind": "linear", "count": 2}));
+    let sheet = o.values_mut().find(|e| e["category"] == "sheet").unwrap().as_object_mut().unwrap();
+    sheet.remove("size");
+    sheet.insert("type".into(), json!(crate::ids::Guid::new()));
+    v["types"]["sheet"] = json!({"No Title Block": {}});
+    v["families"]["Blob"]["symbols"][0]["fill"] = json!({"sketch": [
+        {"start": [0, 0], "end": [5, 0]}, {"start": [0, 5], "end": [0, 0]}, {"start": [5, 0], "end": [0, 5], "turn": 90}]});
+    std::fs::write(&path, v.to_string()).unwrap();
+    let mut s = Session::new();
+    let said = run(&mut s, "open", json!({"path": path}));
+    assert_eq!(said["left_out"], json!(["/elements/150000"]), "{said}");
+    let (_, v, _) = written(&mut s, "22", json!({}));
+    assert_eq!(v["format"], json!(22));
+    assert_eq!(v["elements"][&tag]["orientation"], json!("model"), "a tag that turned with its joist still does");
+    assert!(v["elements"].as_object().unwrap().values().any(|e| e["category"] == "sheet" && e["size"] == "A3"));
+    let ring = v["families"]["Blob"]["symbols"][0]["fill"]["rings"][0].clone();
+    let points: Vec<[f64; 2]> = serde_json::from_value(ring).unwrap();
+    // The two straight lines' corners, and the quarter circle round (0, 0) from (5, 0) to (0, 5) as chords.
+    assert_eq!(points.len(), 14, "{points:?}");
+    assert!(points.iter().filter(|p| p[0].hypot(p[1]) > 1e-6).all(|p| (p[0].hypot(p[1]) - 5.0).abs() < 1e-9), "{points:?}");
+}
+
+#[test]
+fn a_copy_for_main_goes_without_what_main_refuses_and_the_project_keeps_it() {
+    let mut s = Session::new();
+    let walls = run(&mut s, "wall", json!({"points": [[0, 0], [0, 6000], [8000, 6000], [8000, 0]], "closed": true}))["ids"].clone();
+    let roof =
+        run(&mut s, "roof", json!({"boundary": [[-600, -600], [8600, -600], [8600, 6600], [-600, 6600]], "slope": 30}))["id"].clone();
+    let ring = |f: &dyn Fn(usize) -> Value| (0..4).map(f).collect::<Vec<_>>();
+    let loops = json!([ring(&|k| json!({"roof": roof, "edge": k})), ring(&|k| json!({"wall": walls[k]}))]);
+    run(&mut s, "soffit", json!({"loops": loops, "offset": 2800}));
+    run(
+        &mut s,
+        "dimension",
+        json!({"refs": [{"id": walls[0], "face": "core-left"}, {"id": walls[2], "face": "core-left"}], "at": [4000, 3000]}),
+    );
+    run(&mut s, "dimension", json!({"refs": [{"id": walls[0]}, {"id": walls[2]}], "at": [4000, 2000]}));
+    let window = run(&mut s, "window", json!({"at": [4000, 0], "mark": "W1"}))["id"].clone();
+    let view = run(&mut s, "elevation", json!({"name": "South", "start": [0, -3000], "end": [8000, -3000], "depth": 5000}))["id"].clone();
+    run(&mut s, "tag", json!({"ids": [window], "view": view}));
+    run(&mut s, "tag", json!({"ids": [window]}));
+    let (own, _, _) = written(&mut s, "own", json!({}));
+    let (_, v, said) = written(&mut s, "main", json!({"for_main": true}));
+    let count = |v: &Value, c: &str| v["elements"].as_object().unwrap().values().filter(|e| e["category"] == c).count();
+    assert_eq!((count(&v, "soffit"), count(&v, "dimension"), count(&v, "tag")), (0, 1, 1), "{said}");
+    assert_eq!(count(&v, "wall"), 4);
+    assert_eq!(said["without"].as_array().map(Vec::len), Some(3), "{said}");
+    assert_eq!(s.path.as_deref(), Some(own.as_path()), "the project keeps its file");
+    assert_eq!(s.model.elements.values().filter(|e| e.category() == "soffit").count(), 1, "and its soffit");
+    assert!(s.execute("save", &json!({"path": own, "for_main": true})).is_err(), "never over the project itself");
+}
