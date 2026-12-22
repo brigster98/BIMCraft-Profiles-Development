@@ -2932,7 +2932,7 @@ msgstr "Trở về các bút mà một dự án có lúc bắt đầu"
 msgid "Back to the project ({}D)"
 msgstr "Quay lại dự án ({}D)"
 
-#: crates/ui-egui/src/fillpatterns.rs:790
+#: crates/ui-egui/src/fillpatterns.rs:791
 msgid "Back to the type"
 msgstr "Trở về kiểu"
 
@@ -10619,7 +10619,7 @@ msgstr ""
 
 #: crates/core/src/commands.rs:3937
 #: crates/ui-egui/src/asset_manager.rs:20
-#: crates/ui-egui/src/fillpatterns.rs:773
+#: crates/ui-egui/src/fillpatterns.rs:774
 msgid "Fill Patterns"
 msgstr "Mẫu tô"
 
@@ -10645,12 +10645,12 @@ msgstr "Màu tô"
 msgid "Fill of the Visible Part"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:831
-#: crates/ui-egui/src/fillpatterns.rs:835
+#: crates/ui-egui/src/fillpatterns.rs:832
+#: crates/ui-egui/src/fillpatterns.rs:836
 msgid "Fill patterns"
 msgstr "Mẫu tô"
 
-#: crates/ui-egui/src/fillpatterns.rs:1013
+#: crates/ui-egui/src/fillpatterns.rs:1016
 msgid "Fill patterns exported to {}"
 msgstr "Đã xuất mẫu tô ra {}"
 
@@ -10962,7 +10962,7 @@ msgstr ""
 msgid "Finish or cancel the sketch first: Cut and Join work on forms, not on a sketch's lines."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:847
+#: crates/ui-egui/src/fillpatterns.rs:848
 msgid "Finish or cancel the sketch first: a pattern's lines are picked in the plan."
 msgstr "Hãy hoàn tất hoặc hủy phác thảo trước: các đường của mẫu được chọn trên mặt bằng."
 
@@ -14360,7 +14360,7 @@ msgstr ""
 msgid "Left out {} outliers: {}"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1023
+#: crates/ui-egui/src/fillpatterns.rs:1026
 msgid "Left out, since a PAT file holds straight lines only: {}"
 msgstr ""
 
@@ -17017,7 +17017,7 @@ msgstr ""
 msgid "New chat"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1054
+#: crates/ui-egui/src/fillpatterns.rs:1057
 msgid "New drawn tile"
 msgstr ""
 
@@ -17061,7 +17061,7 @@ msgstr "Mới liệt kê {} mẫu đầu tiên; chuyển một mẫu lên để 
 msgid "New name"
 msgstr "Tên mới"
 
-#: crates/ui-egui/src/fillpatterns.rs:1054
+#: crates/ui-egui/src/fillpatterns.rs:1057
 msgid "New pattern from lines"
 msgstr "Mẫu mới từ các đường"
 
@@ -18360,7 +18360,7 @@ msgstr ""
 msgid "Open a plan or the 3D view to sketch a toposolid in."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:849
+#: crates/ui-egui/src/fillpatterns.rs:850
 msgid "Open a plan to pick the pattern's lines in: detail lines are drawn in plans."
 msgstr "Hãy mở một mặt bằng để chọn các đường của mẫu: đường chi tiết được vẽ trong mặt bằng."
 
@@ -19199,7 +19199,7 @@ msgstr "Tên mẫu"
 msgid "Pattern offset"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1073
+#: crates/ui-egui/src/fillpatterns.rs:1076
 msgid "Pattern preview"
 msgstr "Xem trước mẫu"
 
@@ -19350,7 +19350,7 @@ msgstr "Phân giai đoạn"
 msgid "Phasing (PH): the project's phases in order, the phase filters that show them, and how a filter draws each"
 msgstr "Phân giai đoạn (PH): các giai đoạn của dự án theo thứ tự, các bộ lọc giai đoạn hiển thị chúng, và cách mỗi bộ lọc vẽ từng trạng thái"
 
-#: crates/ui-egui/src/fillpatterns.rs:1104
+#: crates/ui-egui/src/fillpatterns.rs:1107
 msgid "Pick Again"
 msgstr "Chọn lại"
 
@@ -24155,11 +24155,11 @@ msgstr ""
 msgid "Select the buildings (masses) first."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:889
+#: crates/ui-egui/src/fillpatterns.rs:892
 msgid "Select the detail lines and filled regions the tile is made of, then press Enter."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:891
+#: crates/ui-egui/src/fillpatterns.rs:894
 msgid "Select the detail lines the pattern is made of, then press Enter."
 msgstr "Chọn các đường chi tiết tạo nên mẫu, rồi nhấn Enter."
 
@@ -29191,7 +29191,7 @@ msgstr ""
 msgid "Tokens used"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1091
+#: crates/ui-egui/src/fillpatterns.rs:1094
 msgid "Too dense to preview at this size."
 msgstr "Quá dày để xem trước ở kích thước này."
 
@@ -31594,7 +31594,7 @@ msgstr "Số dây"
 msgid "Without the code: the host lets you in"
 msgstr "Không cần mã: chủ phiên cho bạn vào"
 
-#: crates/ui-egui/src/fillpatterns.rs:1027
+#: crates/ui-egui/src/fillpatterns.rs:1030
 msgid "Without their line weights and colors: {}"
 msgstr ""
 
@@ -33389,7 +33389,7 @@ msgstr "Mẫu {}"
 msgid "{} across, {} up"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1007
+#: crates/ui-egui/src/fillpatterns.rs:1010
 msgid "{} already exists: save under a name ending in .pat to replace it."
 msgstr "{} đã tồn tại: hãy lưu dưới một tên kết thúc bằng .pat để thay thế nó."
 
@@ -33847,7 +33847,7 @@ msgstr "{} đã rời phiên: {}"
 msgid "{} line families"
 msgstr "{} nhóm đường"
 
-#: crates/ui-egui/src/fillpatterns.rs:1069
+#: crates/ui-egui/src/fillpatterns.rs:1072
 msgid "{} line families, repeating a tile {} × {} (outlined)."
 msgstr "{} nhóm đường, lặp lại một ô {} × {} (có viền)."
 
@@ -33882,11 +33882,11 @@ msgstr ""
 msgid "{} made at {}"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1063
+#: crates/ui-egui/src/fillpatterns.rs:1066
 msgid "{} mark, repeating a tile {} × {} (outlined)."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1065
+#: crates/ui-egui/src/fillpatterns.rs:1068
 msgid "{} marks, repeating a tile {} × {} (outlined)."
 msgstr ""
 
@@ -34047,11 +34047,11 @@ msgstr "{} px"
 msgid "{} ran."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1053
+#: crates/ui-egui/src/fillpatterns.rs:1056
 msgid "{} redefined from lines"
 msgstr "{} được định nghĩa lại từ các đường"
 
-#: crates/ui-egui/src/fillpatterns.rs:1052
+#: crates/ui-egui/src/fillpatterns.rs:1055
 msgid "{} redefined from what was picked"
 msgstr ""
 
@@ -34593,7 +34593,7 @@ msgid "{}: {}, {} selected. Click to follow"
 msgstr "{}: {}, đã chọn {}. Nhấp để theo dõi"
 
 #: crates/ui-egui/src/fillpatterns.rs:193
-#: crates/ui-egui/src/fillpatterns.rs:1017
+#: crates/ui-egui/src/fillpatterns.rs:1020
 #: crates/ui-egui/src/sketch.rs:737
 #: crates/ui-rune/src/family/sketch/finish.rs:67
 msgid "{}; and {} more"
@@ -34635,7 +34635,7 @@ msgstr ""
 msgid "…and {} more"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:790
+#: crates/ui-egui/src/fillpatterns.rs:791
 msgid "‹ Back"
 msgstr "‹ Quay lại"
 

@@ -2931,7 +2931,7 @@ msgstr "Zpět na výchozí pera projektu"
 msgid "Back to the project ({}D)"
 msgstr "Zpět do projektu ({}D)"
 
-#: crates/ui-egui/src/fillpatterns.rs:790
+#: crates/ui-egui/src/fillpatterns.rs:791
 msgid "Back to the type"
 msgstr "Zpět na typ"
 
@@ -10618,7 +10618,7 @@ msgstr ""
 
 #: crates/core/src/commands.rs:3937
 #: crates/ui-egui/src/asset_manager.rs:20
-#: crates/ui-egui/src/fillpatterns.rs:773
+#: crates/ui-egui/src/fillpatterns.rs:774
 msgid "Fill Patterns"
 msgstr "Vzory výplně"
 
@@ -10644,12 +10644,12 @@ msgstr "Barva výplně"
 msgid "Fill of the Visible Part"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:831
-#: crates/ui-egui/src/fillpatterns.rs:835
+#: crates/ui-egui/src/fillpatterns.rs:832
+#: crates/ui-egui/src/fillpatterns.rs:836
 msgid "Fill patterns"
 msgstr "Vzory výplně"
 
-#: crates/ui-egui/src/fillpatterns.rs:1013
+#: crates/ui-egui/src/fillpatterns.rs:1016
 msgid "Fill patterns exported to {}"
 msgstr "Vzory výplně byly exportovány do {}"
 
@@ -10961,7 +10961,7 @@ msgstr ""
 msgid "Finish or cancel the sketch first: Cut and Join work on forms, not on a sketch's lines."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:847
+#: crates/ui-egui/src/fillpatterns.rs:848
 msgid "Finish or cancel the sketch first: a pattern's lines are picked in the plan."
 msgstr "Nejprve dokončete nebo zrušte náčrt: čáry vzoru se vybírají v půdorysu."
 
@@ -14359,7 +14359,7 @@ msgstr ""
 msgid "Left out {} outliers: {}"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1023
+#: crates/ui-egui/src/fillpatterns.rs:1026
 msgid "Left out, since a PAT file holds straight lines only: {}"
 msgstr ""
 
@@ -17016,7 +17016,7 @@ msgstr ""
 msgid "New chat"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1054
+#: crates/ui-egui/src/fillpatterns.rs:1057
 msgid "New drawn tile"
 msgstr ""
 
@@ -17060,7 +17060,7 @@ msgstr "Nový nabízí prvních {} z nich; posuňte jednu nahoru, aby se zobrazi
 msgid "New name"
 msgstr "Nový název"
 
-#: crates/ui-egui/src/fillpatterns.rs:1054
+#: crates/ui-egui/src/fillpatterns.rs:1057
 msgid "New pattern from lines"
 msgstr "Nový vzor z čar"
 
@@ -18359,7 +18359,7 @@ msgstr ""
 msgid "Open a plan or the 3D view to sketch a toposolid in."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:849
+#: crates/ui-egui/src/fillpatterns.rs:850
 msgid "Open a plan to pick the pattern's lines in: detail lines are drawn in plans."
 msgstr "Otevřete půdorys, ve kterém vyberete čáry vzoru: čáry detailu se kreslí v půdorysech."
 
@@ -19198,7 +19198,7 @@ msgstr "Název vzoru"
 msgid "Pattern offset"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1073
+#: crates/ui-egui/src/fillpatterns.rs:1076
 msgid "Pattern preview"
 msgstr "Náhled vzoru"
 
@@ -19349,7 +19349,7 @@ msgstr "Fázování"
 msgid "Phasing (PH): the project's phases in order, the phase filters that show them, and how a filter draws each"
 msgstr "Fázování (PH): fáze projektu v pořadí, filtry fází, které je zobrazují, a způsob zobrazení jednotlivých fází filtrem"
 
-#: crates/ui-egui/src/fillpatterns.rs:1104
+#: crates/ui-egui/src/fillpatterns.rs:1107
 msgid "Pick Again"
 msgstr "Vybrat znovu"
 
@@ -24154,11 +24154,11 @@ msgstr ""
 msgid "Select the buildings (masses) first."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:889
+#: crates/ui-egui/src/fillpatterns.rs:892
 msgid "Select the detail lines and filled regions the tile is made of, then press Enter."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:891
+#: crates/ui-egui/src/fillpatterns.rs:894
 msgid "Select the detail lines the pattern is made of, then press Enter."
 msgstr "Vyberte čáry detailu, z nichž se vzor skládá, a stiskněte Enter."
 
@@ -29190,7 +29190,7 @@ msgstr ""
 msgid "Tokens used"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1091
+#: crates/ui-egui/src/fillpatterns.rs:1094
 msgid "Too dense to preview at this size."
 msgstr "V této velikosti je příliš hustý na náhled."
 
@@ -31593,7 +31593,7 @@ msgstr "Vodiče"
 msgid "Without the code: the host lets you in"
 msgstr "Bez kódu: hostitel vás pustí dovnitř"
 
-#: crates/ui-egui/src/fillpatterns.rs:1027
+#: crates/ui-egui/src/fillpatterns.rs:1030
 msgid "Without their line weights and colors: {}"
 msgstr ""
 
@@ -33388,7 +33388,7 @@ msgstr "Šablona {}"
 msgid "{} across, {} up"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1007
+#: crates/ui-egui/src/fillpatterns.rs:1010
 msgid "{} already exists: save under a name ending in .pat to replace it."
 msgstr "{} již existuje: chcete-li jej nahradit, uložte jej pod názvem s příponou .pat."
 
@@ -33846,7 +33846,7 @@ msgstr "{} opustil(a) relaci: {}"
 msgid "{} line families"
 msgstr "{} rodin čar"
 
-#: crates/ui-egui/src/fillpatterns.rs:1069
+#: crates/ui-egui/src/fillpatterns.rs:1072
 msgid "{} line families, repeating a tile {} × {} (outlined)."
 msgstr "Počet skupin čar: {}, opakují dlaždici {} × {} (označena obrysem)."
 
@@ -33881,11 +33881,11 @@ msgstr ""
 msgid "{} made at {}"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1063
+#: crates/ui-egui/src/fillpatterns.rs:1066
 msgid "{} mark, repeating a tile {} × {} (outlined)."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1065
+#: crates/ui-egui/src/fillpatterns.rs:1068
 msgid "{} marks, repeating a tile {} × {} (outlined)."
 msgstr ""
 
@@ -34046,11 +34046,11 @@ msgstr "{} px"
 msgid "{} ran."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1053
+#: crates/ui-egui/src/fillpatterns.rs:1056
 msgid "{} redefined from lines"
 msgstr "Vzor {} předefinován z čar"
 
-#: crates/ui-egui/src/fillpatterns.rs:1052
+#: crates/ui-egui/src/fillpatterns.rs:1055
 msgid "{} redefined from what was picked"
 msgstr ""
 
@@ -34592,7 +34592,7 @@ msgid "{}: {}, {} selected. Click to follow"
 msgstr "{}: {}, vybráno {}. Kliknutím sledovat"
 
 #: crates/ui-egui/src/fillpatterns.rs:193
-#: crates/ui-egui/src/fillpatterns.rs:1017
+#: crates/ui-egui/src/fillpatterns.rs:1020
 #: crates/ui-egui/src/sketch.rs:737
 #: crates/ui-rune/src/family/sketch/finish.rs:67
 msgid "{}; and {} more"
@@ -34634,7 +34634,7 @@ msgstr ""
 msgid "…and {} more"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:790
+#: crates/ui-egui/src/fillpatterns.rs:791
 msgid "‹ Back"
 msgstr "‹ Zpět"
 

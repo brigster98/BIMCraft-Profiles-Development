@@ -2931,7 +2931,7 @@ msgstr "Zurück zu den Stiften, mit denen ein Projekt beginnt"
 msgid "Back to the project ({}D)"
 msgstr "Zurück zum Projekt ({}D)"
 
-#: crates/ui-egui/src/fillpatterns.rs:790
+#: crates/ui-egui/src/fillpatterns.rs:791
 msgid "Back to the type"
 msgstr "Zurück zum Typ"
 
@@ -10618,7 +10618,7 @@ msgstr ""
 
 #: crates/core/src/commands.rs:3937
 #: crates/ui-egui/src/asset_manager.rs:20
-#: crates/ui-egui/src/fillpatterns.rs:773
+#: crates/ui-egui/src/fillpatterns.rs:774
 msgid "Fill Patterns"
 msgstr "Füllmuster"
 
@@ -10644,12 +10644,12 @@ msgstr "Füllfarbe"
 msgid "Fill of the Visible Part"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:831
-#: crates/ui-egui/src/fillpatterns.rs:835
+#: crates/ui-egui/src/fillpatterns.rs:832
+#: crates/ui-egui/src/fillpatterns.rs:836
 msgid "Fill patterns"
 msgstr "Füllmuster"
 
-#: crates/ui-egui/src/fillpatterns.rs:1013
+#: crates/ui-egui/src/fillpatterns.rs:1016
 msgid "Fill patterns exported to {}"
 msgstr "Füllmuster exportiert nach {}"
 
@@ -10961,7 +10961,7 @@ msgstr ""
 msgid "Finish or cancel the sketch first: Cut and Join work on forms, not on a sketch's lines."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:847
+#: crates/ui-egui/src/fillpatterns.rs:848
 msgid "Finish or cancel the sketch first: a pattern's lines are picked in the plan."
 msgstr "Zuerst die Skizze abschließen oder abbrechen: die Linien eines Musters werden im Grundriss gewählt."
 
@@ -14359,7 +14359,7 @@ msgstr ""
 msgid "Left out {} outliers: {}"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1023
+#: crates/ui-egui/src/fillpatterns.rs:1026
 msgid "Left out, since a PAT file holds straight lines only: {}"
 msgstr ""
 
@@ -17016,7 +17016,7 @@ msgstr ""
 msgid "New chat"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1054
+#: crates/ui-egui/src/fillpatterns.rs:1057
 msgid "New drawn tile"
 msgstr ""
 
@@ -17060,7 +17060,7 @@ msgstr "Neu listet die ersten {} davon; eine nach oben schieben, um sie zu liste
 msgid "New name"
 msgstr "Neuer Name"
 
-#: crates/ui-egui/src/fillpatterns.rs:1054
+#: crates/ui-egui/src/fillpatterns.rs:1057
 msgid "New pattern from lines"
 msgstr "Neues Muster aus Linien"
 
@@ -18359,7 +18359,7 @@ msgstr ""
 msgid "Open a plan or the 3D view to sketch a toposolid in."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:849
+#: crates/ui-egui/src/fillpatterns.rs:850
 msgid "Open a plan to pick the pattern's lines in: detail lines are drawn in plans."
 msgstr "Einen Grundriss öffnen, um darin die Linien des Musters zu wählen: Detaillinien werden in Grundrissen gezeichnet."
 
@@ -19198,7 +19198,7 @@ msgstr "Mustername"
 msgid "Pattern offset"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1073
+#: crates/ui-egui/src/fillpatterns.rs:1076
 msgid "Pattern preview"
 msgstr "Mustervorschau"
 
@@ -19349,7 +19349,7 @@ msgstr "Phasen"
 msgid "Phasing (PH): the project's phases in order, the phase filters that show them, and how a filter draws each"
 msgstr "Phasen (PH): die Phasen des Projekts in Reihenfolge, die Phasenfilter, die sie zeigen, und wie ein Filter jede darstellt"
 
-#: crates/ui-egui/src/fillpatterns.rs:1104
+#: crates/ui-egui/src/fillpatterns.rs:1107
 msgid "Pick Again"
 msgstr "Erneut wählen"
 
@@ -24154,11 +24154,11 @@ msgstr ""
 msgid "Select the buildings (masses) first."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:889
+#: crates/ui-egui/src/fillpatterns.rs:892
 msgid "Select the detail lines and filled regions the tile is made of, then press Enter."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:891
+#: crates/ui-egui/src/fillpatterns.rs:894
 msgid "Select the detail lines the pattern is made of, then press Enter."
 msgstr "Die Detaillinien wählen, aus denen das Muster besteht, dann Enter drücken."
 
@@ -29190,7 +29190,7 @@ msgstr ""
 msgid "Tokens used"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1091
+#: crates/ui-egui/src/fillpatterns.rs:1094
 msgid "Too dense to preview at this size."
 msgstr "Zu dicht für eine Vorschau in dieser Größe."
 
@@ -31593,7 +31593,7 @@ msgstr "Leiter"
 msgid "Without the code: the host lets you in"
 msgstr "Ohne den Code: Der Host lässt Sie herein"
 
-#: crates/ui-egui/src/fillpatterns.rs:1027
+#: crates/ui-egui/src/fillpatterns.rs:1030
 msgid "Without their line weights and colors: {}"
 msgstr ""
 
@@ -33388,7 +33388,7 @@ msgstr "Vorlage {}"
 msgid "{} across, {} up"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1007
+#: crates/ui-egui/src/fillpatterns.rs:1010
 msgid "{} already exists: save under a name ending in .pat to replace it."
 msgstr "{} ist bereits vorhanden: zum Ersetzen unter einem Namen mit der Endung .pat speichern."
 
@@ -33846,7 +33846,7 @@ msgstr "{} hat die Sitzung verlassen: {}"
 msgid "{} line families"
 msgstr "{} Linienfamilien"
 
-#: crates/ui-egui/src/fillpatterns.rs:1069
+#: crates/ui-egui/src/fillpatterns.rs:1072
 msgid "{} line families, repeating a tile {} × {} (outlined)."
 msgstr "{} Linienfamilien, die eine Kachel von {} × {} wiederholen (umrandet)."
 
@@ -33881,11 +33881,11 @@ msgstr ""
 msgid "{} made at {}"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1063
+#: crates/ui-egui/src/fillpatterns.rs:1066
 msgid "{} mark, repeating a tile {} × {} (outlined)."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1065
+#: crates/ui-egui/src/fillpatterns.rs:1068
 msgid "{} marks, repeating a tile {} × {} (outlined)."
 msgstr ""
 
@@ -34046,11 +34046,11 @@ msgstr "{} px"
 msgid "{} ran."
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:1053
+#: crates/ui-egui/src/fillpatterns.rs:1056
 msgid "{} redefined from lines"
 msgstr "{} aus Linien neu definiert"
 
-#: crates/ui-egui/src/fillpatterns.rs:1052
+#: crates/ui-egui/src/fillpatterns.rs:1055
 msgid "{} redefined from what was picked"
 msgstr ""
 
@@ -34592,7 +34592,7 @@ msgid "{}: {}, {} selected. Click to follow"
 msgstr "{}: {}, {} ausgewählt. Klicken zum Folgen"
 
 #: crates/ui-egui/src/fillpatterns.rs:193
-#: crates/ui-egui/src/fillpatterns.rs:1017
+#: crates/ui-egui/src/fillpatterns.rs:1020
 #: crates/ui-egui/src/sketch.rs:737
 #: crates/ui-rune/src/family/sketch/finish.rs:67
 msgid "{}; and {} more"
@@ -34634,7 +34634,7 @@ msgstr ""
 msgid "…and {} more"
 msgstr ""
 
-#: crates/ui-egui/src/fillpatterns.rs:790
+#: crates/ui-egui/src/fillpatterns.rs:791
 msgid "‹ Back"
 msgstr "‹ Zurück"
 
