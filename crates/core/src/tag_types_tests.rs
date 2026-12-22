@@ -63,7 +63,7 @@ fn a_new_type_draws_what_a_tag_of_no_type_draws() {
         let (w, d) = door(&mut s);
         let host = if what == "door" { d } else { w };
         run(&mut s, "tag_type", json!({"name": kind, "of": what}));
-        let plain = run(&mut s, "tag", json!({"ids": [host]}))["ids"][0].as_u64().unwrap();
+        let plain = run(&mut s, "tag", json!({"ids": [host], "type": null}))["ids"][0].as_u64().unwrap();
         let before = prims(&s, plain);
         assert!(!before.is_empty());
         run(&mut s, "modify", json!({"id": plain, "type": kind}));
@@ -155,7 +155,7 @@ fn a_type_is_for_one_category_and_goes_only_when_no_tag_is_of_it() {
     assert_eq!(tag(&s, t).type_name.as_deref(), Some("Doors"));
     run(&mut s, "delete", json!({"ids": [t]}));
     run(&mut s, "tag_type", json!({"name": "Doors", "delete": true}));
-    assert!(s.model.tag_types.is_empty());
+    assert!(!s.model.tag_types.contains_key("Doors"));
 }
 
 #[test]
@@ -177,4 +177,71 @@ fn a_project_parameter_a_tag_type_shows_is_followed_and_kept_and_all_of_it_is_sa
     let _ = std::fs::remove_file(&path);
     assert_eq!(again.model.tag_types, s.model.tag_types);
     assert_eq!(tag(&again, t), tag(&s, t));
+}
+
+#[test]
+fn a_new_project_tags_each_kind_with_its_default_type() {
+    let mut s = Session::new();
+    let (w, d) = door(&mut s);
+    let ids = run(&mut s, "tag", json!({"ids": [w, d]}))["ids"].clone();
+    let names: Vec<_> = ids.as_array().unwrap().iter().map(|id| tag(&s, id.as_u64().unwrap()).type_name).collect();
+    assert_eq!(names, [Some("Wall Tag".to_string()), Some("Door Tag".to_string())]);
+    // Told to be of no type, or given a field of its own, it is of none.
+    for p in [json!({"ids": [d], "type": null}), json!({"ids": [d], "label": "Width"})] {
+        let t = run(&mut s, "tag", p)["ids"][0].as_u64().unwrap();
+        assert_eq!((tag(&s, t).type_name, tag(&s, t).offset), (None, Some(s.model.tag_offset(d as Id))));
+    }
+    // Another type made the default is what the next takes; deleted, there is none.
+    run(&mut s, "tag_type", json!({"name": "Big", "of": "door", "shape": "circle", "default": true}));
+    let t = run(&mut s, "tag", json!({"ids": [d]}))["ids"][0].as_u64().unwrap();
+    assert_eq!(tag(&s, t).type_name.as_deref(), Some("Big"));
+    run(&mut s, "delete", json!({"ids": [t]}));
+    run(&mut s, "tag_type", json!({"name": "Big", "delete": true}));
+    let t = run(&mut s, "tag", json!({"ids": [d]}))["ids"][0].as_u64().unwrap();
+    assert_eq!(tag(&s, t).type_name, None);
+    // The starters again: doors have a default once more, and what there is stays.
+    let made = run(&mut s, "tag_type", json!({"starters": true}));
+    assert_eq!((made["made"].as_array().unwrap().len(), &made["defaults"]["door"]), (0, &json!("Door Tag")));
+    // In another language they come named in it.
+    let pt = crate::model::Model::new_in("", crate::language::Language::Portuguese);
+    assert_eq!(pt.tag_defaults.len(), s.model.tag_defaults.len());
+    assert_eq!(pt.check(), Ok(()));
+}
+
+#[test]
+fn components_take_the_default_of_their_family_s_category_and_follow_a_swap() {
+    let mut s = Session::new();
+    let form = json!([{"profile": [[-200, -200], [200, -200], [200, 200], [-200, 200]], "from": 0, "to": 400, "material": ""}]);
+    for (name, category) in [("Sink One", "plumbing"), ("Seat One", "furniture")] {
+        run(&mut s, "family", json!({"name": name, "category": category, "types": {"A": {}}, "forms": form}));
+    }
+    run(&mut s, "tag_type", json!({"name": "Fixture", "of": "component/plumbing", "default": true}));
+    let sink = run(&mut s, "component", json!({"family": "Sink One", "type": "A", "at": [0, 0]}))["id"].as_u64().unwrap();
+    let seat = run(&mut s, "component", json!({"family": "Seat One", "type": "A", "at": [3000, 0]}))["id"].as_u64().unwrap();
+    // Tag All of the kind takes the plumbing alone.
+    let ids = run(&mut s, "tag", json!({"category": "component/plumbing"}))["ids"].clone();
+    let t = ids[0].as_u64().unwrap();
+    assert_eq!((ids.as_array().unwrap().len(), tag(&s, t).host), (1, s.model.guid(sink as Id)));
+    assert_eq!(tag(&s, t).type_name.as_deref(), Some("Fixture"));
+    assert!(s.execute("tag", &json!({"ids": [seat], "type": "Fixture"})).is_err());
+    // Swapped for a seat, its tag is of the seat's kind, in the same step, and the reply says so.
+    let r = run(&mut s, "modify", json!({"id": sink, "family": "Seat One", "type": "A"}));
+    assert!(r["warning"].as_str().is_some_and(|w| w.contains(&t.to_string())), "{r}");
+    assert_eq!(tag(&s, t).type_name.as_deref(), Some("Component Tag"));
+    run(&mut s, "undo", json!({}));
+    assert_eq!(tag(&s, t).type_name.as_deref(), Some("Fixture"));
+    let e = s.execute("tag_type", &json!({"name": "X", "of": "component/profile"})).unwrap_err();
+    assert!(e.contains("no tags of"), "{e}");
+}
+
+#[test]
+fn tag_all_takes_several_kinds_at_once() {
+    let mut s = Session::new();
+    let (w, d) = door(&mut s);
+    let level = s.model.levels()[0].0;
+    assert_eq!(crate::tag_types::untagged(&s.model, level, false), [("door", 1), ("wall", 1)]);
+    let ids = run(&mut s, "tag", json!({"category": ["walls", "door"]}))["ids"].clone();
+    let hosts: Vec<_> = ids.as_array().unwrap().iter().map(|id| tag(&s, id.as_u64().unwrap()).host).collect();
+    assert_eq!(hosts, [s.model.guid(w as Id), s.model.guid(d as Id)]);
+    assert!(crate::tag_types::untagged(&s.model, level, false).is_empty());
 }
