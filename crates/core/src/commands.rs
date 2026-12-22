@@ -24790,6 +24790,9 @@ pub(crate) fn parameter(s: &mut Session, p: &Value) -> R {
                     x.parameters.insert(to.clone(), v);
                 }
             }
+            for t in m.tag_types.values_mut().filter(|t| param.categories.iter().any(|k| k == crate::tag_types::category_of(&t.of))) {
+                t.parts.iter_mut().filter(|p| p.parameter == name).for_each(|p| p.parameter = to.clone());
+            }
             for e in m.elements.values_mut() {
                 if let Element::Tag(t) = e
                     && t.label.as_deref() == Some(name.as_str())

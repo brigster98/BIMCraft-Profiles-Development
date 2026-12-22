@@ -384,7 +384,10 @@ pub(crate) fn keep(s: &mut Session, before: &Model) -> Option<String> {
         (category_of(of) != of && !m.tag_kinds(t.host).contains(of)).then(|| m.default_tag_type(t.host).cloned())
     };
     let tag = |id: Id| match m.elements.get(id) {
-        Some(Element::Tag(t)) => lost(t).map(|to| (id, to)),
+        // One the command itself put on a type is as it asked, and refused if that is wrong.
+        Some(Element::Tag(t)) if matches!(before.elements.get(id), Some(Element::Tag(b)) if b.type_name == t.type_name) => {
+            lost(t).map(|to| (id, to))
+        }
         _ => None,
     };
     // What the command changed, and the tags of it; every tag when a family changed its category.
