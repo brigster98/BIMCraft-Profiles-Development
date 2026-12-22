@@ -91,7 +91,7 @@ msgstr ""
 msgid "Ceiling Luminaire"
 msgstr "Takarmatur"
 
-#: crates/core/src/render.rs:6732
+#: crates/core/src/render.rs:6678
 msgid "Ceiling Plan"
 msgstr "Undertaksplan"
 
@@ -194,8 +194,8 @@ msgstr ""
 msgid "Cut to Clipboard"
 msgstr ""
 
-#: crates/core/src/render.rs:8724
-#: crates/core/src/render.rs:9240
+#: crates/core/src/render.rs:8670
+#: crates/core/src/render.rs:9186
 msgid "DN"
 msgstr "NED"
 
@@ -431,7 +431,7 @@ msgstr "Slidventil"
 
 #: crates/core/src/family.rs:4636
 #: crates/core/src/model.rs:5567
-#: crates/core/src/view3d.rs:3306
+#: crates/core/src/view3d.rs:3337
 msgid "Glass"
 msgstr "Glas"
 
@@ -724,7 +724,7 @@ msgstr ""
 msgid "Mounting Height"
 msgstr "Montagehöjd"
 
-#: crates/core/src/render.rs:6383
+#: crates/core/src/render.rs:6329
 msgid "NOT ENCLOSED"
 msgstr "EJ OMSLUTET"
 
@@ -913,7 +913,7 @@ msgstr ""
 msgid "Property Line"
 msgstr ""
 
-#: crates/core/src/render.rs:6383
+#: crates/core/src/render.rs:6329
 msgid "REDUNDANT"
 msgstr "ÖVERFLÖDIGT"
 
@@ -1282,8 +1282,8 @@ msgstr ""
 msgid "Type"
 msgstr "Typ"
 
-#: crates/core/src/render.rs:8724
-#: crates/core/src/render.rs:9240
+#: crates/core/src/render.rs:8670
+#: crates/core/src/render.rs:9186
 msgid "UP"
 msgstr "UPP"
 

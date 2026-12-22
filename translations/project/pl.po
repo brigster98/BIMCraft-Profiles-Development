@@ -91,7 +91,7 @@ msgstr "Kategoria"
 msgid "Ceiling Luminaire"
 msgstr "Oprawa sufitowa"
 
-#: crates/core/src/render.rs:6732
+#: crates/core/src/render.rs:6678
 msgid "Ceiling Plan"
 msgstr "Rzut sufitów"
 
@@ -194,8 +194,8 @@ msgstr ""
 msgid "Cut to Clipboard"
 msgstr "Wytnij do schowka"
 
-#: crates/core/src/render.rs:8724
-#: crates/core/src/render.rs:9240
+#: crates/core/src/render.rs:8670
+#: crates/core/src/render.rs:9186
 msgid "DN"
 msgstr "W DÓŁ"
 
@@ -431,7 +431,7 @@ msgstr "Zasuwa"
 
 #: crates/core/src/family.rs:4636
 #: crates/core/src/model.rs:5567
-#: crates/core/src/view3d.rs:3306
+#: crates/core/src/view3d.rs:3337
 msgid "Glass"
 msgstr "Szkło"
 
@@ -724,7 +724,7 @@ msgstr ""
 msgid "Mounting Height"
 msgstr "Wysokość montażu"
 
-#: crates/core/src/render.rs:6383
+#: crates/core/src/render.rs:6329
 msgid "NOT ENCLOSED"
 msgstr "NIEZAMKNIĘTY OBSZAR"
 
@@ -913,7 +913,7 @@ msgstr "Nr projektu"
 msgid "Property Line"
 msgstr "Linia graniczna działki"
 
-#: crates/core/src/render.rs:6383
+#: crates/core/src/render.rs:6329
 msgid "REDUNDANT"
 msgstr "NADMIAROWE"
 
@@ -1282,8 +1282,8 @@ msgstr "Prąd wyzwalania"
 msgid "Type"
 msgstr "Typ"
 
-#: crates/core/src/render.rs:8724
-#: crates/core/src/render.rs:9240
+#: crates/core/src/render.rs:8670
+#: crates/core/src/render.rs:9186
 msgid "UP"
 msgstr "W GÓRĘ"
 

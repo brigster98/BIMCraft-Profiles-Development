@@ -8684,8 +8684,8 @@ impl Image {
     }
 
     /// The patterned faces it shows; none where it shows none.
-    pub(crate) fn surfaces(&self) -> Option<&Surfaces> {
-        self.surfaces.as_deref()
+    pub(crate) fn surfaces(&self) -> Option<&Arc<Surfaces>> {
+        self.surfaces.as_ref()
     }
 
     /// Which patterned face shows at `(x, y)`, from 0 to 1 across and down the picture.

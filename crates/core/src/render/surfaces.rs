@@ -6,6 +6,7 @@
 //! show that face, so whatever is nearer hides it.
 
 use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 use super::*;
 use crate::view3d::{P3, PatternedFace, Surfaces, add, cross, dot, mul, sub};
@@ -261,12 +262,19 @@ enum Seen {
     Other,
 }
 
+/// About a pixel of a line: where it starts and ends, what shows there, and whether it starts after a gap in the line.
+struct Step {
+    from: (f64, f64),
+    to: (f64, f64),
+    shows: Seen,
+    fresh: bool,
+}
+
 /// The stretches of the line through pixels `pts` that `seen` says show, tried a pixel apart. One that shows the rest of its
 /// element for no more than [`BRIDGE`] of them goes on through, and so does its last pixel at either end, whatever it shows:
 /// the line ends at its face's edge exactly, and the pixel there may be the next thing's. Anything nearer, however thin, cuts it.
 fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> Seen) -> Vec<Vec<(f32, f32)>> {
-    // Each step: where it starts and ends, and whether it shows.
-    let mut steps: Vec<((f64, f64), (f64, f64), Seen, bool)> = Vec::new();
+    let mut steps: Vec<Step> = Vec::new();
     for (a, b) in pts.iter().zip(pts.iter().skip(1)) {
         let at = |t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
         // The part of it in the picture.
@@ -282,8 +290,8 @@ fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> Se
             }
         }
         // A gap in the line where part of it lies outside.
-        let mut fresh = lo > 0.0 || steps.last().is_some_and(|s| s.1 != *a);
-        if !(lo < hi) {
+        let mut fresh = lo > 0.0 || steps.last().is_some_and(|s| s.to != *a);
+        if lo.partial_cmp(&hi) != Some(std::cmp::Ordering::Less) {
             continue;
         }
         let len = (b.0 - a.0).hypot(b.1 - a.1) * (hi - lo);
@@ -292,46 +300,46 @@ fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> Se
             let t = |k: f64| lo + (hi - lo) * k / n as f64;
             let end = if k + 1 == n { t(n as f64) } else { t((k + 1) as f64) };
             let middle = at(t(k as f64 + 0.5));
-            let (start, end) = (at(t(k as f64)), if end >= 1.0 { *b } else { at(end) });
-            steps.push((start, end, seen(middle.0, middle.1), std::mem::take(&mut fresh)));
+            let to = if end >= 1.0 { *b } else { at(end) };
+            steps.push(Step { from: at(t(k as f64)), to, shows: seen(middle.0, middle.1), fresh: std::mem::take(&mut fresh) });
         }
     }
-    if !steps.iter().any(|s| s.2 == Seen::Face) {
+    if !steps.iter().any(|s| s.shows == Seen::Face) {
         return Vec::new();
     }
     let mut at = 0;
     while at < steps.len() {
-        let run = steps[at..].iter().take_while(|s| s.2 != Seen::Face).count();
-        let own = steps[at..at + run].iter().all(|s| s.2 == Seen::Element);
+        let run = steps[at..].iter().take_while(|s| s.shows != Seen::Face).count();
+        let own = steps[at..at + run].iter().all(|s| s.shows == Seen::Element);
         let end = at == 0 || at + run == steps.len();
         if (own && run <= BRIDGE) || (end && run <= 1) {
-            steps[at..at + run].iter_mut().for_each(|s| s.2 = Seen::Face);
+            steps[at..at + run].iter_mut().for_each(|s| s.shows = Seen::Face);
         }
         at += run.max(1);
     }
     let px = |q: (f64, f64)| (q.0 as f32, q.1 as f32);
     let mut out: Vec<Vec<(f32, f32)>> = Vec::new();
     let mut open = false;
-    for (start, end, shows, fresh) in steps {
+    for Step { from, to, shows, fresh } in steps {
         if shows != Seen::Face {
             open = false;
             continue;
         }
         if !open || fresh {
-            out.push(vec![px(start)]);
+            out.push(vec![px(from)]);
             open = true;
         }
         let Some(line) = out.last_mut() else { continue };
         // Straight on from the step before: the same stroke, longer.
         if let [.., p, q] = line.as_slice() {
-            let (u, v) = ((q.0 - p.0, q.1 - p.1), (px(end).0 - q.0, px(end).1 - q.1));
+            let (u, v) = ((q.0 - p.0, q.1 - p.1), (px(to).0 - q.0, px(to).1 - q.1));
             if (f64::from(u.0) * f64::from(v.1) - f64::from(u.1) * f64::from(v.0)).abs() < 2e-3 * f64::from(u.0.hypot(u.1))
                 && u.0 * v.0 + u.1 * v.1 > 0.0
             {
                 line.pop();
             }
         }
-        line.push(px(end));
+        line.push(px(to));
     }
     out
 }
@@ -339,8 +347,34 @@ fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> Se
 /// The patterns of the faces that `img`, the picture section `id` is drawn over, shows: under what `d` holds, the section's cut
 /// and its levels.
 pub(super) fn draw(d: &mut Drawing, m: &Model, id: Id, img: &Image) {
-    let Some(surfaces) = img.surfaces() else { return };
-    let Some((cam, _)) = section_camera(m, id, d.view) else { return };
+    if let Some(under) = lines(d, m, id, img) {
+        d.put_under(&under);
+    }
+}
+
+/// The pattern lines last drawn over a picture, kept for as long as that picture's faces are what is drawn over: a selection
+/// repaints the picture and moves none of them.
+#[derive(Default)]
+pub(super) struct Kept(std::sync::Mutex<Option<(Arc<Surfaces>, Drawing)>>);
+
+impl Kept {
+    /// [`draw`], of the model and at the view `d` always has here, its lines made again only for another picture.
+    pub(super) fn draw(&self, d: &mut Drawing, m: &Model, id: Id, img: &Image) {
+        let Some(of) = img.surfaces() else { return };
+        let mut kept = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !kept.as_ref().is_some_and(|(k, _)| Arc::ptr_eq(k, of)) {
+            *kept = lines(d, m, id, img).map(|under| (Arc::clone(of), under));
+        }
+        if let Some((_, under)) = &*kept {
+            d.put_under(under);
+        }
+    }
+}
+
+/// What [`draw`] puts under `d`.
+fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
+    let surfaces = img.surfaces()?;
+    let (cam, _) = section_camera(m, id, d.view)?;
     let (back, ..) = cam.axes();
     let size = (f64::from(d.view.width), f64::from(d.view.height));
     let mut under = Drawing::new(d.view);
@@ -417,5 +451,5 @@ pub(super) fn draw(d: &mut Drawing, m: &Model, id: Id, img: &Image) {
             }
         }
     }
-    d.put_under(under);
+    Some(under)
 }

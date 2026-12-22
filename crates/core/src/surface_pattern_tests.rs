@@ -291,6 +291,27 @@ fn a_card_can_draw_a_patterned_elevation() {
     assert!(render::section_card_cancellable(&s.model, &work, south, &|| false).is_some());
 }
 
+/// The desktop repaints one overlay for each selection: its pattern lines are kept while the picture's faces are, and another
+/// picture's are its own.
+#[test]
+fn an_overlay_draws_its_kept_pattern_lines_as_it_first_did_and_another_pictures_afresh() {
+    let mut s = clad();
+    let id = wall(&mut s, [7000.0, 0.0], [1000.0, 0.0]);
+    let south = from_south(&mut s);
+    let north = run(&mut s, "section", json!({"start": [9000, 3000], "end": [0, 3000]}))["id"].as_u64().unwrap();
+    let work = render::SectionWork::new(&s.model);
+    let picture = |of: Id| render::section_picture_with(&s.model, &work, of, VIEW, &[]).unwrap();
+    let overlay = render::SectionOverlay::new(&s.model, &work, south, VIEW);
+    let mut shown = picture(south);
+    let first = lines(&overlay.draw(&s.model, Some(&shown)), id);
+    assert_eq!(first, lines(&drawn(&s, south), id));
+    assert!(!first.is_empty());
+    shown.retint_section(&[(id, render::Rgb(0, 90, 200))]);
+    assert_eq!(first, lines(&overlay.draw(&s.model, Some(&shown)), id), "a selection moves none");
+    assert!(lines(&overlay.draw(&s.model, Some(&picture(north))), id).is_empty(), "the plain side shows none");
+    assert_eq!(first, lines(&overlay.draw(&s.model, Some(&shown)), id), "nor does a picture between");
+}
+
 /// How long the patterns of the project at `BIMCRAFT_TIMING` take in its first elevation, or a brick house's: run in release or
 /// not, with `--ignored --nocapture`.
 #[test]
@@ -315,13 +336,16 @@ fn a_patterned_elevation_timed() {
         let d = overlay.draw_cancellable(m, Some(&picture), &|| false).unwrap();
         let patterned = ms(t);
         let t = Instant::now();
+        overlay.draw_cancellable(m, Some(&picture), &|| false).unwrap();
+        let again = ms(t);
+        let t = Instant::now();
         d.pick((800.0, 700.0), 4.0);
         let first = ms(t);
         let t = Instant::now();
         d.pick((820.0, 700.0), 4.0);
         let lines = d.prims.len() - bare.prims.len();
         println!(
-            "{what}: {lines} pattern lines; drawing {plain:.1} ms without, {patterned:.1} with; first pick {first:.2}, next {:.3}",
+            "{what}: {lines} pattern lines; drawing {plain:.1} ms without, {patterned:.1} with, {again:.1} again; first pick {first:.2}, next {:.3}",
             ms(t)
         );
     }

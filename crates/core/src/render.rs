@@ -626,19 +626,18 @@ impl Drawing {
         self.regions = regions::Layers::new(self.prims.len(), section);
     }
     /// `under`'s primitives and notes put before this section's, as part of the model layer its regions are over.
-    fn put_under(&mut self, mut under: Drawing) {
+    fn put_under(&mut self, under: &Drawing) {
         let n = under.prims.len();
-        self.notes.append(&mut under.notes);
+        self.notes.extend(under.notes.iter().cloned());
         if n == 0 {
             return;
         }
-        under.subs.resize(n, None);
         self.subs.resize(self.prims.len(), None);
-        self.prims.splice(0..0, under.prims);
-        self.owners.splice(0..0, under.owners);
-        self.parts.splice(0..0, under.parts);
-        self.pens.splice(0..0, under.pens);
-        self.subs.splice(0..0, under.subs);
+        self.prims.splice(0..0, under.prims.iter().cloned());
+        self.owners.splice(0..0, under.owners.iter().copied());
+        self.parts.splice(0..0, under.parts.iter().copied());
+        self.pens.splice(0..0, under.pens.iter().copied());
+        self.subs.splice(0..0, under.subs.iter().copied().chain(std::iter::repeat(None)).take(n));
         if self.regions.on() {
             self.regions = regions::Layers::new(self.regions.end() + n, self.regions.section());
         }
@@ -3565,6 +3564,7 @@ pub struct SectionOverlay {
     id: Id,
     base: Drawing,
     levels: std::collections::BTreeMap<Id, (f64, f64)>,
+    patterns: surfaces::Kept,
 }
 
 impl SectionOverlay {
@@ -3576,6 +3576,7 @@ impl SectionOverlay {
             id,
             base: section_base(m, work, id, view, annotation(m, id, view), scale_of(m, id)),
             levels: section_level_ends(m, work, id, &|| false).unwrap_or_default(),
+            patterns: surfaces::Kept::default(),
         }
     }
 
@@ -3594,7 +3595,7 @@ impl SectionOverlay {
             return None;
         }
         let levels = section_level_ends(m, work, id, cancelled)?;
-        (!cancelled()).then_some(Self { id, base, levels })
+        (!cancelled()).then_some(Self { id, base, levels, patterns: surfaces::Kept::default() })
     }
 
     pub fn draw(&self, m: &Model, picture: Option<&Image>) -> Drawing {
@@ -3634,7 +3635,7 @@ impl SectionOverlay {
             drawer: None,
         };
         if let Some(image) = picture {
-            surfaces::draw(&mut d, m, self.id, image);
+            self.patterns.draw(&mut d, m, self.id, image);
             d.picture(m, self.id, image);
         }
         section_finish_cancellable(m, self.id, d, cancelled)

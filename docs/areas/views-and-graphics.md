@@ -980,7 +980,8 @@ fascias, framing members, curtain walls and curved faces show none, nor a wall s
 - **Lines, not pixels.** The picture (`Image`) is as it was. Whoever draws it, the processor (`surfaces::attach`) or the card
   (`surfaces::of_card`, `CardFaces`), leaves with it the patterned faces it shows (`view3d::Surfaces`), and `surfaces::draw`
   puts their lines under the drawing's cut, in the pattern's pens and colours, owned by their element (`Part::Pattern`). So they
-  stay sharp on a sheet, take the element's halftone, and pick as it.
+  stay sharp on a sheet, take the element's halftone, and pick as it. `SectionOverlay` keeps them (`surfaces::Kept`) while the
+  picture's faces are the same, so a selection doesn't find them again.
 - **In the face's plane.** `Frame::of` says where a pattern starts, and nothing else does. Across is level, from the project's
   zero; up is up the face, from the project's zero for a wall, so courses are level round corners, and from the face's eave for a
   roof. It is then projected, so an angled wall's or a roof's is foreshortened. A plan lays a roof's pattern flat instead, so the
