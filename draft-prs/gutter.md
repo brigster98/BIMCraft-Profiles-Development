@@ -1,4 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+Depends on no other open PR. #957, #958 and #960 build on it.
+
 ## In short
 
 BIMCraft can now run fascias along a roof's eaves from profile families, but nothing models the gutter in front of them. Today a gutter has to be faked with a wall sweep or left out of the model. `storm_size` can size a gutter by NBR 10844, but there is no gutter element for it to size.
@@ -7,7 +10,7 @@ This PR adds gutters. A gutter is a profile family's cross-section carried along
 
 The payoff is that a roof's eave can be modelled as it's built: the fascia, then the gutter hung on it. Both follow the roof when it is edited, and a gutter goes with the fascia it hangs on when that fascia is deleted.
 
-Draft. The fascia it builds on is now in `main` (batch 19), so the diff against `main` is the gutter alone.
+The fascia it builds on is in `main` (batch 19), so the diff against `main` is the gutter alone.
 
 ## What it adds
 
