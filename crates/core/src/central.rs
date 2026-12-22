@@ -486,6 +486,7 @@ const BY_ENTRY: &[&str] = &[
     "region_types",
     "text_types",
     "dimension_types",
+    "tag_types",
     "spot_coordinate_types",
     "grid_types",
     "detail_groups",

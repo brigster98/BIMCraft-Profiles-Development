@@ -2229,7 +2229,7 @@ fn plan_shows_among(m: &Model, key: Guid, among: bool) -> Vec<P2> {
             Element::PlantingArea(a) if a.level == level => extent.extend(&a.boundary),
             Element::Dimension(dm) if m.annotation_in(e, key, false) => extent.push(dm.at),
             Element::Section(v) | Element::Elevation(v) => extent.extend([v.start, v.end].into_iter().chain(v.mark)),
-            Element::Tag(t) if m.annotation_in(e, key, false) => extent.extend(m.anchor(t.host).map(|a| a + t.offset)),
+            Element::Tag(t) if m.annotation_in(e, key, false) => extent.extend(m.tag_head(t).map(|(_, head)| head)),
             // A multistorey stair is on the plan of every level it passes.
             Element::Stair(st) if st.multistorey && m.storeys(st).iter().any(|s| s.0 == level) => {
                 if let Some(l) = stairs::layout(m, e) {
@@ -4903,10 +4903,7 @@ fn plan_box(m: &Model, id: Id, e: &Element) -> Option<[f64; 4]> {
         Element::Ceiling(c) => of_ring(&c.boundary),
         Element::Roof(r) => of_ring(&r.boundary),
         // A tag stands at its host's anchor and its own offset from it; its lettering past that is the slack's.
-        Element::Tag(t) => m.anchor(t.host).map(|at| {
-            let to = at + t.offset;
-            [at.0.min(to.0), at.1.min(to.1), at.0.max(to.0), at.1.max(to.1)]
-        }),
+        Element::Tag(t) => m.tag_head(t).map(|(at, to)| [at.0.min(to.0), at.1.min(to.1), at.0.max(to.0), at.1.max(to.1)]),
         _ if e.column().is_some() || e.run().is_some() || matches!(e, Element::Component(_)) => match crate::bounds::primitive(m, id) {
             crate::bounds::Bounds::Box([lo, hi]) => Some([lo[0], lo[1], hi[0], hi[1]]),
             _ => None,
@@ -6612,7 +6609,7 @@ pub(crate) fn plan_raw(
             Element::Tag(t)
                 if m.annotation_in(e, key, up)
                     && m.elements.id(t.host).is_some_and(shown)
-                    && m.anchor(t.host).is_some_and(|a| inside(a + t.offset)) =>
+                    && m.tag_head(t).is_some_and(|(_, head)| inside(head)) =>
             {
                 tag(&mut d, m, t, &rooms)
             }
@@ -10537,13 +10534,18 @@ pub fn tag_turn(m: &Model, t: &Tag, view_angle: f64) -> f64 {
 /// Tag `t`, pointing at `anchor` (a point of the drawing's view), its head at `anchor` and its offset, its lettering turned
 /// `turn` degrees counter-clockwise on the view, its box or hexagon with it.
 fn tag_at(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms, anchor: P2, turn: f64) {
-    let head = anchor + t.offset;
+    let head = anchor + m.tag_place(t);
     if t.leader {
         d.line(&[anchor, head], Pen::PROJECTION, INK, false);
     }
     let text = m.tag_text_with(t, rooms);
     let (x, y) = d.view.px(head);
     let from = d.prims.len();
+    if let Some(ty) = m.tag_type(t) {
+        typed_tag(d, m, ty, &text, (x, y), turn);
+        d.grow(from, (x, y));
+        return;
+    }
     let (w, h) = ((font::width(&text, 10.0) / 2.0 + 5.0).max(8.0), 8.0);
     let local = if matches!(m.elements.get(t.host), Some(Element::Window(_))) {
         vec![(-w - 4.0, 0.0), (-w, -h), (w, -h), (w + 4.0, 0.0), (w, h), (-w, h)]
@@ -10560,6 +10562,56 @@ fn tag_at(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms, anch
     }
     d.text_turned(&text, (x, y), 10.0, -(turn.to_radians() as f32), INK);
     d.grow(from, (x, y));
+}
+
+/// The words `text` of a tag of type `ty` about pixel `(x, y)`, turned `turn` degrees counter-clockwise, on its background and
+/// in its shape: in its text type at that type's size on paper, or, with none, as a tag without a type is lettered.
+fn typed_tag(d: &mut Drawing, m: &Model, ty: &crate::tag_types::TagType, text: &str, (x, y): (f32, f32), turn: f64) {
+    let (s, c) = sin_cos_degrees(turn);
+    // Counter-clockwise on a screen whose y runs down.
+    let at = |(a, b): (f32, f32)| (x + a * c + b * s, y - a * s + b * c);
+    let lettered = ty.text_type.as_ref().and_then(|n| m.text_types.get(n)).map(|tt| {
+        let mut layout = crate::text::layout(tt, text, &crate::text::styles(tt, text, false, &[]));
+        align_lines(&mut layout, crate::family::Align::Center);
+        (tt, layout)
+    });
+    let rows: Vec<&str> = text.split('\n').collect();
+    // From its middle to its sides, how far a hexagon's points reach past them, and each line's middle.
+    const SIZE: f32 = 10.0;
+    const PITCH: f32 = 14.0;
+    let (w, h, out) = match &lettered {
+        Some((tt, l)) => {
+            let k = d.px(sheet::DENSITY as f32);
+            let (size, wide, tall) = (tt.size as f32 * k, l.width as f32 * k, l.height as f32 * k);
+            ((wide / 2.0 + size * 0.5).max(size * 0.8), tall / 2.0 + size * 0.3, size * 0.4)
+        }
+        None => {
+            let wide = rows.iter().map(|r| font::width(r, SIZE)).fold(0.0, f32::max);
+            ((wide / 2.0 + 5.0).max(8.0), 8.0 + PITCH * (rows.len().saturating_sub(1)) as f32 / 2.0, 4.0)
+        }
+    };
+    let ring = ty.shape.outline(w, h, out).map(|r| r.into_iter().map(at).collect::<Vec<_>>());
+    if ty.background == crate::tag_types::TagBackground::Solid {
+        let behind = ring.clone().unwrap_or_else(|| [(-w, -h), (w, -h), (w, h), (-w, h)].into_iter().map(at).collect());
+        d.push(Prim::Fill { rings: vec![behind], color: PAPER });
+    }
+    let ink = lettered.as_ref().map_or(INK, |(tt, _)| Rgb(tt.color[0], tt.color[1], tt.color[2]));
+    if let Some(ring) = ring {
+        d.stroke(ring, Pen::PROJECTION, ink, None, true);
+    }
+    match &lettered {
+        Some((_, l)) => {
+            let k = d.px(sheet::DENSITY as f32);
+            let top_left = at((-(l.width as f32) * k / 2.0, -(l.height as f32) * k / 2.0));
+            lettering(d, l, NoteFrame { at: top_left, k, angle: -(turn.to_radians() as f32) }, ink);
+        }
+        None => {
+            let first = -PITCH * (rows.len().saturating_sub(1)) as f32 / 2.0;
+            for (i, row) in rows.iter().enumerate() {
+                d.text_turned(row, at((0.0, first + PITCH * i as f32)), SIZE, -(turn.to_radians() as f32), ink);
+            }
+        }
+    }
 }
 
 /// A circuit in the plan of its board's level: its home run, a dashed line from its first device toward the board (up to 800 mm,
@@ -11968,7 +12020,7 @@ component {"family":"Cutter","at":[0,0]}"#,
         let png = png(&d).unwrap();
         let tag_on = |host: Id| {
             s.model.elements.iter().find_map(|(id, e)| match e {
-                Element::Tag(t) if t.host == s.model.guid(host) => Some((*id, s.model.anchor(host).unwrap() + t.offset)),
+                Element::Tag(t) if t.host == s.model.guid(host) => Some((*id, s.model.tag_head(t).unwrap().1)),
                 _ => None,
             })
         };

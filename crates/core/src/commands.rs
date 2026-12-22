@@ -2618,7 +2618,7 @@ pub static ALL: &[Command] = &[
         "tag",
         ui_msg!("Tag by Category"),
         &["TG"],
-        "{ids?: [id,…], label?, level?, ceiling?, category?, offset?: [dx, dy], leader?, orientation?} tags elements with a field of theirs: a door's or \
+        "{ids?: [id,…], label?, type?, level?, ceiling?, category?, offset?: [dx, dy], leader?, orientation?} tags elements with a field of theirs: a door's or \
          window's mark, a room's or terrain's name, a stair's risers, a ramp's slope, else the type, or `label`, any field its category's schedule has (`Height`, `Area`, a \
          project parameter); doors, windows, walls, columns, components, floors, ceilings, roofs, toposolids, rooms, runs and stairs. `offset` \
          mm from the point it names (beside the wall for a door or window, else up and right); without ids, every door and window \
@@ -2627,8 +2627,23 @@ pub static ALL: &[Command] = &[
          `horizontal` (the default) or `vertical` in the view, whichever way the view is turned, or `model`, along what it \
          names as it turns (a door's or window's wall, a wall's or a run's line, a column's or component's angle; what has no \
          direction, a room or a floor, reads level, and the reply's `warnings` say so); it reads from the bottom or the right, \
-         never upside down. `modify` changes it",
+         never upside down. `type` names a tag type (`tag_type`), which says what the tag shows and its shape; such a tag \
+         stands where its type puts it until it is moved. `modify` changes it: `type` (null for none), and `offset: null` puts it \
+         back where it belongs",
         tag,
+    ),
+    edit(
+        "tag_type",
+        ui_msg!("Tag Types"),
+        &[],
+        "{name?, of?, like?, rename?, delete?: true, parts?, text_type?, shape?, background?} a tag type of the project's: `of` the \
+         category its tags name (door, window, wall, room, floor, component…), `parts` what they say, in order: \
+         [{parameter, prefix?, suffix?, break?}], each a field a schedule of `of` has or a project parameter, the words before and \
+         after it, and whether the next starts a line (one without a value is left out, its words with it), `text_type` a text \
+         type of the project's (null, the drawing's own lettering), `shape` none|box|hexagon|circle and `background` solid|clear. A \
+         new one starts as `like` says, else as a tag of no type draws. `rename` renames it, its tags following; `delete` takes it \
+         away while no tag is of it. Without `name`, it lists every type and how many tags are of each",
+        tag_type,
     ),
     edit(
         "section",
@@ -6822,7 +6837,7 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
         Element::Tag(t) => {
             extra.insert("text".into(), json!(m.tag_text_with(t, rooms)));
             extra.insert("level".into(), json!(m.level_of(e)));
-            extra.insert("at".into(), json!(m.anchor(t.host).map(|a| a + t.offset)));
+            extra.insert("at".into(), json!(m.tag_head(t).map(|(_, head)| head)));
             // The way its lettering lies, and a Model tag's turn in the model: its own, else its host's direction.
             extra.insert("orientation".into(), json!(t.orientation));
             if t.orientation == TagOrientation::Model {
@@ -18769,7 +18784,7 @@ fn dimension_edit(s: &mut Session, p: &Value, g: Guid) -> R {
 
 fn tag(s: &mut Session, p: &Value) -> R {
     let c = "tag";
-    only(c, p, &["ids", "id", "label", "level", "ceiling", "category", "offset", "leader", "orientation"])?;
+    only(c, p, &["ids", "id", "label", "level", "ceiling", "category", "offset", "leader", "orientation", "type"])?;
     let m = &s.model;
     let offset = point_opt(c, p, "offset")?;
     let leader = flag(c, p, "leader")?;
@@ -18779,11 +18794,22 @@ fn tag(s: &mut Session, p: &Value) -> R {
         Some(n) => serde_json::from_value(Value::String(n.trim().to_string()))
             .map_err(|_| bad(c, format!("`orientation` is horizontal, vertical or model, not `{n}`")))?,
     };
+    let type_name = name_param(c, p, "type")?;
+    let typed = match &type_name {
+        None => None,
+        Some(n) => Some(m.tag_types.get(n).ok_or_else(|| {
+            let there: Vec<&str> = m.tag_types.keys().map(String::as_str).collect();
+            bad(c, format!("there's no tag type `{n}` (there are: {}); `tag_type` makes one", there.join(", ")))
+        })?),
+    };
+    if typed.is_some() && label.is_some() {
+        return Err(bad(c, "give `type` or `label`, not both: a type says what its tags show"));
+    }
     let (level, view) = annotation_plan_param(c, m, p, "level")?;
     let ceiling = ceiling_param(c, m, p, view.unwrap_or(level))?;
     let hosts = if absent(p.get("ids")) && absent(p.get("id")) {
         // Tag All: the plan's doors and windows, or its `category`, that have no tag in it.
-        let of = string(c, p, "category")?.map(|s| category(&s));
+        let of = string(c, p, "category")?.map(|s| category(&s)).or_else(|| typed.map(|t| t.of.clone()));
         let kind = of.clone().unwrap_or_else(|| "door and window".into());
         let plan = view.unwrap_or(level);
         let tagged: BTreeSet<Guid> = m
@@ -18820,7 +18846,8 @@ fn tag(s: &mut Session, p: &Value) -> R {
             host: m.guid(host),
             view,
             ceiling,
-            offset: offset.unwrap_or_else(|| m.tag_offset(host)),
+            offset: offset.or_else(|| typed.is_none().then(|| m.tag_offset(host))),
+            type_name: type_name.clone(),
             leader,
             label: label.clone(),
             orientation,
@@ -18845,6 +18872,78 @@ fn tag(s: &mut Session, p: &Value) -> R {
         if shown.len() == 1 { "its" } else { "their" },
         shown.join(", ")
     )]}))
+}
+
+fn tag_type(s: &mut Session, p: &Value) -> R {
+    use crate::tag_types::TagType;
+    let c = "tag_type";
+    only(c, p, &["name", "of", "like", "rename", "delete", "parts", "text_type", "shape", "background"])?;
+    let Some(name) = name_param(c, p, "name")? else {
+        let m = &s.model;
+        let tags: BTreeMap<&String, usize> = m.tag_types.keys().map(|n| (n, m.tags_of_type(n).count())).collect();
+        return Ok(json!({"types": m.tag_types, "tags": tags, "categories": crate::tag_types::CATEGORIES}));
+    };
+    let of = name_param(c, p, "of")?.map(|n| category(&n));
+    let m = s.model_mut();
+    if flag(c, p, "delete")? {
+        if !m.tag_types.contains_key(&name) {
+            return Err(bad(c, format!("there's no tag type `{name}`")));
+        }
+        let ids: Vec<Id> = m.tags_of_type(&name).collect();
+        if let Some(id) = ids.first() {
+            let more = if ids.len() > 1 { format!(" and {} more are", ids.len() - 1) } else { " is".into() };
+            return Err(bad(c, format!("tag {id}{more} of `{name}`; give them another type first")));
+        }
+        m.tag_types.remove(&name);
+        return Ok(json!({"deleted": name}));
+    }
+    let t = match (m.tag_types.get(&name), name_param(c, p, "like")?) {
+        (Some(t), _) => t.clone(),
+        (None, Some(like)) => {
+            m.tag_types.get(&like).cloned().ok_or_else(|| bad(c, format!("there's no tag type `{like}` to start from")))?
+        }
+        (None, None) => {
+            let of = of.as_deref().ok_or_else(|| {
+                bad(c, format!("a new tag type needs `of`, the category it is for: {}", crate::tag_types::CATEGORIES.join(", ")))
+            })?;
+            TagType::new(of)
+        }
+    };
+    let mut v = serde_json::to_value(&t).map_err(|e| bad(c, e.to_string()))?;
+    if let Some(o) = v.as_object_mut() {
+        for key in ["parts", "text_type", "shape", "background"] {
+            match p.get(key) {
+                None => {}
+                Some(Value::Null) if key != "text_type" => {}
+                Some(value) => {
+                    o.insert(key.into(), value.clone());
+                }
+            }
+        }
+    }
+    let mut t: TagType = serde_json::from_value(v).map_err(|e| bad(c, e.to_string()))?;
+    if let Some(of) = of.filter(|of| *of != t.of) {
+        if m.tags_of_type(&name).next().is_some() {
+            return Err(bad(c, format!("tags are of `{name}`, so it stays for a {}; make another type for a {of}", t.of)));
+        }
+        t.of = of;
+    }
+    let name = match name_param(c, p, "rename")? {
+        Some(to) if to != name => {
+            if m.tag_types.contains_key(&to) {
+                return Err(bad(c, format!("there's already a tag type `{to}`")));
+            }
+            m.tag_types.remove(&name);
+            rename_entry(m, &LibKind::TagType, &name, &to);
+            to
+        }
+        _ => name,
+    };
+    t.check(m, &name).map_err(|e| bad(c, e))?;
+    if m.tag_types.get(&name) != Some(&t) {
+        m.tag_types.insert(name.clone(), t.clone());
+    }
+    Ok(json!({"name": name, "type": t}))
 }
 
 fn text_note(s: &mut Session, p: &Value) -> R {
@@ -28052,6 +28151,9 @@ fn modify(s: &mut Session, p: &Value) -> R {
                 }
             }
         }
+        if let (Element::Tag(old), Element::Tag(t)) = (e, &mut e2) {
+            m.settle_tag(old, t);
+        }
         // A near clip of 0 is the view's line, which a file leaves out: kept as none. A negative or NaN one is left for
         // the model to refuse.
         if let Element::Section(section) | Element::Elevation(section) = &mut e2 {
@@ -28704,22 +28806,26 @@ fn turned(f: &dyn Fn(P2) -> P2, at: P2, angle: f64) -> (P2, f64) {
     (a, degrees((b.1 - a.1).atan2(b.0 - a.0).to_degrees()))
 }
 
-/// Where `mo` takes the heads of the tags among `ids`.
-fn tag_heads(m: &Model, ids: &[Id], mo: &Motion) -> Vec<(Id, P2)> {
+/// Where `mo` takes the heads of the tags among `ids`, and the points they name.
+fn tag_heads(m: &Model, ids: &[Id], mo: &Motion) -> Vec<(Id, (P2, P2))> {
     ids.iter()
         .filter_map(|id| match m.elements.get(id) {
-            Some(Element::Tag(t)) => Some((*id, (mo.map)(m.anchor(t.host)? + t.offset))),
+            Some(Element::Tag(t)) => m.tag_head(t).map(|(anchor, head)| (*id, ((mo.map)(head), (mo.map)(anchor)))),
             _ => None,
         })
         .collect()
 }
 
-/// Tag `id`, its head put at `head` whatever its door or window did.
-fn place_tag(m: &mut Model, id: Id, head: P2) {
+/// Tag `id`, its head put at `head` whatever its door or window did. One that stands where its type puts it still does when
+/// what it names went with it, to `anchor`; moved without it, it stays where it was put.
+fn place_tag(m: &mut Model, id: Id, (head, anchor): (P2, P2)) {
     let Some(Element::Tag(t)) = m.elements.get(id) else { return };
     let Some(a) = m.anchor(t.host) else { return };
+    if t.offset.is_none() && a.dist(anchor) < 0.01 {
+        return;
+    }
     if let Some(Element::Tag(t)) = m.elements.get_mut(id) {
-        t.offset = micron(head - a);
+        t.offset = Some(micron(head - a));
     }
 }
 
@@ -29376,7 +29482,7 @@ fn duplicate(c: &str, s: &mut Session, ids: &[Id], mo: &Motion) -> R {
     let hosts_copied = copying_guids.clone();
     let panel = |e: &Element| matches!(e, Element::Wall(Wall { panel_of: Some(q), .. }) if hosts_copied.contains(&q.host));
     copying_guids.extend(m.elements.iter().filter(|(_, e)| panel(e)).map(|(id, _)| m.guid(*id)));
-    let heads: BTreeMap<Id, P2> = tag_heads(m, ids, mo).into_iter().collect();
+    let heads: BTreeMap<Id, (P2, P2)> = tag_heads(m, ids, mo).into_iter().collect();
     let mut copies = Vec::new();
     // Dimensions and tags, copied last: they may refer to copies.
     let mut notes = Vec::new();
