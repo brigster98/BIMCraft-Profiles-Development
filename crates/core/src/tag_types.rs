@@ -11,7 +11,8 @@ use bimcraft_i18n::msg;
 use serde::{Deserialize, Serialize};
 
 use crate::family::{LabelPart, MAX_LABEL_PARTS};
-use crate::model::{Element, Guid, MAX_TEXT, Model, P2, Tag};
+use crate::geom::P2;
+use crate::model::{Element, Guid, MAX_TEXT, Model, Tag};
 use crate::rooms::Rooms;
 
 /// The most tag types a project holds.
