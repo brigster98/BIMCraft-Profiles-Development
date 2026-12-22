@@ -8,7 +8,7 @@ This PR lets a dimension measure to a wall's core faces, the core's centre line,
 
 The payoff: plans dimensioned to the face of stud or the face of block, as US and many other drawing sets are, and the same references in sections.
 
-Closes #579. Based on main at `d7535715`; it touches no open PR.
+Closes #579. Up to date with main at `77029ecb`; it depends on no open PR.
 
 ## What it adds
 
@@ -32,7 +32,7 @@ Closes #579. Based on main at `d7535715`; it touches no open PR.
 - Core (all passing): `dimension_tests` (core faces, core centre and layers measured and followed when a wall moves; a flipped wall's references; the lines offered once each, in order; a layer the wall lacks refused; a type change dropping a layer's references with a warning, in one undo step) plus `section_dimension_tests` (core and layers in a section, offered to pick) and `dims::prefer_tests`.
 - Desktop (all passing): `a_dimension_picked_over_a_wall_measures_to_the_line_prefer_names` and `tab_over_a_wall_steps_through_its_core_and_layer_lines`. The existing dimension tests still pass, 103 of them in the desktop crate.
 - `prefer_screenshots` (with `BIMCRAFT_PREFER_DUMP=dir`) renders both profiles in Light, Dark, and Dark UI with a Light Canvas.
-- `cargo fmt --check`, `cargo i18n check` and `cargo clippy --workspace --all-targets -- -D warnings` on Rust 1.100.1 (also `-p bimcraft-core --no-default-features`) pass. Full workspace run (`cargo test --workspace`): 8,517 pass and 1 fails. That's the full run at d5228a60's layer fix, then the core's library, layer, type, wall and hostile-parameter tests again after that commit's last change (757 pass). The failure is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software GPU (Mesa lavapipe). It fails the same way on main d7535715 on that machine, and this PR doesn't touch the GPU or section-box code.
+- `cargo fmt --check`, `cargo i18n check` and `cargo clippy --workspace --all-targets -- -D warnings` on Rust 1.100.1 (also `-p bimcraft-core --no-default-features`) pass. Full workspace run (`cargo test --workspace`), before main `77029ecb` was merged in: 8,517 pass and 1 fails. That's the full run at d5228a60's layer fix, then the core's library, layer, type, wall and hostile-parameter tests again after that commit's last change (757 pass). The failure is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software GPU (Mesa lavapipe). It fails the same way on main d7535715 on that machine, and this PR doesn't touch the GPU or section-box code. CI passes 12 of 12 at `2434b76e`.
 
 ## Screenshots
 
