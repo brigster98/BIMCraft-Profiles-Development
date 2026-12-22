@@ -62,6 +62,7 @@ changes. A copy is a new element: a new id and a new GUID. IFC writes the GUID a
 | Building codes, their rules and checks (fast and spatial) | [building codes](../../docs/areas/building-codes.md) |
 | Plans, sections, 3D, visibility and graphics, templates, scale and detail | [views and graphics](../../docs/areas/views-and-graphics.md), [performance](../../docs/performance.md) |
 | Tags in sections and elevations, and what Tag All leaves out there (`tag_sight.rs`) | [the desktop](../../docs/areas/desktop.md) |
+| Tags drawn by a family, the size tag (`family/size_tag.rs`), feet and raised inches (`size_text.rs`) | [annotation families](../../docs/areas/annotation-families.md#tags-and-the-size-tag) |
 | Schedules and project parameters | [schedules](../../docs/areas/schedules.md), [parameters](../../docs/areas/parameters.md) |
 | Phases and design options | [phasing](../../docs/areas/phasing.md) |
 | Masses and what they make | [masses](../../docs/areas/massing.md) |
