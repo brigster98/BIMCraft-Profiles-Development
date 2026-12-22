@@ -7,7 +7,7 @@ This PR adds `plate_offsets`, one value per edge, that raises or lowers that eav
 
 How it works: an edge raised by D is the same plane as that edge moved out by D over its slope at the lowest height. So one weighted straight skeleton of the moved footprint gives every face, and each face is cut back to the footprint. That moved-edge skeleton is the helper #949 (the half-hip ridge fix) uses for its mitred tops, so the two share `skeleton_over_moved`.
 
-The second of three roof improvements, between #969 and #971. Draft, stacked on the Rafter Cut PR (#969) and on #949, whose two commits are cherry-picked here. Review after those.
+The second of three roof improvements, between #969 and #971. Draft, stacked on the Rafter Cut PR (#969): the diff includes its commits and those under it until they merge. Review after it. The roof mitre fix it also builds on (#949) is in main.
 
 ## What it adds
 
@@ -17,6 +17,8 @@ The second of three roof improvements, between #969 and #971. Draft, stacked on 
 - Refused, naming what to fix: a list of the wrong length, a value that isn't finite within ±MAX_COORD, offsets on an extrusion roof, two edges in one line at different heights ("edges 0 and 1 run in one line…"), and a footprint that would fold over itself ("raise edge 2 so far…").
 - #949's mitred tops take each eave's plate into their rise, so two pitches, a plate offset and a two cut together still mitre and cut.
 - Desktop Properties rows for the framing type and the roof's Rafter Cut and Fascia Depth. Picking a two cut keeps the Fascia Depth the roof has, 0 included.
+- A fascia hangs from its own eave's height (`eave_height`), a raised one included, under every Rafter Cut.
+- Each slope of a roof with plate offsets is one face on any footprint. An L or another footprint that isn't convex is cut piece by piece and the pieces joined again (`geom::joined`), so the plan shows no lines across a slope and framing sees whole slopes.
 - Every Properties drop-down now shows its whole value as a hover tip when the value is too wide for its column ("Two Cut - Plumb" was cut short at the palette's usual width), and no tip when it fits.
 
 ## Tests
