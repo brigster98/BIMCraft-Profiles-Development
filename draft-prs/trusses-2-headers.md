@@ -1,4 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+**Depends on #967** (framing callouts and tags). Please take that one first. The diff here includes its commits until it lands. #969, #970 and #971 build on this one.
+
 ## In short
 
 A framing plan names more than a member's size. It gives the lumber's species and grade (for example DF-L No.2), and each header over a window or door gets its own callout and a line in a header schedule. Today BimCraft's framing types have no species or grade, and a header can't be tagged or scheduled.
@@ -7,7 +10,7 @@ This PR lets a framing type name its species and grade, and every framing tag an
 
 The payoff: the plan carries the information the engineer stamps and the framer orders from. All of it is text the engineer gives. BimCraft doesn't size anything.
 
-The second of two framing-plan PRs; the three after it improve roofs. Draft, stacked on the framing callouts PR (#967): the diff here includes its commits until it merges. Review after it.
+The second of two framing-plan PRs; the three after it improve roofs.
 
 ## What it adds
 
