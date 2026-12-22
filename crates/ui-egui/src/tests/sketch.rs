@@ -520,7 +520,7 @@ fn a_picked_line_trimmed_to_a_drawn_one_still_follows_its_wall() {
     press(&mut h, "Finish Edit Mode");
     let f = ids(&h, "floor")[0];
     let area = |h: &Harness<BimApp>| field(h, f, "area_m2").as_f64().unwrap();
-    let (before, east) = (area(&h), west.abs() + 8000.0);
+    let (before, east) = (area(&h), 8000.0 - west);
     let south = ids(&h, "wall")[0];
     h.state_mut().session.execute("move", &json!({"ids": [south], "by": [0, -1000]})).unwrap();
     h.run();

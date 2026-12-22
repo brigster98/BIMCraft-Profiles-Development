@@ -206,9 +206,20 @@ fn file_menu(h: &mut Harness<BimApp>, menu: &str, item: &str) {
 /// File > New > Family…'s category `name`, then OK: the row in the dialog, under its "Category:", not a ribbon button of the name.
 fn new_family_of(h: &mut Harness<BimApp>, name: &str) {
     file_menu(h, "New", "Family…");
-    let top = h.get_by_label("Category:").rect().top();
-    let row = h.get_all_by_label(name).map(|n| n.rect()).filter(|r| r.top() > top).min_by(|a, b| a.top().total_cmp(&b.top()));
-    click_at(h, row.expect("the category is listed").center());
+    let heading = h.get_by_label("Category:").rect();
+    let row = |h: &Harness<BimApp>| {
+        // The dialog's own row, under its heading: the ribbon may have a button of the same name, lower than the heading.
+        let aside = |r: egui::Rect| (r.left() - heading.left()).abs();
+        let rows = h.get_all_by_label(name).filter(|n| n.rect().top() > heading.top());
+        let row = rows.min_by(|a, b| aside(a.rect()).total_cmp(&aside(b.rect()))).expect("the category is listed");
+        row.scroll_to_me();
+        row.rect().center()
+    };
+    // The list may be longer than the window: the row is scrolled to, then clicked where it is.
+    row(h);
+    h.run();
+    let at = row(h);
+    click_at(h, at);
     press_near(h, "OK", "Category:");
 }
 
