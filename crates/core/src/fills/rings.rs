@@ -284,11 +284,12 @@ impl Ring {
         match &f.what {
             Drawn::Line { pts, closed, pen, color } => {
                 let runs = if f.lo.1 < floor { above(pts, *closed, floor) } else { vec![(pts.clone(), *closed)] };
-                let line = |(pts, closed): (Vec<P2>, bool)| Drawn::Line {
-                    pts: self.bend(&pts, closed, usize::MAX),
-                    closed,
-                    pen: *pen,
-                    color: *color,
+                // Clockwise, as the copies come, so that a line all along the tile runs on from one into the next ([`join`]).
+                let line = |(mut pts, closed): (Vec<P2>, bool)| {
+                    if !closed && pts.first().zip(pts.last()).is_some_and(|(a, b)| a.0 > b.0) {
+                        pts.reverse();
+                    }
+                    Drawn::Line { pts: self.bend(&pts, closed, usize::MAX), closed, pen: *pen, color: *color }
                 };
                 runs.into_iter().map(|r| Flat::new(line(r))).collect()
             }
@@ -350,6 +351,20 @@ fn above(pts: &[P2], closed: bool, floor: f64) -> Vec<(Vec<P2>, bool)> {
         on = fb >= 0.0;
     }
     out.into_iter().map(|r| (r, false)).collect()
+}
+
+/// Line `next` put on at the end of `last`, where it starts within `near` of it: a line all along the tile is one round the ring,
+/// not a piece to each copy. Given back where it isn't, or isn't an open line.
+fn join(last: Option<&mut Drawn>, next: Drawn, near: f64) -> Option<Drawn> {
+    if let Some(Drawn::Line { pts, closed: false, .. }) = last
+        && let Drawn::Line { pts: more, closed: false, .. } = &next
+        && let (Some(end), Some(start)) = (pts.last(), more.first())
+        && end.dist(*start) <= near
+    {
+        pts.extend(more.iter().skip(1));
+        return None;
+    }
+    Some(next)
 }
 
 /// `marks`, straight, laid in rings round the origin over the area inside `rings`: see [`super::Ready::drawn`].
@@ -444,6 +459,9 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
                 continue;
             }
             for bent in ring.mark(f) {
+                // The copy last drawn, if the line may go on into the next.
+                let mut on = None;
+                let near = (1e-6 * (ring.foot + of.depth)).min(1e-3 * of.unit);
                 work = work.saturating_add(bent.what.points());
                 for (i, whole) in row.iter().enumerate().filter(|(_, l)| **l != Lies::Outside) {
                     let i = from + i as f64;
@@ -462,11 +480,21 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
                     let place = Place { turn: Some((sin, cos)), off: P2(0.0, 0.0) };
                     let had = out.len();
                     match l {
-                        Lies::Inside => out.push(bent.what.clone().map(|q| place.to(q))),
+                        Lies::Inside => {
+                            let copy = bent.what.clone().map(|q| place.to(q));
+                            let last = out.last_mut().filter(|_| on == Some(i - 1.0));
+                            if let Some(copy) = join(last, copy, near) {
+                                out.push(copy);
+                            }
+                            on = Some(i);
+                        }
                         Lies::Cut => cutter.cut(&bent, place, around, &mut work, &mut out)?,
                         Lies::Outside => {}
                     }
-                    points = points.saturating_add(out.iter().skip(had).map(Drawn::points).sum());
+                    points = points.saturating_add(match l {
+                        Lies::Inside => bent.what.points(),
+                        _ => out.iter().skip(had).map(Drawn::points).sum(),
+                    });
                     if out.len() > max || points > MAX_POINTS_DRAWN || work > MAX_WORK {
                         return None;
                     }

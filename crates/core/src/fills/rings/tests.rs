@@ -101,9 +101,10 @@ fn a_line_round_the_ring_keeps_to_its_circle_and_a_tile_stands_as_drawn_at_the_t
     let p = pattern(r, vec![line(P2(0.0, 50.0), P2(800.0, 50.0)), line(P2(100.0, 0.0), P2(100.0, 100.0))]);
     for fine in [5.0, 0.5, 0.05] {
         let d = drawn(&p, &[square(O, 5000.0)], fine, O);
-        assert_eq!(d.len(), 16);
+        assert_eq!(d.len(), 9, "one line all round, and eight across it");
+        assert!(points(&d[0])[0].dist(*points(&d[0]).last().unwrap()) < 1e-6);
         let mut most = 0.0_f64;
-        for x in d.iter().take(8) {
+        for x in d.iter().take(1) {
             for w in points(x).windows(2) {
                 most = most.max(1050.0 - ((w[0] + w[1]) * 0.5).length());
             }
@@ -112,7 +113,7 @@ fn a_line_round_the_ring_keeps_to_its_circle_and_a_tile_stands_as_drawn_at_the_t
     }
     // What is right of the tile's start is clockwise of the top.
     let d = drawn(&p, &[square(O, 5000.0)], 0.5, O);
-    let first = d.iter().skip(8).map(|x| points(x)[0]).find(|q| q.1 > 900.0 && q.0 > 0.0).unwrap();
+    let first = d.iter().skip(1).map(|x| points(x)[0]).find(|q| q.1 > 900.0 && q.0 > 0.0).unwrap();
     assert!((first.0.atan2(first.1).to_degrees() - 45.0 / 8.0).abs() < 1e-6);
 }
 
@@ -150,7 +151,7 @@ fn a_centre_kilometres_away_costs_what_the_view_shows_and_stays_true() {
     let before = super::super::DONE.with(|d| d.get());
     let d = drawn(&p, &[square(O, 1000.0)], 0.1, far);
     assert!(super::super::DONE.with(|d| d.get()) - before < 5_000);
-    assert!((400..600).contains(&d.len()), "{}", d.len());
+    assert!((200..400).contains(&d.len()), "{}", d.len());
     for x in &d {
         for q in points(x) {
             let r = q.dist(far) / 100.0;
@@ -254,7 +255,7 @@ fn round_what(s: &Session, id: u64) -> Option<P2> {
     let long = lines.filter(|p| p.len() > 2).max_by_key(|p| p.len())?;
     // Two of its chords' middles square to them meet at the centre, near enough.
     let q = |i: usize| d.view.mm(long[i]);
-    Some(circle(q(0), q(long.len() / 2), q(long.len() - 1))?.0)
+    Some(circle(q(0), q(long.len() / 3), q(long.len() * 2 / 3))?.0)
 }
 
 #[test]
@@ -351,5 +352,6 @@ fn a_big_round_terrace_in_setts_prints_small() {
     run(&mut s, "export", json!({"format": "pdf", "view": "A101", "path": path}));
     let size = std::fs::metadata(&path).unwrap().len();
     let _ = std::fs::remove_dir_all(&dir);
-    assert!((50_000..600_000).contains(&size), "{size} bytes");
+    // About 40 bytes to a joint, and each ring one line: a line a stone more, and it is over.
+    assert!((50_000..700_000).contains(&size), "{size} bytes");
 }
