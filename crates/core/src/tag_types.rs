@@ -8,6 +8,8 @@
 //! A kind is what a type is for: a category, or of components those of one family category (`component/plumbing`). Each kind
 //! may have a default (`Model::tag_defaults`), which a new tag of it takes; a component's falls back to `component`'s.
 
+use std::sync::Arc;
+
 use bimcraft_i18n::msg;
 use serde::{Deserialize, Serialize};
 
@@ -453,7 +455,7 @@ impl Model {
     /// it; none for a tag of no type, which has no such place.
     pub fn tag_home(&self, t: &Tag, by: P2) -> Option<P2> {
         self.tag_type(t)?;
-        let home = self.tag_usual_place(t, None) - self.tag_place(t);
+        let home = self.tag_usual_place(t) - self.tag_place(t);
         let (_, scale, _) = self.tag_surroundings(t)?;
         (by.dist(home) <= HOME * scale).then_some(home)
     }
@@ -461,21 +463,55 @@ impl Model {
     /// How far tag `t` stands from the point it names: where it was put by hand, else where its type puts it, else where a new
     /// tag of its host goes.
     pub fn tag_place(&self, t: &Tag) -> P2 {
-        t.offset.unwrap_or_else(|| self.tag_usual_place(t, None))
+        t.offset.unwrap_or_else(|| self.tag_usual_place(t))
     }
 
-    /// Where tag `t` stands from the point it names while nobody has moved it, its words `text` when they are known already.
-    /// A function of the tag, what it names, its type and its plan's scale and turn, never of what else is drawn there.
-    pub fn tag_usual_place(&self, t: &Tag, text: Option<&str>) -> P2 {
+    /// Where tag `t` stands from the point it names while nobody has moved it. A function of the tag, what it names, its type
+    /// and its plan's scale and turn, never of what else is drawn there.
+    pub fn tag_usual_place(&self, t: &Tag) -> P2 {
         let Some(ty) = self.tag_type(t) else { return self.tag_offset(t.host) };
-        let Some(way) = ty.position.way() else {
+        match ty.position {
+            TagPosition::Centered => P2(0.0, 0.0),
+            _ if ty.position.way().is_none() => self.tag_offset(t.host),
+            _ => self.typed_tag(t, ty, None).1,
+        }
+    }
+
+    /// Work out what `tags` say and where they stand, one look at the rooms for all of them: what a plan asks next of each
+    /// finds it kept.
+    pub(crate) fn place_tags<'a>(&self, tags: impl IntoIterator<Item = &'a Tag>) {
+        let rooms = Rooms::new(self);
+        for t in tags.into_iter().filter(|t| t.offset.is_none()) {
+            if let Some(ty) = self.tag_type(t).filter(|ty| ty.position.way().is_some()) {
+                self.typed_tag(t, ty, Some(&rooms));
+            }
+        }
+    }
+
+    /// What tag `t` of type `ty` says and where it stands while nobody has moved it, kept by the model
+    /// ([`crate::derived::Derived::typed_tag`]).
+    pub(crate) fn typed_tag(&self, t: &Tag, ty: &TagType, rooms: Option<&Rooms>) -> Arc<(String, P2)> {
+        let find = || {
+            let text = match rooms {
+                Some(rooms) => ty.text(self, t.host, rooms),
+                None => ty.text(self, t.host, &Rooms::new(self)),
+            };
+            let text = if text.is_empty() { "?".to_string() } else { text };
+            let spot = self.find_tag_spot(t, ty, &text);
+            (text, spot)
+        };
+        let kept = self.derived.typed_tag(self, t, ty, find);
+        #[cfg(test)]
+        assert_eq!(*kept, find(), "a tag's kept words and place aren't those found again");
+        kept
+    }
+
+    /// Where a tag like `t` of type `ty`, saying `text`, stands.
+    fn find_tag_spot(&self, t: &Tag, ty: &TagType, text: &str) -> P2 {
+        let (Some(way), Some((view, scale, reach))) = (ty.position.way(), self.tag_surroundings(t)) else {
             return if ty.position == TagPosition::Centered { P2(0.0, 0.0) } else { self.tag_offset(t.host) };
         };
-        let Some((view, scale, reach)) = self.tag_surroundings(t) else { return self.tag_offset(t.host) };
-        let words = match text {
-            Some(text) => ty.size(self, text),
-            None => ty.size(self, &self.tag_text(t)),
-        };
+        let words = ty.size(self, text);
         // The way it reads and the way it stands, in the model: its view turned back.
         let turn = crate::render::tag_turn(self, t, view) - view;
         let right = heading(turn);
@@ -514,7 +550,7 @@ impl Model {
                 let Some((view, scale, reach)) = self.tag_surroundings(t) else { return false };
                 let right = heading(crate::render::tag_turn(self, t, view) - view);
                 let half = ty.size(self, text) * scale;
-                let near = place.dist(self.tag_usual_place(t, Some(text))) <= CLEAR * scale;
+                let near = place.dist(self.tag_usual_place(t)) <= CLEAR * scale;
                 !near && far > reach.clear(place * (1.0 / far), right, half, CLEAR * scale)
             }
         }
@@ -545,14 +581,11 @@ impl Model {
                 let family = self.families.get(&c.family)?;
                 let quick = || family.conservative_bounds(&self.component_values(family, c).ok()?);
                 let local = quick().or_else(|| {
-                    // Mirrored already, so turned back: a box is its own mirror's but for which side is low.
-                    let y = if c.mirrored { -1.0 } else { 1.0 };
-                    let mut points =
-                        self.component_family_pieces(c).into_iter().flat_map(|p| p.tris).flatten().map(|p| [p[0], p[1] * y, p[2]]);
-                    let first = points.next()?;
-                    Some(points.fold([first; 2], |[lo, hi], p| {
-                        [std::array::from_fn(|i| lo[i].min(p[i])), std::array::from_fn(|i| hi[i].max(p[i]))]
-                    }))
+                    // Its shape, made once for all like it. Mirrored already, so turned back: a box is its own mirror's but
+                    // for which side is low.
+                    let shape = self.derived.shape(&self.families, &self.shape_key(c), || self.component_family_pieces(c));
+                    let [lo, hi] = shape.bounds()?;
+                    Some(if c.mirrored { [[lo[0], -hi[1], lo[2]], [hi[0], -lo[1], hi[2]]] } else { [lo, hi] })
                 });
                 local.and_then(|b| {
                     let placed = self.component_placement(c);

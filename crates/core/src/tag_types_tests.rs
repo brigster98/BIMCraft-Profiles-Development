@@ -408,6 +408,36 @@ fn a_mirrored_or_turned_element_s_tag_stays_above_it() {
 }
 
 #[test]
+fn a_kept_place_follows_what_it_was_worked_out_from() {
+    let mut s = Session::new();
+    // A hole in it: its box is its shape's, which one mirrored has the other way round.
+    let forms = |deep: f64| {
+        json!([
+            {"profile": [[0, -200], [1200, -200], [1200, deep], [0, deep]], "from": 0, "to": 400, "material": ""},
+            {"profile": [[100, 0], [200, 0], [200, 100], [100, 100]], "from": 0, "to": 400, "material": "", "void": true},
+        ])
+    };
+    run(&mut s, "family", json!({"name": "Desk", "category": "furniture", "types": {"A": {}, "A LONG NAME": {}}, "forms": forms(600.0)}));
+    run(&mut s, "tag_type", json!({"name": "C", "of": "component", "position": "above", "gap": 1, "parts": [{"parameter": "Type"}]}));
+    let c = run(&mut s, "component", json!({"family": "Desk", "type": "A", "at": [0, 0]}))["id"].as_u64().unwrap();
+    let t = placed(&mut s, c, "C");
+    let scale = crate::graphics::scale_of(&s.model, s.model.levels()[0].0);
+    let low = |s: &Session| box_of(s, t).iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 3.0, "{a} is not {b}");
+    near(low(&s), 600.0 + scale);
+    run(&mut s, "family", json!({"name": "Desk", "category": "furniture", "types": {"A": {}, "A LONG NAME": {}}, "forms": forms(900.0)}));
+    near(low(&s), 900.0 + scale);
+    run(&mut s, "modify", json!({"id": c, "mirrored": true}));
+    near(low(&s), 200.0 + scale);
+    // Its words, longer: off to the right they start where they did, so their middle is farther.
+    run(&mut s, "tag_type", json!({"name": "C", "position": "right"}));
+    let reach = |s: &Session| s.model.tag_place(&tag(s, t)).0;
+    let short = reach(&s);
+    run(&mut s, "modify", json!({"id": c, "type": "A LONG NAME"}));
+    assert!(reach(&s) > short + scale, "{} after {short}", reach(&s));
+}
+
+#[test]
 fn a_part_names_the_type_mark_by_its_first_name_after_a_rename() {
     let mut s = Session::new();
     let (wall, _) = door(&mut s);

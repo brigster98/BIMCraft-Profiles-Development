@@ -1282,6 +1282,11 @@ fn plan_elements<'a>(
         return near_only(m, m.elements.iter().map(|(id, e)| (*id, e)).collect(), near);
     }
     let found = plan_candidates(m, key, level, r, components, near);
+    // Where its tags stand is asked of each below and again as it draws: found here, with one look at the rooms.
+    m.place_tags(found.iter().filter_map(|id| match m.elements.get(*id) {
+        Some(Element::Tag(t)) => Some(t),
+        _ => None,
+    }));
     let candidates = near_only(m, found.iter().filter_map(|id| Some((*id, m.elements.get(*id)?))).collect(), near);
     let shown: Vec<(Id, &Element)> = plan_filter(m, key, level, r, components, candidates.into_iter());
     // Its twin, which tests hold it to: every element of the model, each asked the same.
@@ -10541,7 +10546,7 @@ pub fn tag_turn(m: &Model, t: &Tag, view_angle: f64) -> f64 {
 /// `turn` degrees counter-clockwise on the view, its box or hexagon with it.
 fn tag_at(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms, anchor: P2, turn: f64) {
     let text = m.tag_text_with(t, rooms);
-    let place = t.offset.unwrap_or_else(|| m.tag_usual_place(t, Some(&text)));
+    let place = t.offset.unwrap_or_else(|| m.tag_usual_place(t));
     let head = anchor + place;
     let ring = tag_ring(m, t, &text);
     let mm = spots::paper_mm(d);
