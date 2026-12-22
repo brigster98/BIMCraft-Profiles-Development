@@ -689,6 +689,10 @@ fn a_gutter_hangs_where_the_fascia_does_on_a_two_cut_eave_and_a_raised_one() {
                 let apart = line.iter().flatten().zip(eave.iter().flatten()).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
                 assert!(apart < 1e-6, "{what}, edge {k}, {on:?}: {line:?} and {eave:?}");
             }
+        }
+    }
+}
+
 /// A profile family `name` (type `T`) of straight lines round `points`, and a gutter type of it, named as it.
 fn open_profile(s: &mut Session, name: &str, points: &[(f64, f64)]) {
     let lines: Vec<Value> = (0..points.len())
@@ -841,4 +845,18 @@ fn a_new_project_has_half_round_and_k_style_gutters_ready_to_hang() {
             assert!(middle(crate::gutter::CAP) && middle(4000.0 - crate::gutter::CAP), "{name}: an end cap at each end");
         }
     }
+}
+
+#[test]
+fn gutter_starters_gives_a_project_without_them_the_types_a_new_one_has_and_keeps_its_own() {
+    let mut s = Session::new();
+    let mut m = (*s.model).clone();
+    m.types.gutter.clear();
+    m.families.retain(|_, f| !f.is_profile());
+    m.sync_library();
+    s.reset(m, None);
+    let said = run(&mut s, "gutter_starters", json!({}));
+    assert_eq!(said["types"].as_array().map(Vec::len), Some(4), "{said}");
+    assert!(s.model.types.gutter.values().all(|t| s.model.families.contains_key(&t.profile)));
+    assert_eq!(run(&mut s, "gutter_starters", json!({}))["types"], json!([]), "nothing the second time");
 }

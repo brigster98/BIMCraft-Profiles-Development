@@ -107,12 +107,15 @@ impl BimApp {
     /// A click of Roof: Gutter in the 3D view: the edge under the cursor given its gutter, or one it has taken off. Says why
     /// where it can't be.
     pub(crate) fn place_gutter_3d(&mut self) {
+        // A project with no gutter type (an older one) takes the ones a new project starts with.
         if self.gutter_type().is_none() {
-            self.status = Status {
-                text: t("Make a gutter type first: load a profile family (category Profile), then a gutter type of it.").into(),
-                error: true,
-                folders: Vec::new(),
-            };
+            if self.run("gutter_starters", json!({})).is_some() {
+                self.status = Status {
+                    text: t("Added gutter types: half round and K-style, 5 and 6 in. Click a roof's eave to run one along it.").into(),
+                    error: false,
+                    folders: Vec::new(),
+                };
+            }
             return;
         }
         // A click on white space finishes placing, as Revit's: the gutter ends and the tool goes back to Modify.

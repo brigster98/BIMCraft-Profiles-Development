@@ -163,3 +163,41 @@ fn a_file_of_format_24_with_detail_components_in_groups_opens_with_them_loose() 
     assert_eq!((count("detailgroup"), count("line"), count("annotation")), (1, 4, 1), "its members stay, loose");
     assert_eq!(s.model.detail_groups.keys().collect::<Vec<_>>(), ["Lines"]);
 }
+
+#[test]
+fn a_file_of_format_24_keeps_what_its_sheets_said_and_its_title_blocks_letter_it() {
+    let mut s = Session::new();
+    run(&mut s, "sheet", json!({"name": "Plans", "size": "A3"}));
+    run(&mut s, "schedule", json!({"name": "Sheets", "category": "sheet", "fields": ["Number", "Name"]}));
+    let (path, mut v, _) = written(&mut s, "sheets24", json!({}));
+    v["format"] = json!(24);
+    let mut title = serde_json::to_value(crate::family::title_block::starter(&s.model).unwrap()).unwrap();
+    title["symbols"] = json!([{"text": {"at": [10, 10], "height": 2.5, "value": "{Created By}", "parts": [{"parameter": "Created By"}]}}]);
+    title.as_object_mut().unwrap().remove("guid");
+    let types: Vec<String> = title["types"].as_object().unwrap().keys().cloned().collect();
+    v["families"]["Office"] = title;
+    let mut sheet = Value::Null;
+    for e in v["elements"].as_object_mut().unwrap().values_mut() {
+        if e["category"] == "sheet" {
+            e["created_by"] = json!("MR");
+            e["revision"] = json!("");
+            sheet = e["guid"].clone();
+        }
+        if e["category"] == "schedule" {
+            e["fields"] = json!([{"name": "Number"}, {"name": "Title Block"}, {"name": "Approved By"}]);
+        }
+    }
+    let placed = json!({"guid": crate::ids::Guid::new(), "category": "annotation", "view": sheet, "family": "Office",
+        "type": types[0], "at": [0, 0], "angle": 0});
+    v["elements"]["150001"] = placed;
+    std::fs::write(&path, v.to_string()).unwrap();
+    let mut s = Session::new();
+    let said = run(&mut s, "open", json!({"path": path}));
+    assert_eq!(said["left_out_count"], json!(1), "only the sheet list's Title Block column: {said}");
+    let sheet = s.model.sheets()[0];
+    assert_eq!(crate::family::title_block::lettered(&s.model, sheet).unwrap(), ["MR"]);
+    assert!(s.model.parameters.contains_key("Approved By"), "the sheet list still has the column");
+    // Main reads the same from the copy for it, which has nothing of its own.
+    let (path, _, _) = written(&mut s, "sheets24main", json!({"for_main": true}));
+    run(&mut Session::new(), "open", json!({"path": path}));
+}

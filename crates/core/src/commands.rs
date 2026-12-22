@@ -3794,6 +3794,14 @@ pub static ALL: &[Command] = &[
         fascia,
     ),
     edit(
+        "fascia_starters",
+        msg!("Add Starter Fascias"),
+        &[],
+        "{} gives the project the fascia types a new one starts with, those it hasn't: 1x6 and 1x8 boards (3/4 in thick, \
+         5 1/2 and 7 1/4 in deep), with their profile family. One it has by the name stays as it is. Returns {types: the ones added}",
+        fascia_starters,
+    ),
+    edit(
         "fascia_modify",
         msg!("Modify Fascia"),
         &[],
@@ -3834,6 +3842,14 @@ pub static ALL: &[Command] = &[
          fascia or a wall sweep, and there is no join switch. Each gutter gets its own id and GUID, as a part \
          (`elements` shows them in `gutters`). Returns {roof, gutter: its index in the roof's `gutters`, edges, length}",
         gutter,
+    ),
+    edit(
+        "gutter_starters",
+        msg!("Add Starter Gutters"),
+        &[],
+        "{} gives the project the gutter types a new one starts with, those it hasn't: half round and K-style, 5 and 6 in, with \
+         their profile families. One it has by the name stays as it is. Returns {types: the ones added}",
+        gutter_starters,
     ),
     edit(
         "gutter_modify",
@@ -25217,6 +25233,7 @@ fn material(s: &mut Session, p: &Value) -> R {
             m.library.renamed(&LibKind::Material, &name, &to);
             m.layers_mut().filter(|l| l.material == name).for_each(|l| l.material.clone_from(&to));
             m.rename_material_in_families(&name, &to);
+            m.types.fascia.values_mut().filter(|t| t.material == name).for_each(|t| t.material.clone_from(&to));
             to
         }
         None => name,
@@ -31520,6 +31537,66 @@ fn fascia_triangles(c: &str, m: &Model, id: Id) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// Add Starter Gutters: the gutter types a new project has, for one without them.
+fn gutter_starters(s: &mut Session, p: &Value) -> R {
+    let c = "gutter_starters";
+    only(c, p, &[])?;
+    let language = s.model.language;
+    let mut fresh = crate::model::Model::new_in("", language);
+    fresh.types.gutter.retain(|name, _| !s.model.types.gutter.contains_key(name));
+    if fresh.types.gutter.is_empty() {
+        return Ok(json!({"types": []}));
+    }
+    for (name, family) in crate::gutter::starters::library(language) {
+        let mut sizes = fresh.types.gutter.values().filter(|t| t.profile == name).peekable();
+        if sizes.peek().is_none() {
+            continue;
+        }
+        match s.model.families.get(&name) {
+            Some(f) if !f.is_profile() || !sizes.all(|t| f.types.contains_key(&t.profile_type)) => {
+                return Err(bad(c, format!("the project has another family named `{name}`; rename it first (`rename`)")));
+            }
+            Some(_) => {}
+            None => {
+                let family: crate::family::Family =
+                    serde_json::from_value(family).map_err(|e| bad(c, format!("the starter profile: {e}")))?;
+                s.model_mut().families.insert(name, family);
+            }
+        }
+    }
+    let added: Vec<String> = fresh.types.gutter.keys().cloned().collect();
+    for (name, mut t) in fresh.types.gutter.clone() {
+        // Of copper where the library has it.
+        if !s.model.materials.contains_key(&t.material) {
+            t.material.clear();
+        }
+        s.model_mut().types.gutter.insert(name, t);
+    }
+    Ok(json!({"types": added}))
+}
+
+/// Add Starter Fascias: the board fascia types a new project has, for one without them.
+fn fascia_starters(s: &mut Session, p: &Value) -> R {
+    let c = "fascia_starters";
+    only(c, p, &[])?;
+    let language = s.model.language;
+    if crate::fascia::starters::missing(&s.model).is_empty() {
+        return Ok(json!({"types": []}));
+    }
+    let (name, family) = crate::fascia::starters::family(language);
+    match s.model.families.get(&name) {
+        Some(f) if !f.is_profile() || !crate::fascia::starters::SIZES.iter().all(|(t, _)| f.types.contains_key(*t)) => {
+            return Err(bad(c, format!("the project has another family named `{name}`; rename it first (`rename`)")));
+        }
+        Some(_) => {}
+        None => {
+            let family: crate::family::Family = serde_json::from_value(family).map_err(|e| bad(c, format!("the starter profile: {e}")))?;
+            s.model_mut().families.insert(name, family);
+        }
+    }
+    Ok(json!({"types": crate::fascia::starters::types(s.model_mut(), language)}))
 }
 
 /// Roof: Fascia: a profile family's type run along a roof's level eaves, its ends mitred with the same fascia wherever
