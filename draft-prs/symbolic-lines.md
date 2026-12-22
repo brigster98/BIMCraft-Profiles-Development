@@ -12,13 +12,13 @@ Draft, stacked on #933 (profile constraints): the diff here includes its commits
 
 It overlaps #856 (Family Editor lines and regions), which changes how a family's symbols are stored and drawn; a profile's symbolic lines are those symbols. This branch adapts to #856 if it lands first: say which order you prefer.
 
-It adds what a maintainer suggested: a profile line that is drawn but never extruded. A profile's symbolic lines show where a section cuts a wall sweep square to its run, which is what a cornice's blocking or a mullion's detail needs. A CAD drawing can be brought into a family exploded, either as the profile's outline or as symbolic lines. New Family also gets Profiles, with templates after Revit's.
+It adds what a maintainer suggested: a profile line that is drawn but never extruded. A profile's symbolic lines show where a section cuts a wall sweep square to its run, which is what a cornice's blocking or a mullion's detail needs. A CAD drawing can be brought into a family exploded, either as the profile's outline or as symbolic lines. New Family also gets Profiles, with a template for each kind of profile.
 
 ## Symbolic lines (`family/profile.rs`, `walls/sweeps.rs`, `render.rs`)
 
 - A profile family's `symbols` are now its symbolic lines. They are lines and arcs, given as numbers or formulas over its parameters, and `profile_regions` never reads them, so they build nothing. `check_profiles` no longer refuses symbols on a profile.
 - Symbolic lines go with the outline as its locks size it (`Family::symbols_following`, run by `flexed`). A point drawn as numbers on a corner of the outline stays on that corner, and one on a reference plane of the family's own that moved goes with the plane (with each, where two moved planes cross). A point drawn by a formula is the formula's. The editor and sections both draw them so.
-- `walls::sweeps::symbolic` places a sweep's profile symbolic lines in a section's axes. This happens only when the section's line cuts the sweep square to its run, within its length, and not where a door or a window stops it. They are placed as the outline is, with its offset, flip and the sweep's type. A cut that isn't square, a plan, the 3D view and a vertical sweep draw none, as in Revit.
+- `walls::sweeps::symbolic` places a sweep's profile symbolic lines in a section's axes. This happens only when the section's line cuts the sweep square to its run, within its length, and not where a door or a window stops it. They are placed as the outline is, with its offset, flip and the sweep's type. A cut that isn't square, a plan, the 3D view and a vertical sweep draw none.
 - `render::section_base` draws them over the cut in the projection pen, owned by the wall.
 
 ## Import CAD into a family (`commands.rs`)
@@ -32,12 +32,12 @@ It adds what a maintainer suggested: a profile line that is drawn but never extr
 
 ## Convert Lines and a drawing's layers (`commands.rs`, `family/profile.rs`)
 
-- `convert_lines` is Revit's Convert Lines. Each GUID given, of a profile line or a symbolic line or arc, becomes the other kind. Numbers and formulas are kept, and an arc's numbers are worked out for the family's first type (or `type`). Dimensions and locks on a line made symbolic go, because symbolic lines keep none. An outline that no longer closes is refused in plain words ("converting this line would leave its outline open: … convert every line of a loop together"), and nothing changes.
+- `convert_lines` is Convert Lines. Each GUID given, of a profile line or a symbolic line or arc, becomes the other kind. Numbers and formulas are kept, and an arc's numbers are worked out for the family's first type (or `type`). Dimensions and locks on a line made symbolic go, because symbolic lines keep none. An outline that no longer closes is refused in plain words ("converting this line would leave its outline open: … convert every line of a loop together"), and nothing changes.
 - `dxf_layers {path}` reads a drawing's layers (each one's entities, how many are lines, and whether its file shows it) and brings nothing in. Import CAD's dialog lists them.
 
-## The Family Editor, laid out as Revit's Profile template
+## The Family Editor for profiles
 
-- **Create tab:** Revit's order: Detail (Line, with a Subcategory drop-down beside it; Detail Component and Detail Group greyed), Dimension (Aligned, Angular, Radial, Diameter), Text, Datum and Work Plane. Choosing Profiles makes Line open the outline's sketch (a new one when the profile has none). Choosing Symbolic Profile Lines makes Line draw a symbolic line in the plan. Text is a note in the profile's plan, which a sweep's section doesn't draw. There is no Forms, Model or Connectors panel.
+- **Create tab:** in this order: Detail (Line, with a Subcategory drop-down beside it; Detail Component and Detail Group greyed), Dimension (Aligned, Angular, Radial, Diameter), Text, Datum and Work Plane. Choosing Profiles makes Line open the outline's sketch (a new one when the profile has none). Choosing Symbolic Profile Lines makes Line draw a symbolic line in the plan. Text is a note in the profile's plan, which a sweep's section doesn't draw. There is no Forms, Model or Connectors panel.
 - **Picking lines:** a click on the outline picks the one line under it (`Family::profile_line_at`), before a centre plane lying under it, and only the lines picked show their arrows. Ctrl adds lines and Shift takes them away. A click on a symbolic line picks it. The lines picked are highlighted alone.
 - **Modify | Lines:** shows for any profile lines selected. Its Subcategory drop-down (blank for a mix; choosing one converts the lines of the other kind) and Edit > Convert Lines (every line selected) run `convert_lines` on the draft. Edit Lines opens the outline's sketch, titled Modify | Place Lines. Visibility Settings is there for the outline.
 - **Nothing of the twin shows.** The editor keeps a profile's outline as one extrusion inside, but the user never sees it: no Extrusion Start or End, Depth, Work Plane, Material, Solid/Void, Cut, Join or Paint. Properties reads Lines (n) and their Subcategory. The family's own Properties keep Shared and OmniClass, and leave out Work Plane-Based, Always Vertical, Cut with Voids When Loaded, a room point, Cut in Views and Default Elevation. The browser lists Profile Lines and Symbolic Profile Lines.
@@ -57,7 +57,7 @@ Screenshots in the light and dark looks (Create tab, the outline selected, one l
 
 - `family` takes `template`: Profile, Profile - Hosted, Profile - Mullion, Profile - Rail, Profile - Reveal or Profile - Stair Nosing (`PROFILE_TEMPLATES`). It makes a new profile family with one type, Standard, unless `types` gives others, and no outline. Each template's notes stand beside the centre planes, which cross at the origin a sweep places: Host Face and Host (the host on the left), Wall Face and Wall (the wall on the right), Center of Mullion with Interior and Exterior and where panels stop, Rail Centerline and Rail Top, Tread Surface and Riser Face with the quadrant the nosing is drawn in. The wording is our own. The notes are text, which a sweep's section never draws. It refuses a family that already exists, another category, `symbols` given with it, and a family loaded from a file.
 - New Family lists Profiles. Picked, its templates follow under it, indented, Profile (blank) first. The start page's New Family gives them as a submenu. The browser heads a template's notes Text.
-- Revit's Profile Usage, which each of its templates sets, has no field here.
+- A Profile Usage field, set by each template, isn't added here.
 
 ![New Family with Profiles picked](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/profile-symbolic/new-family-profiles-rev-light.png)
 ![Profile - Hosted](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/profile-symbolic/profile-template-hosted-rev-light.png)
