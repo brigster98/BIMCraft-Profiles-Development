@@ -1429,6 +1429,8 @@ pub struct BimApp {
     /// File > New > Family…'s dialog, while it is open: the category picked.
     /// File > New > Family's dialog, open: the category picked, and whether as a line-based detail item.
     pub(crate) new_family_dialog: Option<editor::Template>,
+    /// The template New Family starts a profile from, while Profiles is picked (`editor::PROFILE_TEMPLATES`).
+    pub(crate) new_profile_template: &'static str,
     /// The family document was opened from the start page with no project behind it: closed, the start page comes back.
     pub(crate) family_from_home: bool,
     /// A family being loaded into the project, waiting on "Family Already Exists" (`editor::exists`).
@@ -2756,6 +2758,7 @@ impl BimApp {
             doc_closing: None,
             after_documents: None,
             new_family_dialog: None,
+            new_profile_template: editor::PROFILE_TEMPLATES[0],
             family_from_home: false,
             family_loading: None,
             family_decided: None,
@@ -6113,6 +6116,7 @@ impl BimApp {
         fresh.doc_closing = self.doc_closing.take();
         fresh.after_documents = self.after_documents.take();
         fresh.new_family_dialog = self.new_family_dialog.take();
+        fresh.new_profile_template = self.new_profile_template;
         fresh.family_from_home = self.family_from_home;
         fresh.family_loading = self.family_loading.take();
         fresh.family_decided = self.family_decided.take();
