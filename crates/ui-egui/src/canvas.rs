@@ -3159,6 +3159,10 @@ impl BimApp {
                                 &[id] if matches!(model.elements.get(id), Some(Element::Elevation(_))) => {
                                     self.run("move", json!({"ids": [id], "by": point(by), "end": "mark"}))
                                 }
+                                // Let go where its type puts it, it is its type's to place again.
+                                &[id] if self.tag_home(&model, by).is_some() => {
+                                    self.run("modify", json!({"id": id, "offset": Value::Null}))
+                                }
                                 _ => self.run("move", json!({"ids": self.selection, "by": point(by)})),
                             };
                         }
@@ -3544,6 +3548,9 @@ impl BimApp {
                 let by = self.dragged(&model, level, &view, base, q, &self.selection, square);
                 let (a, b) = (view.px(base), view.px(base + by));
                 // An elevation dragged alone: its mark as it will stand, turned round past the line it looks at.
+                if let Some(home) = self.tag_home(&model, by) {
+                    tag_home_mark(&p, rect.min + vec2(view.px(home).0, view.px(home).1));
+                }
                 let turned = match self.selection.as_slice() {
                     &[id] => match model.elements.get(id) {
                         Some(Element::Elevation(e)) => bimcraft_core::elevation::dragged(e, true, bimcraft_core::elevation::Part::Mark, by)
@@ -4124,11 +4131,22 @@ impl BimApp {
             let off = n.perp();
             return if off.length() > 1e-9 { off * by.dot(off) } else { P2(0.0, 0.0) };
         }
+        if let Some(Element::Tag(t)) = m.elements.get(id) {
+            return m.tag_home(t, by).unwrap_or(by);
+        }
         let Some(Element::Door(o) | Element::Window(o)) = m.elements.get(id) else { return by };
         let Some(w) = m.wall(o.host).filter(|w| w.arc == 0.0) else { return by };
         let u = (w.end - w.start).unit();
         let moved = bimcraft_core::model::Opening { offset: o.offset + by.dot(u), ..o.clone() };
         m.centred(&moved, SNAP / v.scale).map_or(by, |middle| by + u * (middle - moved.offset))
+    }
+
+    /// Where the type of the tag selected alone puts it, when dragging it `by` takes it there.
+    fn tag_home(&self, m: &Model, by: P2) -> Option<P2> {
+        let &[id] = self.selection.as_slice() else { return None };
+        let Some(Element::Tag(t)) = m.elements.get(id) else { return None };
+        let home = m.tag_home(t, by).filter(|home| home.dist(by) < 1e-6)?;
+        Some(m.tag_head(t)?.1 + home)
     }
 
     fn click(&mut self, m: &Model, (level, key): (Id, Id), v: &View, at: (f32, f32), hovered: Option<Id>, mods: Modifiers) {
@@ -4680,7 +4698,10 @@ impl BimApp {
             Tool::Tag => {
                 if let Some(id) = hovered {
                     let label = self.tag_label.trim();
-                    let mut p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "orientation": self.tag_orientation});
+                    let mut p = json!({"ids": [id], "level": key, "leader": self.tag_leader});
+                    if let Some(o) = self.tag_orientation {
+                        p["orientation"] = json!(o);
+                    }
                     if !label.is_empty() {
                         p["label"] = json!(label);
                     } else if let Some(ty) = self.tag_type_for(id) {
@@ -7586,11 +7607,11 @@ impl BimApp {
                         host: m.guid(id),
                         view: in_view(),
                         ceiling: matches!(self.sheet, Sheet::Ceiling(_)),
-                        offset: Some(m.tag_offset(id)),
+                        offset: type_name.is_none().then(|| m.tag_offset(id)),
+                        orientation: m.new_tag_orientation(type_name.as_ref(), self.tag_orientation),
                         type_name,
                         leader: self.tag_leader,
                         label,
-                        orientation: self.tag_orientation,
                     }));
                 }
                 return;
@@ -8327,6 +8348,14 @@ pub(crate) fn snap_mark(p: &Painter, at: Pos2, from: Option<Pos2>, kind: Kind, l
     if !matches!(kind, Kind::Free | Kind::Angle) {
         tag(p, at + vec2(12.0, 14.0), Align2::LEFT_TOP, name);
     }
+}
+
+/// The mark a tag dragged back to where its type puts it shows there: let go, it is its type's to place again.
+fn tag_home_mark(p: &egui::Painter, at: egui::Pos2) {
+    let stroke = egui::Stroke::new(1.5, pal().accent);
+    p.circle_stroke(at, 7.0, stroke);
+    p.line_segment([at - vec2(11.0, 0.0), at + vec2(11.0, 0.0)], stroke);
+    p.line_segment([at - vec2(0.0, 11.0), at + vec2(0.0, 11.0)], stroke);
 }
 
 #[cfg(test)]

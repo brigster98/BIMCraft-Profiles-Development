@@ -92,3 +92,30 @@ fn tag_all_asks_which_kinds_and_tags_those() {
     press(&mut h, "OK");
     assert_eq!(ids(&h, "tag").len(), 3);
 }
+
+#[test]
+fn a_tag_dragged_away_and_back_to_its_place_is_its_type_s_again() {
+    let mut h = app(WALL);
+    let tags = ids(&h, "tag");
+    h.state_mut().run("delete", json!({"ids": tags}));
+    h.state_mut().run("tag_type", json!({"name": "Over", "of": "door", "position": "above"}));
+    let door = ids(&h, "door")[0];
+    h.state_mut().run("tag", json!({"ids": [door], "type": "Over"}));
+    h.run();
+    let id = ids(&h, "tag")[0];
+    let of = |h: &Harness<BimApp>| match h.state().session.model.elements.get(id) {
+        Some(Element::Tag(t)) => (t.offset, h.state().session.model.tag_head(t).unwrap().1),
+        other => panic!("{other:?}"),
+    };
+    let home = of(&h).1;
+    drag(&mut h, home, home + P2(1200.0, 900.0));
+    let (offset, away) = of(&h);
+    assert!(offset.is_some() && away.dist(home) > 1000.0);
+    drag(&mut h, away, home + P2(20.0, -20.0));
+    assert_eq!(of(&h), (None, home));
+    // The menu puts back one left elsewhere.
+    drag(&mut h, home, home + P2(1200.0, 900.0));
+    h.state_mut().selection = vec![id];
+    h.state_mut().act(crate::context::Action::PutTagBack);
+    assert_eq!(of(&h), (None, home));
+}

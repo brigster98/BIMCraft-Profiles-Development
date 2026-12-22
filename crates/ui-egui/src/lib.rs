@@ -1171,7 +1171,7 @@ pub struct BimApp {
     /// Tags placed with a leader.
     tag_leader: bool,
     /// How the Tag tool's tags lie: Horizontal, Vertical or Model (Revit's Orientation).
-    tag_orientation: bimcraft_core::model::TagOrientation,
+    tag_orientation: Option<bimcraft_core::model::TagOrientation>,
     /// The field the Tag tool's tags show; blank for the category's usual one.
     tag_label: String,
     /// What the Text tool writes.
@@ -2549,7 +2549,7 @@ impl BimApp {
             offset: units.length(1000.0),
             offset_copy: true,
             tag_leader: false,
-            tag_orientation: Default::default(),
+            tag_orientation: None,
             tag_label: String::new(),
             note_text: String::new(),
             note_leader: false,
@@ -4858,7 +4858,7 @@ impl BimApp {
         use bimcraft_core::model::TagOrientation::{Horizontal, Vertical};
         let next = |o| if o == Vertical { Horizontal } else { Vertical };
         match self.tool {
-            Tool::Tag => self.tag_orientation = next(self.tag_orientation),
+            Tool::Tag => self.tag_orientation = Some(next(self.tag_orientation.unwrap_or_default())),
             Tool::Modify if self.sketch.is_none() => {
                 let m = &self.session.model;
                 let tags: Vec<_> = self
@@ -8671,9 +8671,10 @@ impl BimApp {
                 Tool::Tag => {
                     use bimcraft_core::model::TagOrientation;
                     let names = [
-                        (TagOrientation::Horizontal, msg!("Horizontal")),
-                        (TagOrientation::Vertical, msg!("Vertical")),
-                        (TagOrientation::Model, msg!("Model")),
+                        (None, msg!("By Type")),
+                        (Some(TagOrientation::Horizontal), msg!("Horizontal")),
+                        (Some(TagOrientation::Vertical), msg!("Vertical")),
+                        (Some(TagOrientation::Model), msg!("Model")),
                     ];
                     let shown = names.iter().find(|(o, _)| *o == self.tag_orientation).map_or("", |(_, n)| *n);
                     let l = ui.label(t("Orientation:"));

@@ -257,3 +257,141 @@ fn tag_all_takes_several_kinds_at_once() {
     assert_eq!(hosts, [s.model.guid(w as Id), s.model.guid(d as Id)]);
     assert!(crate::tag_types::untagged(&s.model, level, false).is_empty());
 }
+
+/// The four corners of the box tag `id` draws its words in, in the model, and the plan it is in.
+fn box_of(s: &Session, id: u64) -> Vec<P2> {
+    let level = s.model.levels()[0].0;
+    let d = render::plan(&s.model, level, 4000, 3000);
+    let ring = d.prims.iter().zip(&d.owners).find_map(|(p, o)| match p {
+        Prim::Fill { rings, .. } if *o == Some(id as Id) => Some(rings[0].clone()),
+        _ => None,
+    });
+    ring.unwrap().into_iter().map(|p| d.view.mm(p)).collect()
+}
+
+#[test]
+fn a_type_s_position_stands_its_tags_clear_of_what_they_name_by_its_gap() {
+    let mut s = Session::new();
+    let ids = run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0]]}))["ids"].clone();
+    let wall = ids[0].as_u64().unwrap();
+    run(&mut s, "tag_type", json!({"name": "W", "of": "wall", "position": "above", "gap": 2}));
+    let t = placed(&mut s, wall, "W");
+    let level = s.model.levels()[0].0;
+    let scale = crate::graphics::scale_of(&s.model, level);
+    let half = s.model.thickness(s.model.wall(s.model.guid(wall as Id)).unwrap()) / 2.0;
+    let low = |b: &[P2]| b.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+    let high = |b: &[P2]| b.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 2.0, "{a} is not {b}");
+    near(low(&box_of(&s, t)), half + 2.0 * scale);
+    assert_eq!(tag(&s, t).offset, None);
+    // A type's change moves it, a thicker wall too, and no tag is written to.
+    run(&mut s, "tag_type", json!({"name": "W", "position": "below"}));
+    near(high(&box_of(&s, t)), -half - 2.0 * scale);
+    run(&mut s, "tag_type", json!({"name": "W", "position": "centered"}));
+    assert_eq!(s.model.tag_head(&tag(&s, t)).unwrap().1, P2(4000.0, 0.0));
+    // To the left it is past the wall's end, on its line.
+    run(&mut s, "tag_type", json!({"name": "W", "position": "left"}));
+    let b = box_of(&s, t);
+    near(b.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max), -2.0 * scale);
+    // Moved by hand, a type's change leaves it; put back, it is its type's.
+    run(&mut s, "move", json!({"ids": [t], "by": [0, 3000]}));
+    let head = s.model.tag_head(&tag(&s, t)).unwrap().1;
+    run(&mut s, "tag_type", json!({"name": "W", "position": "above"}));
+    assert_eq!(s.model.tag_head(&tag(&s, t)).unwrap().1, head);
+    run(&mut s, "modify", json!({"id": t, "offset": null}));
+    near(low(&box_of(&s, t)), half + 2.0 * scale);
+    // The view at another scale: the gap is paper's.
+    run(&mut s, "scale", json!({"view": level, "scale": scale * 2.0}));
+    near(low(&box_of(&s, t)), half + 4.0 * scale);
+}
+
+#[test]
+fn a_tag_that_lies_along_its_element_stands_above_it_along_its_own_up() {
+    let mut s = Session::new();
+    run(&mut s, "tag_type", json!({"name": "W", "of": "wall", "position": "above", "orientation": "model", "gap": 1}));
+    for (n, angle) in [0.0_f64, 30.0, 90.0, 135.0].into_iter().enumerate() {
+        let from = P2(n as f64 * 20000.0, 0.0);
+        let to = from + crate::model::heading(angle) * 6000.0;
+        let wall = run(&mut s, "wall", json!({"points": [[from.0, from.1], [to.0, to.1]]}))["ids"][0].as_u64().unwrap();
+        let t = placed(&mut s, wall, "W");
+        assert_eq!(tag(&s, t).orientation, crate::model::TagOrientation::Model, "as the type starts one");
+        let (at, head) = s.model.tag_head(&tag(&s, t)).unwrap();
+        let way = (head - at).unit();
+        // Square to the wall, on the side that is up from words read from the bottom or the right.
+        let up = crate::model::heading(render::tag_turn(&s.model, &tag(&s, t), 0.0)).perp();
+        assert!(way.dist(up) < 1e-6, "{angle}: {way:?} is not {up:?}");
+        assert!(way.dot((to - from).unit()).abs() < 1e-6, "{angle}");
+    }
+}
+
+#[test]
+fn level_words_over_a_slanting_wall_touch_neither_it_nor_float_off() {
+    let mut s = Session::new();
+    let wall = run(&mut s, "wall", json!({"points": [[0, 0], [6000, 6000]]}))["ids"][0].as_u64().unwrap();
+    run(&mut s, "tag_type", json!({"name": "W", "of": "wall", "position": "above", "gap": 0}));
+    let t = placed(&mut s, wall, "W");
+    let half = s.model.thickness(s.model.wall(s.model.guid(wall as Id)).unwrap()) / 2.0;
+    // The nearest corner of its box just touches the wall's face.
+    let across = P2(-1.0, 1.0).unit();
+    let nearest = box_of(&s, t).iter().map(|p| p.dot(across)).fold(f64::INFINITY, f64::min);
+    assert!((nearest - half).abs() < 3.0, "{nearest} from the line, the face at {half}");
+}
+
+#[test]
+fn a_leader_comes_when_a_tag_is_moved_away_and_goes_when_it_is_back() {
+    let mut s = Session::new();
+    let (_, d) = door(&mut s);
+    run(&mut s, "tag_type", json!({"name": "D", "of": "door", "position": "above"}));
+    let t = placed(&mut s, d, "D");
+    let led = |s: &Session| prims(s, t).iter().any(|p| matches!(p, Prim::Line { pts, closed: false, .. } if pts.len() == 2));
+    assert!(!led(&s));
+    run(&mut s, "move", json!({"ids": [t], "by": [2500, 1500]}));
+    assert!(led(&s), "clear of its door, it says which");
+    run(&mut s, "tag_type", json!({"name": "D", "leader": "never"}));
+    assert!(!led(&s));
+    run(&mut s, "modify", json!({"id": t, "leader": true}));
+    assert!(led(&s), "this tag's own");
+    run(&mut s, "modify", json!({"id": t, "leader": false, "offset": null}));
+    run(&mut s, "tag_type", json!({"name": "D", "leader": "auto"}));
+    assert!(!led(&s));
+    run(&mut s, "tag_type", json!({"name": "D", "leader": "always"}));
+    assert!(led(&s));
+}
+
+#[test]
+fn a_tag_dragged_near_its_place_goes_home_and_one_nudged_farther_stays() {
+    let mut s = Session::new();
+    let (_, d) = door(&mut s);
+    run(&mut s, "tag_type", json!({"name": "D", "of": "door", "position": "above"}));
+    let t = placed(&mut s, d, "D");
+    let home = s.model.tag_head(&tag(&s, t)).unwrap().1;
+    run(&mut s, "move", json!({"ids": [t], "by": [1000, 700]}));
+    let scale = crate::graphics::scale_of(&s.model, s.model.levels()[0].0);
+    let back = s.model.tag_home(&tag(&s, t), P2(-1000.0 + scale, -700.0)).unwrap();
+    assert!((s.model.tag_head(&tag(&s, t)).unwrap().1 + back).dist(home) < 0.01);
+    assert_eq!(s.model.tag_home(&tag(&s, t), P2(-1000.0 + 3.0 * scale, -700.0)), None);
+    // Moved by command, however little, it stays where it was put.
+    run(&mut s, "modify", json!({"id": t, "offset": null}));
+    run(&mut s, "move", json!({"ids": [t], "by": [1, 0]}));
+    assert!(tag(&s, t).offset.is_some());
+}
+
+#[test]
+fn a_mirrored_or_turned_element_s_tag_stays_above_it() {
+    let mut s = Session::new();
+    let form = json!([{"profile": [[0, -200], [1200, -200], [1200, 600], [0, 600]], "from": 0, "to": 400, "material": ""}]);
+    run(&mut s, "family", json!({"name": "Desk", "category": "furniture", "types": {"A": {}}, "forms": form}));
+    run(&mut s, "tag_type", json!({"name": "C", "of": "component", "position": "above", "gap": 1}));
+    let c = run(&mut s, "component", json!({"family": "Desk", "type": "A", "at": [0, 0]}))["id"].as_u64().unwrap();
+    let t = placed(&mut s, c, "C");
+    let scale = crate::graphics::scale_of(&s.model, s.model.levels()[0].0);
+    let low = |s: &Session| box_of(s, t).iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+    assert!((low(&s) - 600.0 - scale).abs() < 3.0, "{}", low(&s));
+    run(&mut s, "rotate", json!({"ids": [c], "about": [0, 0], "angle": 180}));
+    assert!((low(&s) - 200.0 - scale).abs() < 3.0, "{}", low(&s));
+    run(&mut s, "rotate", json!({"ids": [c], "about": [0, 0], "angle": 90}));
+    assert!((low(&s) - scale).abs() < 3.0, "{}", low(&s));
+    assert_eq!(tag(&s, t).offset, None);
+    let e = s.execute("tag_type", &json!({"name": "C", "gap": -1})).unwrap_err();
+    assert!(e.contains("`gap`"), "{e}");
+}

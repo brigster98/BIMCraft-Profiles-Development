@@ -10236,7 +10236,7 @@ fn annotation_corners(m: &Model, a: &Annotation) -> Vec<P2> {
 /// `text` broken into lines no wider than `width` in the family's millimetres, keeping the lines it has.
 /// Each line of `layout` moved along its widest as `align` says (a centred line in the middle of it, a right-aligned one at
 /// its end), and how far along the widest line the text's point is: 0, the middle or the end.
-fn align_lines(layout: &mut crate::text::Layout, align: crate::family::Align) -> f64 {
+pub(crate) fn align_lines(layout: &mut crate::text::Layout, align: crate::family::Align) -> f64 {
     let share = match align {
         crate::family::Align::Left => 0.0,
         crate::family::Align::Center => 0.5,
@@ -10534,11 +10534,12 @@ pub fn tag_turn(m: &Model, t: &Tag, view_angle: f64) -> f64 {
 /// Tag `t`, pointing at `anchor` (a point of the drawing's view), its head at `anchor` and its offset, its lettering turned
 /// `turn` degrees counter-clockwise on the view, its box or hexagon with it.
 fn tag_at(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms, anchor: P2, turn: f64) {
-    let head = anchor + m.tag_place(t);
-    if t.leader {
+    let text = m.tag_text_with(t, rooms);
+    let place = t.offset.unwrap_or_else(|| m.tag_usual_place(t, Some(&text)));
+    let head = anchor + place;
+    if m.tag_leads(t, place, &text) {
         d.line(&[anchor, head], Pen::PROJECTION, INK, false);
     }
-    let text = m.tag_text_with(t, rooms);
     let (x, y) = d.view.px(head);
     let from = d.prims.len();
     if let Some(ty) = m.tag_type(t) {
@@ -10570,45 +10571,32 @@ fn typed_tag(d: &mut Drawing, m: &Model, ty: &crate::tag_types::TagType, text: &
     let (s, c) = sin_cos_degrees(turn);
     // Counter-clockwise on a screen whose y runs down.
     let at = |(a, b): (f32, f32)| (x + a * c + b * s, y - a * s + b * c);
-    let lettered = ty.text_type.as_ref().and_then(|n| m.text_types.get(n)).map(|tt| {
-        let mut layout = crate::text::layout(tt, text, &crate::text::styles(tt, text, false, &[]));
-        align_lines(&mut layout, crate::family::Align::Center);
-        (tt, layout)
-    });
+    let layout = ty.layout(m, text);
+    let tt = ty.text_type.as_ref().and_then(|n| m.text_types.get(n));
     // One pixel to the pixel, as `Drawing::grow` makes the whole tag as big as the view's scale says.
     const K: f32 = sheet::DENSITY as f32;
-    let rows: Vec<&str> = text.split('\n').collect();
-    // From its middle to its sides, how far a hexagon's points reach past them, and each line's middle.
-    const SIZE: f32 = 10.0;
-    const PITCH: f32 = 14.0;
-    let (w, h, out) = match &lettered {
-        Some((tt, l)) => {
-            let (size, wide, tall) = (tt.size as f32 * K, l.width as f32 * K, l.height as f32 * K);
-            ((wide / 2.0 + size * 0.5).max(size * 0.8), tall / 2.0 + size * 0.3, size * 0.4)
-        }
-        None => {
-            let wide = rows.iter().map(|r| font::width(r, SIZE)).fold(0.0, f32::max);
-            ((wide / 2.0 + 5.0).max(8.0), 8.0 + PITCH * (rows.len().saturating_sub(1)) as f32 / 2.0, 4.0)
-        }
-    };
+    let (w, h, out) = ty.half(m, text, layout.as_ref());
+    let (w, h, out) = (w as f32 * K, h as f32 * K, out as f32 * K);
     let ring = ty.shape.outline(w, h, out).map(|r| r.into_iter().map(at).collect::<Vec<_>>());
     if ty.background == crate::tag_types::TagBackground::Solid {
         let behind = ring.clone().unwrap_or_else(|| [(-w, -h), (w, -h), (w, h), (-w, h)].into_iter().map(at).collect());
         d.push(Prim::Fill { rings: vec![behind], color: PAPER });
     }
-    let ink = lettered.as_ref().map_or(INK, |(tt, _)| Rgb(tt.color[0], tt.color[1], tt.color[2]));
+    let ink = tt.map_or(INK, |tt| Rgb(tt.color[0], tt.color[1], tt.color[2]));
     if let Some(ring) = ring {
         d.stroke(ring, Pen::PROJECTION, ink, None, true);
     }
-    match &lettered {
-        Some((_, l)) => {
+    match &layout {
+        Some(l) => {
             let top_left = at((-(l.width as f32) * K / 2.0, -(l.height as f32) * K / 2.0));
             lettering(d, l, NoteFrame { at: top_left, k: K, angle: -(turn.to_radians() as f32) }, ink);
         }
         None => {
-            let first = -PITCH * (rows.len().saturating_sub(1)) as f32 / 2.0;
+            let rows: Vec<&str> = text.split('\n').collect();
+            let (size, pitch) = (crate::tag_types::SIZE as f32, crate::tag_types::PITCH as f32);
+            let first = -pitch * (rows.len().saturating_sub(1)) as f32 / 2.0;
             for (i, row) in rows.iter().enumerate() {
-                d.text_turned(row, at((0.0, first + PITCH * i as f32)), SIZE, -(turn.to_radians() as f32), ink);
+                d.text_turned(row, at((0.0, first + pitch * i as f32)), size, -(turn.to_radians() as f32), ink);
             }
         }
     }

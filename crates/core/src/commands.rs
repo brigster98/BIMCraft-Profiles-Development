@@ -2637,12 +2637,15 @@ pub static ALL: &[Command] = &[
         "tag_type",
         ui_msg!("Tag Types"),
         &[],
-        "{name?, of?, like?, rename?, delete?: true, parts?, text_type?, shape?, background?, default?, starters?: true} a tag type of \
+        "{name?, of?, like?, rename?, delete?: true, parts?, text_type?, shape?, background?, position?, gap?, orientation?, leader?, default?, starters?: true} a tag type of \
          the project's: `of` the kind its tags name (door, window, wall, room, floor, component…, or component/plumbing and the \
          other family categories for components of those families alone), `parts` what they say, in order: \
          [{parameter, prefix?, suffix?, break?}], each a field a schedule of `of` has or a project parameter, the words before and \
          after it, and whether the next starts a line (one without a value is left out, its words with it), `text_type` a text \
-         type of the project's (null, the drawing's own lettering), `shape` none|box|hexagon|circle and `background` solid|clear. A \
+         type of the project's (null, the drawing's own lettering), `shape` none|box|hexagon|circle and `background` solid|clear. \
+         `position` beside|above|centered|below|left|right is where its tags stand until moved, `gap` mm on paper clear of what \
+         they name (beside, as a tag of no type goes; above is up in the view, or, for a tag whose orientation is model, up from its words), \
+         `orientation` how a new tag of it lies, and `leader` auto|always|never: auto, once it is moved clear by hand. A \
          new one starts as `like` says, else as a tag of no type draws. `rename` renames it, its tags following; `delete` takes it \
          away while no tag is of it. `default: true` makes it the type new tags of its kind take. `starters: true` alone gives the \
          project the starter types it lacks and makes them the defaults of kinds that have none, as a new project has them. Without \
@@ -18794,9 +18797,11 @@ fn tag(s: &mut Session, p: &Value) -> R {
     let leader = flag(c, p, "leader")?;
     let label = string(c, p, "label")?.filter(|l| !l.trim().is_empty());
     let orientation = match string(c, p, "orientation")? {
-        None => TagOrientation::Horizontal,
-        Some(n) => serde_json::from_value(Value::String(n.trim().to_string()))
-            .map_err(|_| bad(c, format!("`orientation` is horizontal, vertical or model, not `{n}`")))?,
+        None => None,
+        Some(n) => Some(
+            serde_json::from_value(Value::String(n.trim().to_string()))
+                .map_err(|_| bad(c, format!("`orientation` is horizontal, vertical or model, not `{n}`")))?,
+        ),
     };
     let type_name = name_param(c, p, "type")?;
     // Of no type when told so, or given a field of its own; else of its kind's default.
@@ -18845,16 +18850,17 @@ fn tag(s: &mut Session, p: &Value) -> R {
                 host: m.guid(host),
                 view,
                 ceiling,
+                // As told, else as its type starts one.
+                orientation: m.new_tag_orientation(type_name.as_ref(), orientation),
                 offset: offset.or_else(|| type_name.is_none().then(|| m.tag_offset(host))),
                 type_name,
                 leader,
                 label: label.clone(),
-                orientation,
             }
         })
         .collect();
     // A Model tag of what runs no way (a room, a floor) reads level: say so, as Revit leaves such tags to be turned by hand.
-    let level_ones: Vec<Id> = if orientation == TagOrientation::Model {
+    let level_ones: Vec<Id> = if orientation == Some(TagOrientation::Model) {
         hosts.iter().copied().filter(|h| m.tag_direction(*h).is_none()).collect()
     } else {
         Vec::new()
@@ -18885,7 +18891,27 @@ fn tag_kind(text: &str) -> String {
 fn tag_type(s: &mut Session, p: &Value) -> R {
     use crate::tag_types::TagType;
     let c = "tag_type";
-    only(c, p, &["name", "of", "like", "rename", "delete", "parts", "text_type", "shape", "background", "default", "starters"])?;
+    only(
+        c,
+        p,
+        &[
+            "name",
+            "of",
+            "like",
+            "rename",
+            "delete",
+            "parts",
+            "text_type",
+            "shape",
+            "background",
+            "position",
+            "gap",
+            "orientation",
+            "leader",
+            "default",
+            "starters",
+        ],
+    )?;
     if flag(c, p, "starters")? {
         let made = crate::tag_types::load_starters(s.model_mut());
         return Ok(json!({"made": made, "defaults": s.model.tag_defaults}));
@@ -18925,7 +18951,7 @@ fn tag_type(s: &mut Session, p: &Value) -> R {
     };
     let mut v = serde_json::to_value(&t).map_err(|e| bad(c, e.to_string()))?;
     if let Some(o) = v.as_object_mut() {
-        for key in ["parts", "text_type", "shape", "background"] {
+        for key in ["parts", "text_type", "shape", "background", "position", "gap", "orientation", "leader"] {
             match p.get(key) {
                 None => {}
                 Some(Value::Null) if key != "text_type" => {}

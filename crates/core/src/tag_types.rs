@@ -15,8 +15,9 @@ use crate::engine::Session;
 use crate::family::{Category, LabelPart, MAX_LABEL_PARTS};
 use crate::geom::P2;
 use crate::ids::Id;
-use crate::model::{Element, Guid, MAX_TEXT, Model, Tag};
+use crate::model::{Element, Guid, MAX_TEXT, Model, Tag, TagOrientation, heading};
 use crate::rooms::Rooms;
+use crate::sheet::DENSITY;
 
 /// The most tag types a project holds.
 pub const MAX_TYPES: usize = 1000;
@@ -107,6 +108,134 @@ pub enum TagBackground {
     Clear,
 }
 
+/// Where a tag stands by what it names while nobody has moved it. Up is up in its view, but for a tag whose Orientation is
+/// Model: it turns with what it names, and up is up from its words.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TagPosition {
+    /// Beside it, as a tag of no type goes ([`Model::tag_offset`]).
+    #[default]
+    Beside,
+    Above,
+    Centered,
+    Below,
+    Left,
+    Right,
+}
+
+impl TagPosition {
+    pub const ALL: [TagPosition; 6] =
+        [TagPosition::Beside, TagPosition::Above, TagPosition::Centered, TagPosition::Below, TagPosition::Left, TagPosition::Right];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            TagPosition::Beside => msg!("Beside"),
+            TagPosition::Above => msg!("Above"),
+            TagPosition::Centered => msg!("Centered"),
+            TagPosition::Below => msg!("Below"),
+            TagPosition::Left => msg!("Left"),
+            TagPosition::Right => msg!("Right"),
+        }
+    }
+
+    /// The way from what the tag names to it, its own up and right the axes; none for one that has no way.
+    fn way(self) -> Option<P2> {
+        match self {
+            TagPosition::Beside | TagPosition::Centered => None,
+            TagPosition::Above => Some(P2(0.0, 1.0)),
+            TagPosition::Below => Some(P2(0.0, -1.0)),
+            TagPosition::Left => Some(P2(-1.0, 0.0)),
+            TagPosition::Right => Some(P2(1.0, 0.0)),
+        }
+    }
+}
+
+/// When a line runs from a tag of a type to what it names. A tag's own `leader` puts one there whatever its type says.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TagLeader {
+    /// Once it is moved by hand clear of what it names.
+    #[default]
+    Auto,
+    Always,
+    Never,
+}
+
+impl TagLeader {
+    pub const ALL: [TagLeader; 3] = [TagLeader::Auto, TagLeader::Always, TagLeader::Never];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            TagLeader::Auto => msg!("When Moved Away"),
+            TagLeader::Always => msg!("Always"),
+            TagLeader::Never => msg!("Never"),
+        }
+    }
+}
+
+/// The drawing's own lettering in a tag: how tall it is and from line to line, pixels of a sheet's drawing.
+pub(crate) const SIZE: f64 = 10.0;
+pub(crate) const PITCH: f64 = 14.0;
+
+/// The farthest a type keeps its tags from what they name, mm on paper.
+pub const MAX_GAP: f64 = 100.0;
+
+/// The gap a new type leaves, mm on paper.
+const GAP: f64 = 1.5;
+
+/// How far a moved tag may stand from what it names, or from its type's place, and have no leader yet, mm on paper.
+const CLEAR: f64 = 2.0;
+
+/// How near where its type puts it a tag dragged by hand goes back there, mm on paper.
+const HOME: f64 = 1.5;
+
+fn gap() -> f64 {
+    GAP
+}
+
+/// What a tag names, seen from its anchor in plan: a box about it, `along` one of its sides, from `lo` to `hi` along that side
+/// and across it. A point where it has no shape of its own to keep clear of (a room, a floor).
+struct Reach {
+    along: P2,
+    lo: P2,
+    hi: P2,
+}
+
+impl Reach {
+    /// The box of `points` about `anchor`, its sides along `along`.
+    fn of(anchor: P2, along: P2, points: impl IntoIterator<Item = P2>) -> Option<Reach> {
+        let mut r = Reach { along, lo: P2(0.0, 0.0), hi: P2(0.0, 0.0) };
+        for p in points {
+            let q = p - anchor;
+            let (a, b) = (q.dot(along), q.dot(along.perp()));
+            r.lo = P2(r.lo.0.min(a), r.lo.1.min(b));
+            r.hi = P2(r.hi.0.max(a), r.hi.1.max(b));
+        }
+        [r.lo.0, r.lo.1, r.hi.0, r.hi.1].iter().all(|v| v.is_finite()).then_some(r)
+    }
+
+    /// How far it goes from the anchor toward `n`.
+    fn toward(&self, n: P2) -> f64 {
+        let (a, b) = (n.dot(self.along), n.dot(self.along.perp()));
+        (a * self.lo.0).max(a * self.hi.0) + (b * self.lo.1).max(b * self.hi.1)
+    }
+
+    /// How far toward `way` the middle of a box stands, `half` its half width and height and `right` the way it reads, to be
+    /// `gap` clear of this.
+    fn clear(&self, way: P2, right: P2, half: P2, gap: f64) -> f64 {
+        let text = |n: P2| half.0 * n.dot(right).abs() + half.1 * n.dot(right.perp()).abs();
+        // Two boxes are apart once they are across one of their sides.
+        [self.along, self.along.perp(), right, right.perp()]
+            .into_iter()
+            .flat_map(|n| [n, n * -1.0])
+            .filter_map(|n| {
+                let k = n.dot(way);
+                (k > 1e-6).then(|| (self.toward(n) + text(n) + gap) / k)
+            })
+            .fold(f64::INFINITY, f64::min)
+    }
+}
+
 /// A tag type.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -122,6 +251,17 @@ pub struct TagType {
     pub shape: TagShape,
     #[serde(default)]
     pub background: TagBackground,
+    /// Where its tags stand until moved by hand.
+    #[serde(default)]
+    pub position: TagPosition,
+    /// How far clear of what they name `position` keeps them, mm on paper.
+    #[serde(default = "gap")]
+    pub gap: f64,
+    /// How a new tag of it lies.
+    #[serde(default)]
+    pub orientation: TagOrientation,
+    #[serde(default)]
+    pub leader: TagLeader,
 }
 
 impl TagType {
@@ -134,6 +274,10 @@ impl TagType {
             text_type: None,
             shape: TagShape::usual(category),
             background: TagBackground::Solid,
+            position: TagPosition::Beside,
+            gap: GAP,
+            orientation: TagOrientation::Horizontal,
+            leader: TagLeader::Auto,
         }
     }
 
@@ -168,6 +312,9 @@ impl TagType {
                 return Err(format!("{who}: `sample` is a family's label's; a tag type shows what is there"));
             }
         }
+        if !(0.0..=MAX_GAP).contains(&self.gap) {
+            return Err(format!("{who}: `gap` is 0 to {MAX_GAP} mm on paper"));
+        }
         if let Some(t) = &self.text_type
             && !m.text_types.contains_key(t)
         {
@@ -197,6 +344,38 @@ impl TagType {
             lines.pop();
         }
         lines.join("\n")
+    }
+
+    /// `text` laid out in its text type, a line's words centred; none when it is lettered as a tag of no type is.
+    pub(crate) fn layout(&self, m: &Model, text: &str) -> Option<crate::text::Layout> {
+        let tt = m.text_types.get(self.text_type.as_ref()?)?;
+        let mut layout = crate::text::layout(tt, text, &crate::text::styles(tt, text, false, &[]));
+        crate::render::align_lines(&mut layout, crate::family::Align::Center);
+        Some(layout)
+    }
+
+    /// From the middle of a tag of it that says `text`, laid out so, to the sides of its box, and how far a hexagon's points
+    /// reach past them, mm on paper.
+    pub(crate) fn half(&self, m: &Model, text: &str, layout: Option<&crate::text::Layout>) -> (f64, f64, f64) {
+        match (layout, self.text_type.as_ref().and_then(|n| m.text_types.get(n))) {
+            (Some(l), Some(tt)) => ((l.width / 2.0 + tt.size * 0.5).max(tt.size * 0.8), l.height / 2.0 + tt.size * 0.3, tt.size * 0.4),
+            _ => {
+                let wide = text.split('\n').map(|r| f64::from(crate::font::width(r, SIZE as f32))).fold(0.0, f64::max);
+                let rows = text.split('\n').count() - 1;
+                let px = ((wide / 2.0 + 5.0).max(8.0), 8.0 + PITCH * rows as f64 / 2.0, 4.0);
+                (px.0 / DENSITY, px.1 / DENSITY, px.2 / DENSITY)
+            }
+        }
+    }
+
+    /// Half the width and height of a tag of it that says `text`, its shape's, mm on paper.
+    fn size(&self, m: &Model, text: &str) -> P2 {
+        let (w, h, out) = self.half(m, text, self.layout(m, text).as_ref());
+        match self.shape {
+            TagShape::None | TagShape::Box => P2(w, h),
+            TagShape::Hexagon => P2(w + out, h),
+            TagShape::Circle => P2(w.hypot(h), w.hypot(h)),
+        }
     }
 
     pub(crate) fn reads(&self, parameter: &str) -> bool {
@@ -242,9 +421,127 @@ impl Model {
         self.tag_types.get(t.type_name.as_ref()?)
     }
 
-    /// How far tag `t` stands from the point it names: where it was put by hand, else where a new tag of its host goes.
+    /// How a new tag of type `name` lies: as `asked`, else as the type starts one.
+    pub fn new_tag_orientation(&self, name: Option<&String>, asked: Option<TagOrientation>) -> TagOrientation {
+        asked.or_else(|| Some(self.tag_types.get(name?)?.orientation)).unwrap_or_default()
+    }
+
+    /// The step that takes tag `t`, moved `by` by hand, back to where its type puts it, when that is as near as a hand means
+    /// it; none for a tag of no type, which has no such place.
+    pub fn tag_home(&self, t: &Tag, by: P2) -> Option<P2> {
+        self.tag_type(t)?;
+        let home = self.tag_usual_place(t, None) - self.tag_place(t);
+        let (_, scale, _) = self.tag_surroundings(t)?;
+        (by.dist(home) <= HOME * scale).then_some(home)
+    }
+
+    /// How far tag `t` stands from the point it names: where it was put by hand, else where its type puts it, else where a new
+    /// tag of its host goes.
     pub fn tag_place(&self, t: &Tag) -> P2 {
-        t.offset.unwrap_or_else(|| self.tag_offset(t.host))
+        t.offset.unwrap_or_else(|| self.tag_usual_place(t, None))
+    }
+
+    /// Where tag `t` stands from the point it names while nobody has moved it, its words `text` when they are known already.
+    /// A function of the tag, what it names, its type and its plan's scale and turn, never of what else is drawn there.
+    pub fn tag_usual_place(&self, t: &Tag, text: Option<&str>) -> P2 {
+        let Some(ty) = self.tag_type(t) else { return self.tag_offset(t.host) };
+        let Some(way) = ty.position.way() else {
+            return if ty.position == TagPosition::Centered { P2(0.0, 0.0) } else { self.tag_offset(t.host) };
+        };
+        let Some((view, scale, reach)) = self.tag_surroundings(t) else { return self.tag_offset(t.host) };
+        let words = match text {
+            Some(text) => ty.size(self, text),
+            None => ty.size(self, &self.tag_text(t)),
+        };
+        // The way it reads and the way it stands, in the model: its view turned back.
+        let turn = crate::render::tag_turn(self, t, view) - view;
+        let right = heading(turn);
+        let frame = if t.orientation == TagOrientation::Model { right } else { heading(-view) };
+        let way = frame * way.0 + frame.perp() * way.1;
+        let d = reach.clear(way, right, words * scale, ty.gap * scale);
+        if d.is_finite() { P2(way.0 * d + 0.0, way.1 * d + 0.0) } else { self.tag_offset(t.host) }
+    }
+
+    /// The turn and scale of the plan tag `t` is in, and what it names as its anchor sees it.
+    fn tag_surroundings(&self, t: &Tag) -> Option<(f64, f64, Reach)> {
+        let plan = t.view.or_else(|| self.elements.get(t.host).and_then(|e| self.level_of(e)))?;
+        let view = crate::render::view_angle(self, plan);
+        let scale = crate::graphics::scale_of(self, plan);
+        (view.is_finite() && scale.is_finite()).then_some(())?;
+        Some((view, scale, self.tag_reach(t.host)?))
+    }
+
+    /// Whether a line runs from tag `t`, standing `place` from the point it names and saying `text`, to that point.
+    pub(crate) fn tag_leads(&self, t: &Tag, place: P2, text: &str) -> bool {
+        if t.leader {
+            return true;
+        }
+        let Some(ty) = self.tag_type(t) else { return false };
+        match ty.leader {
+            TagLeader::Always => true,
+            TagLeader::Never => false,
+            TagLeader::Auto => {
+                // Where its type puts it, it is plain what it names, and so it is right by it.
+                let far = place.length();
+                if t.offset.is_none() || far < 1e-6 {
+                    return false;
+                }
+                let Some((view, scale, reach)) = self.tag_surroundings(t) else { return false };
+                let right = heading(crate::render::tag_turn(self, t, view) - view);
+                let half = ty.size(self, text) * scale;
+                let near = place.dist(self.tag_usual_place(t, Some(text))) <= CLEAR * scale;
+                !near && far > reach.clear(place * (1.0 / far), right, half, CLEAR * scale)
+            }
+        }
+    }
+
+    /// The box about what `host` is in plan, from its anchor; none when it has no anchor.
+    fn tag_reach(&self, host: Guid) -> Option<Reach> {
+        let anchor = self.anchor(host)?;
+        let point = Reach { along: P2(1.0, 0.0), lo: P2(0.0, 0.0), hi: P2(0.0, 0.0) };
+        let e = self.elements.get(host)?;
+        let along = heading(self.tag_direction(host).unwrap_or(0.0));
+        let strip = |half: f64, w: &crate::model::Wall| {
+            let (ext, int) = crate::walls::faces(self, w);
+            Reach { along, lo: P2(-half, int.min(ext)), hi: P2(half, ext.max(int)) }
+        };
+        let reach = match e {
+            Element::Door(o) | Element::Window(o) => {
+                let w = self.wall(o.host)?;
+                Some(strip(self.opening_type(e).map_or(0.0, |t| t.width / 2.0), w))
+            }
+            Element::Wall(w) => {
+                let axis = crate::walls::Axis::of(w);
+                // A curved one goes on straight only so far.
+                Some(strip(if w.arc == 0.0 { axis.length() / 2.0 } else { self.thickness(w).min(axis.length() / 2.0) }, w))
+            }
+            Element::Column(_) | Element::StructuralColumn(_) | Element::Footing(_) => Reach::of(anchor, along, self.column_outline(e)),
+            Element::Component(c) => {
+                let family = self.families.get(&c.family)?;
+                let quick = || family.conservative_bounds(&self.component_values(family, c).ok()?);
+                let local = quick().or_else(|| {
+                    // Mirrored already, so turned back: a box is its own mirror's but for which side is low.
+                    let y = if c.mirrored { -1.0 } else { 1.0 };
+                    let mut points =
+                        self.component_family_pieces(c).into_iter().flat_map(|p| p.tris).flatten().map(|p| [p[0], p[1] * y, p[2]]);
+                    let first = points.next()?;
+                    Some(points.fold([first; 2], |[lo, hi], p| {
+                        [std::array::from_fn(|i| lo[i].min(p[i])), std::array::from_fn(|i| hi[i].max(p[i]))]
+                    }))
+                });
+                local.and_then(|b| {
+                    let placed = self.component_placement(c);
+                    let corner = |k: usize| {
+                        let (y, z) = (b[(k >> 1) & 1][1], b[k >> 2][2]);
+                        let q = placed.place([b[k & 1][0], if c.mirrored { -y } else { y }, z]);
+                        P2(q[0], q[1])
+                    };
+                    Reach::of(anchor, along, (0..8).map(corner))
+                })
+            }
+            _ => self.run_geom(e).and_then(|g| Reach::of(anchor, along, g.footprint())),
+        };
+        Some(reach.filter(|r| [r.lo.0, r.lo.1, r.hi.0, r.hi.1].iter().all(|v| v.is_finite())).unwrap_or(point))
     }
 
     /// The point tag `t` names and where its words stand; none while what it names has no place.

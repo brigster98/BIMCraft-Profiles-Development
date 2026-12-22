@@ -2,10 +2,11 @@
 //! shape and its background. Edit Type opens it for a tag; for a tag of no type it starts one that draws the same.
 
 use bimcraft_core::family::{LabelPart, MAX_LABEL_PARTS};
-use bimcraft_core::model::{Element, Id, Model};
+use bimcraft_core::model::{Element, Id, Model, TagOrientation};
 use bimcraft_core::rooms::Rooms;
-use bimcraft_core::tag_types::{TagBackground, TagShape, TagType, category_of, part};
-use egui::{Align, Checkbox, ComboBox, Context, Id as UiId, Layout, Role, TextEdit, Ui, WidgetInfo, vec2};
+use bimcraft_core::tag_types::{MAX_GAP, TagBackground, TagLeader, TagPosition, TagShape, TagType, category_of, part};
+use bimcraft_i18n::msg;
+use egui::{Align, Checkbox, ComboBox, Context, DragValue, Id as UiId, Layout, Role, TextEdit, Ui, WidgetInfo, vec2};
 use serde_json::{Value, json};
 
 use crate::lang::{self, t, tf};
@@ -83,6 +84,17 @@ fn fresh_name(m: &Model, kind: &str) -> String {
     std::iter::once(base.clone()).chain((2..).map(|n| format!("{base} {n}"))).find(|n| !m.tag_types.contains_key(n)).unwrap_or(base)
 }
 
+/// A row that picks one of `all`, each with its English name.
+fn one_of<T: Copy + PartialEq>(tb: &mut typeprops::Table<'_>, label: &str, now: &mut T, all: &[(T, &'static str)]) {
+    let names: Vec<String> = all.iter().map(|(_, n)| t(n).to_string()).collect();
+    let at = all.iter().position(|(x, _)| x == now).unwrap_or(0);
+    let mut picked = names.get(at).cloned().unwrap_or_default();
+    tb.pick(t(label), &mut picked, &names);
+    if let Some((x, _)) = names.iter().position(|n| *n == picked).and_then(|k| all.get(k)) {
+        *now = *x;
+    }
+}
+
 /// The parts of `parts`, each its parameter (one of `fields`), its words and whether the next starts a line.
 fn parts_rows(ui: &mut Ui, parts: &mut Vec<LabelPart>, fields: &[String]) {
     let (mut gone, mut up) = (None, None);
@@ -135,6 +147,13 @@ fn parts_rows(ui: &mut Ui, parts: &mut Vec<LabelPart>, fields: &[String]) {
 }
 
 impl BimApp {
+    /// The selected tags of a type that somebody moved by hand.
+    pub(crate) fn moved_tags(&self) -> Vec<Id> {
+        let moved =
+            |id: &Id| matches!(self.session.model.elements.get(*id), Some(Element::Tag(t)) if t.type_name.is_some() && t.offset.is_some());
+        self.selection.iter().copied().filter(moved).collect()
+    }
+
     /// The type the Tag tool gives a tag of `host`: the one picked in the Type Selector, when it is for what `host` is, else the
     /// default of what it is; none with a field typed for its label.
     pub(crate) fn tag_type_for(&self, host: Id) -> Option<String> {
@@ -199,7 +218,10 @@ impl BimApp {
         }
         if ok {
             let kinds: Vec<&str> = d.kinds.iter().filter(|k| k.2).map(|k| k.0.as_str()).collect();
-            let p = json!({"level": d.plan, "ceiling": d.ceiling, "category": kinds, "leader": self.tag_leader, "orientation": self.tag_orientation});
+            let mut p = json!({"level": d.plan, "ceiling": d.ceiling, "category": kinds, "leader": self.tag_leader});
+            if let Some(o) = self.tag_orientation {
+                p["orientation"] = json!(o);
+            }
             self.run("tag", p);
             return;
         }
@@ -246,6 +268,20 @@ impl BimApp {
                     let mut clear = d.t.background == TagBackground::Clear;
                     tb.check(t("Transparent Background"), &mut clear);
                     d.t.background = if clear { TagBackground::Clear } else { TagBackground::Solid };
+                    tb.group("Placement");
+                    one_of(tb, msg!("Position"), &mut d.t.position, &TagPosition::ALL.map(|p| (p, p.name())));
+                    // Beside and Centered keep no gap: the first is as far as a tag of no type, the second on the middle.
+                    if !matches!(d.t.position, TagPosition::Beside | TagPosition::Centered) {
+                        let gap = DragValue::new(&mut d.t.gap).range(0.0..=MAX_GAP).speed(0.1).max_decimals(2).suffix(" mm");
+                        tb.drag(t("Gap on Paper"), gap);
+                    }
+                    let lies = [
+                        (TagOrientation::Horizontal, msg!("Horizontal")),
+                        (TagOrientation::Vertical, msg!("Vertical")),
+                        (TagOrientation::Model, msg!("Model")),
+                    ];
+                    one_of(tb, msg!("Orientation of New Tags"), &mut d.t.orientation, &lies);
+                    one_of(tb, msg!("Leader"), &mut d.t.leader, &TagLeader::ALL.map(|l| (l, l.name())));
                 });
                 typeprops::error(ui, d.error.as_deref());
             });
