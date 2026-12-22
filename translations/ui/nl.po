@@ -24,7 +24,7 @@ msgstr "\"{}\" is voorbehouden aan de toepassing"
 msgid "\"{}\" needs a modifier or a second key"
 msgstr "\"{}\" heeft een modificatietoets of een tweede toets nodig"
 
-#: crates/ui-egui/src/railingtype.rs:942
+#: crates/ui-egui/src/railingtype.rs:1001
 msgid "(Default)"
 msgstr "(Standaard)"
 
@@ -33,7 +33,7 @@ msgstr "(Standaard)"
 msgid "(default)"
 msgstr "(standaard)"
 
-#: crates/ui-egui/src/railingtype.rs:258
+#: crates/ui-egui/src/railingtype.rs:309
 msgid "(no name)"
 msgstr "(geen naam)"
 
@@ -75,19 +75,19 @@ msgstr "(ref.) alleen ter referentie: nog geen enkele controle gebruikt deze"
 msgid "(standard)"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:225
+#: crates/ui-egui/src/railingtype.rs:276
 msgid "+ Baluster"
 msgstr "+ Baluster"
 
-#: crates/ui-egui/src/railingtype.rs:228
+#: crates/ui-egui/src/railingtype.rs:279
 msgid "+ Panel"
 msgstr "+ Paneel"
 
-#: crates/ui-egui/src/railingtype.rs:219
+#: crates/ui-egui/src/railingtype.rs:270
 msgid "+ Post"
 msgstr "+ Staander"
 
-#: crates/ui-egui/src/railingtype.rs:215
+#: crates/ui-egui/src/railingtype.rs:266
 msgid "+ Rail"
 msgstr "+ Leuningregel"
 
@@ -445,7 +445,7 @@ msgstr "Een familie heeft één niveau, Ref. Level, waarop wat gekopieerd is al 
 msgid "A family needs a name"
 msgstr "Een familie heeft een naam nodig"
 
-#: crates/ui-egui/src/railingtype.rs:402
+#: crates/ui-egui/src/railingtype.rs:457
 msgid "A family shapes it, standing on its origin. The railing sets the family's Height parameter to the height each one has where it stands."
 msgstr ""
 
@@ -679,7 +679,7 @@ msgstr "Een plug-in die mag bijwerken, kan zijn eigen code vervangen zonder verd
 msgid "A plugin is a folder with plugin.json and its module; BIMCraft runs its functions in a sandbox, through commands."
 msgstr "Een plug-in is een map met plugin.json en de module ervan; BIMCraft voert de functies ervan uit in een sandbox, via opdrachten."
 
-#: crates/ui-egui/src/railingtype.rs:383
+#: crates/ui-egui/src/railingtype.rs:438
 msgid "A post always stands on the floor or the stair. A baluster can also stand on a rail."
 msgstr "Een staander staat altijd op de vloer of de trap. Een baluster kan ook op een leuningregel staan."
 
@@ -706,7 +706,7 @@ msgstr "Een afdrukset van de {} gekozen weergaven en bladen."
 msgid "A profile is drawn on the plane square to its path: set the sweep's work plane in Sketch Path."
 msgstr "Een profiel wordt getekend op het vlak loodrecht op het pad: stel het werkvlak van de sweep in bij Pad schetsen."
 
-#: crates/ui-egui/src/railingtype.rs:340
+#: crates/ui-egui/src/railingtype.rs:391
 msgid "A profile shapes the rail: its origin at the rail's height on the rail's line, drawn as if looking along the railing."
 msgstr ""
 
@@ -714,7 +714,7 @@ msgstr ""
 msgid "A radius or a diameter measures a circle of the sketch."
 msgstr "Een straal of diameter meet een cirkel van de schets."
 
-#: crates/ui-egui/src/railingtype.rs:220
+#: crates/ui-egui/src/railingtype.rs:271
 msgid "A railing has one kind of post. Change the one it has."
 msgstr "Een leuning heeft één type staander. Wijzig dat type."
 
@@ -1043,7 +1043,7 @@ msgstr "Adaptief punt {} geplaatst: klik op punt {} van {}."
 #: crates/ui-egui/src/groups.rs:333
 #: crates/ui-egui/src/materials.rs:845
 #: crates/ui-egui/src/properties.rs:6706
-#: crates/ui-egui/src/railingtype.rs:837
+#: crates/ui-egui/src/railingtype.rs:896
 msgid "Add"
 msgstr "Toevoegen"
 
@@ -1093,7 +1093,7 @@ msgstr "Horizontale rasterlijn toevoegen"
 msgid "Add Horizontal Grid: in a section, an elevation or the 3D view, hover over the curtain wall to see where, click to place it with its mullions. A grid added stays when the pattern changes"
 msgstr "Horizontale rasterlijn toevoegen: beweeg in een doorsnede, een aanzicht of de 3D-weergave over de vliesgevel om te zien waar, klik om ze met haar stijlen te plaatsen. Een toegevoegde rasterlijn blijft als het patroon wijzigt"
 
-#: crates/ui-egui/src/railingtype.rs:804
+#: crates/ui-egui/src/railingtype.rs:863
 msgid "Add Host: click a stair, ramp, floor, roof or toposolid. The railing will stand on it. Click Add again to stop."
 msgstr "Host toevoegen: klik op een trap, hellingbaan, vloer, dak of toposolid. De leuning komt erop te staan. Klik opnieuw op Toevoegen om te stoppen."
 
@@ -1227,7 +1227,7 @@ msgstr "Voeg eerst een map en een afdrukset toe"
 msgid "Add a kind of room"
 msgstr "Een soort ruimte toevoegen"
 
-#: crates/ui-egui/src/railingtype.rs:229
+#: crates/ui-egui/src/railingtype.rs:280
 msgid "Add a panel between the posts"
 msgstr "Een paneel tussen de staanders toevoegen"
 
@@ -1235,7 +1235,7 @@ msgstr "Een paneel tussen de staanders toevoegen"
 msgid "Add a parameter"
 msgstr "Een parameter toevoegen"
 
-#: crates/ui-egui/src/railingtype.rs:215
+#: crates/ui-egui/src/railingtype.rs:266
 msgid "Add a rail"
 msgstr "Een leuningregel toevoegen"
 
@@ -1248,7 +1248,7 @@ msgstr "Aanvulling toevoegen"
 msgid "Add at End"
 msgstr "Achteraan toevoegen"
 
-#: crates/ui-egui/src/railingtype.rs:225
+#: crates/ui-egui/src/railingtype.rs:276
 msgid "Add balusters"
 msgstr "Balusters toevoegen"
 
@@ -1256,7 +1256,7 @@ msgstr "Balusters toevoegen"
 msgid "Add filter:"
 msgstr "Filter toevoegen:"
 
-#: crates/ui-egui/src/railingtype.rs:220
+#: crates/ui-egui/src/railingtype.rs:271
 msgid "Add posts"
 msgstr "Staanders toevoegen"
 
@@ -1334,7 +1334,7 @@ msgstr ""
 msgid "Add: click elements (greyed now) to add them to the group; click Add again to stop. They join at Finish"
 msgstr "Toevoegen: klik op elementen (nu grijs) om ze aan de groep toe te voegen; klik opnieuw op Toevoegen om te stoppen. Ze komen erbij bij Voltooien"
 
-#: crates/ui-egui/src/railingtype.rs:836
+#: crates/ui-egui/src/railingtype.rs:895
 msgid "Add: click the stairs, floors and other hosts the railing should stand on"
 msgstr "Toevoegen: klik op de trappen, vloeren en andere dragende elementen waarop de leuning moet staan"
 
@@ -1676,8 +1676,8 @@ msgstr "Niet-ondertekende plug-in-updates toestaan"
 msgid "Allowed"
 msgstr "Toegestaan"
 
-#: crates/ui-egui/src/railingtype.rs:967
-#: crates/ui-egui/src/railingtype.rs:989
+#: crates/ui-egui/src/railingtype.rs:1026
+#: crates/ui-egui/src/railingtype.rs:1048
 msgid "Allowed Extra Height"
 msgstr "Toegestane extra hoogte"
 
@@ -2289,11 +2289,11 @@ msgstr "Leen als gast mijn AI-sleutel uit aan wie er geen heeft:"
 msgid "As in the Pattern"
 msgstr "Zoals in het patroon"
 
-#: crates/ui-egui/src/railingtype.rs:1174
+#: crates/ui-egui/src/railingtype.rs:1233
 msgid "As in the Type"
 msgstr "Zoals in het type"
 
-#: crates/ui-egui/src/railingtype.rs:1116
+#: crates/ui-egui/src/railingtype.rs:1175
 msgid "As in the type"
 msgstr "Zoals in het type"
 
@@ -2313,10 +2313,6 @@ msgstr "Zoals het regelwerktype het uitzet"
 #: crates/ui-egui/src/framing_members.rs:187
 msgid "As the framing type lays them out"
 msgstr "Zoals het regelwerktype ze uitzet"
-
-#: crates/ui-egui/src/railingtype.rs:407
-msgid "As the others"
-msgstr ""
 
 #: crates/ui-egui/src/dimtypes.rs:191
 #: crates/ui-egui/src/spots.rs:358
@@ -2436,19 +2432,11 @@ msgstr "Op hoogte 0 en lager toont de weergave één kleur, met de rand die de c
 msgid "At least {} characters"
 msgstr "Minstens {} tekens"
 
-#: crates/ui-egui/src/railingtype.rs:413
-msgid "At the end"
-msgstr ""
-
 #: crates/core/src/codes/checks.rs:304
 msgid "At the finish faces"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:412
-msgid "At the start"
-msgstr ""
-
-#: crates/ui-egui/src/railingtype.rs:463
+#: crates/ui-egui/src/railingtype.rs:527
 msgid "At the start and end"
 msgstr "Aan begin en einde"
 
@@ -2788,8 +2776,8 @@ msgstr "Bewaarde back-ups per plug-in"
 msgid "Balanced Treads"
 msgstr "Gebalanceerde aantreden"
 
-#: crates/ui-egui/src/railingtype.rs:378
-#: crates/ui-egui/src/railingtype.rs:1048
+#: crates/ui-egui/src/railingtype.rs:429
+#: crates/ui-egui/src/railingtype.rs:1107
 msgid "Baluster"
 msgstr "Baluster"
 
@@ -2797,12 +2785,12 @@ msgstr "Baluster"
 msgid "Baluster Spacing"
 msgstr "Baluster-afstand"
 
-#: crates/ui-egui/src/railingtype.rs:373
+#: crates/ui-egui/src/railingtype.rs:424
 msgid "Baluster: {}"
 msgstr "Baluster: {}"
 
 #: crates/core/src/graphics.rs:194
-#: crates/ui-egui/src/railingtype.rs:246
+#: crates/ui-egui/src/railingtype.rs:297
 msgid "Balusters"
 msgstr "Balusters"
 
@@ -2810,9 +2798,13 @@ msgstr "Balusters"
 msgid "Balusters and Newels"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:502
-msgid "Balusters fill the space between the posts. Spread evenly keeps them no more than this far apart. The other choices keep them exactly this far apart, starting from the start, the centre or the end of each bay, moved by the pattern offset. Only one in each bay places a single baluster, so you can build your own pattern from several."
-msgstr "Balusters vullen de ruimte tussen de staanders. Gelijk verdeeld houdt ze niet verder uit elkaar dan deze afstand. De andere keuzes houden ze precies op deze afstand, vanaf het begin, het midden of het einde van elk vak, verschoven met de patroonverschuiving. Slechts één per vak plaatst één enkele baluster, zodat je een eigen patroon uit meerdere kunt opbouwen."
+#: crates/ui-egui/src/railingtype.rs:140
+msgid "Balusters fill each bay, from one post to the next. Spread evenly keeps them no more than this far apart. The other choices keep them exactly this far apart from the start, the centre or the end of the bay, moved by the pattern offset."
+msgstr ""
+
+#: crates/ui-egui/src/railingtype.rs:501
+msgid "Balusters per tread"
+msgstr ""
 
 #: crates/ui-egui/src/reinforce.rs:98
 #: crates/ui-egui/src/reinforce.rs:127
@@ -3067,8 +3059,8 @@ msgstr "Randen"
 #: crates/ui-egui/src/editor.rs:1800
 #: crates/ui-egui/src/export/mod.rs:991
 #: crates/ui-egui/src/properties.rs:325
-#: crates/ui-egui/src/railingtype.rs:419
-#: crates/ui-egui/src/railingtype.rs:517
+#: crates/ui-egui/src/railingtype.rs:474
+#: crates/ui-egui/src/railingtype.rs:576
 #: crates/ui-egui/src/reinforce.rs:186
 #: crates/ui-egui/src/viewrange.rs:185
 #: crates/ui-rune/src/messages.rs:47
@@ -3113,7 +3105,7 @@ msgstr "Linksonder"
 msgid "Bottom line"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:428
+#: crates/ui-egui/src/railingtype.rs:483
 msgid "Bottom offset"
 msgstr "Verschuiving onderkant"
 
@@ -3403,11 +3395,11 @@ msgstr "Volgens lengte tussen twee punten"
 msgid "By percentage"
 msgstr "Volgens percentage"
 
-#: crates/ui-egui/src/railingtype.rs:1149
+#: crates/ui-egui/src/railingtype.rs:1208
 msgid "By type"
 msgstr "Per type"
 
-#: crates/ui-egui/src/railingtype.rs:1147
+#: crates/ui-egui/src/railingtype.rs:1206
 msgid "By type ({})"
 msgstr "Per type ({})"
 
@@ -3835,7 +3827,7 @@ msgstr "Zoeken op categorienaam:"
 msgid "Category:"
 msgstr "Categorie:"
 
-#: crates/ui-egui/src/railingtype.rs:1101
+#: crates/ui-egui/src/railingtype.rs:1160
 msgid "Category: Railings > {}, in IFC {}"
 msgstr "Categorie: Leuningen > {}, in IFC {}"
 
@@ -4268,7 +4260,7 @@ msgstr "Koordelengte"
 #: crates/ui-egui/src/leveltypes.rs:346
 #: crates/ui-egui/src/leveltypes.rs:352
 #: crates/ui-egui/src/leveltypes.rs:361
-#: crates/ui-egui/src/railingtype.rs:289
+#: crates/ui-egui/src/railingtype.rs:340
 msgid "Circle"
 msgstr "Cirkel"
 
@@ -4496,7 +4488,7 @@ msgstr "Klik op een paneel of een stijl om het type ervan in te stellen: vink hi
 msgid "Click a panel or a mullion to set its type; Shift adds to the selection."
 msgstr "Klik op een paneel of een stijl om het type ervan in te stellen; Shift voegt toe aan de selectie."
 
-#: crates/ui-egui/src/railingtype.rs:744
+#: crates/ui-egui/src/railingtype.rs:803
 msgid "Click a part in the picture to change it."
 msgstr "Klik op een onderdeel in de afbeelding om het te wijzigen."
 
@@ -5812,7 +5804,7 @@ msgstr "Verbonden ruimte"
 msgid "Connected to"
 msgstr "Verbonden met"
 
-#: crates/ui-egui/src/railingtype.rs:357
+#: crates/ui-egui/src/railingtype.rs:408
 msgid "Connections"
 msgstr "Verbindingen"
 
@@ -5947,7 +5939,7 @@ msgstr "Omgeving"
 msgid "Continuous"
 msgstr "Doorlopend"
 
-#: crates/ui-egui/src/railingtype.rs:936
+#: crates/ui-egui/src/railingtype.rs:995
 msgid "Continuous (joined on a slope)"
 msgstr "Doorlopend (verbonden op een helling)"
 
@@ -6885,7 +6877,7 @@ msgstr "Zaagplan (CU): hoeveel handelsstaven van de ingetypte lengte er te kopen
 msgid "Cut Plane"
 msgstr "Snijvlak"
 
-#: crates/ui-egui/src/railingtype.rs:584
+#: crates/ui-egui/src/railingtype.rs:643
 msgid "Cut across"
 msgstr "Dwarsdoorsnede"
 
@@ -7282,7 +7274,7 @@ msgstr "Hoekpunt verwijderen: klik op een hoek van een polylijn of een punt van 
 msgid "Delete Wire Type"
 msgstr "Draadtype verwijderen"
 
-#: crates/ui-egui/src/railingtype.rs:1171
+#: crates/ui-egui/src/railingtype.rs:1230
 msgid "Delete from Pattern"
 msgstr "Uit patroon verwijderen"
 
@@ -7432,7 +7424,7 @@ msgstr "Hangt af van: {}"
 msgid "Depth"
 msgstr "Diepte"
 
-#: crates/ui-egui/src/railingtype.rs:394
+#: crates/ui-egui/src/railingtype.rs:449
 msgid "Depth (along)"
 msgstr "Diepte (in lengterichting)"
 
@@ -7609,8 +7601,8 @@ msgstr "Dialoogvenster"
 #: crates/core/src/fixtures.rs:216
 #: crates/ui-egui/src/editor/document.rs:497
 #: crates/ui-egui/src/lib.rs:6699
-#: crates/ui-egui/src/railingtype.rs:330
-#: crates/ui-egui/src/railingtype.rs:392
+#: crates/ui-egui/src/railingtype.rs:381
+#: crates/ui-egui/src/railingtype.rs:447
 #: crates/ui-egui/src/reinforce.rs:51
 #: crates/ui-egui/src/reinforce.rs:59
 #: crates/ui-egui/src/reinforce.rs:66
@@ -7866,6 +7858,10 @@ msgstr "Ontkoppelen: alleen een werkvlak op een referentievlak volgt dat vlak; d
 #: crates/ui-egui/src/workplane.rs:279
 msgid "Dissociate: the work plane left where its reference plane is now, no longer following it"
 msgstr "Ontkoppelen: het werkvlak blijft waar zijn referentievlak nu is en volgt het niet meer"
+
+#: crates/ui-egui/src/railingtype.rs:131
+msgid "Distance"
+msgstr ""
 
 #: crates/core/src/fixtures.rs:298
 msgid "Distribution Board"
@@ -8262,7 +8258,7 @@ msgstr "Testscript"
 #: crates/ui-egui/src/browser.rs:1598
 #: crates/ui-egui/src/materials.rs:372
 #: crates/ui-egui/src/publisher.rs:621
-#: crates/ui-egui/src/railingtype.rs:272
+#: crates/ui-egui/src/railingtype.rs:323
 #: crates/ui-rune/src/messages.rs:115
 msgid "Duplicate"
 msgstr "Dupliceren"
@@ -8592,11 +8588,11 @@ msgstr "Groep bewerken: wijzig de leden; Voltooien wijzigt elke groep van dit ty
 msgid "Edit Group: only the group's members can be picked and changed; the rest is greyed. Finish Edit Group keeps it."
 msgstr "Groep bewerken: alleen de leden van de groep kunnen gekozen en gewijzigd worden; de rest is grijs. Groep bewerken voltooien bewaart de wijzigingen."
 
-#: crates/ui-egui/src/railingtype.rs:860
+#: crates/ui-egui/src/railingtype.rs:919
 msgid "Edit Hosts"
 msgstr "Hosts bewerken"
 
-#: crates/ui-egui/src/railingtype.rs:859
+#: crates/ui-egui/src/railingtype.rs:918
 msgid "Edit Hosts: pick the stairs, ramps, floors, roofs and toposolids the railing stands on"
 msgstr "Hosts bewerken: kies de trappen, hellingbanen, vloeren, daken en toposolids waarop de leuning staat"
 
@@ -8623,11 +8619,11 @@ msgstr "Optie bewerken: nieuwe elementen worden in deze optie gemaakt, en de wee
 msgid "Edit Parameter"
 msgstr "Parameter bewerken"
 
-#: crates/ui-egui/src/railingtype.rs:856
+#: crates/ui-egui/src/railingtype.rs:915
 msgid "Edit Path"
 msgstr "Pad bewerken"
 
-#: crates/ui-egui/src/railingtype.rs:855
+#: crates/ui-egui/src/railingtype.rs:914
 msgid "Edit Path: draw the line the railing follows again, in plan"
 msgstr "Pad bewerken: teken de lijn die de leuning volgt opnieuw, in een plattegrond"
 
@@ -8664,7 +8660,7 @@ msgstr "Profiel bewerken: schets de omtrek van de wand, en eventuele openingen, 
 msgid "Edit Railing Path"
 msgstr "Leuningpad bewerken"
 
-#: crates/ui-egui/src/railingtype.rs:720
+#: crates/ui-egui/src/railingtype.rs:779
 msgid "Edit Railing: {}"
 msgstr "Leuning bewerken: {}"
 
@@ -9078,6 +9074,10 @@ msgstr "Einde Z"
 msgid "End and Close"
 msgstr "Beëindigen en sluiten"
 
+#: crates/ui-egui/src/railingtype.rs:468
+msgid "End newel"
+msgstr ""
+
 #: crates/ui-egui/src/cowork.rs:446
 msgid "End the Co-Work session?"
 msgstr "De Co-Work-sessie beëindigen?"
@@ -9101,7 +9101,7 @@ msgstr "Afstand in de eindzone"
 msgid "Endpoint"
 msgstr "Eindpunt"
 
-#: crates/ui-egui/src/railingtype.rs:362
+#: crates/ui-egui/src/railingtype.rs:413
 msgid "Ends"
 msgstr "Uiteinden"
 
@@ -9218,6 +9218,10 @@ msgstr "Elke afdrukset staat hier al in elk formaat"
 #: crates/ui-egui/src/properties.rs:4086
 msgid "Every slope-defining edge uses the new pitch. Upright edges keep their settings."
 msgstr "Elke hellingsbepalende rand krijgt de nieuwe helling. Verticale randen behouden hun instellingen."
+
+#: crates/ui-egui/src/railingtype.rs:143
+msgid "Every tread has this many balusters, evenly along the flight. On landings and level runs they are spread evenly, no more than the space between apart."
+msgstr ""
 
 #: crates/ui-egui/src/lib.rs:7012
 msgid "Every view is on a sheet."
@@ -9425,13 +9429,13 @@ msgstr "Exporteren…"
 msgid "Exposure class"
 msgstr "Blootstellingsklasse"
 
-#: crates/ui-egui/src/railingtype.rs:364
-#: crates/ui-egui/src/railingtype.rs:1128
+#: crates/ui-egui/src/railingtype.rs:415
+#: crates/ui-egui/src/railingtype.rs:1187
 msgid "Extend at the end"
 msgstr "Verlengen aan het einde"
 
-#: crates/ui-egui/src/railingtype.rs:363
-#: crates/ui-egui/src/railingtype.rs:1127
+#: crates/ui-egui/src/railingtype.rs:414
+#: crates/ui-egui/src/railingtype.rs:1186
 msgid "Extend at the start"
 msgstr "Verlengen aan het begin"
 
@@ -10035,7 +10039,7 @@ msgstr "Fijn"
 #: crates/core/src/import.rs:2191
 #: crates/ui-egui/src/notes.rs:491
 #: crates/ui-egui/src/properties.rs:1460
-#: crates/ui-egui/src/railingtype.rs:846
+#: crates/ui-egui/src/railingtype.rs:905
 #: crates/ui-egui/src/sketch.rs:663
 #: crates/ui-egui/src/sketch.rs:1607
 #: crates/ui-egui/src/sketch.rs:1610
@@ -10135,7 +10139,7 @@ msgstr "Voltooi of annuleer eerst de schets: de lijnen van een patroon worden in
 msgid "Finish with a riser onto the floor above. Off, the last tread is level with that floor."
 msgstr "Eindigen met een optrede naar de vloer erboven. Uitgeschakeld ligt de laatste aantrede gelijk met die vloer."
 
-#: crates/ui-egui/src/railingtype.rs:844
+#: crates/ui-egui/src/railingtype.rs:903
 msgid "Finish: stop editing the hosts"
 msgstr "Voltooien: stoppen met het bewerken van de dragende elementen"
 
@@ -10382,8 +10386,8 @@ msgstr "Vloer op vlak"
 msgid "Floor by Face (FB): a floor on the selected masses' top faces"
 msgstr "Vloer op vlak (FB): een vloer op de bovenvlakken van de geselecteerde massa's"
 
-#: crates/ui-egui/src/railingtype.rs:423
-#: crates/ui-egui/src/railingtype.rs:426
+#: crates/ui-egui/src/railingtype.rs:478
+#: crates/ui-egui/src/railingtype.rs:481
 msgid "Floor or stair"
 msgstr "Vloer of trap"
 
@@ -10825,15 +10829,15 @@ msgstr "Uit een projectparameter"
 msgid "From the Project Base Point"
 msgstr "Vanaf het projectbasispunt"
 
-#: crates/ui-egui/src/railingtype.rs:443
+#: crates/ui-egui/src/railingtype.rs:508
 msgid "From the centre"
 msgstr "Vanaf het midden"
 
-#: crates/ui-egui/src/railingtype.rs:444
+#: crates/ui-egui/src/railingtype.rs:509
 msgid "From the end"
 msgstr "Vanaf het einde"
 
-#: crates/ui-egui/src/railingtype.rs:442
+#: crates/ui-egui/src/railingtype.rs:507
 msgid "From the start"
 msgstr "Vanaf het begin"
 
@@ -10908,11 +10912,11 @@ msgstr "Puntgevels"
 msgid "Gap"
 msgstr "Spleet"
 
-#: crates/ui-egui/src/railingtype.rs:525
+#: crates/ui-egui/src/railingtype.rs:584
 msgid "Gap at the posts"
 msgstr "Ruimte bij de stijlen"
 
-#: crates/ui-egui/src/railingtype.rs:522
+#: crates/ui-egui/src/railingtype.rs:581
 msgid "Gap at the top"
 msgstr "Ruimte bovenaan"
 
@@ -10926,8 +10930,8 @@ msgstr "Afstand tot element"
 msgid "Gate Valve"
 msgstr "Schuifafsluiter"
 
-#: crates/ui-egui/src/railingtype.rs:317
-#: crates/ui-egui/src/railingtype.rs:374
+#: crates/ui-egui/src/railingtype.rs:368
+#: crates/ui-egui/src/railingtype.rs:425
 msgid "General"
 msgstr "Algemeen"
 
@@ -11011,12 +11015,12 @@ msgstr "Ga naar weergave"
 msgid "Go to"
 msgstr "Ga naar"
 
-#: crates/ui-egui/src/railingtype.rs:431
-#: crates/ui-egui/src/railingtype.rs:521
+#: crates/ui-egui/src/railingtype.rs:486
+#: crates/ui-egui/src/railingtype.rs:580
 msgid "Goes up to"
 msgstr "Gaat tot"
 
-#: crates/ui-egui/src/railingtype.rs:937
+#: crates/ui-egui/src/railingtype.rs:996
 msgid "Gooseneck (level, then up)"
 msgstr "Zwanenhals (horizontaal, dan omhoog)"
 
@@ -11428,7 +11432,7 @@ msgstr "Ontwerptemperatuur voor verwarming"
 #: crates/ui-egui/src/properties.rs:763
 #: crates/ui-egui/src/properties.rs:3932
 #: crates/ui-egui/src/properties.rs:5481
-#: crates/ui-egui/src/railingtype.rs:1113
+#: crates/ui-egui/src/railingtype.rs:1172
 #: crates/ui-rune/src/options.rs:406
 msgid "Height"
 msgstr "Hoogte"
@@ -11443,7 +11447,7 @@ msgstr "Hoogteverschuiving vanaf niveau"
 msgid "Height Offset:"
 msgstr "Hoogteverschuiving:"
 
-#: crates/ui-egui/src/railingtype.rs:518
+#: crates/ui-egui/src/railingtype.rs:577
 msgid "Height above floor"
 msgstr "Hoogte boven vloer"
 
@@ -11455,11 +11459,11 @@ msgstr "Hoogte van een gebouw zonder hoogte: `{}` is geen lengte"
 msgid "Height of a level: `{}` is not a length"
 msgstr "Hoogte van een niveau: `{}` is geen lengte"
 
-#: crates/ui-egui/src/railingtype.rs:345
+#: crates/ui-egui/src/railingtype.rs:396
 msgid "Height of its top"
 msgstr "Hoogte van de bovenkant"
 
-#: crates/ui-egui/src/railingtype.rs:332
+#: crates/ui-egui/src/railingtype.rs:383
 msgid "Height of the bar"
 msgstr "Hoogte van de staaf"
 
@@ -11500,7 +11504,7 @@ msgid "Hidden Line and Wireframe always draw their edges"
 msgstr "Verborgen lijn en Draadmodel tekenen altijd hun randen"
 
 #: crates/core/src/lines.rs:216
-#: crates/ui-egui/src/railingtype.rs:978
+#: crates/ui-egui/src/railingtype.rs:1037
 msgid "Hidden Lines"
 msgstr "Verborgen lijnen"
 
@@ -11816,7 +11820,7 @@ msgstr ""
 msgid "How steep this flight is. On a ramp drawn along a line, type it in any of the three: the flight grows or shrinks to climb what it did"
 msgstr "Hoe steil dit hellend vlak is. Bij een hellingbaan die langs een lijn getekend is, typ je die in een van de drie: het hellend vlak wordt langer of korter om hetzelfde hoogteverschil te overbruggen"
 
-#: crates/ui-egui/src/railingtype.rs:537
+#: crates/ui-egui/src/railingtype.rs:596
 msgid "How the rails connect at a landing, and how the railing shows on plans, are in Type Properties."
 msgstr "Hoe de leuningen aansluiten bij een bordes, en hoe de leuning in plattegronden verschijnt, staat in Typeeigenschappen."
 
@@ -12861,7 +12865,7 @@ msgstr "Kilometer per uur"
 #: crates/ui-egui/src/editor/connectors.rs:245
 #: crates/ui-egui/src/framing_ui.rs:765
 #: crates/ui-egui/src/framing_ui.rs:845
-#: crates/ui-egui/src/railingtype.rs:380
+#: crates/ui-egui/src/railingtype.rs:431
 #: crates/ui-rune/src/discipline/framing_system.rs:243
 #: crates/ui-rune/src/messages.rs:191
 #: crates/ui-rune/src/props/table.rs:106
@@ -13481,7 +13485,7 @@ msgstr "Fase-fase"
 msgid "Line to neutral"
 msgstr "Fase-nul"
 
-#: crates/ui-egui/src/railingtype.rs:475
+#: crates/ui-egui/src/railingtype.rs:539
 msgid "Line up with steps"
 msgstr "Uitlijnen met de treden"
 
@@ -14338,13 +14342,13 @@ msgstr "Eigenschappen overgenomen: type '{}' toegepast op {} element(en)"
 #: crates/ui-egui/src/properties.rs:2104
 #: crates/ui-egui/src/properties.rs:5457
 #: crates/ui-egui/src/properties.rs:5772
-#: crates/ui-egui/src/railingtype.rs:354
-#: crates/ui-egui/src/railingtype.rs:355
-#: crates/ui-egui/src/railingtype.rs:506
-#: crates/ui-egui/src/railingtype.rs:507
-#: crates/ui-egui/src/railingtype.rs:529
-#: crates/ui-egui/src/railingtype.rs:530
-#: crates/ui-egui/src/railingtype.rs:1141
+#: crates/ui-egui/src/railingtype.rs:405
+#: crates/ui-egui/src/railingtype.rs:406
+#: crates/ui-egui/src/railingtype.rs:565
+#: crates/ui-egui/src/railingtype.rs:566
+#: crates/ui-egui/src/railingtype.rs:588
+#: crates/ui-egui/src/railingtype.rs:589
+#: crates/ui-egui/src/railingtype.rs:1200
 #: crates/ui-rune/src/discipline/framing_members.rs:248
 #: crates/ui-rune/src/discipline/framing_system.rs:263
 #: crates/ui-rune/src/ui/types.rs:130
@@ -15153,7 +15157,7 @@ msgstr "Dikte van de monolithische plaat"
 msgid "More parameters"
 msgstr "Meer parameters"
 
-#: crates/ui-egui/src/railingtype.rs:451
+#: crates/ui-egui/src/railingtype.rs:517
 msgid "Most space between"
 msgstr "Grootste tussenruimte"
 
@@ -15381,8 +15385,8 @@ msgstr "NIET OMSLOTEN"
 #: crates/ui-egui/src/properties.rs:4845
 #: crates/ui-egui/src/properties.rs:6800
 #: crates/ui-egui/src/pyaddins.rs:1116
-#: crates/ui-egui/src/railingtype.rs:318
-#: crates/ui-egui/src/railingtype.rs:375
+#: crates/ui-egui/src/railingtype.rs:369
+#: crates/ui-egui/src/railingtype.rs:426
 #: crates/ui-egui/src/texttypes.rs:361
 #: crates/ui-egui/src/workplane.rs:295
 #: crates/ui-rune/src/discipline/framing_system.rs:244
@@ -15710,6 +15714,10 @@ msgstr "Nieuw type"
 msgid "New {}"
 msgstr "Nieuw: {}"
 
+#: crates/ui-egui/src/railingtype.rs:466
+msgid "Newels"
+msgstr ""
+
 #: crates/ui-egui/src/texttypes.rs:296
 msgid "New…"
 msgstr ""
@@ -16010,9 +16018,9 @@ msgstr "Niet-genormaliseerde krommeparameter"
 #: crates/ui-egui/src/properties.rs:5247
 #: crates/ui-egui/src/properties.rs:5499
 #: crates/ui-egui/src/pyaddins.rs:902
-#: crates/ui-egui/src/railingtype.rs:251
-#: crates/ui-egui/src/railingtype.rs:286
-#: crates/ui-egui/src/railingtype.rs:1143
+#: crates/ui-egui/src/railingtype.rs:302
+#: crates/ui-egui/src/railingtype.rs:337
+#: crates/ui-egui/src/railingtype.rs:1202
 #: crates/ui-egui/src/reinforce.rs:524
 #: crates/ui-egui/src/reinforce.rs:526
 #: crates/ui-egui/src/sectiontypes.rs:146
@@ -16407,6 +16415,10 @@ msgstr "Elke trede in de plattegrond nummeren, van onder naar boven."
 msgid "Number of Poles"
 msgstr "Aantal polen"
 
+#: crates/ui-egui/src/railingtype.rs:132
+msgid "Number per tread"
+msgstr ""
+
 #: crates/ui-egui/src/lib.rs:8304
 msgid "Number:"
 msgstr "Nummer:"
@@ -16708,7 +16720,7 @@ msgstr "OmniClass-titel"
 msgid "On"
 msgstr "Aan"
 
-#: crates/ui-egui/src/railingtype.rs:972
+#: crates/ui-egui/src/railingtype.rs:1031
 msgid "On Its Own Level"
 msgstr "Op het eigen niveau"
 
@@ -16716,23 +16728,19 @@ msgstr "Op het eigen niveau"
 msgid "On Line"
 msgstr "Op lijn"
 
-#: crates/ui-egui/src/railingtype.rs:456
-msgid "On each tread"
-msgstr ""
-
-#: crates/ui-egui/src/railingtype.rs:481
+#: crates/ui-egui/src/railingtype.rs:545
 msgid "On every … step"
 msgstr "Op elke … trede"
 
-#: crates/ui-egui/src/railingtype.rs:972
+#: crates/ui-egui/src/railingtype.rs:1031
 msgid "On the Level Above"
 msgstr "Op het niveau erboven"
 
-#: crates/ui-egui/src/railingtype.rs:972
+#: crates/ui-egui/src/railingtype.rs:1031
 msgid "On the Level Below"
 msgstr "Op het niveau eronder"
 
-#: crates/ui-egui/src/railingtype.rs:484
+#: crates/ui-egui/src/railingtype.rs:548
 msgid "On the first and last step of each flight"
 msgstr "Op de eerste en laatste trede van elke trapsteek"
 
@@ -16742,6 +16750,10 @@ msgstr "Aan: 1 × 1 op 1:100 wordt 100 × 100 in het model. Uit: het blijft 1 ×
 
 #: crates/ui-egui/src/editor/options.rs:115
 msgid "On: its sheets print the standard's folding marks. Off: none."
+msgstr ""
+
+#: crates/ui-egui/src/railingtype.rs:133
+msgid "One in each bay"
 msgstr ""
 
 #: crates/ui-egui/src/framing_ui.rs:995
@@ -16775,10 +16787,6 @@ msgstr "Alleen de leden ervan kunnen gekozen en gewijzigd worden; de rest is gri
 #: crates/ui-egui/src/properties.rs:8112
 msgid "Only number, length, area and volume fields calculate totals."
 msgstr ""
-
-#: crates/ui-egui/src/railingtype.rs:437
-msgid "Only one in each bay"
-msgstr "Slechts één per travee"
 
 #: crates/ui-egui/src/editor/visibility.rs:90
 #: crates/ui-rune/src/messages.rs:268
@@ -17335,10 +17343,10 @@ msgstr "Paletten"
 #: crates/ui-egui/src/curtain.rs:219
 #: crates/ui-egui/src/curtain.rs:654
 #: crates/ui-egui/src/properties.rs:4904
-#: crates/ui-egui/src/railingtype.rs:242
-#: crates/ui-egui/src/railingtype.rs:247
-#: crates/ui-egui/src/railingtype.rs:513
-#: crates/ui-egui/src/railingtype.rs:1049
+#: crates/ui-egui/src/railingtype.rs:293
+#: crates/ui-egui/src/railingtype.rs:298
+#: crates/ui-egui/src/railingtype.rs:572
+#: crates/ui-egui/src/railingtype.rs:1108
 #: crates/ui-rune/src/discipline/curtain.rs:77
 msgid "Panel"
 msgstr "Verdeelinrichting"
@@ -17480,7 +17488,7 @@ msgstr "Parameter:"
 #: crates/ui-egui/src/parameters.rs:989
 #: crates/ui-egui/src/parameters.rs:1569
 #: crates/ui-egui/src/parameters.rs:1990
-#: crates/ui-egui/src/railingtype.rs:886
+#: crates/ui-egui/src/railingtype.rs:945
 #: crates/ui-rune/src/family/dialogs/purge.rs:79
 msgid "Parameters"
 msgstr "Parameters"
@@ -17666,7 +17674,7 @@ msgstr "Patroongrafiek"
 msgid "Pattern Name"
 msgstr "Patroonnaam"
 
-#: crates/ui-egui/src/railingtype.rs:448
+#: crates/ui-egui/src/railingtype.rs:513
 msgid "Pattern offset"
 msgstr "Patroonverschuiving"
 
@@ -17965,7 +17973,7 @@ msgstr "Kies eerst een kaartstelsel: breedte- en lengtegraad worden ermee naar h
 msgid "Pick a parameter of the shared parameters file."
 msgstr "Kies een parameter uit het bestand met gedeelde parameters."
 
-#: crates/ui-egui/src/railingtype.rs:536
+#: crates/ui-egui/src/railingtype.rs:595
 msgid "Pick a part on the left or in the picture to change it."
 msgstr "Kies links of in de afbeelding een onderdeel om het te wijzigen."
 
@@ -18726,7 +18734,11 @@ msgstr ""
 msgid "Places"
 msgstr "Locaties"
 
-#: crates/ui-egui/src/railingtype.rs:446
+#: crates/ui-egui/src/railingtype.rs:145
+msgid "Places a single baluster in each bay. Add several, each with its own place, to build a pattern."
+msgstr ""
+
+#: crates/ui-egui/src/railingtype.rs:511
 msgid "Placing"
 msgstr "Plaatsing"
 
@@ -18987,7 +18999,7 @@ msgstr "Staand"
 
 #: crates/ui-egui/src/properties.rs:599
 #: crates/ui-egui/src/properties.rs:618
-#: crates/ui-egui/src/railingtype.rs:344
+#: crates/ui-egui/src/railingtype.rs:395
 #: crates/ui-egui/src/underlay.rs:439
 #: crates/ui-rune/src/discipline/underlayset.rs:153
 #: crates/ui-rune/src/props/table.rs:416
@@ -19010,12 +19022,12 @@ msgstr "Positie op werkvlak"
 msgid "Positioning"
 msgstr "Positionering"
 
-#: crates/ui-egui/src/railingtype.rs:378
-#: crates/ui-egui/src/railingtype.rs:1047
+#: crates/ui-egui/src/railingtype.rs:429
+#: crates/ui-egui/src/railingtype.rs:1106
 msgid "Post"
 msgstr "Staander"
 
-#: crates/ui-egui/src/railingtype.rs:373
+#: crates/ui-egui/src/railingtype.rs:424
 msgid "Post: {}"
 msgstr "Staander: {}"
 
@@ -19025,15 +19037,15 @@ msgid "Postpone"
 msgstr "Uitstellen"
 
 #: crates/core/src/graphics.rs:193
-#: crates/ui-egui/src/railingtype.rs:245
+#: crates/ui-egui/src/railingtype.rs:296
 msgid "Posts"
 msgstr "Staanders"
 
-#: crates/ui-egui/src/railingtype.rs:324
+#: crates/ui-egui/src/railingtype.rs:375
 msgid "Posts and balusters can go up to a rail by its name."
 msgstr "Staanders en balusters kunnen tot aan een leuningregel lopen, aangeduid met de naam ervan."
 
-#: crates/ui-egui/src/railingtype.rs:495
+#: crates/ui-egui/src/railingtype.rs:559
 msgid "Posts go at the ends, at corners and where landings start, turn and end. Between them they are no more than this far apart. On a stair they can stand on every few steps instead: the count starts again after each post."
 msgstr "Staanders komen aan de uiteinden, op hoeken en waar bordessen beginnen, draaien en eindigen. Daartussen staan ze niet verder dan deze afstand uit elkaar. Op een trap kunnen ze in plaats daarvan om de zoveel treden staan: na elke staander begint het tellen opnieuw."
 
@@ -19122,7 +19134,7 @@ msgstr "Voorinstelling: {}"
 msgid "Presets"
 msgstr "Voorinstellingen"
 
-#: crates/ui-egui/src/railingtype.rs:1089
+#: crates/ui-egui/src/railingtype.rs:1148
 msgid "Press Tab over a part to pick it alone."
 msgstr "Druk op Tab boven een onderdeel om alleen dat te kiezen."
 
@@ -19225,7 +19237,7 @@ msgstr "Productinformatie"
 #: crates/core/src/schedule.rs:903
 #: crates/ui-egui/src/editor/extrusion.rs:219
 #: crates/ui-egui/src/presets.rs:391
-#: crates/ui-egui/src/railingtype.rs:326
+#: crates/ui-egui/src/railingtype.rs:377
 #: crates/ui-egui/src/settings.rs:777
 #: crates/ui-rune/src/ui/settings.rs:121
 msgid "Profile"
@@ -19567,7 +19579,7 @@ msgstr "{} opruimen"
 msgid "Purged {} unused."
 msgstr "{} ongebruikte verwijderd."
 
-#: crates/ui-egui/src/railingtype.rs:1086
+#: crates/ui-egui/src/railingtype.rs:1145
 msgid "Put Back Deleted Parts ({})"
 msgstr "Verwijderde onderdelen terugzetten ({})"
 
@@ -19668,30 +19680,30 @@ msgstr "Straal:"
 msgid "Rafter"
 msgstr "Spoor"
 
-#: crates/ui-egui/src/railingtype.rs:1046
+#: crates/ui-egui/src/railingtype.rs:1105
 msgid "Rail"
 msgstr "Leuningregel"
 
-#: crates/ui-egui/src/railingtype.rs:965
+#: crates/ui-egui/src/railingtype.rs:1024
 msgid "Rail Connection"
 msgstr "Leuningregelverbinding"
 
-#: crates/ui-egui/src/railingtype.rs:966
-#: crates/ui-egui/src/railingtype.rs:989
+#: crates/ui-egui/src/railingtype.rs:1025
+#: crates/ui-egui/src/railingtype.rs:1048
 msgid "Rail Runs On By"
 msgstr "Leuningregel loopt door over"
 
-#: crates/ui-egui/src/railingtype.rs:315
+#: crates/ui-egui/src/railingtype.rs:366
 msgid "Rail: {}"
 msgstr "Leuningregel: {}"
 
 #: crates/core/src/commands.rs:1606
-#: crates/ui-egui/src/railingtype.rs:854
+#: crates/ui-egui/src/railingtype.rs:913
 msgid "Railing"
 msgstr "Leuning"
 
 #: crates/core/src/commands.rs:1618
-#: crates/ui-egui/src/railingtype.rs:835
+#: crates/ui-egui/src/railingtype.rs:894
 msgid "Railing Hosts"
 msgstr "Hosts van de leuning"
 
@@ -19699,7 +19711,7 @@ msgstr "Hosts van de leuning"
 msgid "Railing Part"
 msgstr "Leuningonderdeel"
 
-#: crates/ui-egui/src/railingtype.rs:690
+#: crates/ui-egui/src/railingtype.rs:749
 msgid "Railing height: {}"
 msgstr "Leuninghoogte: {}"
 
@@ -19714,7 +19726,7 @@ msgid "Railings"
 msgstr "Leuningen"
 
 #: crates/core/src/graphics.rs:192
-#: crates/ui-egui/src/railingtype.rs:244
+#: crates/ui-egui/src/railingtype.rs:295
 msgid "Rails"
 msgstr "Leuningregels"
 
@@ -19986,7 +19998,7 @@ msgstr "Herstelkopie: {}"
 #: crates/ui-egui/src/leveltypes.rs:199
 #: crates/ui-egui/src/leveltypes.rs:205
 #: crates/ui-egui/src/leveltypes.rs:214
-#: crates/ui-egui/src/railingtype.rs:289
+#: crates/ui-egui/src/railingtype.rs:340
 msgid "Rectangle"
 msgstr "Rechthoek"
 
@@ -20311,8 +20323,8 @@ msgstr "De sleutel onthouden"
 #: crates/ui-egui/src/properties.rs:6868
 #: crates/ui-egui/src/properties.rs:7665
 #: crates/ui-egui/src/publisher.rs:818
-#: crates/ui-egui/src/railingtype.rs:275
-#: crates/ui-egui/src/railingtype.rs:841
+#: crates/ui-egui/src/railingtype.rs:326
+#: crates/ui-egui/src/railingtype.rs:900
 #: crates/ui-rune/src/discipline/codecheck.rs:490
 #: crates/ui-rune/src/ui/start.rs:34
 msgid "Remove"
@@ -20351,7 +20363,7 @@ msgstr "Regelwerk verwijderen"
 msgid "Remove Framing: the selected walls, floors and roofs framed no more; their framing type stays in the project"
 msgstr "Regelwerk verwijderen: de geselecteerde wanden, vloeren en daken krijgen geen regelwerk meer; hun regelwerktype blijft in het project"
 
-#: crates/ui-egui/src/railingtype.rs:807
+#: crates/ui-egui/src/railingtype.rs:866
 msgid "Remove Host: click a highlighted host. The railing will stop following it. Click Remove again to stop."
 msgstr "Host verwijderen: klik op een gemarkeerde host. De leuning volgt die dan niet meer. Klik opnieuw op Verwijderen om te stoppen."
 
@@ -20438,11 +20450,11 @@ msgstr "Deze aanvulling verwijderen"
 msgid "Remove this rule from the amendment. The value from the code below it is used again."
 msgstr "Deze regel uit de aanvulling verwijderen. De waarde uit het onderliggende bouwvoorschrift wordt opnieuw gebruikt."
 
-#: crates/ui-egui/src/railingtype.rs:255
+#: crates/ui-egui/src/railingtype.rs:306
 msgid "Remove {}"
 msgstr "{} verwijderen"
 
-#: crates/ui-egui/src/railingtype.rs:840
+#: crates/ui-egui/src/railingtype.rs:899
 msgid "Remove: click a highlighted host to take it away from the railing"
 msgstr "Verwijderen: klik op een gemarkeerde host om die van de leuning los te maken"
 
@@ -21330,7 +21342,7 @@ msgstr "Rotatie Z"
 msgid "Round"
 msgstr "Rond"
 
-#: crates/ui-egui/src/railingtype.rs:359
+#: crates/ui-egui/src/railingtype.rs:410
 msgid "Round at corners"
 msgstr "Afronden in de hoeken"
 
@@ -21342,7 +21354,7 @@ msgstr "De hoeken van de looplijn afronden waar ze op een bordes draait, in plaa
 msgid "Round the walk line's corners where it turns, instead of turning them square."
 msgstr "De hoeken van de looplijn afronden waar ze draait, in plaats van haaks."
 
-#: crates/ui-egui/src/railingtype.rs:358
+#: crates/ui-egui/src/railingtype.rs:409
 msgid "Round where the slope changes"
 msgstr "Afronden waar de helling verandert"
 
@@ -21465,6 +21477,10 @@ msgstr "Zelfde parameter"
 #: crates/ui-egui/src/clipboard.rs:550
 msgid "Same Place"
 msgstr "Zelfde plaats"
+
+#: crates/ui-egui/src/railingtype.rs:462
+msgid "Same as posts"
+msgstr ""
 
 #: crates/ui-egui/src/properties.rs:479
 #: crates/ui-egui/src/properties.rs:493
@@ -22373,7 +22389,7 @@ msgstr "Verzenden"
 msgid "Sent to {}."
 msgstr "Verzonden naar {}."
 
-#: crates/ui-egui/src/railingtype.rs:938
+#: crates/ui-egui/src/railingtype.rs:997
 msgid "Separate (each rail ends)"
 msgstr "Gescheiden (elke leuningregel eindigt)"
 
@@ -22503,11 +22519,11 @@ msgid "Shaft Opening: click two opposite corners; it cuts the floors, ceilings a
 msgstr "Schachtopening: klik op twee tegenoverliggende hoeken; ze snijdt de vloeren, plafonds en daken waar ze doorheen loopt"
 
 #: crates/core/src/schedule.rs:1172
-#: crates/ui-egui/src/railingtype.rs:325
-#: crates/ui-egui/src/railingtype.rs:328
-#: crates/ui-egui/src/railingtype.rs:384
-#: crates/ui-egui/src/railingtype.rs:386
-#: crates/ui-egui/src/railingtype.rs:514
+#: crates/ui-egui/src/railingtype.rs:376
+#: crates/ui-egui/src/railingtype.rs:379
+#: crates/ui-egui/src/railingtype.rs:439
+#: crates/ui-egui/src/railingtype.rs:441
+#: crates/ui-egui/src/railingtype.rs:573
 #: crates/ui-egui/src/steel.rs:191
 msgid "Shape"
 msgstr "Vorm"
@@ -22523,10 +22539,6 @@ msgstr "Vormhandvatpunt"
 #: crates/ui-egui/src/adaptive_editor.rs:624
 msgid "Shape Handle Point (Adaptive)"
 msgstr "Vormhandvatpunt (adaptief)"
-
-#: crates/ui-egui/src/railingtype.rs:411
-msgid "Shape at the ends"
-msgstr ""
 
 #: crates/ui-egui/src/coordinates.rs:1511
 #: crates/ui-egui/src/editor/options.rs:20
@@ -22890,18 +22902,18 @@ msgstr ""
 msgid "Side"
 msgstr "Zijde"
 
-#: crates/ui-egui/src/railingtype.rs:346
-#: crates/ui-egui/src/railingtype.rs:489
-#: crates/ui-egui/src/railingtype.rs:526
+#: crates/ui-egui/src/railingtype.rs:397
+#: crates/ui-egui/src/railingtype.rs:553
+#: crates/ui-egui/src/railingtype.rs:585
 msgid "Side offset"
 msgstr "Zijdelingse verschuiving"
 
-#: crates/ui-egui/src/railingtype.rs:583
+#: crates/ui-egui/src/railingtype.rs:642
 msgid "Side view"
 msgstr "Zijaanzicht"
 
 #: crates/ui-egui/src/editor/sketch.rs:1897
-#: crates/ui-egui/src/railingtype.rs:524
+#: crates/ui-egui/src/railingtype.rs:583
 #: crates/ui-egui/src/reinforce.rs:186
 #: crates/ui-rune/src/messages.rs:334
 msgid "Sides"
@@ -23301,10 +23313,6 @@ msgstr "Snaps: waar een gekozen punt op blijft plakken (uiteinden, middens, krui
 msgid "Snaps: what this family's plans stick to while its symbols are drawn"
 msgstr "Snaps: waarop de plattegronden van deze familie snappen terwijl de symbolen getekend worden"
 
-#: crates/ui-egui/src/railingtype.rs:457
-msgid "So many balusters on every tread, evenly along the flight. 0 to space them there as elsewhere."
-msgstr ""
-
 #: crates/core/src/family.rs:4486
 msgid "Sofa"
 msgstr "Bank"
@@ -23428,9 +23436,17 @@ msgstr "Vrije plaats"
 msgid "Space Category from"
 msgstr "Ruimtecategorie uit"
 
-#: crates/ui-egui/src/railingtype.rs:451
+#: crates/ui-egui/src/railingtype.rs:518
 msgid "Space between"
 msgstr "Tussenruimte"
+
+#: crates/ui-egui/src/railingtype.rs:519
+msgid "Space between on landings"
+msgstr ""
+
+#: crates/ui-egui/src/railingtype.rs:494
+msgid "Space by"
+msgstr ""
 
 #: crates/ui-egui/src/lib.rs:8710
 msgid "Space flips the hand or facing; the flip controls on the plan do the same."
@@ -23442,7 +23458,7 @@ msgstr "Spatie draait de draairichting of gebruikszijde om; de omdraaiknoppen op
 #: crates/ui-egui/src/framing_ui.rs:816
 #: crates/ui-egui/src/linestyles/creator.rs:193
 #: crates/ui-egui/src/properties.rs:1789
-#: crates/ui-egui/src/railingtype.rs:435
+#: crates/ui-egui/src/railingtype.rs:490
 #: crates/ui-egui/src/reinforce.rs:67
 #: crates/ui-egui/src/reinforce.rs:89
 #: crates/ui-egui/src/reinforce.rs:151
@@ -23606,7 +23622,7 @@ msgstr "Naam van het hoogtepeiltype"
 msgid "Spot elevations owned by this standard"
 msgstr "Hoogtepeilen die bij deze norm horen"
 
-#: crates/ui-egui/src/railingtype.rs:441
+#: crates/ui-egui/src/railingtype.rs:506
 msgid "Spread evenly"
 msgstr "Gelijkmatig verdelen"
 
@@ -23713,8 +23729,8 @@ msgstr "Naam van de norm"
 msgid "Standard rule pens"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:422
-#: crates/ui-egui/src/railingtype.rs:426
+#: crates/ui-egui/src/railingtype.rs:477
+#: crates/ui-egui/src/railingtype.rs:481
 msgid "Stands on"
 msgstr "Staat op"
 
@@ -23790,6 +23806,10 @@ msgstr "Beginnen met een sjabloon"
 #: crates/ui-egui/src/standards.rs:876
 msgid "Start from the project's current settings"
 msgstr "Vertrekken van de huidige instellingen van het project"
+
+#: crates/ui-egui/src/railingtype.rs:467
+msgid "Start newel"
+msgstr ""
 
 #: crates/ui-egui/src/coordinates.rs:846
 msgid "Start the project's coordinates over: they become the model's own again, with no offset and no turn. Nothing in the model moves, and linked models stay exactly where they are, even when their file isn't loaded. You are asked to confirm first."
@@ -25428,7 +25448,7 @@ msgstr ""
 msgid "The ground of the ribbon, the palettes, the bars and the dialogs; their bands and buttons are a step off it"
 msgstr "De ondergrond van het lint, de paletten, de balken en de dialoogvensters; hun banden en knoppen wijken er een stap van af"
 
-#: crates/ui-egui/src/railingtype.rs:351
+#: crates/ui-egui/src/railingtype.rs:402
 msgid "The height is measured from the stair nosing or the floor. A side offset moves it to the left (plus) or right (minus) of the railing line."
 msgstr "De hoogte wordt gemeten vanaf de trapneus of de vloer. Een zijdelingse verschuiving verplaatst ze naar links (plus) of rechts (min) van de leuninglijn."
 
@@ -25831,11 +25851,11 @@ msgstr "Het geprojecteerde coördinatensysteem waarvan de gedeelde coördinaten 
 msgid "The projects you open or save show here."
 msgstr "De projecten die je opent of opslaat verschijnen hier."
 
-#: crates/ui-egui/src/railingtype.rs:361
+#: crates/ui-egui/src/railingtype.rs:412
 msgid "The radius of the curve. 0 makes a sharp corner."
 msgstr "De straal van de kromme. 0 geeft een scherpe hoek."
 
-#: crates/ui-egui/src/railingtype.rs:366
+#: crates/ui-egui/src/railingtype.rs:417
 msgid "The rail goes on past the end of the railing by this much, level. Each railing can add more."
 msgstr "De leuningregel loopt zoveel horizontaal door voorbij het einde van de leuning. Elke leuning kan er meer aan toevoegen."
 
@@ -26282,7 +26302,7 @@ msgstr "Dat type bestaat niet"
 msgid "There is no type to pick for this"
 msgstr "Er is geen type om hiervoor te kiezen"
 
-#: crates/ui-egui/src/railingtype.rs:528
+#: crates/ui-egui/src/railingtype.rs:587
 msgid "There is one panel between each pair of posts."
 msgstr "Er staat één paneel tussen elk paar staanders."
 
@@ -26372,7 +26392,7 @@ msgstr "Ze volgen de cursor over het werkvlak van de weergave; klik waar ze moet
 #: crates/ui-egui/src/properties.rs:2383
 #: crates/ui-egui/src/properties.rs:5471
 #: crates/ui-egui/src/properties.rs:5773
-#: crates/ui-egui/src/railingtype.rs:515
+#: crates/ui-egui/src/railingtype.rs:574
 #: crates/ui-rune/src/app/types.rs:255
 #: crates/ui-rune/src/discipline/framing_system.rs:144
 #: crates/ui-rune/src/discipline/framing_system.rs:254
@@ -26888,8 +26908,8 @@ msgstr "Gereedschappen"
 #: crates/ui-egui/src/export/mod.rs:985
 #: crates/ui-egui/src/lib.rs:8337
 #: crates/ui-egui/src/properties.rs:326
-#: crates/ui-egui/src/railingtype.rs:430
-#: crates/ui-egui/src/railingtype.rs:520
+#: crates/ui-egui/src/railingtype.rs:485
+#: crates/ui-egui/src/railingtype.rs:579
 #: crates/ui-egui/src/reinforce.rs:186
 #: crates/ui-egui/src/viewrange.rs:183
 #: crates/ui-rune/src/messages.rs:370
@@ -26965,12 +26985,12 @@ msgstr "Linksboven"
 msgid "Top line"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:431
-#: crates/ui-egui/src/railingtype.rs:521
+#: crates/ui-egui/src/railingtype.rs:486
+#: crates/ui-egui/src/railingtype.rs:580
 msgid "Top of the railing"
 msgstr "Bovenkant van de leuning"
 
-#: crates/ui-egui/src/railingtype.rs:432
+#: crates/ui-egui/src/railingtype.rs:487
 msgid "Top offset"
 msgstr "Verschuiving bovenkant"
 
@@ -27816,7 +27836,7 @@ msgstr "Omhoog"
 msgid "Up To"
 msgstr "Tot"
 
-#: crates/ui-egui/src/railingtype.rs:434
+#: crates/ui-egui/src/railingtype.rs:489
 msgid "Up to a rail means up to the bottom of that rail. Plus offsets move up, minus offsets move down."
 msgstr "Tot een leuningregel betekent tot de onderkant van die leuningregel. Positieve verschuivingen gaan omhoog, negatieve omlaag."
 
@@ -28310,7 +28330,7 @@ msgstr "Zichtbaar"
 msgid "Visible Line Style"
 msgstr "Lijnstijl voor zichtbare lijnen"
 
-#: crates/ui-egui/src/railingtype.rs:977
+#: crates/ui-egui/src/railingtype.rs:1036
 msgid "Visible Lines"
 msgstr "Zichtbare lijnen"
 
@@ -28885,7 +28905,7 @@ msgstr "Waar de gedeelde coördinaten het in de wereld plaatsen: beide projecten
 msgid "Where its sheet's views are placed."
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:469
+#: crates/ui-egui/src/railingtype.rs:533
 msgid "Where landings start, turn and end"
 msgstr "Waar bordessen beginnen, draaien en eindigen"
 
@@ -28974,7 +28994,7 @@ msgstr "Brede lijnen"
 #: crates/ui-egui/src/properties.rs:2157
 #: crates/ui-egui/src/properties.rs:3914
 #: crates/ui-egui/src/properties.rs:4329
-#: crates/ui-egui/src/railingtype.rs:330
+#: crates/ui-egui/src/railingtype.rs:381
 #: crates/ui-rune/src/app/types.rs:283
 #: crates/ui-rune/src/ui/types.rs:170
 #: crates/ui-rune/src/ui/types.rs:208
@@ -28982,7 +29002,7 @@ msgstr "Brede lijnen"
 msgid "Width"
 msgstr "Breedte"
 
-#: crates/ui-egui/src/railingtype.rs:392
+#: crates/ui-egui/src/railingtype.rs:447
 msgid "Width (across)"
 msgstr "Breedte (dwars)"
 
@@ -31811,7 +31831,7 @@ msgstr "{}: `{}` is geen hoogte"
 #: crates/ui-egui/src/properties.rs:2383
 #: crates/ui-egui/src/properties.rs:2404
 #: crates/ui-egui/src/properties.rs:5962
-#: crates/ui-egui/src/railingtype.rs:991
+#: crates/ui-egui/src/railingtype.rs:1050
 #: crates/ui-rune/src/discipline/framing_system.rs:137
 #: crates/ui-rune/src/discipline/stairtype.rs:288
 msgid "{}: `{}` is not a length"
@@ -38123,4 +38143,28 @@ msgstr "Boven"
 #~ msgstr "Vervangen door wand"
 #: crates/ui-egui/src/orbit/sweeps.rs:126
 #~ msgid "Click a straight wall to place the sweep on it."
+#~ msgstr ""
+#: crates/ui-egui/src/railingtype.rs:407
+#~ msgid "As the others"
+#~ msgstr ""
+#: crates/ui-egui/src/railingtype.rs:413
+#~ msgid "At the end"
+#~ msgstr ""
+#: crates/ui-egui/src/railingtype.rs:412
+#~ msgid "At the start"
+#~ msgstr ""
+#: crates/ui-egui/src/railingtype.rs:502
+#~ msgid "Balusters fill the space between the posts. Spread evenly keeps them no more than this far apart. The other choices keep them exactly this far apart, starting from the start, the centre or the end of each bay, moved by the pattern offset. Only one in each bay places a single baluster, so you can build your own pattern from several."
+#~ msgstr "Balusters vullen de ruimte tussen de staanders. Gelijk verdeeld houdt ze niet verder uit elkaar dan deze afstand. De andere keuzes houden ze precies op deze afstand, vanaf het begin, het midden of het einde van elk vak, verschoven met de patroonverschuiving. Slechts één per vak plaatst één enkele baluster, zodat je een eigen patroon uit meerdere kunt opbouwen."
+#: crates/ui-egui/src/railingtype.rs:456
+#~ msgid "On each tread"
+#~ msgstr ""
+#: crates/ui-egui/src/railingtype.rs:437
+#~ msgid "Only one in each bay"
+#~ msgstr "Slechts één per travee"
+#: crates/ui-egui/src/railingtype.rs:411
+#~ msgid "Shape at the ends"
+#~ msgstr ""
+#: crates/ui-egui/src/railingtype.rs:457
+#~ msgid "So many balusters on every tread, evenly along the flight. 0 to space them there as elsewhere."
 #~ msgstr ""
