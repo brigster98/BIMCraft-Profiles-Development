@@ -10653,7 +10653,7 @@ fn tag_leader_line(
 pub fn tag_leader(m: &Model, view: View, t: &Tag, plan: Id) -> Option<Vec<P2>> {
     let anchor = m.anchor(t.host)?;
     let text = m.tag_text(t);
-    let place = t.offset.unwrap_or_else(|| m.tag_usual_place(t, Some(&text)));
+    let place = t.offset.unwrap_or_else(|| m.tag_usual_place(t));
     let mm = f64::from(annotation(m, plan, view)) / view.scale * sheet::DENSITY;
     tag_leader_line(m, t, &text, (anchor, place), &tag_ring(m, t, &text), (mm, tag_turn(m, t, view.angle) - view.angle), true)
 }
