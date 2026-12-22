@@ -4,14 +4,17 @@
 //!
 //! A tag of a type holds no place of its own until it is moved by hand: [`Model::tag_head`] says where it stands, from what
 //! it names and its type, each time it is asked. So a type's change, or a thicker wall, changes no tag.
-
-use std::collections::BTreeMap;
+//!
+//! A kind is what a type is for: a category, or of components those of one family category (`component/plumbing`). Each kind
+//! may have a default (`Model::tag_defaults`), which a new tag of it takes; a component's falls back to `component`'s.
 
 use bimcraft_i18n::msg;
 use serde::{Deserialize, Serialize};
 
-use crate::family::{LabelPart, MAX_LABEL_PARTS};
+use crate::engine::Session;
+use crate::family::{Category, LabelPart, MAX_LABEL_PARTS};
 use crate::geom::P2;
+use crate::ids::Id;
 use crate::model::{Element, Guid, MAX_TEXT, Model, Tag};
 use crate::rooms::Rooms;
 
@@ -108,7 +111,7 @@ pub enum TagBackground {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TagType {
-    /// The category it is for, one of [`CATEGORIES`].
+    /// The kind it is for: one of [`CATEGORIES`], or `component/` and a family category.
     pub of: String,
     /// What it says, in order.
     pub parts: Vec<LabelPart>,
@@ -122,10 +125,11 @@ pub struct TagType {
 }
 
 impl TagType {
-    /// A new type for `category`: what a tag of it without a type draws.
-    pub fn new(category: &str) -> TagType {
+    /// A new type for `kind`: what a tag of it without a type draws.
+    pub fn new(kind: &str) -> TagType {
+        let category = category_of(kind);
         TagType {
-            of: category.to_string(),
+            of: kind.to_string(),
             parts: vec![part(Tag::usual(category))],
             text_type: None,
             shape: TagShape::usual(category),
@@ -139,13 +143,17 @@ impl TagType {
         if name.trim().is_empty() || name.chars().count() > MAX_TEXT || name.chars().any(char::is_control) {
             return Err(format!("a tag type's name is 1 to {MAX_TEXT} characters on one line"));
         }
-        if !CATEGORIES.contains(&self.of.as_str()) {
-            return Err(format!("{who}: there are no tags of `{}`; `of` is one of {}", self.of, CATEGORIES.join(", ")));
+        if !is_kind(&self.of) {
+            return Err(format!(
+                "{who}: there are no tags of `{}`; `of` is one of {}, or component/furniture and the like",
+                self.of,
+                CATEGORIES.join(", ")
+            ));
         }
         if self.parts.is_empty() || self.parts.len() > MAX_LABEL_PARTS {
             return Err(format!("{who}: `parts` is 1 to {MAX_LABEL_PARTS} parameters, not {}", self.parts.len()));
         }
-        let fields = crate::schedule::fields(m, &self.of);
+        let fields = crate::schedule::fields(m, category_of(&self.of));
         for p in &self.parts {
             if !fields.iter().any(|(n, _)| *n == p.parameter) {
                 let there: Vec<&str> = fields.iter().map(|(n, _)| n.as_str()).collect();
@@ -196,6 +204,33 @@ impl TagType {
     }
 }
 
+/// The category of kind `kind`: what is before its slash.
+pub fn category_of(kind: &str) -> &str {
+    kind.split_once('/').map_or(kind, |(c, _)| c)
+}
+
+/// The kind of components of families of `category`; none for families that aren't components.
+fn component_kind(category: Category) -> Option<String> {
+    if !(Category::PLACED.contains(&category) || category == Category::Casework) {
+        return None;
+    }
+    let name = serde_json::to_value(category).ok()?;
+    Some(format!("component/{}", name.as_str()?))
+}
+
+/// Every kind a tag type may be for.
+pub fn kinds() -> Vec<String> {
+    let of = |c: &str| {
+        let own = [Category::Casework].into_iter().chain(Category::PLACED).filter_map(component_kind);
+        std::iter::once(c.to_string()).chain(own.filter(|_| c == "component")).collect::<Vec<_>>()
+    };
+    CATEGORIES.iter().flat_map(|c| of(c)).collect()
+}
+
+fn is_kind(kind: &str) -> bool {
+    CATEGORIES.contains(&kind) || (kind.starts_with("component/") && kinds().iter().any(|k| k == kind))
+}
+
 /// `parameter` alone, no words round it.
 pub fn part(parameter: &str) -> LabelPart {
     LabelPart { parameter: parameter.to_string(), prefix: String::new(), suffix: String::new(), sample: String::new(), line_break: false }
@@ -218,14 +253,40 @@ impl Model {
         Some((anchor, anchor + self.tag_place(t)))
     }
 
+    /// What kinds `host` is, the narrowest first: a component's family category's, then its category.
+    pub fn tag_kinds(&self, host: impl crate::ids::Key) -> Vec<String> {
+        let Some(e) = self.elements.get(host) else { return Vec::new() };
+        let own = matches!(e, Element::Component(_)).then(|| self.family_of(e).and_then(|f| component_kind(f.category))).flatten();
+        own.into_iter().chain([e.category().to_string()]).collect()
+    }
+
+    /// The type a new tag of `host` takes: its kind's default, else its category's; none, a tag of no type.
+    pub fn default_tag_type(&self, host: impl crate::ids::Key) -> Option<&String> {
+        if self.tag_defaults.is_empty() {
+            return None;
+        }
+        self.tag_kinds(host).iter().find_map(|k| self.tag_defaults.get(k))
+    }
+
+    /// Whether each default is a type of the project's for its kind, or its kind's category.
+    pub(crate) fn check_tag_defaults(&self) -> Result<(), String> {
+        for (kind, name) in &self.tag_defaults {
+            let t = self.tag_types.get(name).ok_or_else(|| format!("the default tag type for {kind}, `{name}`, isn't in the project"))?;
+            if !is_kind(kind) || (t.of != *kind && t.of != category_of(kind)) {
+                return Err(format!("tag type `{name}` is for {}, so it can't be the default for {kind}", t.of));
+            }
+        }
+        Ok(())
+    }
+
     /// The tags of type `name`.
-    pub fn tags_of_type<'a>(&'a self, name: &'a str) -> impl Iterator<Item = crate::ids::Id> + 'a {
+    pub fn tags_of_type<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Id> + 'a {
         self.elements.iter().filter(move |(_, e)| matches!(e, Element::Tag(t) if t.type_name.as_deref() == Some(name))).map(|(id, _)| *id)
     }
 
-    /// The names of the tag types for `category`.
-    pub fn tag_types_for<'a>(&'a self, category: &'a str) -> impl Iterator<Item = &'a String> + 'a {
-        self.tag_types.iter().filter(move |(_, t)| t.of == category).map(|(n, _)| n)
+    /// The names of the tag types a tag of what is of `kind` may take: the kind's, and its category's.
+    pub fn tag_types_for<'a>(&'a self, kind: &'a str) -> impl Iterator<Item = &'a String> + 'a {
+        self.tag_types.iter().filter(move |(_, t)| t.of == kind || t.of == category_of(kind)).map(|(n, _)| n)
     }
 
     /// Tag `t` put right after a change to its type: a tag of a type says what the type does, so it has no `label`; one
@@ -239,13 +300,89 @@ impl Model {
                 t.offset = None;
             }
         }
+        // A label is this tag's alone: given one, it leaves its type.
+        if t.label.is_some() && t.label != before.label && t.type_name == before.type_name {
+            t.type_name = None;
+        }
         if t.type_name.is_none() && t.offset.is_none() {
             t.offset = Some(self.tag_offset(t.host));
         }
     }
 }
 
-/// The tag types a project starts with.
-pub fn types() -> BTreeMap<String, TagType> {
-    BTreeMap::new()
+/// The starter types, each drawing what a tag of no type draws: their names, in English, and kinds.
+const STARTERS: [(&str, &str); 10] = [
+    (msg!("Door Tag"), "door"),
+    (msg!("Window Tag"), "window"),
+    (msg!("Room Tag"), "room"),
+    (msg!("Wall Tag"), "wall"),
+    (msg!("Floor Tag"), "floor"),
+    (msg!("Ceiling Tag"), "ceiling"),
+    (msg!("Roof Tag"), "roof"),
+    (msg!("Component Tag"), "component"),
+    (msg!("Structural Column Tag"), "structuralcolumn"),
+    (msg!("Beam Tag"), "beam"),
+];
+
+/// Give `m` the starter types it has none of the names of, each the default of a kind that has none; their names.
+pub(crate) fn load_starters(m: &mut Model) -> Vec<String> {
+    let mut made = Vec::new();
+    for (name, kind) in STARTERS {
+        let name = m.language.word(name).to_string();
+        if !m.tag_types.contains_key(&name) && m.tag_types.len() < MAX_TYPES {
+            m.tag_types.insert(name.clone(), TagType::new(kind));
+            made.push(name.clone());
+        }
+        if m.tag_types.get(&name).is_some_and(|t| t.of == kind) {
+            m.tag_defaults.entry(kind.to_string()).or_insert(name);
+        }
+    }
+    made
+}
+
+/// Put each tag whose type isn't for what its host has become (a component swapped for one of another family category, a
+/// family given another category) on that kind's default, or on no type. What it did, said; none when nothing of the sort.
+pub(crate) fn keep(s: &mut Session, before: &Model) -> Option<String> {
+    let m = &s.model;
+    if m.tag_types.is_empty() {
+        return None;
+    }
+    let lost = |t: &Tag| {
+        let of = &m.tag_types.get(t.type_name.as_ref()?)?.of;
+        (category_of(of) != of && !m.tag_kinds(t.host).contains(of)).then(|| m.default_tag_type(t.host).cloned())
+    };
+    let tag = |id: Id| match m.elements.get(id) {
+        Some(Element::Tag(t)) => lost(t).map(|to| (id, to)),
+        _ => None,
+    };
+    // What the command changed, and the tags of it; every tag when a family changed its category.
+    let recast = !m.families.same_allocation(&before.families)
+        && m.families.iter().any(|(n, f)| before.families.get(n).is_some_and(|b| b.category != f.category));
+    let moved: std::collections::BTreeMap<Id, Option<String>> = match m.changed_since(before) {
+        crate::ids::Changed::Ids(ids) if !recast => ids
+            .iter()
+            .filter(|id| matches!(m.elements.get(**id), Some(Element::Component(_) | Element::Tag(_))))
+            .flat_map(|id| {
+                let on = m.elements.guid(*id).into_iter().flat_map(|g| m.lookup().referrers(&g).collect::<Vec<_>>());
+                std::iter::once(*id).chain(on).filter_map(tag).collect::<Vec<_>>()
+            })
+            .collect(),
+        _ => m.elements.keys().filter_map(|id| tag(*id)).collect(),
+    };
+    if moved.is_empty() {
+        return None;
+    }
+    let ids: Vec<String> = moved.keys().map(ToString::to_string).collect();
+    let m = s.model_mut();
+    for (id, to) in moved {
+        let Some(Element::Tag(t)) = m.elements.get(id) else { continue };
+        let place = m.tag_place(t);
+        if let Some(Element::Tag(t)) = m.elements.get_mut(id) {
+            if to.is_none() {
+                t.offset = Some(place);
+            }
+            t.type_name = to;
+        }
+    }
+    Some(format!("what tags {} name is of another kind now, so each has that kind's default type", ids.join(", ")))
 }

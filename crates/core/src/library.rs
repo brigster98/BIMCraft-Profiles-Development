@@ -1991,6 +1991,9 @@ impl Model {
                 f(&Kind::Family, &mut h.family);
             }
         }
+        for name in self.tag_defaults.values_mut() {
+            f(&Kind::TagType, name);
+        }
         for t in self.tag_types.values_mut() {
             for p in &mut t.parts {
                 f(&Kind::Parameter, &mut p.parameter);

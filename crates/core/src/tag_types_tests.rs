@@ -148,7 +148,7 @@ fn a_type_is_for_one_category_and_goes_only_when_no_tag_is_of_it() {
     let ids = run(&mut s, "tag", json!({"type": "Door Tag"}))["ids"].clone();
     let t = ids[0].as_u64().unwrap();
     assert_eq!((ids.as_array().unwrap().len(), tag(&s, t).host), (1, s.model.guid(d as Id)));
-    no(&mut s, "modify", json!({"id": t, "label": "Width"}), "says what it shows");
+    no(&mut s, "modify", json!({"id": t, "label": "Width", "type": "Door Tag 2"}), "Door Tag 2");
     no(&mut s, "tag_type", json!({"name": "Door Tag", "delete": true}), "another type first");
     no(&mut s, "tag_type", json!({"name": "Door Tag", "of": "window"}), "stays for a door");
     run(&mut s, "tag_type", json!({"name": "Door Tag", "rename": "Doors"}));

@@ -2627,7 +2627,8 @@ pub static ALL: &[Command] = &[
          `horizontal` (the default) or `vertical` in the view, whichever way the view is turned, or `model`, along what it \
          names as it turns (a door's or window's wall, a wall's or a run's line, a column's or component's angle; what has no \
          direction, a room or a floor, reads level, and the reply's `warnings` say so); it reads from the bottom or the right, \
-         never upside down. `type` names a tag type (`tag_type`), which says what the tag shows and its shape; such a tag \
+         never upside down. `type` names a tag type (`tag_type`), which says what the tag shows and its shape (without one, or a `label`, what it names \
+         has its kind's default; null, no type); `category` may list several kinds; such a tag \
          stands where its type puts it until it is moved. `modify` changes it: `type` (null for none), and `offset: null` puts it \
          back where it belongs",
         tag,
@@ -2636,13 +2637,16 @@ pub static ALL: &[Command] = &[
         "tag_type",
         ui_msg!("Tag Types"),
         &[],
-        "{name?, of?, like?, rename?, delete?: true, parts?, text_type?, shape?, background?} a tag type of the project's: `of` the \
-         category its tags name (door, window, wall, room, floor, component…), `parts` what they say, in order: \
+        "{name?, of?, like?, rename?, delete?: true, parts?, text_type?, shape?, background?, default?, starters?: true} a tag type of \
+         the project's: `of` the kind its tags name (door, window, wall, room, floor, component…, or component/plumbing and the \
+         other family categories for components of those families alone), `parts` what they say, in order: \
          [{parameter, prefix?, suffix?, break?}], each a field a schedule of `of` has or a project parameter, the words before and \
          after it, and whether the next starts a line (one without a value is left out, its words with it), `text_type` a text \
          type of the project's (null, the drawing's own lettering), `shape` none|box|hexagon|circle and `background` solid|clear. A \
          new one starts as `like` says, else as a tag of no type draws. `rename` renames it, its tags following; `delete` takes it \
-         away while no tag is of it. Without `name`, it lists every type and how many tags are of each",
+         away while no tag is of it. `default: true` makes it the type new tags of its kind take. `starters: true` alone gives the \
+         project the starter types it lacks and makes them the defaults of kinds that have none, as a new project has them. Without \
+         `name`, it lists every type, how many tags are of each, the defaults and the kinds",
         tag_type,
     ),
     edit(
@@ -18795,6 +18799,8 @@ fn tag(s: &mut Session, p: &Value) -> R {
             .map_err(|_| bad(c, format!("`orientation` is horizontal, vertical or model, not `{n}`")))?,
     };
     let type_name = name_param(c, p, "type")?;
+    // Of no type when told so, or given a field of its own; else of its kind's default.
+    let by_kind = type_name.is_none() && label.is_none() && p.get("type").is_none();
     let typed = match &type_name {
         None => None,
         Some(n) => Some(m.tag_types.get(n).ok_or_else(|| {
@@ -18808,9 +18814,16 @@ fn tag(s: &mut Session, p: &Value) -> R {
     let (level, view) = annotation_plan_param(c, m, p, "level")?;
     let ceiling = ceiling_param(c, m, p, view.unwrap_or(level))?;
     let hosts = if absent(p.get("ids")) && absent(p.get("id")) {
-        // Tag All: the plan's doors and windows, or its `category`, that have no tag in it.
-        let of = string(c, p, "category")?.map(|s| category(&s)).or_else(|| typed.map(|t| t.of.clone()));
-        let kind = of.clone().unwrap_or_else(|| "door and window".into());
+        // Tag All: the plan's doors and windows, or its `category` (one kind or several), that have no tag in it.
+        let of: Option<Vec<String>> = match p.get("category") {
+            Some(Value::Array(list)) => Some(
+                list.iter()
+                    .map(|v| v.as_str().map(tag_kind).ok_or_else(|| bad(c, format!("`category` is a kind or a list of them, not {v}"))))
+                    .collect::<Result<_, _>>()?,
+            ),
+            _ => string(c, p, "category")?.map(|s| vec![tag_kind(&s)]).or_else(|| typed.map(|t| vec![t.of.clone()])),
+        };
+        let kind = of.as_ref().map_or_else(|| "door and window".into(), |k| k.join(", "));
         let plan = view.unwrap_or(level);
         let tagged: BTreeSet<Guid> = m
             .elements
@@ -18826,8 +18839,9 @@ fn tag(s: &mut Session, p: &Value) -> R {
             .elements
             .iter()
             .filter(|(id, e)| {
-                of.as_deref().map_or(matches!(e, Element::Door(_) | Element::Window(_)), |cat| e.category() == cat)
-                    && !tagged.contains(&m.guid(*id))
+                of.as_ref().map_or(matches!(e, Element::Door(_) | Element::Window(_)), |kinds| {
+                    kinds.iter().any(|k| k == e.category() || m.tag_kinds(**id).contains(k))
+                }) && !tagged.contains(&m.guid(*id))
                     && m.level_of(e) == Some(level)
                     && look.shows(**id)
             })
@@ -18842,15 +18856,18 @@ fn tag(s: &mut Session, p: &Value) -> R {
     };
     let tags: Vec<Tag> = hosts
         .iter()
-        .map(|&host| Tag {
-            host: m.guid(host),
-            view,
-            ceiling,
-            offset: offset.or_else(|| typed.is_none().then(|| m.tag_offset(host))),
-            type_name: type_name.clone(),
-            leader,
-            label: label.clone(),
-            orientation,
+        .map(|&host| {
+            let type_name = if by_kind { m.default_tag_type(host).cloned() } else { type_name.clone() };
+            Tag {
+                host: m.guid(host),
+                view,
+                ceiling,
+                offset: offset.or_else(|| type_name.is_none().then(|| m.tag_offset(host))),
+                type_name,
+                leader,
+                label: label.clone(),
+                orientation,
+            }
         })
         .collect();
     // A Model tag of what runs no way (a room, a floor) reads level: say so, as Revit leaves such tags to be turned by hand.
@@ -18874,16 +18891,29 @@ fn tag(s: &mut Session, p: &Value) -> R {
     )]}))
 }
 
+/// The kind of element `text` names, as [`category`] reads it, after a slash a family category of components.
+fn tag_kind(text: &str) -> String {
+    match text.split_once('/') {
+        Some((c, of)) => format!("{}/{}", category(c), of.trim().to_lowercase()),
+        None => category(text),
+    }
+}
+
 fn tag_type(s: &mut Session, p: &Value) -> R {
     use crate::tag_types::TagType;
     let c = "tag_type";
-    only(c, p, &["name", "of", "like", "rename", "delete", "parts", "text_type", "shape", "background"])?;
+    only(c, p, &["name", "of", "like", "rename", "delete", "parts", "text_type", "shape", "background", "default", "starters"])?;
+    if flag(c, p, "starters")? {
+        let made = crate::tag_types::load_starters(s.model_mut());
+        return Ok(json!({"made": made, "defaults": s.model.tag_defaults}));
+    }
     let Some(name) = name_param(c, p, "name")? else {
         let m = &s.model;
         let tags: BTreeMap<&String, usize> = m.tag_types.keys().map(|n| (n, m.tags_of_type(n).count())).collect();
-        return Ok(json!({"types": m.tag_types, "tags": tags, "categories": crate::tag_types::CATEGORIES}));
+        return Ok(json!({"types": m.tag_types, "tags": tags, "defaults": m.tag_defaults, "kinds": crate::tag_types::kinds()}));
     };
-    let of = name_param(c, p, "of")?.map(|n| category(&n));
+    let of = name_param(c, p, "of")?.map(|n| tag_kind(&n));
+    let default = if absent(p.get("default")) { None } else { Some(flag(c, p, "default")?) };
     let m = s.model_mut();
     if flag(c, p, "delete")? {
         if !m.tag_types.contains_key(&name) {
@@ -18895,6 +18925,7 @@ fn tag_type(s: &mut Session, p: &Value) -> R {
             return Err(bad(c, format!("tag {id}{more} of `{name}`; give them another type first")));
         }
         m.tag_types.remove(&name);
+        m.tag_defaults.retain(|_, n| *n != name);
         return Ok(json!({"deleted": name}));
     }
     let t = match (m.tag_types.get(&name), name_param(c, p, "like")?) {
@@ -18926,6 +18957,7 @@ fn tag_type(s: &mut Session, p: &Value) -> R {
         if m.tags_of_type(&name).next().is_some() {
             return Err(bad(c, format!("tags are of `{name}`, so it stays for a {}; make another type for a {of}", t.of)));
         }
+        m.tag_defaults.retain(|_, n| *n != name);
         t.of = of;
     }
     let name = match name_param(c, p, "rename")? {
@@ -18942,6 +18974,13 @@ fn tag_type(s: &mut Session, p: &Value) -> R {
     t.check(m, &name).map_err(|e| bad(c, e))?;
     if m.tag_types.get(&name) != Some(&t) {
         m.tag_types.insert(name.clone(), t.clone());
+    }
+    match default {
+        Some(true) => {
+            m.tag_defaults.insert(t.of.clone(), name.clone());
+        }
+        Some(false) => m.tag_defaults.retain(|_, n| *n != name),
+        None => {}
     }
     Ok(json!({"name": name, "type": t}))
 }

@@ -6556,6 +6556,9 @@ pub struct Model {
     /// Its tag types, by name: what the tags of each say of what they name, and how they are drawn.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tag_types: BTreeMap<String, crate::tag_types::TagType>,
+    /// The tag type a new tag of each kind takes, by kind ([`crate::tag_types::kinds`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tag_defaults: BTreeMap<String, String>,
     /// Its section types, by name: the marks, heading and numbering of each.
     #[serde(default = "crate::headings::section_types")]
     pub section_types: BTreeMap<String, crate::headings::SectionType>,
@@ -7218,7 +7221,8 @@ impl Model {
             spot_coordinate_types: crate::spots::types(),
             spot_elevation_types: crate::elevation_types::spot_types(),
             level_types: crate::elevation_types::level_types(),
-            tag_types: crate::tag_types::types(),
+            tag_types: BTreeMap::new(),
+            tag_defaults: BTreeMap::new(),
             section_types: crate::headings::section_types(),
             elevation_types: crate::headings::elevation_types(),
             grid_types: crate::grids::types(language),
@@ -7563,6 +7567,7 @@ impl Model {
         m.types.ceiling.insert("Generic - 20mm".into(), CeilingType { thickness: 20.0, grid: 0.0, layers: Vec::new() });
         m.types.ceiling.insert("Tile 600 x 600".into(), CeilingType { thickness: 20.0, grid: 600.0, layers: Vec::new() });
         m.types.railing.insert("Railing - 1000mm".into(), RailingType { height: 1000.0, spacing: 120.0, ..RailingType::default() });
+        crate::tag_types::load_starters(&mut m);
         starter_railings(&mut m, language);
         m.types.room.insert(ROOM_TYPE.into(), RoomType::default());
         m.types.stair = stair_types();
@@ -13613,6 +13618,7 @@ impl Model {
         for (n, t) in &self.tag_types {
             t.check(self, n)?;
         }
+        self.check_tag_defaults()?;
         for (n, t) in &self.level_types {
             t.check(n)?;
             self.check_heading_family(&t.heading, &format!("level type `{n}`"))?;
@@ -16444,7 +16450,7 @@ impl Model {
                 match &t.type_name {
                     Some(name) => {
                         let ty = known(&who, name, &self.tag_types)?;
-                        if ty.of != host.category() {
+                        if ty.of != host.category() && !self.tag_kinds(t.host).contains(&ty.of) {
                             return Err(format!("{who}: tag type `{name}` is for a {}, not {} {}", ty.of, host.category(), t.host));
                         }
                         if t.label.is_some() {
@@ -16559,6 +16565,7 @@ impl Model {
             spot_elevation_types,
             level_types,
             tag_types,
+            tag_defaults,
             section_types,
             elevation_types,
             grid_types,
@@ -16632,6 +16639,7 @@ impl Model {
             && *spot_elevation_types == o.spot_elevation_types
             && *level_types == o.level_types
             && *tag_types == o.tag_types
+            && *tag_defaults == o.tag_defaults
             && *section_types == o.section_types
             && *elevation_types == o.elevation_types
             && *grid_types == o.grid_types
