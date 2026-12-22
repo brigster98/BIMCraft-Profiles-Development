@@ -910,7 +910,8 @@ pub struct LabelPart {
     pub sample: String,
     #[serde(default, rename = "break", skip_serializing_if = "std::ops::Not::not")]
     pub line_break: bool,
-    /// How its value, a length, is said: feet and small raised inches; none, a number of millimetres.
+    /// How its value is said: a length in feet and small raised inches, or a yes or no by its prefix and suffix alone; none, as
+    /// it is, a length a number of millimetres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<crate::size_text::PartFormat>,
 }
@@ -1054,6 +1055,19 @@ pub(crate) fn label_text(
             (Some(crate::size_text::PartFormat::FeetInches), Some(Val::Number(mm))) => Some(crate::size_text::feet_inches(*mm)),
             _ => None,
         };
+        // A yes or no said by the part's words: all of them, or nothing.
+        if p.format == Some(crate::size_text::PartFormat::IfYes) {
+            let yes = samples || matches!(values.get(&p.parameter), Some(Val::Number(x)) if *x != 0.0);
+            let words = format!("{}{}", p.prefix, p.suffix);
+            if yes && !words.trim().is_empty() {
+                if broke == Some(true) {
+                    out.push('\n');
+                }
+                out.push_str(&words);
+                broke = Some(p.line_break);
+            }
+            continue;
+        }
         let said = if let Some(sized) = sized.filter(|_| !samples || p.sample.trim().is_empty()) {
             sized
         } else if samples {
@@ -1072,6 +1086,10 @@ pub(crate) fn label_text(
         if out.chars().count() > MAX_TEXT {
             return Err(format!("its text is longer than {MAX_TEXT} characters"));
         }
+    }
+    // Words said for a yes, `VENT `, may end a line: no space there, which would put a centred one off.
+    if l.parts.iter().any(|p| p.format == Some(crate::size_text::PartFormat::IfYes)) {
+        out = out.split('\n').map(str::trim_end).collect::<Vec<_>>().join("\n");
     }
     Ok(out)
 }
@@ -3267,11 +3285,13 @@ impl Family {
                     )));
                 }
                 part_words(p).map_err(said)?;
-                if p.format.is_some()
-                    && let Some(q) = self.parameters.iter().find(|q| q.name == p.parameter)
-                    && q.kind != Kind::Length
-                {
-                    return Err(said(format!("its format is for a length; `{}` is {}", q.name, q.kind.said())));
+                let wants = match p.format {
+                    Some(crate::size_text::PartFormat::FeetInches) => Kind::Length,
+                    Some(crate::size_text::PartFormat::IfYes) => Kind::YesNo,
+                    None => continue,
+                };
+                if let Some(q) = self.parameters.iter().find(|q| q.name == p.parameter && q.kind != wants) {
+                    return Err(said(format!("its format is for {}; `{}` is {}", wants.said(), q.name, q.kind.said())));
                 }
             }
             for name in fields(&label.value).map_err(|e| format!("symbol {}: {e}", i + 1))? {

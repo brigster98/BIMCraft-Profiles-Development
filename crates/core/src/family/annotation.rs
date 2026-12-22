@@ -112,7 +112,7 @@ pub fn marks_indexed<'a>(family: &'a Family, values: &BTreeMap<String, Val>) -> 
             }
             let angle = l.angle.as_ref().map(&mut n).transpose()?.unwrap_or(0.0);
             let (align, text_type, valign) = (l.align, l.text_type.clone(), l.valign);
-            let sized = l.parts.iter().any(|p| p.format.is_some());
+            let sized = l.parts.iter().any(|p| p.format == Some(crate::size_text::PartFormat::FeetInches));
             let background = l.background;
             out.push((i, PaperMark::Label { at, height, text, align, text_type, valign, wrap, box_height, angle, sized, background }));
             continue;

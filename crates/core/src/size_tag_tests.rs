@@ -163,8 +163,42 @@ fn a_tag_refuses_a_family_it_cant_be_drawn_by_and_one_in_use_stays() {
     // A length's format on a text.
     run(&mut s, "tag", json!({"id": door, "family": NAME}));
     let mut f = serde_json::to_value(&s.model.families[NAME]).unwrap();
-    f["symbols"][0]["text"]["parts"][2]["format"] = json!("feet_inches");
+    f["symbols"][0]["text"]["parts"][3]["format"] = json!("feet_inches");
     let symbols = f["symbols"].clone();
     let e = s.execute("family", &json!({"name": NAME, "symbols": symbols})).unwrap_err();
     assert!(e.contains("format is for a length"), "{e}");
+}
+
+#[test]
+fn a_ticked_vent_is_said_before_the_comments_from_the_windows_own_family_too() {
+    let (mut s, _, window) = house();
+    let tag = id(&run(&mut s, "tag", json!({"id": window, "family": NAME})));
+    run(&mut s, "parameter", json!({"name": "Vent", "kind": "yesno", "categories": ["window"]}));
+    assert_eq!(text_of(&mut s, tag), "2¹⁰5²", "unset is no");
+    run(&mut s, "modify", json!({"id": window, "params": {"Vent": true}}));
+    assert_eq!(text_of(&mut s, tag), "2¹⁰5²\nVENT", "alone, with no space after it to put it off centre");
+    run(&mut s, "parameter", json!({"name": "Comments", "kind": "text", "categories": ["window"]}));
+    run(&mut s, "modify", json!({"id": window, "params": {"Comments": "DH"}}));
+    assert_eq!(text_of(&mut s, tag), "2¹⁰5²\nVENT DH");
+    run(&mut s, "modify", json!({"id": window, "params": {"Vent": false}}));
+    assert_eq!(text_of(&mut s, tag), "2¹⁰5²\nDH");
+}
+
+#[test]
+fn a_window_familys_own_parameters_are_read_too() {
+    let (mut s, _, _) = house();
+    run(
+        &mut s,
+        "family",
+        json!({"name": "Double Hung", "category": "window", "types": {"A": {}, "B": {"Comments": "TRIPLE DH", "Nominal Width": 762}},
+            "parameters": [{"name": "Width", "value": 863.6}, {"name": "Height", "value": 1574.8}, {"name": "Sill Height", "value": 900},
+                {"name": "Nominal Width", "value": 914.4}, {"name": "Comments", "kind": "text", "value": "DH"},
+                {"name": "Vent", "kind": "yesno", "instance": true, "value": true}],
+            "forms": [{"profile": [[-400, -40], [400, -40], [400, 40], [-400, 40]], "from": 0, "to": 40, "material": ""}]}),
+    );
+    let window = id(&run(&mut s, "window", json!({"at": [6500, 0], "family": "Double Hung", "type": "A"})));
+    let tag = id(&run(&mut s, "tag", json!({"id": window, "family": NAME})));
+    assert_eq!(text_of(&mut s, tag), "3⁰5²\nVENT DH");
+    run(&mut s, "modify", json!({"id": window, "type": "B", "params": {"Vent": false}}));
+    assert_eq!(text_of(&mut s, tag), "2⁶5²\nTRIPLE DH");
 }

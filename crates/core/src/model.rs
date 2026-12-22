@@ -11975,7 +11975,7 @@ impl Model {
     }
 
     /// What tag `t`'s family is drawn with: its type's values, over them what its host says of each parameter it names as a
-    /// schedule of its category does (`Width`, `Mark`, a project parameter's), and over those the tag's own `params`. A
+    /// schedule of its category does (`Width`, `Mark`, a project parameter's) or its own family does, and over those the tag's own `params`. A
     /// `Nominal …` parameter its host has none of reads the one without the word, so a size is the unit's where the project
     /// says it and the opening's elsewhere. A number a label shows that its host doesn't have is `?`, never the family's own.
     pub fn tag_values(&self, t: &Tag, rooms: &crate::rooms::Rooms) -> Result<BTreeMap<String, crate::family::Val>, String> {
@@ -11987,20 +11987,43 @@ impl Model {
         let Some(host) = self.elements.get(t.host) else { return Ok(values) };
         let fields = crate::schedule::fields(self, host.category());
         let shown = family.shown_by_labels();
+        // Its own family's parameters: a door's or a window's are in no schedule of theirs.
+        let own = self.family_of(host);
+        let json = own.and_then(|_| self.elements.id(t.host)).map(|id| crate::commands::element_json_with(self, id, rooms));
+        // What the host says of `name`: none where it has nothing of that name, and none inside where it has no value.
+        let read = |name: &str, kind: crate::family::Kind| -> Option<Option<Val>> {
+            use crate::family::Kind;
+            if fields.iter().any(|(n, _)| n == name) {
+                if kind.text() {
+                    return Some(crate::schedule::field_text_with(self, t.host, name, rooms).map(Val::Text));
+                }
+                // A schedule's areas and volumes are in m² and m³, a family's in mm² and mm³.
+                let unit = match kind {
+                    Kind::Area => 1e6,
+                    Kind::Volume => 1e9,
+                    _ => 1.0,
+                };
+                let v = crate::schedule::field_value_with(self, t.host, name, rooms).map(|(_, v)| v);
+                return Some(v.and_then(|v| v.as_f64().or_else(|| v.as_bool().map(f64::from))).map(|x| Val::Number(x * unit)));
+            }
+            let theirs = own?.parameters.iter().find(|p| p.name == name)?.kind;
+            let v = json.as_ref()?.get("values")?.get(name)?;
+            Some(match (v.as_f64(), v.as_str()) {
+                (Some(x), _) if !kind.text() => Some(Val::Number(x)),
+                (Some(x), _) if theirs == Kind::Length => Some(Val::Text(self.units.length(x))),
+                (Some(x), _) => Some(Val::Text(x.to_string())),
+                (_, Some(text)) if kind.text() => Some(Val::Text(text.to_string())),
+                _ => None,
+            })
+        };
         for p in family.parameters.iter().filter(|p| !hf.params.contains_key(&p.name)) {
             let names = [Some(p.name.as_str()), p.name.strip_prefix("Nominal ")];
-            let has = |name: &&str| fields.iter().any(|(n, _)| n == name);
-            let given = names.into_iter().flatten().filter(has).find_map(|name| {
-                if p.kind.text() {
-                    crate::schedule::field_text_with(self, t.host, name, rooms).map(Val::Text)
-                } else {
-                    crate::schedule::field_value_with(self, t.host, name, rooms).and_then(|(_, v)| v.as_f64()).map(Val::Number)
-                }
-            });
-            let known = names.into_iter().flatten().any(|name| has(&name));
-            let v = match given {
+            let said: Vec<Option<Val>> = names.into_iter().flatten().filter_map(|name| read(name, p.kind)).collect();
+            let known = !said.is_empty();
+            let v = match said.into_iter().flatten().next() {
                 Some(v) => v,
                 None if p.kind.text() && known => Val::Text(String::new()),
+                None if p.kind == crate::family::Kind::YesNo => Val::Number(0.0),
                 None if !p.kind.text() && shown.contains(p.name.as_str()) => Val::Text("?".into()),
                 None => continue,
             };

@@ -22,12 +22,14 @@ pub(crate) const BACKGROUND_OFFSET: f64 = 0.5;
 /// The finest fraction of an inch a size shows, 1/64.
 const FINEST: i64 = 64;
 
-/// How a label's part says a length.
+/// How a label's part says its value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PartFormat {
-    /// Feet and small raised inches: 3⁰, 2¹⁰.
+    /// A length in feet and small raised inches: 3⁰, 2¹⁰.
     FeetInches,
+    /// A yes or no by the part's own words, its prefix and suffix: there when it is yes, and nothing when it is no.
+    IfYes,
 }
 
 /// What lies behind a label's lettering.

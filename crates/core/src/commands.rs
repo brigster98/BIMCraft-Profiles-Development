@@ -2665,9 +2665,9 @@ pub static ALL: &[Command] = &[
          `offset` along the view's line and up, mm (none: on a door or window, else up and right); it goes with its element, \
          and only what the view sees (along its line, between its clips, in its crop) is tagged; without ids, every door and \
          window it sees not tagged in it yet, or of `category`, but none hidden behind something or edge-on (`ids` tags those). `family` draws the tag with an annotation family instead of the \
-         built-in mark, in place of `label`: each of its parameters named as a field of what's tagged reads it (a `Nominal …` one \
+         built-in mark, in place of `label`: each of its parameters named as a field of what's tagged, or a parameter of its family, reads it (a `Nominal …` one \
          reads the field without the word where there's none), or what `params` says for this tag. `Size Tag` is made the first \
-         time it's named: a door's or window's size, 3'-0\" x 5'-0\" as 3⁰5⁰ (900 x 2100 in a metric project), its Comments under it",
+         time it's named: a door's or window's size, 3'-0\" x 5'-0\" as 3⁰5⁰ (900 x 2100 in a metric project), its Comments under it, after VENT where its Vent is yes",
         tag,
     ),
     edit(
@@ -3317,7 +3317,7 @@ pub static ALL: &[Command] = &[
          and `end` at its end, one loop each), twist?: n (a Blend's top or a Swept Blend's end profile paired from its vertex n \
          on: Edit Vertices' Twist), code?: a script (Model by Code: its shape made by the code from the family's parameters, \
          in place of a sketch; see `model_by_code`)}], profile?: [sketch lines] (a profile family's cross-section: closed loops in its x and y, \
-         its origin what a sweep places, the host's face along y and the shape toward +x), symbols?: [{line?: [[x, y], …] | arc?: {centre: [x, y], radius, from?, to} | text?: {at: [x, y], height, value, align?: left|center|right, valign?: top|middle|bottom, text_type?, wrap?, angle?, parts?: [{parameter, prefix?, suffix?, sample?, break?, format?: feet_inches}] (a label: its value becomes their {Parameter} text; `feet_inches` says a length as window and door sizes are, 3⁰ for 3'-0\", the inches small and raised), background?: transparent|opaque} | dot?: {centre: [x, y], radius} | fill?: {rings: [[[x, y], …], …], type?, pattern?}, style?, color?: [r, g, b], visible?, visibility?: {coarse?, medium?, fine?}}], form?: {id | guid, …a \
+         its origin what a sweep places, the host's face along y and the shape toward +x), symbols?: [{line?: [[x, y], …] | arc?: {centre: [x, y], radius, from?, to} | text?: {at: [x, y], height, value, align?: left|center|right, valign?: top|middle|bottom, text_type?, wrap?, angle?, parts?: [{parameter, prefix?, suffix?, sample?, break?, format?: feet_inches|if_yes}] (a label: its value becomes their {Parameter} text; `feet_inches` says a length as window and door sizes are, 3⁰ for 3'-0\", the inches small and raised, and `if_yes` a yes or no by its prefix and suffix, nothing when it's no), background?: transparent|opaque} | dot?: {centre: [x, y], radius} | fill?: {rings: [[[x, y], …], …], type?, pattern?}, style?, color?: [r, g, b], visible?, visibility?: {coarse?, medium?, fine?}}], form?: {id | guid, …a \
          form's fields}, text_types?: {name: {font?, size?, bold?, italic?, underline?, width_factor?, letter_spacing?, color?, border?, \
          border_offset?, border_pen?}} (an annotation family's own text types, the whole map replaced: a text's `text_type` \
          names one, else the project's of that name; its size is the text's height), groups?: [{guid?, name, symbols: [guid, …], \

@@ -15,7 +15,8 @@ pub const BACKGROUND: LabelBackground = LabelBackground::Opaque;
 const HEIGHT: f64 = 2.0;
 
 /// A new Size Tag for a project in `units`: feet and inches run together, or millimetres as 900 x 2100. It reads Nominal Width
-/// and Nominal Height where what it tags has them, else its Width and Height, and the Comments under them where there are any.
+/// and Nominal Height where what it tags has them, else its Width and Height, and the Comments under them where there are any,
+/// VENT before them where its Vent is ticked: a window that opens.
 pub fn starter(units: Units) -> Result<Family, String> {
     let (width, height, parts) = if units.imperial() {
         let part = |parameter: &str| json!({"parameter": parameter, "format": "feet_inches"});
@@ -31,12 +32,13 @@ pub fn starter(units: Units) -> Result<Family, String> {
         "parameters": [
             {"name": "Nominal Width", "kind": "length", "instance": true, "value": width},
             {"name": "Nominal Height", "kind": "length", "instance": true, "value": height},
+            {"name": "Vent", "kind": "yesno", "instance": true, "value": false},
             {"name": "Comments", "kind": "text", "instance": true, "value": ""},
         ],
         "types": {"Standard": {}},
         "symbols": [{"text": {
             "at": [0.0, 0.0], "height": HEIGHT, "value": "", "align": "center", "valign": "middle", "background": BACKGROUND,
-            "parts": [first, second, {"parameter": "Comments"}],
+            "parts": [first, second, {"parameter": "Vent", "prefix": "VENT ", "format": "if_yes"}, {"parameter": "Comments"}],
         }}],
     }))
     .map_err(|e| e.to_string())?;

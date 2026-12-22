@@ -244,18 +244,20 @@ copy of the standard updates the families it owns. Renaming the standard renames
 
 A tag may be drawn by an annotation family in place of its built-in mark: `Tag.family` names it as a heading does (family, type,
 `params`), and `tag {family}` or `modify {id, family}` sets it. `Model::tag_values` fills it: each parameter named as a field of what
-is tagged (as a schedule of its category names it, a project parameter's too) reads that field, and `params` says this one tag's
+is tagged (as a schedule of its category names it, a project parameter's too), or a parameter of what is tagged's own family, reads it, and `params` says this one tag's
 own words over it. A `Nominal …` parameter reads the field without the word where there is none of that name, so a size is the
 unit's where the project says it and the opening's elsewhere. A number a label shows that the host doesn't have reads `?`.
 
 Two settings of a label serve it, in any annotation family. A part's `format: feet_inches` says a length in feet and small raised
 inches, `3⁰` for 3'-0"; a size off the inch keeps its fraction (`3⁰⁻³⁄⁴`), never rounded to a wrong one. The text holds the raised
 characters and `size_text.rs` letters them: the text type's (or the label's) size is the inches' and the other words', the feet are
-taller, and the gaps run from ink to ink, so they hold in any font. `background: opaque` puts each line on a box of paper; none, what
+taller, and the gaps run from ink to ink, so they hold in any font. `format: if_yes`
+says a yes or no by the part's prefix and suffix, and nothing when it is no. `background: opaque` puts each line on a box of paper; none, what
 is behind shows through.
 
 `Size Tag` (`family/size_tag.rs`) is made the first time a tag names it: a door's or window's size run together, 3'-0" x 5'-0" as
-3⁰5⁰ (900 x 2100 in a metric project), and its Comments on a second line where the project has that parameter and it says something.
+3⁰5⁰ (900 x 2100 in a metric project), and its Comments on a second line where it has that parameter and it says something, after VENT where its
+yes/no Vent is ticked: `VENT DH`.
 Its units are those of the project when it is made. After a change, look at a plan at 1/4" and at 1/8" with one of each.
 
 ## Styles a family carries
