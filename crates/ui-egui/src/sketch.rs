@@ -2096,7 +2096,12 @@ impl BimApp {
     /// Overhang is what sets a line out from its wall.
     fn roof_sketch_options(&mut self, ui: &mut Ui) {
         let l = ui.label(t("Slope:"));
-        ui.add(TextEdit::singleline(&mut self.roof_slope).desired_width(48.0).hint_text("°")).labelled_by(l.id);
+        ui.add(
+            TextEdit::singleline(&mut self.roof_slope)
+                .desired_width(48.0)
+                .hint_text(crate::roof_edges::pitch_hint(self.session.model.units)),
+        )
+        .labelled_by(l.id);
         ui.checkbox(&mut self.roof_gable, t("Gable"));
     }
 
