@@ -1,6 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-
 ## In short
 
 Today a BIMCraft tag can only go on a floor plan. `tag {ids, view}` ignores the view, so there's no way to mark the windows on an elevation or a door in a section, which every drawing set does.
@@ -19,15 +18,9 @@ Closes #894. Tag Orientation (#873, from #961) is in `main` now. This builds on 
 - `Model::tag_seen_in`: whether the view sees the host (along its line, between its near and far clips, inside its crop, shown by its graphics). `tag` refuses what the view doesn't see, and the view draws the tag only while it does.
 - `render::section_finish` draws the view's own tags through the same `tag_at` as the plan. Horizontal and Vertical work as in plan. Model lies along a run's slope as the view sees it, and is level for everything else.
 - `tag {view}`: `view` by name, id or GUID. Refused when it's a plan (plans go by `level`), together with `level`, or with `ceiling`. Without ids, Tag All takes the doors and windows (or `category`) the view sees that have no tag in it. A door's or window's tag sits on it by default; anything else's goes 400 mm up and to the right.
-- A callout of a section is its own view and has its own tags; the parent's tags aren't drawn in it. Revit's tags are view-specific the same way.
-- Desktop: the Tag tool works in a section's or elevation's canvas. A click on an element tags it in that view, its head where the click is (as Revit's), with the Options Bar's Leader, Label and Orientation. Follow-up: the live preview that follows the cursor in plan isn't drawn in sections yet.
+- A callout of a section is its own view and has its own tags; the parent's tags aren't drawn in it, since tags belong to one view.
+- Desktop: the Tag tool works in a section's or elevation's canvas. A click on an element tags it in that view, its head where the click is, with the Options Bar's Leader, Label and Orientation. Follow-up: the live preview that follows the cursor in plan isn't drawn in sections yet.
 - Docs: `docs/areas/desktop.md` (tags).
-
-## How Revit does it (sources; nothing copied)
-
-- [Tag by Category](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-DocumentPresent/files/GUID-D0F587E1-863F-4BDB-8347-2D018EE2406F.htm): pick an element to tag it in the view, with orientation and leader.
-- Tags belong to one view, are hosted by their element, move with it, and are deleted with it.
-- In sections and elevations, a tag offers Horizontal and Vertical; Model came in later versions ([Autodesk forum](https://forums.autodesk.com/t5/revit-architecture-forum/rotation-of-generic-annotation-at-sectiton-elevation-views/m-p/11518854)).
 
 ## Tests
 
