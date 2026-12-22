@@ -19537,6 +19537,9 @@ fn text_type(s: &mut Session, p: &Value) -> R {
         if let Some((style, _)) = m.schedule_styles.iter().find(|(_, s)| s.uses_text_type(&name)) {
             return Err(bad(c, format!("schedule style `{style}` uses text type `{name}`; give it another first")));
         }
+        if let Some((tag, _)) = m.tag_types.iter().find(|(_, t)| t.text_type.as_ref() == Some(&name)) {
+            return Err(bad(c, format!("tag type `{tag}` is lettered in `{name}`; give it another text type first")));
+        }
         m.text_types.remove(&name);
         m.standard_text_type_changed(&name, None);
         return Ok(json!({"deleted": name}));

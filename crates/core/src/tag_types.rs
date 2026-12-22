@@ -219,13 +219,18 @@ impl Reach {
     /// The box of `points` about `anchor`, its sides along `along`.
     fn of(anchor: P2, along: P2, points: impl IntoIterator<Item = P2>) -> Option<Reach> {
         let mut r = Reach { along, lo: P2(0.0, 0.0), hi: P2(0.0, 0.0) };
+        r.take_in(anchor, points);
+        [r.lo.0, r.lo.1, r.hi.0, r.hi.1].iter().all(|v| v.is_finite()).then_some(r)
+    }
+
+    /// Grow it about `points`, `anchor` the point it is seen from.
+    fn take_in(&mut self, anchor: P2, points: impl IntoIterator<Item = P2>) {
         for p in points {
             let q = p - anchor;
-            let (a, b) = (q.dot(along), q.dot(along.perp()));
-            r.lo = P2(r.lo.0.min(a), r.lo.1.min(b));
-            r.hi = P2(r.hi.0.max(a), r.hi.1.max(b));
+            let (a, b) = (q.dot(self.along), q.dot(self.along.perp()));
+            self.lo = P2(self.lo.0.min(a), self.lo.1.min(b));
+            self.hi = P2(self.hi.0.max(a), self.hi.1.max(b));
         }
-        [r.lo.0, r.lo.1, r.hi.0, r.hi.1].iter().all(|v| v.is_finite()).then_some(r)
     }
 
     /// How far it goes from the anchor toward `n`.
@@ -354,7 +359,7 @@ impl TagType {
     pub fn text(&self, m: &Model, host: Guid, rooms: &Rooms) -> String {
         let mut lines = vec![String::new()];
         for p in &self.parts {
-            let value = crate::schedule::field_text_with(m, host, &p.parameter, rooms).filter(|v| !v.trim().is_empty());
+            let value = crate::schedule::field_said_with(m, host, &p.parameter, rooms).filter(|v| !v.trim().is_empty());
             if let (Some(v), Some(line)) = (value, lines.last_mut()) {
                 if !line.is_empty() {
                     line.push(' ');
@@ -569,7 +574,9 @@ impl Model {
         let reach = match e {
             Element::Door(o) | Element::Window(o) => {
                 let w = self.wall(o.host)?;
-                Some(strip(self.opening_type(e).map_or(0.0, |t| t.width / 2.0), w))
+                let mut reach = strip(self.opening_type(e).map_or(0.0, |t| t.width / 2.0), w);
+                reach.take_in(anchor, self.opening_sweep(e, w));
+                Some(reach)
             }
             Element::Wall(w) => {
                 let axis = crate::walls::Axis::of(w);
@@ -600,6 +607,23 @@ impl Model {
             _ => self.run_geom(e).and_then(|g| Reach::of(anchor, along, g.footprint())),
         };
         Some(reach.filter(|r| [r.lo.0, r.lo.1, r.hi.0, r.hi.1].iter().all(|v| v.is_finite())).unwrap_or(point))
+    }
+
+    /// The points door or window `e` in wall `w` draws in plan off the wall: what a door's leaf sweeps on the side it opens to,
+    /// or what its family draws or an industrial door's equipment takes.
+    fn opening_sweep(&self, e: &Element, w: &crate::model::Wall) -> Vec<P2> {
+        let (Element::Door(o) | Element::Window(o)) = e else { return Vec::new() };
+        if o.family.is_some() {
+            return self.opening_marks(e).iter().flat_map(|(mark, ..)| mark.points()).collect();
+        }
+        let Some(ty) = self.opening_type(e).filter(|_| matches!(e, Element::Door(_))) else { return Vec::new() };
+        if ty.operation.is_some_and(crate::model::Operation::industrial) {
+            return self.opening_pieces(e).into_iter().flat_map(|p| p.outline).collect();
+        }
+        let (ext, int) = crate::walls::faces(self, w);
+        // As the plan draws it: hung on a jamb, as long as the opening is wide, to the wall's exterior unless flipped.
+        let off = if o.flip_facing { int - ty.width } else { ext + ty.width };
+        vec![crate::walls::Axis::of(w).at(o.offset, off)]
     }
 
     /// The point tag `t` names and where its words stand; none while what it names has no place.

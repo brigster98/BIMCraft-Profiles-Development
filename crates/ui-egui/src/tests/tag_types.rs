@@ -175,3 +175,25 @@ fn a_leader_s_grips_end_it_bend_it_and_turn_it_to_another_side() {
     h.state_mut().act(crate::context::Action::ReattachLeader);
     assert_eq!((of(&h).leader_bend, of(&h).leader_end), (None, None));
 }
+
+fn a_tag_s_leader_is_its_type_s_unless_it_says_yes_or_no() {
+    let mut h = app(WALL);
+    let first = ids(&h, "tag")[0];
+    let leader = |h: &Harness<BimApp>| match h.state().session.model.elements.get(first) {
+        Some(Element::Tag(t)) => t.leader,
+        other => panic!("{first} is no tag: {other:?}"),
+    };
+    h.state_mut().selection = vec![first];
+    h.run();
+    // Of no type, it has a leader or not.
+    assert!(h.query_by_role_and_label(Role::CheckBox, "Leader Line").is_some());
+    h.state_mut().run("tag_type", json!({"name": "Mark Over", "of": "door", "position": "above"})).unwrap();
+    h.state_mut().run("modify", json!({"id": first, "type": "Mark Over"})).unwrap();
+    h.run();
+    assert_eq!(combo_value(&h, "Leader Line"), "By Type");
+    for (option, told) in [("Yes", Some(true)), ("No", Some(false)), ("By Type", None)] {
+        choose(&mut h, "Leader Line", option);
+        assert_eq!(leader(&h), told, "{option}");
+        assert_eq!(combo_value(&h, "Leader Line"), option);
+    }
+}
