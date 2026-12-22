@@ -6,6 +6,7 @@
 //! one. The filled region types are edited from a region, with Edit Type: the same draft, on the type's own page.
 
 mod rings;
+mod scatter;
 
 use crate::popup::Modal;
 
@@ -15,8 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use bimcraft_core::engine::Session;
-use bimcraft_core::fills::make::{self, Made};
-use bimcraft_core::fills::{self, Drawn, FillPattern, FilledRegionType, HatchLine, MAX_SPACING, MIN_SPACING, Placed, Target, Tile};
+use bimcraft_core::fills::make::{self, How, Made};
+use bimcraft_core::fills::{self, Drawn, FillPattern, FilledRegionType, HatchLine, MAX_SPACING, MIN_SPACING, Placed, Repeat, Target, Tile};
 use bimcraft_core::geom::P2;
 use bimcraft_core::model::{Element, Id, Model};
 use bimcraft_core::pen::Pen;
@@ -89,14 +90,67 @@ pub(crate) struct FillPatternsDialog {
     picked: Vec<Id>,
     /// Redefine: the row whose pattern the lines picked make anew; none, New Pattern > Custom makes a new one.
     redefine: Option<usize>,
-    /// The tile's two corners as picked, and the rings a drawn tile is laid in: none, a grid.
+    /// The tile's two corners as picked, and how a drawn tile repeats.
     corners: (P2, P2),
-    rings: Option<rings::RingForm>,
-    /// What is wrong with the rings asked for: the pattern previewed is the last that was right.
-    rings_error: Option<String>,
+    repeats: Repeats,
+    /// What is wrong with how it is asked to: the pattern previewed is the last that was right.
+    repeats_error: Option<String>,
     /// New Pattern > Drawn Tile, or Redefine of one: what is picked makes a tile (its curves, pens, colours and solid shapes),
     /// not families of lines.
     tile: bool,
+}
+
+/// How a drawn tile repeats, as typed.
+#[derive(Clone, Debug, Default, PartialEq)]
+enum Repeats {
+    #[default]
+    Grid,
+    Rings(rings::RingForm),
+    Scatter(scatter::ScatterForm),
+}
+
+impl Repeats {
+    /// As pattern `p`'s tile does, its lengths `k` times as long in the view.
+    fn of(p: &FillPattern, k: f64, units: Units) -> Repeats {
+        let tile = p.tile.as_ref();
+        match (tile.and_then(Tile::rings), tile.and_then(Tile::scatter)) {
+            (Some(r), _) => Repeats::Rings(rings::RingForm::of(r, k, units)),
+            (_, Some(s)) => Repeats::Scatter(scatter::ScatterForm::from(s, k, units)),
+            _ => Repeats::Grid,
+        }
+    }
+
+    fn how(&self, units: Units) -> Result<How, String> {
+        Ok(match self {
+            Repeats::Grid => How::Grid,
+            Repeats::Rings(r) => How::Rings(r.laid(units)?),
+            Repeats::Scatter(s) => How::Scatter(s.laid(units)?),
+        })
+    }
+
+    fn ask(&mut self, ui: &mut Ui, units: Units) {
+        ui.horizontal(|ui| {
+            ui.label(t("Repeats:"));
+            if ui.radio(*self == Repeats::Grid, t("In a grid")).clicked() {
+                *self = Repeats::Grid;
+            }
+            let on = matches!(self, Repeats::Rings(_));
+            let tip = t("The tile bent round a center: round paving, a rose window, the stones of an arch");
+            if ui.radio(on, t("In rings")).on_hover_text(tip).clicked() && !on {
+                *self = Repeats::Rings(rings::RingForm::new(units));
+            }
+            let on = matches!(self, Repeats::Scatter(_));
+            let tip = t("What you drew spread with no visible repeat, each turned and sized a little differently: gravel, sand, planting");
+            if ui.radio(on, t("Scattered")).on_hover_text(tip).clicked() && !on {
+                *self = Repeats::Scatter(scatter::ScatterForm::new());
+            }
+        });
+        match self {
+            Repeats::Grid => {}
+            Repeats::Rings(r) => rings::ask(r, ui),
+            Repeats::Scatter(s) => s.ask(ui),
+        }
+    }
 }
 
 /// What the Patterns tab's buttons ask of the app: a file to import from, or to export to; or the lines of a custom pattern,
@@ -152,8 +206,8 @@ impl FillPatternsDialog {
             picked: Vec::new(),
             redefine: None,
             corners: (P2(0.0, 0.0), P2(0.0, 0.0)),
-            rings: None,
-            rings_error: None,
+            repeats: Repeats::Grid,
+            repeats_error: None,
             tile: false,
         }
     }
@@ -268,21 +322,22 @@ impl FillPatternsDialog {
         }
     }
 
-    /// The pattern of what is picked, between the corners picked: families of lines, or a tile, in its grid or its rings.
+    /// The pattern of what is picked, between the corners picked: families of lines, or a tile, repeating as asked.
     fn make(&self, m: &Model, lines: &[Id], units: Units) -> Result<Made, String> {
         let (a, b) = self.corners;
-        match &self.rings {
-            _ if !self.tile => make::from_lines(m, lines, a, b),
-            Some(r) => make::tile_laid(m, lines, a, b, Some(r.laid(units)?)),
-            None => make::tile_from(m, lines, a, b),
-        }
+        if self.tile { make::tile_laid(m, lines, a, b, self.repeats.how(units)?) } else { make::from_lines(m, lines, a, b) }
     }
 
     /// The pattern previewed made again, once how it repeats has changed; what is wrong is said, and the last right one kept.
     fn relay(&mut self, m: &Model, units: Units) {
         match self.make(m, &self.picked, units) {
-            Ok(made) => (self.made, self.rings_error) = (Some(made), None),
-            Err(e) => self.rings_error = Some(e),
+            Ok(made) => {
+                if let Repeats::Scatter(s) = &mut self.repeats {
+                    s.told(&made, units);
+                }
+                (self.made, self.repeats_error) = (Some(made), None);
+            }
+            Err(e) => self.repeats_error = Some(e),
         }
     }
 
@@ -395,6 +450,10 @@ pub(crate) fn sample_scale(p: &FillPattern, size: egui::Vec2) -> f64 {
     let Some(tile) = &p.tile else { return px };
     if let Some(r) = tile.rings() {
         return px.min(f64::from(size.y) / (2.0 * rings::view(r, SAMPLE_RINGS).1).max(1e-6));
+    }
+    if let Some(s) = tile.scatter() {
+        // A row and a half of them.
+        return px.min(f64::from(size.y) / (1.5 * s.spacing).max(1e-6));
     }
     let (a, b) = tile.sides();
     let (w, h) = (a.0.abs() + b.0.abs(), a.1.abs() + b.1.abs());
@@ -651,12 +710,14 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                 let tip = if r.pattern.is_solid() {
                     t("Solid Fill").to_string()
                 } else if let Some(tile) = &r.pattern.tile {
-                    let n = tile.marks.len();
-                    let said = match (tile.rings().is_some(), n) {
-                        (false, 1) => msg!("Drawn tile, {} mark"),
-                        (false, _) => msg!("Drawn tile, {} marks"),
-                        (true, 1) => msg!("Drawn tile in rings, {} mark"),
-                        (true, _) => msg!("Drawn tile in rings, {} marks"),
+                    let n = tile.scatter().map_or(tile.marks.len(), |s| s.each.len().max(1));
+                    let said = match (&tile.repeat, n) {
+                        (Repeat::Grid { .. }, 1) => msg!("Drawn tile, {} mark"),
+                        (Repeat::Grid { .. }, _) => msg!("Drawn tile, {} marks"),
+                        (Repeat::Rings(_), 1) => msg!("Drawn tile in rings, {} mark"),
+                        (Repeat::Rings(_), _) => msg!("Drawn tile in rings, {} marks"),
+                        (Repeat::Scatter(_), 1) => msg!("Scattered, {} drawing"),
+                        (Repeat::Scatter(_), _) => msg!("Scattered, {} drawings"),
                     };
                     tf(said, &[&n.to_string()])
                 } else {
@@ -705,7 +766,7 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
     let mut ask = None;
     if redefine.is_some() {
         d.tile = redefine.and_then(|i| d.patterns.get(i)).is_some_and(|r| r.pattern.tile.is_some());
-        (d.redefine, d.rings, ask) = (redefine, None, Some(FileAsk::Custom));
+        (d.redefine, d.repeats, ask) = (redefine, Repeats::Grid, Some(FileAsk::Custom));
     }
     ui.horizontal(|ui| {
         let mut simple = false;
@@ -714,11 +775,11 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                 ui.button(t("Simple Lines")).on_hover_text(t("Parallel lines at an angle and a spacing, crosshatched or not")).clicked();
             let tip = t("Made of detail lines picked in the plan, repeating the rectangle between two corners");
             if ui.button(t("Custom")).on_hover_text(tip).clicked() {
-                (d.redefine, d.rings, d.tile, ask) = (None, None, false, Some(FileAsk::Custom));
+                (d.redefine, d.repeats, d.tile, ask) = (None, Repeats::Grid, false, Some(FileAsk::Custom));
             }
             let tip = t("Made of detail lines and solid filled regions picked in the plan: arcs, line weights and colors are kept");
             if ui.button(t("Drawn Tile")).on_hover_text(tip).clicked() {
-                (d.redefine, d.rings, d.tile, ask) = (None, None, true, Some(FileAsk::Custom));
+                (d.redefine, d.repeats, d.tile, ask) = (None, Repeats::Grid, true, Some(FileAsk::Custom));
             }
         });
         if simple {
@@ -823,14 +884,14 @@ impl BimApp {
         let (mut ok, mut apply, mut cancel, mut ask, mut step) = (false, false, false, None, None);
         let width = if editing && d.tab == 0 && d.made.is_none() { typeprops::WIDTH } else { WIDTH };
         let units = self.session.model.units;
-        let rings = d.rings.clone();
+        let repeats = d.repeats.clone();
         let r = Modal::new(UiId::unique("fill-patterns"), t(if editing { "Type Properties" } else { msg!("Fill Patterns") }))
             .width(width)
             .show(ctx, |ui| {
                 crate::popup::body(ui, |ui| {
                     if let Some(made) = &d.made {
                         let of = d.redefine.and_then(|i| d.patterns.get(i)).map(|r| r.name.as_str());
-                        made_preview(ui, made, of, units, d.tile.then_some((&mut d.rings, d.rings_error.as_deref())));
+                        made_preview(ui, made, of, units, d.tile.then_some((&mut d.repeats, d.repeats_error.as_deref())));
                         return;
                     }
                     if editing && d.tab == 0 {
@@ -854,13 +915,13 @@ impl BimApp {
                 });
                 crate::popup::footer(ui, |ui| {
                     if d.made.is_some() {
-                        step = made_foot(ui, d.rings_error.is_none());
+                        step = made_foot(ui, d.repeats_error.is_none());
                     } else {
                         (ok, cancel, apply) = typeprops::foot(ui);
                     }
                 });
             });
-        if d.made.is_some() && d.rings != rings {
+        if d.made.is_some() && d.repeats != repeats {
             d.relay(&self.session.model, units);
         }
         match step {
@@ -870,11 +931,11 @@ impl BimApp {
                 }
             }
             Some(Step::Again) => {
-                (d.made, d.rings_error) = (None, None);
+                (d.made, d.repeats_error) = (None, None);
                 self.selection = std::mem::take(&mut d.picked);
                 ask = Some(FileAsk::Custom);
             }
-            Some(Step::Drop) => (d.made, d.redefine, d.rings_error) = (None, None, None),
+            Some(Step::Drop) => (d.made, d.redefine, d.repeats_error) = (None, None, None),
             None => {}
         }
         let failed = (ok || apply) && !self.apply_fill_patterns(&mut d, apply);
@@ -987,11 +1048,16 @@ impl BimApp {
         let (lines, units) = (lines.clone(), self.session.model.units);
         d.corners = (a, b);
         let mut made = d.make(&self.session.model, &lines, units);
-        // One that goes round in rings still does, once redefined: as long as they were, on paper or in the model.
-        let row = d.redefine.and_then(|i| d.patterns.get(i)).filter(|_| d.tile && d.rings.is_none());
-        if let (Some((p, r)), Ok(m)) = (row.and_then(|r| Some((&r.pattern, r.pattern.tile.as_ref()?.rings()?))), &made) {
-            d.rings = Some(rings::RingForm::of(r, if p.target == Target::Drafting { m.scale } else { 1.0 }, units));
-            made = d.make(&self.session.model, &lines, units);
+        // One in rings or scattered still is, once redefined: as long as it was, on paper or in the model.
+        let row = d.redefine.and_then(|i| d.patterns.get(i)).filter(|_| d.tile && d.repeats == Repeats::Grid);
+        if let (Some(r), Ok(m)) = (row, &made) {
+            d.repeats = Repeats::of(&r.pattern, if r.pattern.target == Target::Drafting { m.scale } else { 1.0 }, units);
+            if d.repeats != Repeats::Grid {
+                made = d.make(&self.session.model, &lines, units);
+            }
+        }
+        if let (Repeats::Scatter(s), Ok(m)) = (&mut d.repeats, &made) {
+            s.told(m, units);
         }
         match made {
             Ok(made) => {
@@ -1115,8 +1181,8 @@ const PREVIEW_RINGS: u32 = 4;
 const MADE_HEIGHT: f32 = 300.0;
 
 /// The pattern lines picked made, on the canvas's paper: three tiles each way about the one picked, which is outlined.
-/// A drawn tile's `rings`, and what is wrong with them, are asked over it.
-fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: Units, rings: Option<(&mut Option<rings::RingForm>, Option<&str>)>) {
+/// How a drawn tile `repeats`, and what is wrong with that, are asked over it. Scattered, the drawings found are to its left.
+fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: Units, repeats: Option<(&mut Repeats, Option<&str>)>) {
     ui.add_space(6.0);
     let tile = made.pattern.tile.as_ref();
     let head = match of {
@@ -1128,7 +1194,9 @@ fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: Units, rings:
     let families = made.pattern.lines.len().to_string();
     let (w, h) = (units.length(made.tile.0), units.length(made.tile.1));
     let laid = tile.and_then(Tile::rings);
+    let strewn = tile.and_then(Tile::scatter);
     ui.label(match (tile, laid) {
+        (Some(x), None) if strewn.is_some() => scatter::said(made, x, units),
         (Some(x), Some(r)) => {
             let n = x.marks.len();
             let said = if n == 1 {
@@ -1157,9 +1225,9 @@ fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: Units, rings:
         };
         ui.label(tf(said, &[&made.trimmed.to_string()]));
     }
-    if let Some((form, error)) = rings {
+    if let Some((form, error)) = repeats {
         ui.add_space(4.0);
-        rings::repeats(ui, form, units);
+        form.ask(ui, units);
         if let Some(e) = error {
             ui.label(RichText::new(e).color(pal().error));
         }
@@ -1171,8 +1239,12 @@ fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: Units, rings:
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 0.0, paper);
     let P2(tw, th) = made.tile;
+    let of = strewn.and_then(|_| scatter::drawings(&painter, rect, made, ink));
+    let (rect, painter) =
+        of.map_or((rect, painter.clone()), |(right, _)| (right, painter.with_clip_rect(right.intersect(painter.clip_rect()))));
     let shown = laid.map(|r| rings::view(r, PREVIEW_RINGS));
     let px = match shown {
+        _ if of.is_some() => of.map_or(0.0, |(_, px)| px),
         Some((_, half)) => f64::from(rect.height()) / (2.1 * half),
         None => (f64::from(rect.width()) / (3.0 * tw)).min(f64::from(rect.height()) / (3.0 * th)),
     };
@@ -1192,6 +1264,9 @@ fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: Units, rings:
             let text = t("Too dense to preview at this size.");
             painter.text(rect.center(), egui::Align2::CENTER_CENTER, text, egui::FontId::proportional(13.0), ink);
         }
+    }
+    if strewn.is_some() {
+        return;
     }
     let tile = match laid {
         Some(r) => r.outline().into_iter().map(at).collect(),

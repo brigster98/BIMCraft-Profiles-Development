@@ -131,7 +131,7 @@ pub fn middle(rings: &[Vec<P2>]) -> Option<P2> {
     if !(lo.is_finite() && hi.is_finite()) {
         return None;
     }
-    let boxes: Vec<(P2, P2)> = rings.iter().map(|r| extent(r)).collect();
+    let boxes: Vec<(P2, P2)> = rings.iter().map(extent).collect();
     let within = |(a, b): &(P2, P2), q: P2| a.0 <= q.0 && q.0 <= b.0 && a.1 <= q.1 && q.1 <= b.1;
     let outer = |i: usize, q: P2| {
         let others = rings.iter().zip(&boxes).enumerate().filter(|(j, (_, b))| *j != i && within(b, q));
@@ -602,7 +602,7 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
                         *whole
                     };
                     let (sin, cos) = (-(i + ring.phase) * ring.step()).sin_cos();
-                    let place = Place { turn: Some((sin, cos)), off: P2(0.0, 0.0) };
+                    let place = Place { turn: Some((sin, cos)), size: 1.0, off: P2(0.0, 0.0) };
                     let had = out.len();
                     match l {
                         Lies::Inside => {

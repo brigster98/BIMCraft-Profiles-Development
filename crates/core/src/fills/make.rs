@@ -15,6 +15,7 @@
 use serde::Deserialize;
 
 use crate::curves::Curve;
+use crate::fills::scatter::{Edge, Scatter, drawings_of};
 use crate::fills::tile::extent;
 use crate::fills::{FillPattern, FilledRegion, HatchLine, MAX_FAMILIES, MAX_SPACING, MIN_SPACING, Mark, Repeat, Rings, Target, Tile};
 use crate::geom::P2;
@@ -195,6 +196,9 @@ pub fn families_of(tile: &Tile) -> Result<Vec<HatchLine>, String> {
     if tile.rings().is_some() {
         return Err("it goes round in rings, and a PAT file holds straight lines only".into());
     }
+    if tile.scatter().is_some() {
+        return Err("it is scattered, and a PAT file holds lines that repeat only".into());
+    }
     let sides = tile.sides();
     let tiny = 1e-6 * sides.0.length().max(sides.1.length());
     let mut runs: Vec<Run> = Vec::new();
@@ -233,6 +237,45 @@ pub struct Made {
     pub tile: P2,
     /// How many of its marks run in past the centre of the rings it is laid in, and stop there.
     pub trimmed: usize,
+    /// How many drawings its marks are, scattered; 0, it isn't.
+    pub drawings: usize,
+}
+
+/// How a drawn tile repeats: edge to edge in a grid, in rings, or scattered.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum How {
+    #[default]
+    Grid,
+    Rings(Laid),
+    Scatter(Strewn),
+}
+
+/// How a drawn tile's drawings are scattered: see the fields of [`Scatter`]; what isn't given is as [`Scatter::new`] has it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Strewn {
+    /// None: as thick as they were drawn, a square of the tile's area to each.
+    pub spacing: Option<f64>,
+    pub loose: Option<f64>,
+    pub turn: Option<f64>,
+    pub size: Option<f64>,
+    pub seed: Option<u32>,
+    pub edge: Option<Edge>,
+}
+
+impl Strewn {
+    /// The drawings of a tile of `area`, as many marks to each as `each` says, scattered.
+    fn scatter(&self, area: f64, each: Vec<u32>) -> Scatter {
+        let new = Scatter::new(self.spacing.unwrap_or((area / each.len().max(1) as f64).sqrt()), each);
+        Scatter {
+            loose: self.loose.unwrap_or(new.loose),
+            turn: self.turn.unwrap_or(new.turn),
+            size: self.size.unwrap_or(new.size),
+            seed: self.seed.unwrap_or(new.seed),
+            edge: self.edge.unwrap_or(new.edge),
+            ..new
+        }
+    }
 }
 
 /// How a drawn tile is laid in rings: see the fields of [`Rings`].
@@ -295,7 +338,7 @@ pub fn from_lines(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
     }
     let Some(view) = view else { return Err("pick the detail lines the pattern is made of".into()) };
     let tile = P2((a.0 - b.0).abs(), (a.1 - b.1).abs());
-    Ok(Made { pattern: from_segments(&segments, a, b)?, scale: scale_in(m, view), tile, trimmed: 0 })
+    Ok(Made { pattern: from_segments(&segments, a, b)?, scale: scale_in(m, view), tile, trimmed: 0, drawings: 0 })
 }
 
 /// The pattern detail lines and filled regions `ids`, all of one view, make as a drawn tile between corners `a` and `b` (in the
@@ -304,12 +347,15 @@ pub fn from_lines(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
 /// line is cut at the tile's edges; a closed one, and a region, that reaches over an edge stays whole and lies over the next
 /// tile. What is drawn at two edges, a whole tile apart, is kept once.
 pub fn tile_from(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
-    tile_laid(m, ids, a, b, None)
+    tile_laid(m, ids, a, b, How::Grid)
 }
 
-/// As [`tile_from`], the tile laid in rings where `laid` says how: its width goes round them, its height is their depth. What is
-/// drawn along both its foot and its head is kept at both, since the last ring has no next one.
-pub fn tile_laid(m: &Model, ids: &[Id], a: P2, b: P2, laid: Option<Laid>) -> Result<Made, String> {
+/// As [`tile_from`], the tile repeating as `how` says. In rings, its width goes round them, its height is their depth, and what
+/// is drawn along both its foot and its head is kept at both, since the last ring has no next one. Scattered, it is no tile but
+/// a rectangle of drawings, each the marks that touch or lie one in another: those whose middle is in it are taken, whole.
+pub fn tile_laid(m: &Model, ids: &[Id], a: P2, b: P2, how: How) -> Result<Made, String> {
+    let laid = if let How::Rings(l) = how { Some(l) } else { None };
+    let strewn = if let How::Scatter(s) = how { Some(s) } else { None };
     if !(a.is_finite() && b.is_finite()) {
         return Err("the corners are points".into());
     }
@@ -343,7 +389,8 @@ pub fn tile_laid(m: &Model, ids: &[Id], a: P2, b: P2, laid: Option<Laid>) -> Res
                 } else {
                     l.curve.clone()
                 };
-                lines.extend(cut(&curve, lo, hi).into_iter().map(|c| line(c, &l.style)));
+                let parts = if strewn.is_some() { vec![curve] } else { cut(&curve, lo, hi) };
+                lines.extend(parts.into_iter().map(|c| line(c, &l.style)));
             }
             Some(Element::FilledRegion(r)) => {
                 same_view(&mut view, r.view)?;
@@ -370,6 +417,9 @@ pub fn tile_laid(m: &Model, ids: &[Id], a: P2, b: P2, laid: Option<Laid>) -> Res
         }
     }
     let Some(view) = view else { return Err("pick the detail lines and filled regions the pattern is made of".into()) };
+    if let Some(s) = strewn {
+        return scattered(shapes.into_iter().chain(lines).collect(), (lo, hi), &s, scale_in(m, view));
+    }
     let sides = (P2(size.0, 0.0), P2(0.0, size.1));
     let mut marks: Vec<(Mark, Vec<P2>)> = Vec::new();
     for mark in shapes.into_iter().chain(lines) {
@@ -399,7 +449,32 @@ pub fn tile_laid(m: &Model, ids: &[Id], a: P2, b: P2, laid: Option<Laid>) -> Res
     };
     let pattern = FillPattern { target: Target::Model, tile: Some(Tile { repeat, marks }), ..Default::default() };
     pattern.check("made").map_err(|e| e.replace("fill pattern `made`", "the pattern"))?;
-    Ok(Made { pattern, scale: scale_in(m, view), tile: size, trimmed })
+    Ok(Made { pattern, scale: scale_in(m, view), tile: size, trimmed, drawings: 0 })
+}
+
+/// The drawings `marks` are, scattered as `how` says: those whose middle is in the box from `lo` to `hi`.
+fn scattered(marks: Vec<Mark>, (lo, hi): (P2, P2), how: &Strewn, scale: f64) -> Result<Made, String> {
+    let size = hi - lo;
+    // Ends that a person sees meet: a thousandth of the rectangle.
+    let (marks, each) = drawings_of(marks, 1e-3 * size.0.max(size.1));
+    let whole = Scatter::new(1.0, each);
+    let (mut taken, mut each) = (Vec::new(), Vec::new());
+    for d in whole.drawings(&marks) {
+        let q = d.middle;
+        if (lo.0..=hi.0).contains(&q.0) && (lo.1..=hi.1).contains(&q.1) {
+            let of = marks.get(d.marks).unwrap_or_default();
+            each.push(of.len() as u32);
+            taken.extend(of.iter().map(|m| m.map(|c| c.map(|q| q - lo))));
+        }
+    }
+    if taken.is_empty() {
+        return Err("no drawing has its middle in the rectangle: pick lines and regions between its corners".into());
+    }
+    let drawings = each.len();
+    let repeat = Repeat::Scatter(how.scatter(size.0 * size.1, each));
+    let pattern = FillPattern { target: Target::Model, tile: Some(Tile { repeat, marks: taken }), ..Default::default() };
+    pattern.check("made").map_err(|e| e.replace("fill pattern `made`", "the pattern"))?;
+    Ok(Made { pattern, scale, tile: size, trimmed: 0, drawings })
 }
 
 /// The colour region `r` fills solid in: its type's foreground's, else, with none, its background's. None where that isn't solid.

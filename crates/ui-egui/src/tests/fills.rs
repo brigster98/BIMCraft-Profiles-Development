@@ -677,6 +677,58 @@ fn a_drawn_tile_is_laid_in_rings_in_its_preview_and_redefined_as_it_was() {
 }
 
 #[test]
+fn stones_drawn_are_scattered_in_the_preview_and_redefined_as_they_were() {
+    let mut h = app(&format!(
+        "{BOX}\n{}",
+        r#"detail_line {"centre": [1200, 1200], "radius": 80}
+detail_line {"centre": [2000, 1500], "radius": 120}
+detail_line {"start": [2600, 1200], "end": [2700, 1500]}
+detail_line {"start": [2700, 1500], "end": [2800, 1200]}"#
+    ));
+    let lines = ids(&h, "line");
+    assert_eq!(lines.len(), 4);
+    let make = |h: &mut Harness<BimApp>| {
+        h.state_mut().selection = lines.clone();
+        h.run();
+        key(h, Key::Enter);
+        click(h, P2(1000.0, 1000.0));
+        click(h, P2(3000.0, 2000.0));
+    };
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "New Pattern");
+    pick(&mut h, Role::Button, "Drawn Tile");
+    make(&mut h);
+    assert!(h.query_by_label_contains("marks, repeating a tile").is_some(), "{}", h.state().status.text);
+    pick(&mut h, Role::RadioButton, "Scattered");
+    assert!(h.query_by_label_contains("3 drawings found (each ringed), of 4 marks in all").is_some());
+    let scatter =
+        |h: &Harness<BimApp>| h.state().session.model.fill_patterns["Pattern 1"].tile.as_ref().unwrap().scatter().unwrap().clone();
+    // A length that is none is said, and OK waits; the old one back, it is worked out again.
+    type_into(&mut h, "Average spacing", "near");
+    assert!(h.query_by_label_contains("is not a length").is_some());
+    type_into(&mut h, "Average spacing", "900");
+    assert!(h.query_by_label_contains("is not a length").is_none());
+    press(&mut h, "Another Arrangement");
+    pick(&mut h, Role::CheckBox, "Whole at the edges");
+    press(&mut h, "OK");
+    assert_eq!(h.query_all_by_label_contains("Scattered, 3 drawings").count(), 2, "it and the starter Planting");
+    press(&mut h, "OK");
+    let made = scatter(&h);
+    assert_eq!(
+        (made.spacing, made.seed, made.edge, made.each.clone()),
+        (900.0, 1, bimcraft_core::fills::scatter::Edge::Whole, vec![1, 1, 2])
+    );
+    // Redefined, it is scattered as it was.
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "Pattern 1: Redefine");
+    make(&mut h);
+    assert!(h.query_by_label_contains("3 drawings found").is_some(), "{}", h.state().status.text);
+    press(&mut h, "OK");
+    press(&mut h, "OK");
+    assert_eq!(scatter(&h), made);
+}
+
+#[test]
 fn find_opens_fill_patterns_by_what_people_call_them() {
     let mut h = app(BOX);
     for q in ["radial", "circular", "round pattern", "hatch", "fill patterns"] {
@@ -724,6 +776,41 @@ fn ring_shots() {
         choose(&mut h, "Copies", "Same in every ring (rays)");
         type_into(&mut h, "First ring starts", "12000");
         save(&mut h, "dialog-rays");
+    }
+}
+
+/// Screenshots for a look (not a check) of the starters Gravel and Planting on the canvas, and of stones drawn and scattered in
+/// the dialog, light and dark: `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui scatter_shots -- --ignored`.
+#[test]
+#[ignore]
+fn scatter_shots() {
+    let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    let scene = r#"filled_region {"sketch": [[[200, 200], [4300, 200]], [[4300, 200], [4300, 5800]], [[4300, 5800], [200, 5800]], [[200, 5800], [200, 200]]], "type": "Gravel"}
+filled_region {"sketch": [[[4600, 200], [9800, 200]], [[9800, 200], [9800, 5800]], [[9800, 5800], [4600, 5800]], [[4600, 5800], [4600, 200]]], "type": "Planting"}
+detail_line {"points": [[1100, 1150], [1300, 1050], [1500, 1150], [1450, 1350], [1200, 1400]], "closed": true}
+detail_line {"points": [[1900, 1500], [2200, 1400], [2300, 1600], [2150, 1800], [1950, 1750]], "closed": true}
+detail_line {"start": [2500, 1200], "end": [2650, 1550]}
+detail_line {"start": [2650, 1550], "end": [2700, 1200]}
+detail_line {"start": [2650, 1550], "end": [2850, 1250]}"#;
+    for (name, dark) in [("light", false), ("dark", true)] {
+        let mut h = super::software::drawn(&format!("{BOX}\n{scene}"), crate::style::Profile::Rev, dark, false);
+        let save = |h: &mut Harness<BimApp>, what: &str| {
+            h.run();
+            h.render().unwrap().save(std::path::Path::new(&folder).join(format!("scatter-{what}-{name}.png"))).unwrap();
+        };
+        save(&mut h, "canvas");
+        annotation(&mut h, "Fill Patterns");
+        save(&mut h, "list");
+        press(&mut h, "New Pattern");
+        pick(&mut h, Role::Button, "Drawn Tile");
+        h.state_mut().selection = ids(&h, "line");
+        h.run();
+        key(&mut h, Key::Enter);
+        click(&mut h, P2(1000.0, 1000.0));
+        click(&mut h, P2(3000.0, 2000.0));
+        pick(&mut h, Role::RadioButton, "Scattered");
+        save(&mut h, "dialog");
     }
 }
 

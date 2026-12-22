@@ -423,10 +423,13 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
             let ready = crate::fills::Ready::new(p, k, CURVE_STRAY / d.view.scale, true);
             let left = MAX_LINES.saturating_sub(under.prims.len());
             let Some(drawn) = ready.drawn(&rings, window, left, (P2(0.0, 0.0), 0.0)) else {
+                let scattered = p.tile.as_ref().is_some_and(|t| t.scatter().is_some());
                 let note = format!(
-                    "{} {}'s surface pattern {pattern} is too fine for this view at this scale and is left out: zoom in, or space its lines wider",
+                    "{} {}'s surface pattern {pattern} {} for this view at this scale and is left out: zoom in, or space {} wider",
                     m.elements.get(s.owner).map_or("element", Element::category),
-                    s.owner
+                    s.owner,
+                    if scattered { "has too many drawings" } else { "is too fine" },
+                    if scattered { "them" } else { "its lines" }
                 );
                 if under.notes.len() < 32 {
                     under.notes.push(note);

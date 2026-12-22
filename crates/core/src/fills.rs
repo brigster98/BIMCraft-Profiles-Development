@@ -26,6 +26,7 @@ use crate::sketch::SketchLine;
 
 pub mod make;
 pub mod rings;
+pub mod scatter;
 pub mod tile;
 
 pub use rings::Rings;
@@ -493,6 +494,8 @@ pub fn patterns(language: Language) -> BTreeMap<String, FillPattern> {
         // Grass: little tufts of strokes leaning right, "///", scattered: two sets of tufts on spacings and repeats that
         // never line up with each other, so no grid shows.
         (GRASS, drafting(grass())),
+        (msg!("Gravel"), FillPattern { tile: Some(scatter::gravel()), ..drafting(Vec::new()) }),
+        (msg!("Planting"), FillPattern { tile: Some(scatter::planting()), ..model(Vec::new()) }),
     ]
     .into_iter()
     .map(|(n, p)| (language.word(n).to_string(), p))
@@ -530,6 +533,8 @@ pub fn region_types(language: Language) -> BTreeMap<String, FilledRegionType> {
         ("Crosshatch", fg("Crosshatch")),
         ("Sand", fg("Sand")),
         ("Brick", fg("Brick 225 x 75")),
+        ("Gravel", fg("Gravel")),
+        ("Planting", fg("Planting")),
         (MASKING, FilledRegionType { masking: true, ..Default::default() }),
     ]
     .into_iter()
@@ -688,10 +693,11 @@ mod tests {
         let r = run(&mut s, "import_fill_patterns", json!({"text": text, "replace": true}));
         assert_eq!(r["imported"], json!(["Herringbone", "Crosshatch"]));
         assert_eq!(s.model.fill_patterns["Crosshatch"].lines, vec![HatchLine::simple(0.0, 3.0)]);
-        // Out again: every pattern but Solid fill, read back the same.
+        // Out again: every pattern but Solid fill and the scattered ones, read back the same.
         let out = run(&mut s, "export_fill_patterns", json!({}));
         let back = crate::pat::read(out["text"].as_str().unwrap_or_default()).unwrap_or_default();
-        assert_eq!(back.patterns.len(), s.model.fill_patterns.len() - 1);
+        let lines = s.model.fill_patterns.values().filter(|p| p.tile.is_none()).count();
+        assert_eq!((back.patterns.len(), s.model.fill_patterns.len()), (lines - 1, lines + 2));
         assert!(back.patterns.iter().all(|(n, p)| s.model.fill_patterns.get(n) == Some(p)));
         let one = run(&mut s, "export_fill_patterns", json!({"names": ["Herringbone"]}));
         assert!(one["text"].as_str().is_some_and(|t| t.contains("*Herringbone\n;%TYPE=MODEL\n45,0,0,0,100,200,-200")), "{one}");

@@ -42,7 +42,7 @@ pub(crate) fn matches(label: &str, query: &str) -> bool {
 /// What else people call an action, for Find: words its label hasn't.
 fn words(id: &str) -> &'static str {
     match id {
-        "ui.manage.fill_patterns" => t(msg!("Hatch, drawn tile, rings: radial, circular, round")),
+        "ui.manage.fill_patterns" => t(msg!("Hatch, drawn tile, rings: radial, circular, round; scattered: gravel, sand, planting")),
         _ => "",
     }
 }

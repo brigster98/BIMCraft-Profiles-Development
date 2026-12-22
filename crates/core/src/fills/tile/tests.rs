@@ -66,7 +66,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 #[test]
 fn families_of_lines_draw_as_they_did() {
     let rings = vec![square(0.0, 0.0, 3000.0), square(500.0, 700.0, 900.0)];
-    for (n, p) in default_patterns() {
+    for (n, p) in default_patterns().into_iter().filter(|(_, p)| p.tile.is_none()) {
         for placed in [HERE, (P2(130.0, 45.0), 27.0)] {
             let k = if p.target == Target::Drafting { 100.0 } else { 1.0 };
             let was = strokes_placed(&p, &rings, k, ALL, 50_000, placed).unwrap();

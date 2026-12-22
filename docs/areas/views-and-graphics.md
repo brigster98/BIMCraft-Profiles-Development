@@ -863,6 +863,16 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   right-click > Reset Pattern Center has it
   worked out again. Align refuses such a pattern: it has no line to move by. A mirror turns `pattern_angle` as it does a grid's
   and doesn't flip the tile's hand, so rings may stand turned about their centre after it.
+- **Scattered.** `Repeat::Scatter` (`fills/scatter.rs`) spreads a few drawings with no visible repeat: gravel, sand, planting.
+  The plane is squares of side `spacing`, each holding one of the tile's drawings (`each` says how many marks each is), strayed
+  from the square's middle by `loose`, turned up to `turn` degrees either way and sized by `size`, all by numbers worked out from
+  the square's own place and the `seed` (`numbers`, splitmix64). Those numbers never change, or people's gravel would move: a test
+  pins them. So every view, a callout and a pan draw the same stones, an outline that changes moves none, and two areas side by
+  side with one origin share a field, where a tile would have to be lined up by hand. The field moves and turns with
+  `pattern_origin` and `pattern_angle`, as a grid does. It isn't packed: two drawings may overlap, each whole over the last.
+  `edge` is `cut`, as gravel is, or `whole`, for planting: a drawing whose middle is in the area is drawn over its edge too, and
+  any other left out. The squares are counted before any is drawn, and a view that would hold too many says so. The
+  starters Gravel (paper) and Planting (building) are scatters; Sand and Grass stay lines, as they are in people's files.
 - **In lines only.** A section box's cap is one colour and lines, and a face in an elevation shows its pattern in lines, so solid
   shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,
   whatever their order in the tile.
@@ -872,10 +882,12 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   pen, and its colour unless black. A line style's dashes are not kept. Open lines are cut at the tile's edges; closed ones, and
   filled regions of types that fill solid, stay whole and repeat over their neighbours. `fill_pattern` takes a `tile` as JSON.
   With `rings` (`tile_laid`) the same tile goes round: its width along the ring, its height the ring's depth, and `trimmed` in
-  the answer counts marks that run in past the centre. The dialog's preview asks the same (`fillpatterns/rings.rs`): Repeats in
-  a grid or in rings, Copies by size (paving) or the same in every ring (rays), and Redefine starts from what the pattern has.
+  the answer counts marks that run in past the centre. With `scatter` the rectangle holds drawings, not a tile: marks that touch
+  or lie one in another are one drawing (`scatter::drawings_of`), taken whole where its middle is in the rectangle, and the
+  spacing starts as thick as they were drawn, `drawings` in the answer being how many were found; the dialog rings each. The dialog's preview asks the same (`fillpatterns/rings.rs`, `fillpatterns/scatter.rs`): Repeats in
+  a grid, in rings or scattered, Copies by size (paving) or the same in every ring (rays), and Redefine starts from what the pattern has.
 - **PAT files.** A tile of straight lines is written as families of lines (`fills::make::families_of`), on a skewed grid too. One
-  with a curve or a solid shape, or in rings, is left out, and one with pens or colours written without them: `pat::losses` says which.
+  with a curve or a solid shape, or in rings or scattered, is left out, and one with pens or colours written without them: `pat::losses` says which.
 
 Manage > Annotation Settings > Text Types (`texttypes.rs`) is the project's text types in one dialog: the scrolling list
 pinned to 2.5mm, 3.5mm and 5mm first and then alphabetical, showing each type's actual font (Drawn with: where the font is

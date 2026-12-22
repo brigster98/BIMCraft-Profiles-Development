@@ -14,6 +14,7 @@ use std::cell::OnceCell;
 use serde::{Deserialize, Serialize};
 
 use super::rings::{self, Rings};
+use super::scatter::{self, Drawing, Scatter};
 use super::{FillPattern, MAX_SPACING, MAX_WORK, MIN_SPACING, Placed, families_placed, placing, reach, spans};
 use crate::curves::Curve;
 use crate::geom::{self, P2};
@@ -41,13 +42,15 @@ pub struct Tile {
 }
 
 /// How a tile's marks repeat.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Repeat {
     /// Moved by every whole number of `across` and of `up`: a rectangle's sides, or any two vectors not along one line.
     Grid { across: P2, up: P2 },
     /// Bent into rings round a centre: see [`Rings`].
     Rings(Rings),
+    /// Scattered, a drawing to a square: see [`Scatter`].
+    Scatter(Scatter),
 }
 
 /// One thing a tile draws.
@@ -100,7 +103,7 @@ mod many {
 }
 
 impl Mark {
-    fn curves(&self) -> &[Curve] {
+    pub(super) fn curves(&self) -> &[Curve] {
         match self {
             Mark::Line { curve, .. } => std::slice::from_ref(curve),
             Mark::Fill { outline, .. } => outline,
@@ -116,6 +119,16 @@ impl Mark {
     }
 }
 
+impl Repeat {
+    fn scaled(&self, k: f64) -> Repeat {
+        match self {
+            Repeat::Grid { across, up } => Repeat::Grid { across: *across * k, up: *up * k },
+            Repeat::Rings(r) => Repeat::Rings(r.scaled(k)),
+            Repeat::Scatter(s) => Repeat::Scatter(s.scaled(k)),
+        }
+    }
+}
+
 const O: P2 = P2(0.0, 0.0);
 
 /// The box round some points, its lowest and its highest corner.
@@ -126,10 +139,12 @@ pub(super) fn extent<'a>(pts: impl IntoIterator<Item = &'a P2>) -> (P2, P2) {
 }
 
 impl Tile {
-    /// A tile's two sides, straight: a grid's vectors; one in rings, its length round the ring and its height out.
+    /// A tile's two sides, straight: a grid's vectors; one in rings, its length round the ring and its height out; one
+    /// scattered, the square that holds a drawing.
     pub fn sides(&self) -> (P2, P2) {
-        match self.repeat {
-            Repeat::Grid { across, up } => (across, up),
+        match &self.repeat {
+            Repeat::Grid { across, up } => (*across, *up),
+            Repeat::Scatter(s) => (P2(s.spacing, 0.0), P2(0.0, s.spacing)),
             Repeat::Rings(r) => (P2(r.unit, 0.0), P2(0.0, r.depth)),
         }
     }
@@ -138,7 +153,15 @@ impl Tile {
     pub fn rings(&self) -> Option<&Rings> {
         match &self.repeat {
             Repeat::Rings(r) => Some(r),
-            Repeat::Grid { .. } => None,
+            Repeat::Grid { .. } | Repeat::Scatter(_) => None,
+        }
+    }
+
+    /// How it is scattered, if it is.
+    pub fn scatter(&self) -> Option<&Scatter> {
+        match &self.repeat {
+            Repeat::Scatter(s) => Some(s),
+            Repeat::Grid { .. } | Repeat::Rings(_) => None,
         }
     }
 
@@ -154,11 +177,7 @@ impl Tile {
 
     /// The same tile `k` times as big. Its pens stay.
     pub fn scaled(&self, k: f64) -> Tile {
-        let repeat = match self.repeat {
-            Repeat::Grid { across, up } => Repeat::Grid { across: across * k, up: up * k },
-            Repeat::Rings(r) => Repeat::Rings(r.scaled(k)),
-        };
-        Tile { repeat, marks: self.marks.iter().map(|m| m.map(|c| c.scaled(O, k))).collect() }
+        Tile { repeat: self.repeat.scaled(k), marks: self.marks.iter().map(|m| m.map(|c| c.scaled(O, k))).collect() }
     }
 
     /// How many times its size a tile is measured at: curves are held to lengths in mm of a drawing ([`crate::model::TOL`],
@@ -174,6 +193,12 @@ impl Tile {
         if let Some(r) = self.rings() {
             r.check(who)?;
         }
+        if let Some(s) = self.scatter() {
+            if !(MIN_SPACING..=MAX_SPACING).contains(&s.spacing) {
+                return Err(format!("{who}: the scatter's `spacing` is {MIN_SPACING} to {MAX_SPACING}"));
+            }
+            s.check(who, self.marks.len())?;
+        }
         for (v, what) in [(a, "across"), (b, "up")] {
             if !(v.is_finite() && (MIN_SPACING..=MAX_SPACING).contains(&v.length())) {
                 return Err(format!("{who}: the tile's `{what}` is a vector {MIN_SPACING} to {MAX_SPACING} long"));
@@ -181,6 +206,8 @@ impl Tile {
         }
         // Bent, a mark further off than the next tile would turn inside out by the centre.
         let most = if self.rings().is_some() { 1.0 } else { MAX_REACH };
+        // Where a scattered mark is in the tile says nothing: its drawing is laid from its own middle.
+        let placed = self.scatter().is_none();
         if self.rings().is_none() && self.row() < MIN_SPACING {
             return Err(format!(
                 "{who}: the tile's `across` and `up` run along one line, or nearly: its rows would lie {} apart, and {MIN_SPACING} is the least",
@@ -217,7 +244,7 @@ impl Tile {
                 let pts = c.points();
                 // Where it lies, in tiles across and up.
                 let far = |x: f64| !(-most - 1e-9..=most + 1.0 + 1e-9).contains(&x);
-                if pts.iter().any(|q| far(q.cross(b) / (det * k)) || far(a.cross(*q) / (det * k))) {
+                if placed && pts.iter().any(|q| far(q.cross(b) / (det * k)) || far(a.cross(*q) / (det * k))) {
                     return Err(format!("{who}: it reaches more than {most} tiles from the first; draw it nearer the origin"));
                 }
                 if matches!(m, Mark::Fill { .. }) {
@@ -239,20 +266,39 @@ impl Tile {
                 }
             }
         }
+        if let Some(s) = self.scatter() {
+            for (i, d) in s.drawings(&self.marks).iter().enumerate() {
+                let across = 2.0 * d.radius / s.spacing;
+                if !across.is_finite() || across > scatter::MAX_ACROSS {
+                    return Err(format!(
+                        "{who}: drawing {} of the scatter is {:.3} across, more than {} times the `spacing`; space them wider, or \
+                         check `each`, which marks go together",
+                        i + 1,
+                        2.0 * d.radius,
+                        scatter::MAX_ACROSS
+                    ));
+                }
+            }
+        }
         Ok(())
     }
 
     /// The tile with its solid shapes as their outlines, in their colours: for what shows a pattern in lines alone.
     pub fn outlined(&self) -> Tile {
-        let marks = (self.marks.iter())
-            .flat_map(|m| match m {
-                Mark::Fill { outline, color } => {
-                    outline.iter().map(|c| Mark::Line { curve: c.clone(), pen: None, color: *color }).collect()
-                }
-                line => vec![line.clone()],
-            })
-            .collect();
-        Tile { repeat: self.repeat, marks }
+        let of = |m: &Mark| match m {
+            Mark::Fill { outline, color } => outline.iter().map(|c| Mark::Line { curve: c.clone(), pen: None, color: *color }).collect(),
+            line => vec![line.clone()],
+        };
+        let each: Vec<Vec<Mark>> = self.marks.iter().map(of).collect();
+        let mut repeat = self.repeat.clone();
+        if let Repeat::Scatter(s) = &mut repeat {
+            // As many drawings, of more marks.
+            let mut counts = each.iter().map(|m| m.len() as u32);
+            for n in &mut s.each {
+                *n = counts.by_ref().take(*n as usize).sum();
+            }
+        }
+        Tile { repeat, marks: each.concat() }
     }
 }
 
@@ -427,17 +473,32 @@ pub struct Ready<'a> {
     fine: f64,
     /// How a tile repeats and its marks, straight, at the size they are drawn.
     tile: Option<(Repeat, Vec<Flat>)>,
+    /// A scattered tile's drawings, whose marks lie round their middles.
+    drawings: Vec<Drawing>,
 }
 
 impl<'a> Ready<'a> {
     /// `pattern` at `k` model mm to each of its own (the view's scale for a drafting pattern, 1 for a model one), its curves
     /// drawn within `fine` model mm; with `outlines`, solid shapes as their outlines.
     pub fn new(pattern: &'a FillPattern, k: f64, fine: f64, outlines: bool) -> Ready<'a> {
+        let mut drawings = Vec::new();
         let tile = pattern.tile.as_ref().filter(|_| k.is_finite() && k > 0.0).map(|t| {
             let outlined = outlines.then(|| t.outlined());
             let t = outlined.as_ref().unwrap_or(t);
             let up_to = t.measure();
             let budget = std::cell::Cell::new(MAX_THINNING);
+            // Scattered, a mark may be drawn bigger, and so must be finer.
+            let fine = t.scatter().map_or(fine, |s| fine / (1.0 + s.size));
+            let repeat = t.repeat.scaled(k);
+            // From the whole curves, not the thinned, so that a drawing turns about one point at every scale.
+            if let Some(s) = t.scatter() {
+                let big = t.scaled(up_to);
+                drawings = s.drawings(&big.marks);
+                for d in &mut drawings {
+                    (d.middle, d.radius) = (d.middle * (k / up_to), d.radius * (k / up_to));
+                }
+            }
+            let middle = |i: usize| drawings.iter().find(|d| d.marks.contains(&i)).map(|d| d.middle);
             let points = |c: &Curve| {
                 let pts: Vec<P2> = c.scaled(O, up_to).points().into_iter().map(|q| q * (k / up_to)).collect();
                 let mut left = budget.get();
@@ -446,7 +507,7 @@ impl<'a> Ready<'a> {
                 // A ring thinned to a line is kept as it was.
                 if thin.len() < 4 && c.is_closed() { pts } else { thin }
             };
-            let flat = |m: &Mark| {
+            let flat = |(i, m): (usize, &Mark)| {
                 let what = match m {
                     Mark::Line { curve, pen, color } => {
                         let pts = points(curve);
@@ -457,15 +518,15 @@ impl<'a> Ready<'a> {
                         Drawn::Fill { rings: wound(&outline.iter().map(|c| ring_of(points(c))).collect::<Vec<_>>()), color: *color }
                     }
                 };
-                Flat::new(what)
+                Flat::new(match middle(i) {
+                    Some(c) => what.map(|q| q - c),
+                    None => what,
+                })
             };
-            let repeat = match t.repeat {
-                Repeat::Grid { across, up } => Repeat::Grid { across: across * k, up: up * k },
-                Repeat::Rings(r) => Repeat::Rings(r.scaled(k)),
-            };
-            (repeat, t.marks.iter().map(flat).collect())
+            let marks = t.marks.iter().enumerate().map(flat).collect();
+            (repeat, marks)
         });
-        Ready { pattern, k, fine, tile }
+        Ready { pattern, k, fine, tile, drawings }
     }
 
     /// What the pattern draws over the area inside `rings` (outlines and holes, either way round: inside is inside an odd
@@ -490,6 +551,11 @@ impl<'a> Ready<'a> {
                 let centre = placed.center.or_else(|| rings::middle(rings)).unwrap_or(O);
                 let (rings, window, back) = placing(rings, window, (centre, placed.angle));
                 let drawn = rings::ringed(r, marks, self.fine, &rings, window, max)?;
+                return Some(drawn.into_iter().map(|x| x.map(&back)).collect());
+            }
+            Repeat::Scatter(s) => {
+                let (rings, window, back) = placing(rings, window, start);
+                let drawn = scatter::strewn(s, &self.drawings, marks, &rings, window, max)?;
                 return Some(drawn.into_iter().map(|x| x.map(&back)).collect());
             }
         };
@@ -621,16 +687,19 @@ pub(super) fn inside(rings: &[Vec<P2>], q: P2) -> bool {
     rings.iter().filter(|r| geom::contains(r, q)).count() % 2 == 1
 }
 
-/// Where a copy of a mark lies: turned about the origin, then moved.
+/// Where a copy of a mark lies: sized and turned about the origin, then moved.
 #[derive(Clone, Copy)]
 pub(super) struct Place {
     /// The sine and the cosine of its turn, counter-clockwise; none, not turned.
     pub(super) turn: Option<(f64, f64)>,
+    /// How many times as big it is, over 0.
+    pub(super) size: f64,
     pub(super) off: P2,
 }
 
 impl Place {
     pub(super) fn to(&self, q: P2) -> P2 {
+        let q = q * self.size;
         match self.turn {
             Some((sin, cos)) => P2(q.0 * cos - q.1 * sin, q.0 * sin + q.1 * cos) + self.off,
             None => q + self.off,
@@ -638,7 +707,7 @@ impl Place {
     }
 
     fn back(&self, q: P2) -> P2 {
-        let q = q - self.off;
+        let q = (q - self.off) * (1.0 / self.size);
         self.turn.map_or(q, |(sin, cos)| P2(q.0 * cos + q.1 * sin, q.1 * cos - q.0 * sin))
     }
 }
@@ -755,7 +824,7 @@ fn tiled((across, up): (P2, P2), marks: &[Flat], rings: &[Vec<P2>], window: (P2,
                 if lies == Lies::Inside {
                     out.push(f.what.clone().map(|q| q + off));
                 } else if lies == Lies::Cut {
-                    cutter.cut(f, Place { turn: None, off }, (a, b), &mut work, &mut out)?;
+                    cutter.cut(f, Place { turn: None, size: 1.0, off }, (a, b), &mut work, &mut out)?;
                 }
                 points = points.saturating_add(out.iter().skip(from).map(Drawn::points).sum());
                 if out.len() > max || points > MAX_POINTS_DRAWN {

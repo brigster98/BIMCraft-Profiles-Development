@@ -352,6 +352,8 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// 22 also: a drawn tile may repeat in rings (`Repeat::Rings`, `{kind: "rings", ...}`), and a floor, a toposolid and a filled
 /// region may say what rings go round (`pattern_center`). An earlier build of 22 would leave the centre out, and the tile with a
 /// kind of repeat it doesn't know. A file without them needs no step.
+/// 22 also: a drawn tile may be scattered (`Repeat::Scatter`, `{kind: "scatter", ...}`), as the starters Gravel and Planting are;
+/// an earlier build of 22 leaves such a pattern out as it does one in rings.
 pub const FORMAT: u32 = 22;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;

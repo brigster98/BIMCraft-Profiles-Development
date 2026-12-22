@@ -9366,8 +9366,11 @@ fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>
             }
             None => {
                 let who = d.owner.map_or_else(|| "a fill pattern".to_string(), |id| format!("the fill pattern of element {id}"));
-                let note =
-                    format!("{who} has more lines than a view can hold at this scale, so none is drawn: zoom in, or space its lines wider");
+                let note = if p.tile.as_ref().is_some_and(|t| t.scatter().is_some()) {
+                    format!("{who} has too many drawings at this scale, so none is drawn: zoom in, or space them wider")
+                } else {
+                    format!("{who} has more lines than a view can hold at this scale, so none is drawn: zoom in, or space its lines wider")
+                };
                 if d.notes.len() < 32 && !d.notes.contains(&note) {
                     d.notes.push(note);
                 }

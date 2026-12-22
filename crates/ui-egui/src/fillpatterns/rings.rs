@@ -1,4 +1,4 @@
-//! A drawn tile laid in rings, in the Fill Patterns dialog: how the preview asks for it (a grid or rings, the copies in a
+//! A drawn tile laid in rings, in the Fill Patterns dialog: how the preview asks for it (the copies in a
 //! ring, where the first starts, how many) and what part of the rings a sample or the preview shows.
 
 use bimcraft_core::fills::make::Laid;
@@ -53,19 +53,8 @@ impl RingForm {
     }
 }
 
-/// How a drawn tile repeats: in a grid (none), or in rings, and how.
-pub(super) fn repeats(ui: &mut Ui, rings: &mut Option<RingForm>, units: Units) {
-    ui.horizontal(|ui| {
-        ui.label(t("Repeats:"));
-        if ui.radio(rings.is_none(), t("In a grid")).clicked() {
-            *rings = None;
-        }
-        let tip = t("The tile bent round a center: round paving, a rose window, the stones of an arch");
-        if ui.radio(rings.is_some(), t("In rings")).on_hover_text(tip).clicked() && rings.is_none() {
-            *rings = Some(RingForm::new(units));
-        }
-    });
-    let Some(f) = rings else { return };
+/// Asks how the rings are laid.
+pub(super) fn ask(f: &mut RingForm, ui: &mut Ui) {
     let named = |r: egui::Response, kind: Role, name: &'static str| r.widget_info(|| WidgetInfo::labeled(kind, true, t(name)));
     Grid::new("pattern-rings").num_columns(4).spacing(vec2(12.0, 6.0)).show(ui, |ui| {
         ui.label(t("Copies:"));

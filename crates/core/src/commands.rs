@@ -3942,7 +3942,7 @@ pub static ALL: &[Command] = &[
          `angle` degrees through `origin`, its lines `spacing` apart and each `shift` along from the last, whole or dashed \
          (`dashes`: a dash's length, a space's as a negative one, 0 a dot), in `pen` (0 to 16; none, thin); no lines, it fills \
          solid. Or, in place of lines, a drawn `tile`: `repeat` is `{kind: \"grid\", across: [x, y], up: [x, y]}`, the two \
-         vectors it repeats by, square to each other or not, or `{kind: \"rings\", unit, depth, inner?, count?, shift?, rings?}`, and `marks`, drawn in order, are each `{kind: \"line\", curve, pen?, \
+         vectors it repeats by, square to each other or not, or `{kind: \"rings\", unit, depth, inner?, count?, shift?, rings?}`, or `{kind: \"scatter\", spacing, loose?, turn?, size?, seed?, each?, edge?}`, and `marks`, drawn in order, are each `{kind: \"line\", curve, pen?, \
          color?}` or `{kind: \"fill\", outline: [curve, …], color?}`, a solid shape inside closed curves (one inside another is a \
          hole). A curve is a detail line's: `start` and `end` (with `arc` or `through`), `points` (with `arcs`, `closed`), \
          `centre` and `radius`, and so on; a mark with no `color` takes the one the pattern is shown in. At most 1024 marks, \
@@ -3950,9 +3950,13 @@ pub static ALL: &[Command] = &[
          bent: x runs round the ring, clockwise from the top, y out from the centre. Each is `depth` deep, the first from radius `inner` (0), and \
          holds as many copies as fit, each about `unit` long, or `count` in every one, so their edges are rays. Each starts `shift` of a \
          copy on from the last (none given: scattered, so that no joints line up; with a `count`, none), and there are as many as reach, or `rings` of them, with only the \
-         background past the last. A mark in rings lies within one tile of the first. Giving `lines` takes a tile away, and the other way round. A drafting pattern's \
+         background past the last. A mark in rings lies within one tile of the first. A scatter has no visible repeat (gravel, sand, planting): the area is squares of side \
+         `spacing`, each holding one of the tile's drawings, strayed in it by `loose` (0 to 1, 0.8), turned up to `turn` degrees either way (0 to 180, 180) and \
+         sized up or down by `size` (0 to 0.9, 0.3: from 0.7 to 1.3 times); the same in every view, another arrangement for another `seed`. `each` says how many of the marks, in \
+         order, each drawing is ([2, 1]: the first two are one, the third another; none given, all are one). `edge` is cut (the default), at the area's edge, or whole: \
+         a drawing whose middle is in the area is drawn over the edge too, and any other left out. Giving `lines` takes a tile away, and the other way round. A drafting pattern's \
          lengths are mm on paper, the same at any scale; a model pattern's mm in the building. A project starts with Solid \
-         fill, Diagonal Up and Down, Crosshatch, Diagonal Crosshatch, Horizontal, Vertical, Sand, Brick 225 x 75 and Tile 300. \
+         fill, Diagonal Up and Down, Crosshatch, Diagonal Crosshatch, Horizontal, Vertical, Sand, Brick 225 x 75, Tile 300, Grass, Gravel and Planting. \
          `rename` renames it, the region types filling with it following; `delete` takes it away while no type uses it. \
          `drawn` is the scale (1 : n, its n) of the view one made of lines (`make_fill_pattern`) was drawn in: such a one given \
          a new `target` and no `lines` is rescaled, a drafting one being the drawing on paper at that scale; null forgets it. \
@@ -3964,7 +3968,7 @@ pub static ALL: &[Command] = &[
         "make_fill_pattern",
         ui_msg!("Make Fill Pattern"),
         &[],
-        "{ids, from: [x, y], to: [x, y], name, target?: model|drafting, kind?: lines|tile, rings?: {inner?, count?, shift?, rings?}} a fill pattern made of the detail lines `ids` (all of \
+        "{ids, from: [x, y], to: [x, y], name, target?: model|drafting, kind?: lines|tile, rings?: {inner?, count?, shift?, rings?}, scatter?: {spacing?, loose?, turn?, size?, seed?, edge?: cut|whole}} a fill pattern made of the detail lines `ids` (all of \
          one view), as pyRevit's Make Pattern makes one: the rectangle between corners `from` and `to` (in the view's terms) \
          is the tile the pattern repeats, and what of the lines lies outside it is cut off. Each line becomes a family that \
          runs on into the next tiles' copies of itself; one at a slope that never meets itself again is turned to the \
@@ -3973,7 +3977,8 @@ pub static ALL: &[Command] = &[
          each way, and holds at most 256 lines. With `kind: \"tile\"` it is a drawn tile instead: curves stay curves, each line keeps \
          its style's pen, and its colour unless black, and `ids` may hold filled regions of types that fill solid, which are \
          its shapes; a closed line or a region that reaches over the tile's edge stays whole. With `rings` too, the tile goes round a centre in rings \
-         in place of a grid, as `fill_pattern` says, its width round the ring and its height out. It returns the pattern's `name` and the \
+         in place of a grid, as `fill_pattern` says, its width round the ring and its height out. With `scatter` ({} for all as usual) the rectangle holds a few drawings, each the lines and regions that touch \
+         or lie one in another, taken whole where its middle is in it, and scattered as `fill_pattern` says, as thick as they were drawn unless told a `spacing`; `drawings` in the answer is how many it found. It returns the pattern's `name` and the \
          `pattern`, and `trimmed`, how many marks run in past the centre and stop there, if any do",
         make_fill_pattern,
     ),
@@ -34216,7 +34221,7 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         c,
         p,
         "tile",
-        "{repeat: {kind: \"grid\", across: [x, y], up: [x, y]} | {kind: \"rings\", unit, depth, inner?, count?, shift?, rings?}, marks: [{kind: line|fill, …}, …]}",
+        "{repeat: {kind: \"grid\", across: [x, y], up: [x, y]} | {kind: \"rings\", unit, depth, inner?, count?, shift?, rings?} | {kind: \"scatter\", spacing, loose?, turn?, size?, seed?, each?, edge?}, marks: [{kind: line|fill, …}, …]}",
     )?;
     if let Some(t) = shaped::<Target>(c, p, "target", "drafting or model")? {
         pattern = if lines.is_none() && tile.is_none() { pattern.retargeted(t) } else { FillPattern { target: t, ..pattern } };
@@ -34247,8 +34252,9 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
 }
 
 fn make_fill_pattern(s: &mut Session, p: &Value) -> R {
+    use crate::fills::make::How;
     let c = "make_fill_pattern";
-    only(c, p, &["ids", "from", "to", "name", "target", "kind", "rings"])?;
+    only(c, p, &["ids", "from", "to", "name", "target", "kind", "rings", "scatter"])?;
     let m = &s.model;
     let ids = ids_param(c, m, p)?;
     let (from, to) = (point_req(c, p, "from")?, point_req(c, p, "to")?);
@@ -34258,9 +34264,16 @@ fn make_fill_pattern(s: &mut Session, p: &Value) -> R {
     }
     let target = shaped::<Target>(c, p, "target", "drafting or model")?.unwrap_or(Target::Model);
     let laid = shaped::<crate::fills::make::Laid>(c, p, "rings", "{inner?, count?, shift?, rings?}")?;
+    let strewn = shaped::<crate::fills::make::Strewn>(c, p, "scatter", "{spacing?, loose?, turn?, size?, seed?, edge?: cut|whole}")?;
     let made = match string(c, p, "kind")?.as_deref() {
-        Some("tile") => crate::fills::make::tile_laid(m, &ids, from, to, laid),
+        Some("tile") => match (laid, strewn) {
+            (Some(_), Some(_)) => Err("give `rings` or a `scatter`, not both: a tile repeats one way".into()),
+            (Some(laid), None) => crate::fills::make::tile_laid(m, &ids, from, to, How::Rings(laid)),
+            (None, Some(strewn)) => crate::fills::make::tile_laid(m, &ids, from, to, How::Scatter(strewn)),
+            (None, None) => crate::fills::make::tile_from(m, &ids, from, to),
+        },
         None | Some("lines") if laid.is_some() => Err("only a drawn tile goes round in `rings`; give `kind: tile` with them".into()),
+        None | Some("lines") if strewn.is_some() => Err("only a drawn tile takes a `scatter`; give `kind: tile` with it".into()),
         None | Some("lines") => crate::fills::make::from_lines(m, &ids, from, to),
         Some(k) => return Err(bad(c, format!("`kind` is lines or tile, not `{k}`"))),
     }
@@ -34268,6 +34281,9 @@ fn make_fill_pattern(s: &mut Session, p: &Value) -> R {
     let pattern = made.as_target(target);
     pattern.check(&name).map_err(|e| bad(c, e))?;
     s.model_mut().fill_patterns.insert(name.clone(), pattern.clone());
+    if made.drawings > 0 {
+        return Ok(json!({"name": name, "pattern": pattern, "drawings": made.drawings}));
+    }
     if made.trimmed > 0 {
         return Ok(json!({"name": name, "pattern": pattern, "trimmed": made.trimmed}));
     }
