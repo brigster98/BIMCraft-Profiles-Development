@@ -8,7 +8,7 @@ This PR adds symbolic profile lines: lines drawn in a profile that never become 
 
 So a cornice can be drawn once with its blocking, and every section through its sweeps shows that detail, while the 3D model stays clean. And a new profile now starts from New Family > Profiles, blank or from a template that says where the host, wall, mullion, rail or stair tread is.
 
-Draft, stacked on #933 (profile constraints): the diff here includes its commits until it merges. Review after #933.
+The profile constraints this builds on (#933) are in main, so it depends on no open PR. Up to date with main at `77029ecb`.
 
 It overlaps #856 (Family Editor lines and regions), which changes how a family's symbols are stored and drawn; a profile's symbolic lines are those symbols. This branch adapts to #856 if it lands first: say which order you prefer.
 
@@ -93,7 +93,7 @@ A profile family's `symbols` use the existing `symbols` field. A profile family 
 
 ## Checks
 
-Run on this branch's tip, with upstream main of 2026-12-21 (7e7ccf1f, with #948 Model by Code and #956 curved sweeps) merged in:
+Run with main `7e7ccf1f` merged in, before main `77029ecb` was:
 
 - `cargo fmt --check` passes.
 - `cargo clippy --workspace --all-targets -- -D warnings` is clean on Rust 1.100, as CI runs it.
