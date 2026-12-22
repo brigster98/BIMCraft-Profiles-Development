@@ -1,4 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+**Depends on #970** (plate offsets), which depends on #969, #968 and #967, **and on #959** (Pick Walls floors), which depends on #955. Please take those first. The diff here includes their commits until they land.
+
 ## In short
 
 A roof sits on its walls. A Rafter or Truss setting can say where the roof's base height is measured on the wall it bears on. With Truss it's the wall's outside face, and with Rafter it's the inside face. That is the finish face, or the core's face with "Extend into wall (to core)". In BimCraft a roof's height is measured only at its eave, so a roof can't sit on a wall the way it's framed.
@@ -7,7 +10,7 @@ This PR lets a roof's sketch lines be picked on walls, as #959 does for floors, 
 
 The payoff: the roof sits on the walls the way it's framed, and stays there through edits. Fascias, gutters and framing then read each eave where it really is.
 
-The last of three roof improvements, after #969 and #970. Draft, stacked on the plate offsets PR (#970) and on #959 (Pick Walls floors), which is merged in here. Review after those.
+The last of three roof improvements, after #969 and #970.
 
 ## What it adds
 
