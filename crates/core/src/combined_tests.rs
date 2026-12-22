@@ -187,9 +187,10 @@ fn a_file_of_format_24_keeps_what_its_sheets_said_and_its_title_blocks_letter_it
             e["fields"] = json!([{"name": "Number"}, {"name": "Title Block"}, {"name": "Approved By"}]);
         }
     }
-    let placed = json!({"guid": crate::ids::Guid::new(), "category": "annotation", "view": sheet, "family": "Office",
-        "type": types[0], "at": [0, 0], "angle": 0});
-    v["elements"]["150001"] = placed;
+    // Its title block is the office's.
+    let on = v["elements"].as_object_mut().unwrap().values_mut().find(|e| e["category"] == "annotation" && e["view"] == sheet).unwrap();
+    on["family"] = json!("Office");
+    on["type"] = json!(types[0]);
     std::fs::write(&path, v.to_string()).unwrap();
     let mut s = Session::new();
     let said = run(&mut s, "open", json!({"path": path}));
