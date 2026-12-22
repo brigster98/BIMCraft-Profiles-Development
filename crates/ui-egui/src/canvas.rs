@@ -4680,9 +4680,12 @@ impl BimApp {
             Tool::Tag => {
                 if let Some(id) = hovered {
                     let label = self.tag_label.trim();
-                    let ty = self.tag_type_for(id);
-                    let label = (!label.is_empty() && ty.is_none()).then_some(label);
-                    let p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "label": label, "type": ty, "orientation": self.tag_orientation});
+                    let mut p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "orientation": self.tag_orientation});
+                    if !label.is_empty() {
+                        p["label"] = json!(label);
+                    } else if let Some(ty) = self.tag_type_for(id) {
+                        p["type"] = json!(ty);
+                    }
                     self.run("tag", p);
                 }
             }

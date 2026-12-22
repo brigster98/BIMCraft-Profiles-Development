@@ -1198,6 +1198,8 @@ pub struct BimApp {
     level_type_dialog: Option<leveltypes::LevelTypeDialog>,
     /// Tag Type Properties, while it is open.
     tag_type_dialog: Option<tagtypes::TagTypeDialog>,
+    /// Tag All, while it asks what to tag.
+    tag_all_dialog: Option<tagtypes::TagAllDialog>,
     /// Section Type Properties, while it's open.
     section_type_dialog: Option<sectiontypes::SectionTypeDialog>,
     /// Elevation Type Properties, while it's open.
@@ -2562,6 +2564,7 @@ impl BimApp {
             spot_elevation_type_dialog: None,
             level_type_dialog: None,
             tag_type_dialog: None,
+            tag_all_dialog: None,
             section_type_dialog: None,
             elevation_type_dialog: None,
             spot_grip: None,
@@ -3647,6 +3650,7 @@ impl BimApp {
             || self.spot_elevation_type_dialog.is_some()
             || self.level_type_dialog.is_some()
             || self.tag_type_dialog.is_some()
+            || self.tag_all_dialog.is_some()
             || self.section_type_dialog.is_some()
             || self.elevation_type_dialog.is_some()
             || self.curtain_editor.is_some()
@@ -7078,7 +7082,9 @@ impl BimApp {
             if big_button(ui, Icon::Tag, "Tag by Category", self.tool == Tool::Tag, tip).clicked() {
                 self.set_tool(Tool::Tag);
             }
-            if big_button(ui, Icon::TagAll, "Tag All", false, "Tag every door and window in this view that has no tag").clicked() {
+            if big_button(ui, Icon::TagAll, "Tag All", false, "Tag what has no tag in this view: doors, windows and the kinds you tick")
+                .clicked()
+            {
                 self.tag_all();
             }
         });
@@ -7149,13 +7155,6 @@ impl BimApp {
             } else {
                 Sheet::Plan(id)
             });
-        }
-    }
-
-    /// Tag All: the doors and windows of the plan's level that have no tag yet.
-    fn tag_all(&mut self) {
-        if let Sheet::Plan(level) | Sheet::Ceiling(level) = self.sheet {
-            self.run("tag", json!({"level": level, "leader": self.tag_leader, "orientation": self.tag_orientation}));
         }
     }
 
@@ -10107,6 +10106,7 @@ impl BimApp {
         self.spot_elevation_type_window(ctx);
         self.level_type_window(ctx);
         self.tag_type_window(ctx);
+        self.tag_all_window(ctx);
         self.section_type_window(ctx);
         self.elevation_type_window(ctx);
         self.curtain_editor_window(ctx);

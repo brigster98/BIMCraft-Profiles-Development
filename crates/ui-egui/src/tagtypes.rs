@@ -4,14 +4,14 @@
 use bimcraft_core::family::{LabelPart, MAX_LABEL_PARTS};
 use bimcraft_core::model::{Element, Id, Model};
 use bimcraft_core::rooms::Rooms;
-use bimcraft_core::tag_types::{TagBackground, TagShape, TagType, part};
+use bimcraft_core::tag_types::{TagBackground, TagShape, TagType, category_of, part};
 use egui::{Align, Checkbox, ComboBox, Context, Id as UiId, Layout, Role, TextEdit, Ui, WidgetInfo, vec2};
 use serde_json::{Value, json};
 
-use crate::BimApp;
 use crate::lang::{self, t, tf};
 use crate::popup::Modal;
 use crate::typeprops::{self, Head, Naming};
+use crate::{BimApp, Sheet, Status};
 
 /// One tag type's values, and the tags it opened for, which OK puts on the type shown.
 #[derive(Clone, Debug, PartialEq)]
@@ -19,8 +19,18 @@ pub(crate) struct TagTypeDialog {
     name: String,
     t: TagType,
     elements: Vec<Id>,
+    /// Whether new tags of its kind take it.
+    default: bool,
     naming: Naming,
     error: Option<String>,
+}
+
+/// Tag All, open on a plan: the kinds of what has no tag there, how many of each, and which are ticked.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TagAllDialog {
+    plan: Id,
+    ceiling: bool,
+    kinds: Vec<(String, usize, bool)>,
 }
 
 impl TagTypeDialog {
@@ -29,35 +39,47 @@ impl TagTypeDialog {
         let (name, t) = match m.tag_types.get(name) {
             Some(t) => (name.to_string(), t.clone()),
             None => {
-                let of = tagged_category(m, &elements)?;
-                (fresh_name(m, of), TagType::new(of))
+                let of = tagged_kind(m, &elements)?;
+                (fresh_name(m, &of), TagType::new(&of))
             }
         };
-        Some(TagTypeDialog { name, t, elements, naming: Naming::None, error: None })
+        let default = m.tag_defaults.values().any(|n| *n == name);
+        Some(TagTypeDialog { name, t, elements, default, naming: Naming::None, error: None })
     }
 
-    fn params(&self, name: &str) -> Value {
+    fn params(&self, name: &str, default: bool) -> Value {
         let mut p = serde_json::to_value(&self.t).unwrap_or_else(|_| json!({}));
         p["name"] = json!(name);
         // Left out when there is none: sent, or taking it away would change nothing.
         p["text_type"] = json!(self.t.text_type);
+        p["default"] = json!(default);
         p
     }
 }
 
-/// The category of what tags `ids` name, while they name one.
-pub(crate) fn tagged_category(m: &Model, ids: &[Id]) -> Option<&'static str> {
-    let mut all = ids.iter().filter_map(|id| match m.elements.get(*id) {
-        Some(Element::Tag(t)) => m.elements.get(t.host).map(Element::category),
-        _ => None,
-    });
-    let first = all.next()?;
-    all.all(|c| c == first).then_some(first)
+/// The kind of what tags `ids` name, while they name one: components' family category's when it is one, else their category.
+pub(crate) fn tagged_kind(m: &Model, ids: &[Id]) -> Option<String> {
+    let mut kinds: Option<Vec<String>> = None;
+    for id in ids {
+        let Some(Element::Tag(t)) = m.elements.get(*id) else { continue };
+        let own = m.tag_kinds(t.host);
+        match &mut kinds {
+            None => kinds = Some(own),
+            Some(k) => k.retain(|x| own.contains(x)),
+        }
+    }
+    kinds?.into_iter().next()
 }
 
-/// A name no tag type has, for a new one that names a `category`: `Door Tag`, `Door Tag 2`…
-fn fresh_name(m: &Model, category: &str) -> String {
-    let base = tf("{} Tag", &[&lang::category(category, false)]);
+/// Kind `kind` in words, one or many: `Door`, `Plumbing Fixtures`.
+fn kind_words(kind: &str, many: bool) -> String {
+    let own = kind.strip_prefix("component/").and_then(|c| serde_json::from_value(json!(c)).ok());
+    own.map_or_else(|| lang::category(kind, many), |c| crate::editor::category_label(c))
+}
+
+/// A name no tag type has, for a new one of `kind`: `Door Tag`, `Door Tag 2`…
+fn fresh_name(m: &Model, kind: &str) -> String {
+    let base = tf("{} Tag", &[&kind_words(kind, false)]);
     std::iter::once(base.clone()).chain((2..).map(|n| format!("{base} {n}"))).find(|n| !m.tag_types.contains_key(n)).unwrap_or(base)
 }
 
@@ -113,12 +135,75 @@ fn parts_rows(ui: &mut Ui, parts: &mut Vec<LabelPart>, fields: &[String]) {
 }
 
 impl BimApp {
-    /// The type the Tag tool gives a tag of `host`: the one picked in the Type Selector, when it is for what `host` is.
+    /// The type the Tag tool gives a tag of `host`: the one picked in the Type Selector, when it is for what `host` is, else the
+    /// default of what it is; none with a field typed for its label.
     pub(crate) fn tag_type_for(&self, host: Id) -> Option<String> {
+        if !self.tag_label.trim().is_empty() {
+            return None;
+        }
         let m = &self.session.model;
-        let name = self.types.get("tag")?;
-        let of = m.elements.get(host)?.category();
-        m.tag_types.get(name).filter(|t| t.of == of).map(|_| name.clone())
+        let picked = self.types.get("tag").filter(|n| m.tag_types.get(*n).is_some_and(|t| m.tag_kinds(host).contains(&t.of)));
+        picked.or_else(|| m.default_tag_type(host)).cloned()
+    }
+
+    /// Tag All: asks which kinds of what this plan has no tag of to tag, doors and windows ticked; the kinds there are none left
+    /// of aren't listed.
+    pub(crate) fn tag_all(&mut self) {
+        let (Sheet::Plan(plan) | Sheet::Ceiling(plan)) = self.sheet else { return };
+        let ceiling = matches!(self.sheet, Sheet::Ceiling(_));
+        let m = &self.session.model;
+        let kinds: Vec<(String, usize, bool)> = bimcraft_core::tag_types::untagged(m, plan, ceiling)
+            .into_iter()
+            .map(|(k, n)| {
+                let on = matches!(k, "door" | "window");
+                (k.to_string(), n, on)
+            })
+            .collect();
+        if kinds.is_empty() {
+            self.status = Status { text: t("Everything in this view has a tag").into(), error: false, folders: Vec::new() };
+            return;
+        }
+        self.tag_all_dialog = Some(TagAllDialog { plan, ceiling, kinds });
+    }
+
+    pub(crate) fn tag_all_window(&mut self, ctx: &Context) {
+        let Some(mut d) = self.tag_all_dialog.take() else { return };
+        let model = std::sync::Arc::clone(&self.session.model);
+        let (mut ok, mut cancel) = (false, false);
+        let any = d.kinds.iter().any(|(_, _, on)| *on);
+        let r = Modal::new(UiId::unique("tag-all"), t("Tag All")).width(420.0).show(ctx, |ui| {
+            crate::popup::body(ui, |ui| {
+                ui.label(t("What has no tag in this view yet. Each gets its kind's default tag type."));
+                ui.add_space(6.0);
+                egui::ScrollArea::vertical().max_height(320.0).auto_shrink([false, true]).show(ui, |ui| {
+                    egui::Grid::new("tag-all-kinds").num_columns(2).striped(true).spacing(vec2(24.0, 6.0)).show(ui, |ui| {
+                        for (kind, n, on) in &mut d.kinds {
+                            ui.checkbox(on, format!("{} ({n})", kind_words(kind, true)));
+                            let ty = model.tag_defaults.get(kind.as_str()).map_or(t("No Type"), String::as_str);
+                            ui.label(egui::RichText::new(ty).color(crate::style::pal().muted));
+                            ui.end_row();
+                        }
+                    });
+                });
+            });
+            crate::popup::footer(ui, |ui| {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    cancel = ui.button(t("Cancel")).clicked();
+                    ok = ui.add_enabled(any, egui::Button::new(t("OK"))).clicked();
+                });
+            });
+            ok |= any && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        });
+        if cancel || r.should_close() {
+            return;
+        }
+        if ok {
+            let kinds: Vec<&str> = d.kinds.iter().filter(|k| k.2).map(|k| k.0.as_str()).collect();
+            let p = json!({"level": d.plan, "ceiling": d.ceiling, "category": kinds, "leader": self.tag_leader, "orientation": self.tag_orientation});
+            self.run("tag", p);
+            return;
+        }
+        self.tag_all_dialog = Some(d);
     }
 
     pub(crate) fn tag_type_window(&mut self, ctx: &Context) {
@@ -128,7 +213,7 @@ impl BimApp {
         if !names.contains(&d.name) {
             names.push(d.name.clone());
         }
-        let fields: Vec<String> = bimcraft_core::schedule::fields(&model, &d.t.of).into_iter().map(|(n, _)| n).collect();
+        let fields: Vec<String> = bimcraft_core::schedule::fields(&model, category_of(&d.t.of)).into_iter().map(|(n, _)| n).collect();
         let host = d.elements.iter().find_map(|id| match model.elements.get(*id) {
             Some(Element::Tag(t)) => Some(t.host),
             _ => None,
@@ -136,7 +221,7 @@ impl BimApp {
         let (mut ok, mut cancel, mut apply, mut asked) = (false, false, false, None);
         let r = Modal::new(UiId::unique("tag-type-properties"), t("Type Properties")).width(typeprops::WIDTH).show(ctx, |ui| {
             crate::popup::body(ui, |ui| {
-                let family = tf("System Family: {}", &[&tf("{} Tag", &[&lang::category(&d.t.of, false)])]);
+                let family = tf("System Family: {}", &[&tf("{} Tag", &[&kind_words(&d.t.of, false)])]);
                 let made = model.tag_types.contains_key(&d.name);
                 asked = typeprops::head(ui, "tag-type", &family, &names, &d.name, &mut d.naming, made, made);
                 let below = typeprops::foot_height(ui, d.error.is_some());
@@ -147,6 +232,7 @@ impl BimApp {
                         let says = d.t.text(&model, host, &Rooms::new(&model)).replace('\n', " / ");
                         tb.shown(t("Preview"), &says);
                     }
+                    tb.check(&tf("Default for {}", &[&kind_words(&d.t.of, true)]), &mut d.default);
                     tb.group("Graphics");
                     let own = t("Drawing's lettering").to_string();
                     let texts: Vec<String> = std::iter::once(own.clone()).chain(model.text_types.keys().cloned()).collect();
@@ -171,7 +257,7 @@ impl BimApp {
         let shown = |app: &BimApp, name: &str, d: &TagTypeDialog| TagTypeDialog::new(&app.session.model, name, d.elements.clone());
         match asked {
             Some(Head::Switch(name)) => d = shown(self, &name, &d).unwrap_or(d),
-            Some(Head::Duplicate(name)) => match self.exec("tag_type", &d.params(&name)) {
+            Some(Head::Duplicate(name)) => match self.exec("tag_type", &d.params(&name, false)) {
                 Ok(_) => d = shown(self, &name, &d).unwrap_or(d),
                 Err(e) => d.error = Some(e),
             },
@@ -189,8 +275,9 @@ impl BimApp {
             None => {}
         }
         if ok || apply {
-            let changed = model.tag_types.get(&d.name) != Some(&d.t);
-            let mut result = if changed { self.exec("tag_type", &d.params(&d.name)).map(|_| ()) } else { Ok(()) };
+            let was = model.tag_defaults.values().any(|n| *n == d.name);
+            let changed = model.tag_types.get(&d.name) != Some(&d.t) || was != d.default;
+            let mut result = if changed { self.exec("tag_type", &d.params(&d.name, d.default)).map(|_| ()) } else { Ok(()) };
             let moved: Vec<Id> = d
                 .elements
                 .iter()

@@ -18825,28 +18825,11 @@ fn tag(s: &mut Session, p: &Value) -> R {
         };
         let kind = of.as_ref().map_or_else(|| "door and window".into(), |k| k.join(", "));
         let plan = view.unwrap_or(level);
-        let tagged: BTreeSet<Guid> = m
-            .elements
-            .values()
-            .filter_map(|e| match e {
-                Element::Tag(t) if m.annotation_in(e, plan, ceiling) => Some(t.host),
-                _ => None,
+        let open = crate::tag_types::untagged_in(m, plan, level, ceiling, &|id, e| {
+            of.as_ref().map_or(matches!(e, Element::Door(_) | Element::Window(_)), |kinds| {
+                kinds.iter().any(|k| k == e.category() || m.tag_kinds(id).contains(k))
             })
-            .collect();
-        // What the plan hides isn't tagged: its tag would hang there on nothing.
-        let look = Look::of(m, level);
-        let open: Vec<Id> = m
-            .elements
-            .iter()
-            .filter(|(id, e)| {
-                of.as_ref().map_or(matches!(e, Element::Door(_) | Element::Window(_)), |kinds| {
-                    kinds.iter().any(|k| k == e.category() || m.tag_kinds(**id).contains(k))
-                }) && !tagged.contains(&m.guid(*id))
-                    && m.level_of(e) == Some(level)
-                    && look.shows(**id)
-            })
-            .map(|(id, _)| *id)
-            .collect();
+        });
         if open.is_empty() {
             return Err(bad(c, format!("nothing to tag: {} has no {kind} without a tag", level_name(m, level))));
         }

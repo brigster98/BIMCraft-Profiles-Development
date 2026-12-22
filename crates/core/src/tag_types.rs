@@ -340,6 +340,38 @@ pub(crate) fn load_starters(m: &mut Model) -> Vec<String> {
     made
 }
 
+/// How many elements of each category have no tag in plan `plan` (its reflected ceiling plan, `ceiling`) of what it shows.
+pub fn untagged(m: &Model, plan: Id, ceiling: bool) -> Vec<(&'static str, usize)> {
+    let Some(level) = m.plan_level(plan).map(|l| m.guid(l)) else { return Vec::new() };
+    let mut open = Vec::new();
+    for c in CATEGORIES {
+        let n = untagged_in(m, plan, level, ceiling, &|_, e| e.category() == c).len();
+        if n > 0 {
+            open.push((c, n));
+        }
+    }
+    open
+}
+
+/// The elements `of` takes on `level` that have no tag in `plan`, which shows them: what it hides isn't tagged, as its tag would
+/// hang there on nothing.
+pub(crate) fn untagged_in(m: &Model, plan: impl crate::ids::Key, level: Guid, ceiling: bool, of: &dyn Fn(Id, &Element) -> bool) -> Vec<Id> {
+    let tagged: std::collections::BTreeSet<Guid> = m
+        .elements
+        .values()
+        .filter_map(|e| match e {
+            Element::Tag(t) if m.annotation_in(e, plan, ceiling) => Some(t.host),
+            _ => None,
+        })
+        .collect();
+    let look = crate::graphics::Look::of(m, level);
+    m.elements
+        .iter()
+        .filter(|(id, e)| of(**id, e) && !tagged.contains(&m.guid(**id)) && m.level_of(e) == Some(level) && look.shows(**id))
+        .map(|(id, _)| *id)
+        .collect()
+}
+
 /// Put each tag whose type isn't for what its host has become (a component swapped for one of another family category, a
 /// family given another category) on that kind's default, or on no type. What it did, said; none when nothing of the sort.
 pub(crate) fn keep(s: &mut Session, before: &Model) -> Option<String> {

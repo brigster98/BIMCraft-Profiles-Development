@@ -2852,7 +2852,7 @@ impl BimApp {
         }
         // Tags of no type start one of what they name; tags of several kinds share no type.
         if category == "tag" && !ids.is_empty() {
-            crate::tagtypes::tagged_category(m, &ids)?;
+            crate::tagtypes::tagged_kind(m, &ids)?;
             return Some((category, self.shared_type(m).unwrap_or_default(), ids));
         }
         let name = match ids.is_empty() {
@@ -3662,9 +3662,15 @@ impl BimApp {
         let tags = (category == "tag" && !self.palette_ids().is_empty()).then(|| self.palette_ids());
         let no_type = t("No Type").to_string();
         let current = if tags.is_some() && current.is_none() && self.untyped_tags(model) { Some(no_type.clone()) } else { current };
+        // The Tag tool's: each kind's default, or one type where it fits.
+        let tool = matches!(subject, Subject::New("tag"));
+        let by_kind = t("By Category").to_string();
+        let current = if tool { current.or_else(|| Some(by_kind.clone())) } else { current };
         let names: Vec<String> = if let Some(ids) = &tags {
-            let of = crate::tagtypes::tagged_category(model, ids);
-            of.map(|of| std::iter::once(no_type.clone()).chain(model.tag_types_for(of).cloned()).collect()).unwrap_or_default()
+            let of = crate::tagtypes::tagged_kind(model, ids);
+            of.as_deref().map(|of| std::iter::once(no_type.clone()).chain(model.tag_types_for(of).cloned()).collect()).unwrap_or_default()
+        } else if tool {
+            std::iter::once(by_kind.clone()).chain(model.tag_types.keys().cloned()).collect()
         } else if category == "component" || annotation.is_some() {
             pairs.iter().map(label).collect()
         } else {
@@ -3784,6 +3790,9 @@ impl BimApp {
                     sk.region.0 = n.clone();
                 }
                 self.types.insert("region", n);
+            }
+            (Some(n), Subject::New("tag")) if n == by_kind => {
+                self.types.remove("tag");
             }
             (Some(n), Subject::New(category)) => {
                 self.opening_families.remove(category);
