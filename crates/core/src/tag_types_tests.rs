@@ -182,7 +182,7 @@ fn a_project_parameter_a_tag_type_shows_is_followed_and_kept_and_all_of_it_is_sa
 #[test]
 fn a_part_names_the_type_mark_by_its_first_name_after_a_rename() {
     let mut s = Session::new();
-    let wall = id(&run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0]]})));
+    let (wall, _) = door(&mut s);
     let name = crate::element_json(&s.model, wall)["type"].clone();
     run(&mut s, "type_parameter", json!({"category": "wall", "type": name, "values": {"Type Mark": "W1"}}));
     run(&mut s, "parameter", json!({"name": "Type Mark", "rename": "Build up"}));
