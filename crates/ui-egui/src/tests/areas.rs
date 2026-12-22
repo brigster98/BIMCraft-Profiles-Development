@@ -1,0 +1,283 @@
+//! Area plans in the window: the Area Plan box, area lines drawn and taken from walls, areas named in their loops, and their
+//! types.
+
+use super::*;
+
+/// A house 10 by 8 m with studs outside, on walls drawn along their centre lines, and a wall across it.
+const HOUSE: &str = r#"type {"category": "wall", "name": "Framed", "layers": [{"function": "finish", "thickness": 20}, {"function": "structure", "thickness": 140}, {"function": "finish", "thickness": 12}]}
+    wall {"points": [[0, 0], [10000, 0], [10000, 8000], [0, 8000]], "closed": true, "type": "Framed"}
+    wall {"points": [[6000, 0], [6000, 8000]], "type": "Framed"}"#;
+
+fn house() -> Harness<'static, BimApp> {
+    let mut h = app(HOUSE);
+    h.set_size(vec2(1800.0, 900.0));
+    h.run();
+    h
+}
+
+fn count(h: &Harness<BimApp>, category: &str) -> usize {
+    h.state().session.model.rare(category).len()
+}
+
+fn on(h: &Harness<BimApp>, x: f64, y: f64) -> Pos2 {
+    h.state().screen(P2(x, y))
+}
+
+/// The house with its area plan open and lines round it, through the box.
+fn planned() -> Harness<'static, BimApp> {
+    let mut h = house();
+    press(&mut h, "Area Plan");
+    press(&mut h, "OK");
+    h
+}
+
+fn areas(h: &Harness<BimApp>) -> Vec<(String, String, serde_json::Value)> {
+    let m = &h.state().session.model;
+    let of = |id: Id| {
+        let j = h.state().elements_json(m, &[id])[0].clone();
+        (j["name"].as_str().unwrap_or_default().to_string(), j["type"].as_str().unwrap_or_default().to_string(), j["area_m2"].clone())
+    };
+    m.rare("area").into_iter().map(of).collect()
+}
+
+#[test]
+fn the_area_plan_box_makes_a_plan_with_lines_round_the_house_and_opens_it_the_next_time() {
+    let mut h = planned();
+    assert_eq!(h.state().area_set().as_deref(), Some("Gross Building"), "{}", h.state().status.text);
+    assert_eq!(count(&h, "arealine"), 4);
+    let (plan, steps) = (h.state().sheet, h.state().session.history().len());
+    assert!(h.state().view_title(plan).starts_with("Area Plan: "), "{}", h.state().view_title(plan));
+    // The second time, the same one is opened and nothing is made.
+    let level = h.state().plan_level().unwrap();
+    h.state_mut().open_sheet(Sheet::Plan(level));
+    h.run();
+    press(&mut h, "Area Plan");
+    assert!(h.query_by_label("This level has one already: OK opens it.").is_some());
+    press(&mut h, "OK");
+    assert_eq!((h.state().sheet, h.state().session.history().len()), (plan, steps));
+    // One undo takes back the plan and its lines.
+    h.state_mut().run("undo", json!({}));
+    assert_eq!((count(&h, "planview"), count(&h, "arealine")), (0, 0));
+}
+
+#[test]
+fn an_area_plan_of_a_level_with_no_walls_is_made_and_says_why_it_has_no_lines() {
+    let mut h = app("");
+    press(&mut h, "Area Plan");
+    press(&mut h, "OK");
+    assert!(h.state().area_set().is_some());
+    assert!(!h.state().status.error && h.state().status.text.contains("no lines were drawn"), "{}", h.state().status.text);
+}
+
+#[test]
+fn area_line_in_a_floor_plan_asks_for_the_area_plan_then_draws_in_it() {
+    let mut h = house();
+    press(&mut h, "Area Line");
+    assert!(h.query_by_label("Areas and their lines are drawn on an area plan. Which one?").is_some());
+    press(&mut h, "Draw lines round the exterior walls");
+    press(&mut h, "OK");
+    assert!(h.state().drawing.area && matches!(h.state().tool, Tool::DetailLine(_)));
+    assert_eq!(count(&h, "arealine"), 0);
+    for (x, y) in [(1000.0, 2000.0), (4000.0, 2000.0), (4000.0, 5000.0)] {
+        let at = on(&h, x, y);
+        click_at(&mut h, at);
+    }
+    assert_eq!((count(&h, "arealine"), count(&h, "detailline"), count(&h, "line")), (2, 0, 0), "{}", h.state().status.text);
+    // Backspace takes the last one back, as a detail line's chain does.
+    key(&mut h, Key::Backspace);
+    assert_eq!(count(&h, "arealine"), 1);
+    // The Detail Line tool after it draws detail lines again.
+    h.state_mut().set_tool(Tool::DetailLine(Vec::new()));
+    assert!(!h.state().drawing.area);
+}
+
+#[test]
+fn a_rectangle_of_area_lines_is_one_step() {
+    let mut h = planned();
+    press(&mut h, "Area Line");
+    h.state_mut().set_shape(crate::draw::Target::Detail, crate::draw::Shape::Rectangle);
+    h.run();
+    let steps = h.state().session.history().len();
+    for (x, y) in [(1000.0, 2000.0), (3000.0, 4000.0)] {
+        let at = on(&h, x, y);
+        click_at(&mut h, at);
+    }
+    assert_eq!((count(&h, "arealine"), h.state().session.history().len()), (8, steps + 1), "{}", h.state().status.text);
+}
+
+#[test]
+fn pick_walls_lays_the_line_its_strip_shows_and_space_turns_it_over() {
+    let mut h = planned();
+    press(&mut h, "Area Line");
+    press(&mut h, "Pick Walls");
+    assert_eq!(h.state().tool, Tool::AreaWalls);
+    let picked = |h: &Harness<BimApp>| {
+        let m = &h.state().session.model;
+        let id = m.rare("arealine").into_iter().max().unwrap();
+        match m.elements.get(id) {
+            Some(Element::AreaLine(l)) => (l.curve.start().0, l.picked.map(|p| p.face)),
+            _ => panic!("no line"),
+        }
+    };
+    let at = on(&h, 6000.0, 4000.0);
+    click_at(&mut h, at);
+    let (x, _) = picked(&h);
+    assert!((x - 6000.0).abs() > 50.0, "on the studs' face, not the centre: {x}");
+    h.state_mut().run("undo", json!({}));
+    key(&mut h, Key::Space);
+    let at = on(&h, 6000.0, 4000.0);
+    click_at(&mut h, at);
+    let (y, _) = picked(&h);
+    assert!((x - 6000.0) * (y - 6000.0) < 0.0, "the other side: {x} {y}");
+    assert!((x - y).abs() - 140.0 < 1.0, "the studs' two faces: {x} {y}");
+    // A shape of the Draw panel goes back to drawing area lines.
+    h.state_mut().set_shape(crate::draw::Target::Detail, crate::draw::Shape::Line);
+    assert!(h.state().drawing.area && matches!(h.state().tool, Tool::DetailLine(_)));
+}
+
+#[test]
+fn tab_takes_the_walls_joined_to_the_one_under_the_pointer() {
+    let mut h = house();
+    press(&mut h, "Area Line");
+    press(&mut h, "Draw lines round the exterior walls");
+    press(&mut h, "OK");
+    press(&mut h, "Pick Walls");
+    let at = on(&h, 3000.0, 0.0);
+    h.hover_at(at);
+    key(&mut h, Key::Tab);
+    assert!(h.state().areas.chain);
+    let at = on(&h, 3000.0, 0.0);
+    click_at(&mut h, at);
+    assert_eq!(count(&h, "arealine"), 4, "the four outside walls: {}", h.state().status.text);
+}
+
+#[test]
+fn all_exterior_walls_brings_the_lines_along_after_a_wall_moves() {
+    let mut h = planned();
+    let wall = h.state().session.model.rare("arealine").len();
+    let right = {
+        let m = &h.state().session.model;
+        m.elements.iter().find_map(|(id, e)| matches!(e, Element::Wall(w) if w.start.0 == 10000.0 && w.end.0 == 10000.0).then_some(*id))
+    };
+    h.state_mut().run("move", json!({"ids": [right.unwrap()], "by": [500, 0]}));
+    press(&mut h, "Area Line");
+    press(&mut h, "All Exterior Walls");
+    assert_eq!(count(&h, "arealine"), wall, "{}", h.state().status.text);
+    assert!(h.state().status.text.contains("brought back to their walls"), "{}", h.state().status.text);
+}
+
+#[test]
+fn an_area_is_named_then_placed_and_a_used_name_brings_its_type() {
+    let mut h = planned();
+    press(&mut h, "Area");
+    let at = on(&h, 3000.0, 4000.0);
+    click_at(&mut h, at);
+    assert!(areas(&h).is_empty() && h.state().status.error, "an area needs its name first");
+    type_into(&mut h, "Name:", "MAIN LEVEL");
+    let at = on(&h, 3000.0, 4000.0);
+    click_at(&mut h, at);
+    let placed = areas(&h);
+    assert_eq!((placed.len(), placed[0].0.as_str(), placed[0].1.as_str()), (1, "MAIN LEVEL", "Livable"), "{}", h.state().status.text);
+    assert!(placed[0].2.as_f64().is_some_and(|a| a > 80.0));
+    assert!(h.state().status.text.is_empty(), "its label says it: {}", h.state().status.text);
+    // In the same loop a second says whose it is.
+    type_into(&mut h, "Name:", "PORCH");
+    let at = on(&h, 8000.0, 4000.0);
+    click_at(&mut h, at);
+    assert!(h.state().status.text.contains("MAIN LEVEL is already in this loop"), "{}", h.state().status.text);
+    // The name typed again, in any case, takes the type it had.
+    h.state_mut().types.insert("area", "Garage".into());
+    type_into(&mut h, "Name:", "main level");
+    assert_eq!(h.state().types.get("area").map(String::as_str), Some("Livable"));
+}
+
+#[test]
+fn an_areas_type_and_name_change_in_properties() {
+    let mut h = planned();
+    let plan = h.state().plan_key();
+    h.state_mut().run("area", json!({"level": plan, "point": [3000, 4000], "name": "MAIN LEVEL", "type": "Livable"}));
+    let id = h.state().session.model.rare("area")[0];
+    h.state_mut().selection = vec![id];
+    h.run();
+    type_into(&mut h, "Name", "LOWER LEVEL");
+    key(&mut h, Key::Enter);
+    assert_eq!(areas(&h)[0].0, "LOWER LEVEL", "{}", h.state().status.text);
+    pick(&mut h, Role::ComboBox, "Type Selector");
+    press(&mut h, "Garage");
+    assert_eq!(areas(&h)[0].1, "Garage", "{}", h.state().status.text);
+}
+
+#[test]
+fn the_area_types_box_adds_renames_and_deletes_as_one_step() {
+    let mut h = planned();
+    press(&mut h, "Area");
+    press(&mut h, "Area Types…");
+    let of = |h: &Harness<BimApp>| crate::areas::types_of(&h.state().session.model, "Gross Building");
+    assert_eq!(of(&h), ["Garage", "Livable", "Patio", "Porch"]);
+    let steps = h.state().session.history().len();
+    type_into(&mut h, "Name 2", "Living Space");
+    h.get_all_by_label("Delete").last().unwrap().click_accesskit();
+    h.run();
+    press(&mut h, "New Type");
+    type_into(&mut h, "Name 4", "Unfinished");
+    press(&mut h, "OK");
+    assert_eq!(of(&h), ["Garage", "Living Space", "Patio", "Unfinished"], "{}", h.state().status.text);
+    assert_eq!(h.state().session.history().len(), steps + 1);
+    // The type in hand goes by its new name.
+    assert_eq!(h.state().types.get("area").map(String::as_str), Some("Living Space"));
+}
+
+#[test]
+fn area_plans_have_their_own_group_in_the_project_browser() {
+    let h = planned();
+    assert!(h.query_by_label_contains("Area Plans (Gross Building)").is_some());
+}
+
+/// The area tools in both layouts and the three looks, to look at: run with `BIMCRAFT_AREAS_UI_DUMP` a folder.
+#[test]
+fn the_area_tools_in_every_look() {
+    let Ok(folder) = std::env::var("BIMCRAFT_AREAS_UI_DUMP") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    let looks = [("light", false, false), ("dark", true, false), ("dark-ui-light-canvas", true, true)];
+    for (layout, start) in [("ribbon", app as fn(&str) -> Harness<'static, BimApp>), ("palette", bimcraft)] {
+        for (name, dark, light_canvas) in looks {
+            let mut h = start(HOUSE);
+            h.ctx.set_theme(if dark { egui::ThemePreference::Dark } else { egui::ThemePreference::Light });
+            h.state_mut().light_canvas = light_canvas;
+            h.set_size(vec2(1600.0, 900.0));
+            h.run();
+            let save = |h: &mut Harness<BimApp>, what: &str| {
+                h.run();
+                h.render().unwrap().save(std::path::Path::new(&folder).join(format!("{layout}-{name}-{what}.png"))).unwrap();
+            };
+            h.state_mut().open_area_plan(crate::areas::After::Nothing);
+            save(&mut h, "1-box");
+            press(&mut h, "OK");
+            h.state_mut().area_line_tool();
+            h.state_mut().tool = Tool::AreaWalls;
+            h.run();
+            let at = on(&h, 6000.0, 4000.0);
+            h.hover_at(at);
+            save(&mut h, "2-pick-walls");
+            click_at(&mut h, at);
+            h.state_mut().areas.name = "GARAGE".into();
+            h.state_mut().types.insert("area", "Garage".into());
+            h.state_mut().area_tool();
+            h.run();
+            let at = on(&h, 8000.0, 4000.0);
+            click_at(&mut h, at);
+            h.state_mut().areas.name = "MAIN LEVEL".into();
+            h.state_mut().types.insert("area", "Livable".into());
+            let at = on(&h, 3000.0, 3000.0);
+            h.hover_at(at);
+            save(&mut h, "3-area-hover");
+            click_at(&mut h, at);
+            h.state_mut().set_tool(Tool::Modify);
+            let first = h.state().session.model.rare("area").into_iter().take(1).collect();
+            h.state_mut().selection = first;
+            save(&mut h, "4-selected");
+            h.state_mut().open_area_types("Gross Building");
+            save(&mut h, "5-types");
+        }
+    }
+}

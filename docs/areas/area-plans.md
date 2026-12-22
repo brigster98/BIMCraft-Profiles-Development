@@ -71,10 +71,30 @@ An area whose loop is open has no number, so neither has any total it would be i
 under it say NOT ENCLOSED as the plan does, not the sum of the rest. A second area in a loop counts nothing and is left out.
 To find it, open the area plans: the area that says NOT ENCLOSED has no fill, and its loop is missing a line.
 
+## In the window
+
+The tools are `crates/ui-egui/src/areas.rs`, on Architecture > Room & Area; the tests are `tests/areas.rs` (with
+`BIMCRAFT_AREAS_UI_DUMP=<folder>`, pictures of every look).
+
+- **Area Plan** asks for a level and an area set. It opens the plan they have, else makes one, with lines round the exterior
+  walls unless that is unticked: one step to undo. Area plans stand in the Project Browser under their area set.
+- **Area Line** and **Area** work on an area plan. Pressed in any other view they open the Area Plan box first and go on from there.
+- **Area Line** is the Detail Line tool with `Drawing::area` on, so every shape of the Draw panel but Fillet Arc draws area
+  lines; `BimApp::line_in` says which command a line goes to. **Pick Walls** (`Tool::AreaWalls`) lights a blue strip where
+  the line will go: on the Options Bar's face, which starts as the set's, and its Offset out from it. Space turns it to the
+  wall's other side; Tab takes the run of walls joined end to end. **All Exterior Walls** lays or refreshes the outline.
+- **Area** takes a name on the Options Bar, typed or one used before, which brings its type. Under the pointer the loop is
+  filled in the type's colour with its square footage beside the pointer, before the click.
+- **Area Types** (the Options Bar's button, or Edit Type on an area) lists a set's types with their colours and total groups;
+  OK is one step to undo.
+
+What the pointer asks each frame (`areas::Look`: the loops, the areas in them, which way each wall faces) is worked out once
+for the model as it is.
+
 ## Not yet
 
 A tag is refused on an area until it has its own. A schedule saved as CSV or a workbook writes m², as every schedule does.
 The summary's rows go by type, then name, not level by level from the bottom.
 
-Still to come: drawing tools, title block labels that read an area or a group's total, a styled area tag, lines that follow their walls,
+Still to come: title block labels that read an area or a group's total, a styled area tag, lines that follow their walls,
 lines along floors' edges, colour legends, and IFC.

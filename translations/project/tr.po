@@ -757,7 +757,7 @@ msgstr ""
 msgid "Mounting Height"
 msgstr "Montaj Yüksekliği"
 
-#: crates/core/src/areas.rs:432
+#: crates/core/src/areas.rs:461
 #: crates/core/src/render.rs:6400
 msgid "NOT ENCLOSED"
 msgstr "KAPALI DEĞİL"

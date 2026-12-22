@@ -86,6 +86,8 @@ pub struct Drawing {
     pub insulation: Option<String>,
     /// Revit's Revision Cloud: the Detail Line tool draws clouds of scallops this long, of this revision, as typed.
     pub cloud: Option<(String, String)>,
+    /// The Detail Line tool draws area lines, on the area plan on screen (`areas.rs`).
+    pub area: bool,
     /// The Callout tool's scale, `1 : detail_scale`, and the name and number its view takes.
     pub detail_scale: String,
     pub detail_name: String,
@@ -126,6 +128,7 @@ impl Default for Drawing {
             align_lock: None,
             insulation: None,
             cloud: None,
+            area: false,
             detail_scale: "5".into(),
             detail_name: String::new(),
             detail_number: String::new(),
@@ -242,6 +245,10 @@ impl BimApp {
         if let Some(points) = self.points_mut() {
             *points = keep.into_iter().collect();
         }
+        // A shape picked while Pick Walls is on: area lines are drawn again.
+        if self.tool == Tool::AreaWalls {
+            self.tool = Tool::DetailLine(Vec::new());
+        }
         if target == Target::Sketch && !matches!(self.tool, Tool::SketchLine(_)) {
             self.tool = Tool::SketchLine(keep.into_iter().collect());
         }
@@ -335,6 +342,8 @@ impl BimApp {
             .filter(|s| !curtain || crate::profile::straight(*s))
             .filter(|s| match target {
                 Target::Wall => s.for_walls(),
+                // Area lines have no Fillet Arc yet: it rounds detail lines.
+                Target::Detail if self.drawing.area => s.for_lines() && *s != Shape::Fillet,
                 Target::Detail | Target::Sketch => s.for_lines(),
             })
             .collect();
@@ -395,7 +404,7 @@ impl BimApp {
         }
         // A detail arc or circle can mark its centre, as Revit's Center Mark Visible.
         let round = matches!(shape, Shape::Circle | Shape::Arc | Shape::CentreArc | Shape::TangentArc);
-        if round && self.target() == Some(Target::Detail) {
+        if round && self.target() == Some(Target::Detail) && !self.drawing.area {
             ui.checkbox(&mut self.drawing.centre_mark, t("Show Centre"));
         }
         if shape.takes_offset() {
@@ -698,6 +707,18 @@ impl BimApp {
         }
     }
 
+    /// Puts the line of `p` in the view `view`, with what the Options Bar gives it, and says which command draws it: an area
+    /// line has only its plan.
+    pub(crate) fn line_in(&self, view: Id, p: &mut Value) -> &'static str {
+        if self.drawing.area {
+            p["level"] = json!(view);
+            return "area_line";
+        }
+        p["view"] = json!(view);
+        self.line_extras(p);
+        "detail_line"
+    }
+
     /// Whether the Detail Line tool's clicks make one line through every point: with Polyline, or a cloud's Line (a cloud
     /// is one line round, as Revit's is one sketch). Insulation and Revision Cloud are the Detail Line tool's, so no other
     /// tool's Line is one.
@@ -709,7 +730,7 @@ impl BimApp {
     /// Annotate's Detail panel: Detail Line, Insulation (detail lines drawn as batt insulation), Revision Cloud, and detail
     /// groups.
     pub(crate) fn detail_panel(&mut self, ui: &mut Ui) {
-        let drawing = matches!(self.tool, Tool::DetailLine(_));
+        let drawing = matches!(self.tool, Tool::DetailLine(_)) && !self.drawing.area;
         panel(ui, msg!("Detail"), |ui| {
             let tip = msg!(
                 "Detail Line (DL): each click makes a line from the one before, in the Options Bar's line style; the Draw panel has the other shapes"
@@ -785,11 +806,14 @@ impl BimApp {
             .iter()
             .map(|c| {
                 let mut p = serde_json::to_value(Fields::of(c)).unwrap_or_default();
-                p["view"] = json!(view);
-                self.line_extras(&mut p);
+                self.line_in(view, &mut p);
                 p
             })
             .collect();
+        if self.drawing.area {
+            let made = self.run_all("Area Line", "area_line", params);
+            return made.iter().filter_map(|r| r["ids"].as_array()).flatten().filter_map(Value::as_u64).collect();
+        }
         self.run_all("Detail Line", "detail_line", params).into_iter().filter_map(|r| r["id"].as_u64()).collect()
     }
 

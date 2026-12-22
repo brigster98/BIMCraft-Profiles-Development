@@ -335,6 +335,35 @@ impl<'a> Areas<'a> {
     }
 }
 
+/// What the window asks of one level and set as the pointer moves, worked out once and asked by point: the loops of their area
+/// lines, the areas in them and which side of each outside wall faces out.
+#[derive(Debug, Clone)]
+pub struct Look {
+    faces: geom::Faces,
+    placed: Vec<(Id, P2)>,
+    facing: BTreeMap<Id, bool>,
+}
+
+impl Look {
+    pub fn new(m: &Model, level: Guid, set: &str) -> Look {
+        let loops = Areas::new(m).loops(level, set);
+        Look { faces: loops.faces.clone(), placed: loops.placed.clone(), facing: facing(m, level) }
+    }
+
+    /// The loop round `p`, and the area already in it.
+    pub fn loop_at(&self, p: P2) -> Option<(Region, Option<Id>)> {
+        let g = self.faces.region_in(p, TOL)?;
+        let taken = self.placed.iter().find(|(_, q)| crate::model::region_holds(&g, *q)).map(|(id, _)| *id);
+        Some((Region { outer: without_spurs(g.outer), holes: g.holes.into_iter().map(without_spurs).collect() }, taken))
+    }
+
+    /// The line `area_line {walls: [wall], face, offset, flip}` takes from `wall`, before it is run on to meet the others.
+    pub fn strip(&self, m: &Model, wall: Id, face: Face, offset: f64, flip: bool) -> Option<Curve> {
+        let left = self.facing.get(&wall).copied().unwrap_or(true);
+        from_wall(m, wall, if left != flip { face } else { face.flipped() }, offset).map(|t| t.curve)
+    }
+}
+
 fn spelling_key(m: &Model, a: &Area) -> (String, String) {
     (a.set(m).unwrap_or_default().to_string(), a.name.trim().to_lowercase())
 }

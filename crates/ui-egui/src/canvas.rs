@@ -2738,6 +2738,10 @@ impl BimApp {
             (self.stair_riser, self.stair_tread, self.stair_width) = (units.length(riser), units.length(tread), units.length(width));
             stair_tabbed = true;
         }
+        // Area lines' Pick Walls: Tab takes the run of walls joined end to end, and again the one wall.
+        if tabbed && self.tool == Tool::AreaWalls {
+            self.areas.chain = !self.areas.chain;
+        }
         // A dimension being picked or edited: Tab steps through the references of the element under the cursor, so the one a
         // click takes is seen first: its corners and ends, and its faces and centre lines.
         let reference_refs: Option<Vec<Reference>> = match (&self.dimension_refs_edit, &self.tool) {
@@ -2967,6 +2971,8 @@ impl BimApp {
                 Tool::Modify if sketching => None,
                 Tool::Modify => picks(&d.pick_all(q, PICK), false).first().copied(),
                 Tool::SketchPick => d.pick(q, PICK).filter(|id| model.wall(*id).is_some()),
+                // An area line may lie on the wall already: the wall under it all the same.
+                Tool::AreaWalls => d.pick_all(q, PICK).into_iter().find(|id| model.wall(*id).is_some()),
                 // A line to draw along, or to round.
                 Tool::DetailLine(_) | Tool::Wall(_) | Tool::SketchLine(_) if shape == draw::Shape::PickLines => {
                     d.pick_all(q, PICK).into_iter().find(|id| draw::element_curve(&model, *id).is_some())
@@ -4259,6 +4265,12 @@ impl BimApp {
                 let p = self.typed("room", json!({"point": point(round(v.mm(at))), "level": level}));
                 self.run("room", p);
             }
+            Tool::Area => self.place_area(round(v.mm(at))),
+            Tool::AreaWalls => {
+                if let Some(wall) = hovered {
+                    self.area_wall_click(wall);
+                }
+            }
             Tool::Level => {}
             Tool::Elevation => match hovered {
                 Some(id) => {
@@ -4818,7 +4830,10 @@ impl BimApp {
                         self.fillet_pick(picked.map(draw::Picked::Element), v.mm(at));
                     }
                     draw::Shape::PickLines => {
-                        if let Some(c) = hovered.and_then(|id| self.picked_curve(id, v.mm(at))) {
+                        if let Some(wall) = hovered.filter(|id| self.drawing.area && m.wall(*id).is_some()) {
+                            // From a wall, an area line keeps to the wall's side, as Pick Walls' does.
+                            self.area_wall_click(wall);
+                        } else if let Some(c) = hovered.and_then(|id| self.picked_curve(id, v.mm(at))) {
                             self.make_detail_lines(key, &[c]);
                         }
                     }
@@ -5432,9 +5447,9 @@ impl BimApp {
         }
         // Beside the points clicked, by the Options Bar's Offset.
         let line = draw::offset_line(last, p, self.draw_options().offset);
-        let mut params = json!({"start": point(line[0]), "end": point(line[1]), "view": view});
-        self.line_extras(&mut params);
-        if self.run("detail_line", params).is_some() {
+        let mut params = json!({"start": point(line[0]), "end": point(line[1])});
+        let command = self.line_in(view, &mut params);
+        if self.run(command, params).is_some() {
             let Tool::DetailLine(path) = &mut self.tool else { return };
             if !self.line_chain || first.dist(p) <= TOL {
                 path.clear();
@@ -5511,9 +5526,9 @@ impl BimApp {
         if path.len() < 2 {
             return;
         }
-        let mut p = json!({"points": path.iter().map(|q| point(*q)).collect::<Vec<_>>(), "view": view, "closed": closed});
-        self.line_extras(&mut p);
-        self.run("detail_line", p);
+        let mut p = json!({"points": path.iter().map(|q| point(*q)).collect::<Vec<_>>(), "closed": closed});
+        let command = self.line_in(view, &mut p);
+        self.run(command, p);
     }
 
     /// The Mass tool's Enter, or its first corner clicked again: a mass over the footprint clicked, on the plan's level,
@@ -7352,6 +7367,12 @@ impl BimApp {
                     p.add(Shape::closed_line(g.outer.iter().map(|pt| sc.screen(*pt)).collect(), stroke));
                     let (area, unit) = m.area(g.area());
                     label(cursor, format!("{area:.2} {unit}"));
+                }
+                return;
+            }
+            Tool::Area | Tool::AreaWalls => {
+                if let Some(text) = self.area_preview(p, |pt| sc.screen(pt), v.mm(q), hovered) {
+                    label(cursor, text);
                 }
                 return;
             }
