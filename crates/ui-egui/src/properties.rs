@@ -3681,6 +3681,11 @@ impl BimApp {
         let enabled = !names.is_empty() && !followed;
         let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), 50.0), if enabled { Sense::click() } else { Sense::hover() });
         r.widget_info(|| WidgetInfo::labeled(Role::ComboBox, enabled, t("Type Selector")));
+        let r = if tags.is_some() && names.is_empty() {
+            r.on_hover_text(t("These tags name different kinds of element, and a tag type is for one."))
+        } else {
+            r
+        };
         let p = ui.painter();
         p.rect(
             rect,
