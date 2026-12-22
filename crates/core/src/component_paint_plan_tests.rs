@@ -123,6 +123,23 @@ fn a_painted_front_face_shows_its_pattern_in_an_elevation_only_where_nothing_nea
     assert!(darkest(&s, section, 300.0, 100.0) > 700, "a face turned away shows no pattern");
 }
 
+/// A material whose surface is a drawn tile shows it on a painted face in an elevation: its lines, and its solid shapes as
+/// their outlines, their insides left as the face is.
+#[test]
+fn a_painted_front_face_shows_a_drawn_tile_in_lines_in_an_elevation() {
+    let (mut s, id) = tiled();
+    let shape = json!([{"points": [[20, 20], [180, 20], [180, 80], [20, 80]], "closed": true}]);
+    let marks = json!([{"kind": "fill", "outline": shape, "color": [0, 0, 0]}]);
+    let tile = json!({"repeat": {"kind": "grid", "across": [200, 0], "up": [0, 100]}, "marks": marks});
+    run(&mut s, "fill_pattern", json!({"name": "Tiles", "tile": tile}));
+    let section = run(&mut s, "section", json!({"start": [-1000, -1000], "end": [2000, -1000]}))["id"].as_u64().unwrap();
+    assert!(darkest(&s, section, 300.0, 120.0) > 700, "paper before it is painted");
+    paint(&mut s, id, json!({"side": gstr(1)}), json!("Tile"));
+    assert!(darkest(&s, section, 300.0, 120.0) < 600, "a brick's lower edge");
+    assert!(darkest(&s, section, 300.0, 150.0) > 700, "its middle");
+    assert!(darkest(&s, section, 300.0, 100.0) > 700, "the joint between two");
+}
+
 /// How dark the picture of section `id` (its line from x = -1000) is at model point `(x, z)`, drawn at `scale` px a mm centred
 /// there: the darkest of the pixels within two of it up and down, as the sum of its channels.
 fn darkest_at(s: &Session, id: Id, scale: f64, x: f64, z: f64) -> u32 {

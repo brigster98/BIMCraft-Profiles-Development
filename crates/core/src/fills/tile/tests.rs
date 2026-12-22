@@ -389,8 +389,11 @@ fn nothing_that_takes_a_pattern_takes_a_tile_for_a_solid_one() {
         },
     );
     let level = s.model.levels()[0].1.name.clone();
+    let layers = json!([{"function": "structure", "material": "Concrete", "thickness": 200}]);
+    run(&mut s, "type", json!({"category": "floor", "name": "Slab", "layers": layers}));
     run(&mut s, "wall", json!({"points": [[0, 0], [4000, 0], [4000, 4000], [0, 4000]], "closed": true, "level": level, "height": 3000}));
-    let floor = run(&mut s, "floor", json!({"boundary": [[0, 0], [4000, 0], [4000, 4000], [0, 4000]], "level": level}));
+    let boundary = json!([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]);
+    let floor = run(&mut s, "floor", json!({"boundary": boundary, "level": level, "type": "Slab"}));
     assert!(floor["id"].is_u64(), "{floor}");
     // Every material's surface, cut and backgrounds.
     for name in s.model.materials.keys().cloned().collect::<Vec<_>>() {
@@ -534,4 +537,18 @@ fn a_drafting_tile_is_the_drawing_on_paper() {
     let scale = made["pattern"]["drawn"].as_f64().unwrap();
     let Some(t) = &s.model.fill_patterns["D"].tile else { panic!("a tile") };
     assert!((t.vectors().0.0 - 1000.0 / scale).abs() < 1e-9);
+}
+
+#[test]
+fn an_asset_file_carries_a_tile_to_another_project() {
+    let dir = std::env::temp_dir().join(format!("bimcraft-tile-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("Stone.bima").to_string_lossy().into_owned();
+    let mut a = with_stone();
+    run(&mut a, "export_assets", json!({"path": path, "fill_patterns": ["Stone"]}));
+    let mut b = Session::new();
+    let v = run(&mut b, "import_assets", json!({"path": path}));
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(v["left_out"], json!([]), "{v}");
+    assert_eq!(b.model.fill_patterns["Stone"], a.model.fill_patterns["Stone"]);
 }
