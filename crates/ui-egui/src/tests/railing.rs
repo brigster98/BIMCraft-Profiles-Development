@@ -42,11 +42,10 @@ fn balusters_are_spaced_by_one_choice_that_shows_its_own_rows() {
     let mut h = app(BOX);
     edit_railing(&mut h);
     press(&mut h, "Baluster");
-    // The drop-down is the one nearest its row's label.
     let choose = |h: &mut Harness<BimApp>, from: &str, to: &str| {
-        press_near(h, from, "Space by");
+        h.get_all_by_role(Role::ComboBox).find(|c| c.value().as_deref() == Some(from)).unwrap().click_accesskit();
         h.run();
-        press_near(h, to, "Space by");
+        press(h, to);
         h.run();
     };
     let shown = |h: &Harness<BimApp>| {
@@ -275,4 +274,94 @@ fn edit_railing_shapes_a_baluster_by_a_family() {
     press(&mut h, "OK");
     let t = h.state().session.model.types.railing.get("Railing - 1000mm").cloned().unwrap();
     assert_eq!(t.posts[0].family.as_ref().map(|f| (f.family.as_str(), f.type_name.as_str())), Some(("Spindle", "45")));
+}
+
+/// New, Edit, Duplicate and Load beside a row's list of families: the dialog waits while the family is drawn, and comes back
+/// with it picked and what was typed kept, nothing put on the type before OK.
+#[test]
+fn a_rails_profile_is_drawn_from_edit_railing_which_waits_for_it() {
+    let mut h = app(BOX);
+    edit_railing(&mut h);
+    press(&mut h, "Top Rail");
+    let before = h.state().session.model.types.railing["Railing - 1000mm"].clone();
+    let title = |h: &Harness<BimApp>| h.state().active_family().map(|ed| ed.title().to_string());
+    let shown = |h: &Harness<BimApp>| h.query_by_label("Edit Railing: Railing - 1000mm").is_some();
+    // Something typed and not applied.
+    press(&mut h, "+ Baluster");
+    press(&mut h, "Top Rail");
+    press(&mut h, "New");
+    h.run();
+    assert_eq!(title(&h).as_deref(), Some("Family1"), "the Family Editor, on a profile to change");
+    assert!(!shown(&h), "the dialog waits");
+    let f = h.state().active_family().unwrap().family().unwrap();
+    assert!(f.is_profile());
+    press(&mut h, "Load into Project and Close");
+    h.run();
+    assert!(shown(&h) && title(&h).is_none(), "and is back");
+    assert_eq!(h.state().session.model.types.railing["Railing - 1000mm"], before, "nothing applied");
+    press(&mut h, "OK");
+    let t = h.state().session.model.types.railing["Railing - 1000mm"].clone();
+    assert_eq!(t.posts.len(), before.posts.len() + 1, "what was typed is kept");
+    let top = t.rails.iter().find(|r| r.name == "Top Rail").unwrap();
+    assert_eq!(top.profile.as_ref().map(|p| p.family.as_str()), Some("Family1"));
+    // It starts at the rail's own shape and size, so the railing stands as high as it did.
+    assert_eq!(bimcraft_core::railings::height(&t), bimcraft_core::railings::height(&before));
+
+    // A copy, closed without loading: the row is as it was.
+    edit_railing(&mut h);
+    press(&mut h, "Top Rail");
+    press(&mut h, "Duplicate");
+    h.run();
+    assert_eq!(title(&h).as_deref(), Some("Family1 2"));
+    press(&mut h, "Close Family");
+    h.run();
+    if h.query_by_label("Close Without Loading").is_some() {
+        press(&mut h, "Close Without Loading");
+        h.run();
+    }
+    assert!(shown(&h));
+    press(&mut h, "Edit");
+    h.run();
+    assert_eq!(title(&h).as_deref(), Some("Family1"));
+    press(&mut h, "Load into Project and Close");
+    h.run();
+    assert!(shown(&h));
+    press(&mut h, "Cancel");
+    assert_eq!(h.state().session.model.types.railing["Railing - 1000mm"], t);
+}
+
+/// Load beside a baluster's list takes a family from a file into the row, and one of another kind is not picked.
+#[test]
+fn a_balusters_family_is_loaded_from_edit_railing() {
+    let dir = tempfile::tempdir().unwrap();
+    let save = |name: &str, category: bimcraft_core::family::Category| {
+        let mut json = serde_json::to_value(crate::editor::FamilyEditor::blank(category).family().unwrap()).unwrap();
+        json["name"] = serde_json::json!(name);
+        let path = dir.path().join(format!("{name}.json"));
+        let mut s = Session::new();
+        s.execute("family", &json).unwrap();
+        s.execute("family", &serde_json::json!({"name": name, "save": path.to_string_lossy()})).unwrap();
+        path
+    };
+    let answer = |h: &mut Harness<BimApp>, path: &std::path::Path| {
+        let tx = crate::dialog::BEGUN.with(|b| b.borrow_mut().pop()).expect("a dialog was begun");
+        tx.send(Some(vec![path.to_path_buf()])).unwrap();
+        h.run();
+        h.run();
+    };
+    let (spindle, chair) =
+        (save("Spindle", bimcraft_core::family::Category::Baluster), save("Chair", bimcraft_core::family::Category::Furniture));
+    let mut h = app(BOX);
+    edit_railing(&mut h);
+    press(&mut h, "Baluster");
+    press(&mut h, "Load…");
+    answer(&mut h, &chair);
+    assert!(h.query_by_label_contains("Chair isn't one of these").is_some());
+    press(&mut h, "Load…");
+    answer(&mut h, &spindle);
+    assert!(h.query_by_label("Width (across)").is_none(), "its family sizes it");
+    press(&mut h, "OK");
+    let t = &h.state().session.model.types.railing["Railing - 1000mm"];
+    let b = t.posts.iter().find(|p| p.name == "Baluster").unwrap();
+    assert_eq!(b.family.as_ref().map(|f| f.family.as_str()), Some("Spindle"));
 }

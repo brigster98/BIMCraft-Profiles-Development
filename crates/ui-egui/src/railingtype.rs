@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 
 use crate::BimApp;
 use crate::lang::{t, tf};
+use crate::picker::{Ask, Parked, Row, Work};
 use crate::popup::Modal;
 use crate::style::{canvas_pal, pal};
 use crate::typeprops;
@@ -46,6 +47,8 @@ pub(crate) struct RailingEditor {
     /// The part picked; none, the whole railing's settings.
     selected: Option<Which>,
     error: Option<String>,
+    /// What a family picker's button asked for this frame.
+    ask: Option<Ask>,
 }
 
 /// How long the preview's side view is, mm: two bays of the posts' spacing, or 2.4 m.
@@ -89,6 +92,34 @@ fn row(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
     ui.label(t(label));
     add(ui);
     ui.end_row();
+}
+
+/// The picker's buttons under the list of a row that has family `now`, in type `name`'s dialog.
+fn under(ui: &mut Ui, m: &Model, name: &str, now: Option<&RailProfile>) -> Option<Work> {
+    let uses = |t: &RailingType, f: &str| {
+        let posts = t.posts.iter().flat_map(|p| p.families());
+        t.rails.iter().filter_map(|r| r.profile.as_ref()).chain(posts).any(|p| p.family == f)
+    };
+    let shared = now.map_or(0, |p| m.types.railing.iter().filter(|(n, t)| *n != name && uses(t, &p.family)).count());
+    ui.label("");
+    let work = crate::picker::buttons(ui, now.is_some(), shared);
+    ui.end_row();
+    work
+}
+
+/// What a family's type of these sizes is called, in the project's units.
+fn size_name(units: Units, round: bool, w: f64, h: f64) -> String {
+    if round { units.length(w) } else { format!("{} x {}", units.length(w), units.length(h)) }
+}
+
+/// The baluster a new family starts as: New Family's, as wide as the part it is drawn for.
+fn upright_starter(units: Units, width: f64) -> Result<bimcraft_core::family::Family, String> {
+    let mut f = crate::editor::FamilyEditor::blank(Category::Baluster).family()?;
+    if let Some(p) = f.parameters.iter_mut().find(|p| p.name == "Width") {
+        p.value = json!(width);
+    }
+    f.types = [(units.length(width), std::collections::BTreeMap::new())].into();
+    Ok(f)
 }
 
 /// A line of help under a section, in small grey letters.
@@ -152,7 +183,37 @@ impl RailingEditor {
         let t = m.types.railing.get(name)?;
         let (rails, posts, panel) = railings::stack(t);
         let selected = (!rails.is_empty()).then_some(Which::Rail(0));
-        Some(RailingEditor { name: name.to_string(), rails, posts, panel, transition: t.transition, selected, error: None })
+        Some(RailingEditor { name: name.to_string(), rails, posts, panel, transition: t.transition, selected, error: None, ask: None })
+    }
+
+    /// The type it is of.
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// `text` said at its foot, as a refusal is.
+    pub(crate) fn say(&mut self, text: String) {
+        self.error = Some(text);
+    }
+
+    /// Family `p` picked in `row`.
+    pub(crate) fn set_family(&mut self, row: Row, p: RailProfile) {
+        self.error = None;
+        match row {
+            Row::Rail(i) => {
+                if let Some(r) = self.rails.get_mut(i) {
+                    r.profile = Some(p);
+                }
+            }
+            Row::Upright(i) | Row::Start(i) | Row::End(i) => {
+                let Some(q) = self.posts.get_mut(i) else { return };
+                match row {
+                    Row::Start(_) => q.start_family = Some(p),
+                    Row::End(_) => q.end_family = Some(p),
+                    _ => q.family = Some(p),
+                }
+            }
+        }
     }
 
     /// The type as it is being made.
@@ -360,6 +421,8 @@ impl RailingEditor {
             std::iter::once((None, t(first).to_string())).chain(names.iter().map(|n| (Some(n.clone()), n.clone()))).collect()
         };
         let mut renamed: Option<(String, String)> = None;
+        let name = self.name.clone();
+        let mut ask: Option<Ask> = None;
         match self.selected {
             Some(Which::Rail(i)) => {
                 let Some(r) = self.rails.get_mut(i) else { return };
@@ -375,6 +438,12 @@ impl RailingEditor {
                 hint(ui, msg!("Posts and balusters can go up to a rail by its name."));
                 section(ui, msg!("Shape"), |ui| {
                     row(ui, msg!("Profile"), |ui| pick(ui, "rail-profile", &mut r.profile, &profiles));
+                    if let Some(work) = under(ui, m, &name, r.profile.as_ref()) {
+                        let round = r.shape == PartShape::Circle;
+                        let (w, h) = (r.width, if round { r.width } else { r.depth });
+                        let start = bimcraft_core::family::profile::rail_starter(&size_name(units, round, w, h), round, w, h);
+                        ask = Some(Ask { row: Row::Rail(i), work, now: r.profile.clone(), start });
+                    }
                     if r.profile.is_none() {
                         row(ui, msg!("Shape"), |ui| pick(ui, "rail-shape", &mut r.shape, &shapes));
                         let round = r.shape == PartShape::Circle;
@@ -442,6 +511,9 @@ impl RailingEditor {
                     if now.1 != q.family || (now.1.is_none() && now.0 != q.shape) {
                         (q.shape, q.family) = now;
                     }
+                    if let Some(work) = under(ui, m, &name, q.family.as_ref()) {
+                        ask = Some(Ask { row: Row::Upright(i), work, now: q.family.clone(), start: upright_starter(units, q.width) });
+                    }
                     if q.family.is_none() {
                         let round = q.shape == PartShape::Circle;
                         row(ui, if round { msg!("Diameter") } else { msg!("Width (across)") }, |ui| length(ui, &mut q.width, units));
@@ -462,12 +534,17 @@ impl RailingEditor {
                     let others: Vec<(Option<RailProfile>, String)> = std::iter::once((None, t("Same as posts").to_string()))
                         .chain(uprights.iter().filter(|((_, f), _)| f.is_some()).map(|((_, f), label)| (f.clone(), label.clone())))
                         .collect();
-                    if others.len() > 1 {
-                        section(ui, msg!("Newels"), |ui| {
-                            row(ui, msg!("Start newel"), |ui| pick(ui, "post-start", &mut q.start_family, &others));
-                            row(ui, msg!("End newel"), |ui| pick(ui, "post-end", &mut q.end_family, &others));
-                        });
-                    }
+                    section(ui, msg!("Newels"), |ui| {
+                        for (label, salt, own, at) in [
+                            (msg!("Start newel"), "post-start", &mut q.start_family, Row::Start(i)),
+                            (msg!("End newel"), "post-end", &mut q.end_family, Row::End(i)),
+                        ] {
+                            row(ui, label, |ui| pick(ui, salt, own, &others));
+                            if let Some(work) = under(ui, m, &name, own.as_ref()) {
+                                ask = Some(Ask { row: at, work, now: own.clone(), start: upright_starter(units, q.width) });
+                            }
+                        }
+                    });
                 } else {
                     (q.start_family, q.end_family) = (None, None);
                 }
@@ -596,6 +673,7 @@ impl RailingEditor {
                 hint(ui, msg!("How the rails connect at a landing, and how the railing shows on plans, are in Type Properties."));
             }
         }
+        self.ask = ask;
         // A rail renamed keeps what stands on it and goes up to it.
         if let Some((from, to)) = renamed {
             for q in &mut self.posts {
@@ -818,7 +896,11 @@ impl BimApp {
             }
         }
         if !(ok || cancel || r.should_close()) {
-            self.railing_editor = Some(d);
+            // A family to draw for one of its rows: it waits, whole, till that is done.
+            self.railing_editor = match d.ask.take() {
+                Some(ask) => self.picker_asked(ctx, Parked::Railing(d), ask).map(|Parked::Railing(d)| d),
+                None => Some(d),
+            };
         }
     }
 }

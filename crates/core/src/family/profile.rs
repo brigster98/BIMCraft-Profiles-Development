@@ -511,3 +511,25 @@ pub fn template_family(template: &str) -> Result<Family, String> {
     f.check(&|_| true)?;
     Ok(f)
 }
+
+/// A rail's profile to start from: `Profile - Rail` with an outline drawn, `width` across and `height` down from the rail's
+/// top, round when `round`. Its sizes are parameters, `Width` and `Height` or `Diameter`, and its one type is `type_name`.
+pub fn rail_starter(type_name: &str, round: bool, width: f64, height: f64) -> Result<Family, String> {
+    use serde_json::json;
+    let (_, notes) = template_notes("Profile - Rail")?;
+    let (parameters, profile) = if round {
+        (json!([{"name": "Diameter", "value": width}]), json!([{"centre": ["0", "-Diameter / 2"], "radius": "Diameter / 2"}]))
+    } else {
+        let corners = [["-Width / 2", "-Height"], ["Width / 2", "-Height"], ["Width / 2", "0"], ["-Width / 2", "0"]];
+        let lines: Vec<_> = corners.iter().zip(corners.iter().cycle().skip(1)).map(|(a, b)| json!({"start": a, "end": b})).collect();
+        (json!([{"name": "Width", "value": width}, {"name": "Height", "value": height}]), json!(lines))
+    };
+    let mut types = serde_json::Map::new();
+    types.insert(type_name.to_string(), json!({}));
+    let f: Family = serde_json::from_value(
+        json!({"category": "profile", "symbols": notes, "parameters": parameters, "types": types, "profile": profile}),
+    )
+    .map_err(|e| e.to_string())?;
+    f.check(&|_| true)?;
+    Ok(f)
+}

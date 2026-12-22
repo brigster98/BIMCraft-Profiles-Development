@@ -101,6 +101,7 @@ mod panelsched;
 mod paper;
 mod parameters;
 mod phasing;
+mod picker;
 mod platform;
 mod plugins;
 mod popup;
@@ -1210,6 +1211,9 @@ pub struct BimApp {
     curtain_editor: Option<curtain::CurtainEditor>,
     /// Edit Railing: a railing type's rails, posts, balusters and panel.
     railing_editor: Option<railingtype::RailingEditor>,
+    /// The dialog that waits while a family is drawn for one of its rows, and the row a family file is being loaded for.
+    picker_trip: Option<picker::Trip>,
+    picker_load: Option<picker::Row>,
     /// Edit Hosts: the railing whose hosts are being picked, and whether a click adds one or takes one out.
     railing_hosts: Option<railingtype::HostEdit>,
     /// The one part of the selected railing Tab has gone to: what Properties and Delete then act on.
@@ -2568,6 +2572,8 @@ impl BimApp {
             pdf_page_box: None,
             curtain_editor: None,
             railing_editor: None,
+            picker_trip: None,
+            picker_load: None,
             railing_hosts: None,
             go_to_view: None,
             curtain_part: None,
@@ -10108,6 +10114,7 @@ impl BimApp {
         self.section_type_window(ctx);
         self.elevation_type_window(ctx);
         self.curtain_editor_window(ctx);
+        self.picker_return();
         self.railing_editor_window(ctx);
         self.go_to_view_window(ctx);
         self.curtain_message(ctx);

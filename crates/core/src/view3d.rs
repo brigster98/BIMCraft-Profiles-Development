@@ -3099,6 +3099,7 @@ fn solids_in_with(
                                 cut: true,
                                 vis: 0,
                                 part: solid.kind.tag(),
+                                flat_top: false,
                                 details: None,
                             });
                         }
@@ -3291,6 +3292,7 @@ fn solids_in_with(
                                 cut: true,
                                 vis: 0,
                                 part: tag,
+                                flat_top: false,
                                 details: None,
                             }
                         }
