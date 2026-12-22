@@ -10540,7 +10540,7 @@ pub fn tag_turn(m: &Model, t: &Tag, view_angle: f64) -> f64 {
 /// `turn` degrees counter-clockwise on the view, its box or hexagon with it.
 fn tag_at(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms, anchor: P2, turn: f64) {
     let text = m.tag_text_with(t, rooms);
-    let place = t.offset.unwrap_or_else(|| m.tag_usual_place(t, Some(&text)));
+    let place = t.offset.unwrap_or_else(|| m.tag_usual_place(t));
     let head = anchor + place;
     if m.tag_leads(t, place, &text) {
         d.line(&[anchor, head], Pen::PROJECTION, INK, false);

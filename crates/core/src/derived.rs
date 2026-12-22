@@ -715,7 +715,7 @@ pub struct Derived {
     /// Each level's tags of no view ([`crate::render::tags_of_level`]), with the token and version of the elements they are
     /// of: a plan and a snap ask them at each draw and each move of the pointer.
     level_tags: Mutex<Option<KeptLevelTags>>,
-    /// Where tags stand by their types, kept until the elements, the types or the families change.
+    /// What tags say and where they stand by their types, kept until the elements, the types or the families change.
     tag_spots: Mutex<Option<KeptSpots>>,
     /// Each view's snap candidates outside the tiles by their boxes ([`crate::snap::Far`]), with what they are of: a snap asked
     /// a tower's storey's ten thousand of them at every move of the pointer. Shared by the model's copies, which find theirs
@@ -824,16 +824,16 @@ type KeptAnchors = (
     crate::shared::Identity<BTreeMap<String, crate::family::Family>>,
     HashMap<Id, Anchors>,
 );
-/// What tells one tag's usual place from another's within one state of the elements: what it names, its plan where it has one
-/// of its own, how it lies and its type. It must name everything `Model::tag_usual_place` reads of the tag.
+/// What tells one tag's words and usual place from another's within one state of the elements: what it names, its plan where it has one
+/// of its own, how it lies and its type. It must name everything `Model::typed_tag` reads of the tag.
 type SpotKey = (Guid, Option<Guid>, u8, String);
-/// The usual places of tags, each with the tag type and text type it was found with: a command may change those midway.
+/// The words and usual places of tags, each with the tag type and text type it was found with: a command may change those midway.
 type KeptSpots = (
     u64,
     u64,
     crate::shared::Identity<crate::model::Types>,
     crate::shared::Identity<BTreeMap<String, crate::family::Family>>,
-    HashMap<SpotKey, (crate::tag_types::TagType, Option<crate::text::TextType>, crate::geom::P2)>,
+    HashMap<SpotKey, (crate::tag_types::TagType, Option<crate::text::TextType>, Arc<(String, crate::geom::P2)>)>,
 );
 type KeptLevelTags = (u64, u64, HashMap<Guid, Arc<BTreeSet<Id>>>);
 
@@ -1052,17 +1052,17 @@ impl Derived {
         made
     }
 
-    /// Where `make` finds a tag like `t`, of type `ty`, stands by its type: kept until the elements, the types, the
+    /// What `make` finds a tag like `t`, of type `ty`, says and where it stands by its type: kept until the elements, the types, the
     /// families, `ty` or its text type change. The project's other settings reach it as they do a schedule's table: a
     /// command's copy of the model finds it again.
-    pub(crate) fn tag_spot(
+    pub(crate) fn typed_tag(
         &self,
         m: &crate::model::Model,
         t: &crate::model::Tag,
         ty: &crate::tag_types::TagType,
-        make: impl FnOnce() -> crate::geom::P2,
-    ) -> crate::geom::P2 {
-        let Some(name) = &t.type_name else { return make() };
+        make: impl FnOnce() -> (String, crate::geom::P2),
+    ) -> Arc<(String, crate::geom::P2)> {
+        let Some(name) = &t.type_name else { return Arc::new(make()) };
         let (token, version) = m.elements.state();
         let current =
             |(a, b, types, families, _): &KeptSpots| (*a, *b) == (token, version) && types.is_of(&m.types) && families.is_of(&m.families);
@@ -1074,15 +1074,15 @@ impl Derived {
             && of == ty
             && with.as_ref() == text
         {
-            return *spot;
+            return Arc::clone(spot);
         }
-        let spot = make();
+        let spot = Arc::new(make());
         if let Ok(mut now) = self.tag_spots.lock() {
             if !now.as_ref().is_some_and(current) {
                 *now = Some((token, version, m.types.identity(), m.families.identity(), HashMap::new()));
             }
             if let Some((.., all)) = now.as_mut() {
-                all.insert(key, (ty.clone(), text.cloned(), spot));
+                all.insert(key, (ty.clone(), text.cloned(), Arc::clone(&spot)));
             }
         }
         spot

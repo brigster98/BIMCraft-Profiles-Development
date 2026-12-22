@@ -8,6 +8,8 @@
 //! A kind is what a type is for: a category, or of components those of one family category (`component/plumbing`). Each kind
 //! may have a default (`Model::tag_defaults`), which a new tag of it takes; a component's falls back to `component`'s.
 
+use std::sync::Arc;
+
 use bimcraft_i18n::msg;
 use serde::{Deserialize, Serialize};
 
@@ -430,7 +432,7 @@ impl Model {
     /// it; none for a tag of no type, which has no such place.
     pub fn tag_home(&self, t: &Tag, by: P2) -> Option<P2> {
         self.tag_type(t)?;
-        let home = self.tag_usual_place(t, None) - self.tag_place(t);
+        let home = self.tag_usual_place(t) - self.tag_place(t);
         let (_, scale, _) = self.tag_surroundings(t)?;
         (by.dist(home) <= HOME * scale).then_some(home)
     }
@@ -438,39 +440,54 @@ impl Model {
     /// How far tag `t` stands from the point it names: where it was put by hand, else where its type puts it, else where a new
     /// tag of its host goes.
     pub fn tag_place(&self, t: &Tag) -> P2 {
-        t.offset.unwrap_or_else(|| self.tag_usual_place(t, None))
+        t.offset.unwrap_or_else(|| self.tag_usual_place(t))
     }
 
-    /// Where tag `t` stands from the point it names while nobody has moved it, its words `text` when they are known already.
-    /// A function of the tag, what it names, its type and its plan's scale and turn, never of what else is drawn there.
-    pub fn tag_usual_place(&self, t: &Tag, text: Option<&str>) -> P2 {
-        self.tag_usual_place_saying(t, || text.map_or_else(|| self.tag_text(t), str::to_string))
-    }
-
-    /// Work out where `tags` stand, one look at the rooms for all of them: what a plan asks next of each finds it kept.
-    pub(crate) fn place_tags<'a>(&self, tags: impl IntoIterator<Item = &'a Tag>) {
-        let rooms = Rooms::new(self);
-        for t in tags.into_iter().filter(|t| t.offset.is_none() && t.type_name.is_some()) {
-            self.tag_usual_place_saying(t, || self.tag_text_with(t, &rooms));
+    /// Where tag `t` stands from the point it names while nobody has moved it. A function of the tag, what it names, its type
+    /// and its plan's scale and turn, never of what else is drawn there.
+    pub fn tag_usual_place(&self, t: &Tag) -> P2 {
+        let Some(ty) = self.tag_type(t) else { return self.tag_offset(t.host) };
+        match ty.position {
+            TagPosition::Centered => P2(0.0, 0.0),
+            _ if ty.position.way().is_none() => self.tag_offset(t.host),
+            _ => self.typed_tag(t, ty, None).1,
         }
     }
 
-    /// [`Model::tag_usual_place`], its words asked for only when the place isn't kept ([`crate::derived::Derived::tag_spot`]).
-    fn tag_usual_place_saying(&self, t: &Tag, text: impl Fn() -> String) -> P2 {
-        let Some(ty) = self.tag_type(t) else { return self.tag_offset(t.host) };
-        let Some(way) = ty.position.way() else {
-            return if ty.position == TagPosition::Centered { P2(0.0, 0.0) } else { self.tag_offset(t.host) };
-        };
-        let find = || self.find_tag_spot(t, ty, way, &text());
-        let spot = self.derived.tag_spot(self, t, ty, find);
-        #[cfg(test)]
-        assert_eq!(spot, find(), "a tag's kept place isn't the one found again");
-        spot
+    /// Work out what `tags` say and where they stand, one look at the rooms for all of them: what a plan asks next of each
+    /// finds it kept.
+    pub(crate) fn place_tags<'a>(&self, tags: impl IntoIterator<Item = &'a Tag>) {
+        let rooms = Rooms::new(self);
+        for t in tags.into_iter().filter(|t| t.offset.is_none()) {
+            if let Some(ty) = self.tag_type(t).filter(|ty| ty.position.way().is_some()) {
+                self.typed_tag(t, ty, Some(&rooms));
+            }
+        }
     }
 
-    /// Where a tag like `t` of type `ty`, saying `text`, stands `way` of what it names.
-    fn find_tag_spot(&self, t: &Tag, ty: &TagType, way: P2, text: &str) -> P2 {
-        let Some((view, scale, reach)) = self.tag_surroundings(t) else { return self.tag_offset(t.host) };
+    /// What tag `t` of type `ty` says and where it stands while nobody has moved it, kept by the model
+    /// ([`crate::derived::Derived::typed_tag`]).
+    pub(crate) fn typed_tag(&self, t: &Tag, ty: &TagType, rooms: Option<&Rooms>) -> Arc<(String, P2)> {
+        let find = || {
+            let text = match rooms {
+                Some(rooms) => ty.text(self, t.host, rooms),
+                None => ty.text(self, t.host, &Rooms::new(self)),
+            };
+            let text = if text.is_empty() { "?".to_string() } else { text };
+            let spot = self.find_tag_spot(t, ty, &text);
+            (text, spot)
+        };
+        let kept = self.derived.typed_tag(self, t, ty, find);
+        #[cfg(test)]
+        assert_eq!(*kept, find(), "a tag's kept words and place aren't those found again");
+        kept
+    }
+
+    /// Where a tag like `t` of type `ty`, saying `text`, stands.
+    fn find_tag_spot(&self, t: &Tag, ty: &TagType, text: &str) -> P2 {
+        let (Some(way), Some((view, scale, reach))) = (ty.position.way(), self.tag_surroundings(t)) else {
+            return if ty.position == TagPosition::Centered { P2(0.0, 0.0) } else { self.tag_offset(t.host) };
+        };
         let words = ty.size(self, text);
         // The way it reads and the way it stands, in the model: its view turned back.
         let turn = crate::render::tag_turn(self, t, view) - view;
@@ -508,7 +525,7 @@ impl Model {
                 let Some((view, scale, reach)) = self.tag_surroundings(t) else { return false };
                 let right = heading(crate::render::tag_turn(self, t, view) - view);
                 let half = ty.size(self, text) * scale;
-                let near = place.dist(self.tag_usual_place(t, Some(text))) <= CLEAR * scale;
+                let near = place.dist(self.tag_usual_place(t)) <= CLEAR * scale;
                 !near && far > reach.clear(place * (1.0 / far), right, half, CLEAR * scale)
             }
         }

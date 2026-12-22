@@ -11759,7 +11759,7 @@ impl Model {
     /// [`Model::tag_text`], a room's boundary found among `rooms`.
     pub fn tag_text_with(&self, t: &Tag, rooms: &crate::rooms::Rooms) -> String {
         if let Some(ty) = self.tag_type(t) {
-            return Some(ty.text(self, t.host, rooms)).filter(|s| !s.is_empty()).unwrap_or_else(|| "?".into());
+            return self.typed_tag(t, ty, Some(rooms)).0.clone();
         }
         let field = t.label.clone().or_else(|| self.elements.get(t.host).map(|e| Tag::usual(e.category()).to_string()));
         field
