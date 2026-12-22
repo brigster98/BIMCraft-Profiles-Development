@@ -839,7 +839,8 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   of the first; the grid's rows are 0.05 or more apart. Rows under two pixels apart aren't drawn, and a tile gives up as lines
   do, with the same note: past 50,000 marks, 400,000 points or `fills::MAX_WORK`, counted before any copy is cut. A tile clear
   of every edge of the area is in or out whole, and only the marks of one an edge runs through are tried by themselves
-  (`Tiles`), so a tile of many marks draws on a large round floor. Where a pattern gives up, a bigger tile or fewer marks
+  (`Tiles`), each against no more than the edges that reach its row, so a tile of many marks draws on a large round floor and
+  a walk with a wavy outline costs little more than a square. Where a pattern gives up, a bigger tile or fewer marks
   draws. Thinning a curve's points has a budget too, past which they all stay.
 - **In rings.** `Repeat::Rings` (`fills/rings.rs`) lays the tile round a centre instead: round paving, a rose window, an
   arch's stones. The tile's x is bent round the ring, clockwise from the top, and its y runs out from the centre, so a ring is
@@ -882,7 +883,9 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   along a curved path. A PAT file's pattern does it as a drawn tile does; one in rings goes round its own centre and doesn't. The
   line is copied into the element, a detail line or the edge of its own outline nearest a point as far as it runs without a corner,
   so it moves, turns, mirrors and scales with the element. `pattern_origin` and `pattern_angle` say nothing meanwhile, and count again once it is
-  `straight`; `offset` and `angle` are its own. Along runs from the line's start, out is to its left. A floor's and a toposolid's
+  `straight`; `offset` and `angle` are its own, and stand in Properties in place of Pattern Angle. Mirrored, the line turns over and
+  the pattern keeps to its side, but a tile isn't turned over, as it isn't when straight: a joint drawn at one end of it stays at that end.
+  The 3D view draws no patterns, and lays a material's picture straight. Along runs from the line's start, out is to its left. A floor's and a toposolid's
   top follow it in plan, and only their surface patterns: cut patterns lie as they did, and a subdivision starts with
   its host's line. A wall's face has none yet: an arch in an elevation is a filled region over it.
 - **How it is drawn.** The strip beside the line that covers the area is filled straight, `s` along and `n` out, and what that draws
@@ -893,7 +896,7 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   hundred, to a whole number of copies. A line is drawn through 4,000 points at most, and the work is counted as it goes, so one too long for
   its pattern is given up, as too many lines are.
 - **The line left behind.** An outline edited afterwards doesn't take the line along. If it came from the outline and no longer lies on it,
-  a warning says so (`along::stale`), and picking the edge again mends it. On the desktop (`follow_line.rs`) Follow a Line is on the
+  a warning says so (`along::stale`), in `info`, in the reply of the command that did it (`patterns_left`) and in the window's status line, and picking the edge again mends it. On the desktop (`follow_line.rs`) Follow a Line is on the
   Modify tab's Pattern panel, in the right-click menu and at Pattern Follows in Properties: the line under the cursor lights, and a click takes it, from the end nearer the
   click; a click on nothing, or Esc, leaves the tool with the element still selected. Reverse and Straight Again stand beside it, and
   the line followed shows dashed, an arrow at its start, while the element is selected.

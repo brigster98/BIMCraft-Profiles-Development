@@ -587,3 +587,46 @@ fn thinning_a_curve_stops_at_its_budget_and_keeps_the_points_it_has_not_looked_a
     assert_eq!(thinned(&line, 0.01, &mut 1_000), [line[0], line[99]]);
     assert_eq!(thinned(&line, 0.01, &mut 10), line);
 }
+
+/// A walk 1.5 m wide that winds 30 m east, its outline drawn through `n` points a side.
+fn walk(n: usize) -> Vec<P2> {
+    let at = |i: usize, off: f64| {
+        let s = i as f64 / (n - 1) as f64;
+        let turn = s * 7.0;
+        let u = P2(30_000.0, 2_500.0 * 7.0 * turn.cos()).unit();
+        P2(30_000.0 * s, 2_500.0 * turn.sin()) + u.perp() * off
+    };
+    (0..n).map(|i| at(i, -750.0)).chain((0..n).rev().map(|i| at(i, 750.0))).collect()
+}
+
+#[test]
+fn an_area_with_hundreds_of_edges_draws_whichever_way_the_rows_run() {
+    let long = |d: &[Drawn]| -> f64 {
+        let of = |x: &Drawn| if let Drawn::Line { pts, .. } = x { pts.windows(2).map(|w| w[0].dist(w[1])).sum() } else { 0.0 };
+        d.iter().map(of).sum()
+    };
+    let area = |d: &[Drawn]| -> f64 {
+        d.iter().map(|x| if let Drawn::Fill { rings, .. } = x { rings.iter().map(|r| geom::area(r)).sum() } else { 0.0 }).sum()
+    };
+    let (across, up) = (P2(230.0, 0.0), P2(115.0, 110.0));
+    let joints = vec![line(P2(0.0, 0.0), P2(230.0, 0.0)), line(P2(0.0, 0.0), P2(0.0, 110.0))];
+    let brick = poly(vec![P2(0.0, 0.0), P2(230.0, 0.0), P2(230.0, 110.0), P2(0.0, 110.0)]);
+    for n in [75, 300, 1500] {
+        let of = [walk(n)];
+        let whole = geom::area(&of[0]).abs();
+        // One lattice three ways: its rows level, raked, and down to the left.
+        let ways = [(across, up), (up, across), (up * -1.0, across)];
+        let lengths = ways.map(|(a, b)| long(&drawn(&tile(a, b, joints.clone()), &of, HERE)));
+        for l in lengths {
+            // A course every 110 and a joint every 230 along it.
+            assert!((l / (whole / 110.0 + whole / 230.0) - 1.0).abs() < 0.01, "{n}: {lengths:?}");
+            assert!((l - lengths[0]).abs() < 1.0, "{n}: {lengths:?}");
+        }
+        if n < 1500 {
+            for (a, b) in ways {
+                let got = area(&drawn(&tile(a, b, vec![fill(vec![brick.clone()])]), &of, (P2(70.0, 30.0), 25.0)));
+                assert!((got / whole - 1.0).abs() < 1e-3, "{n}: {got} of {whole}");
+            }
+        }
+    }
+}

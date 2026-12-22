@@ -150,11 +150,25 @@ fn field_of(e: &Value, key: &str, kind: Kind) -> Value {
         None if matches!(kind, Length | Number | Angle | RoofPitch | Slope) => match key {
             "oblique_angle" => json!(bimcraft_core::view3d::OBLIQUE_ANGLE),
             "oblique_scale" => json!(bimcraft_core::view3d::OBLIQUE_SCALE),
+            // How a pattern lies on the line it follows, in the terms `pattern_along` takes.
+            "line_along" => on_line(e)["offset"][0].clone(),
+            "line_out" => on_line(e)["offset"][1].clone(),
+            "line_angle" => on_line(e)["angle"].clone(),
             _ => json!(0.0),
         },
         None => Value::Null,
     }
 }
+
+/// `offset` and `angle` on the line the pattern of the element with JSON `e` follows, zero where it names none.
+fn on_line(e: &Value) -> Value {
+    let of = &e["pattern_along"];
+    let or = |v: &Value, none: Value| if v.is_null() { none } else { v.clone() };
+    json!({"offset": or(&of["offset"], json!([0.0, 0.0])), "angle": or(&of["angle"], json!(0.0))})
+}
+
+/// The rows of how a pattern lies on the line it follows: `pattern_along`'s to change, one element at a time.
+const ON_LINE: [&str; 3] = ["line_along", "line_out", "line_angle"];
 
 /// Whether parameter `key` means anything for the one element `e` (as its JSON has it): a detail line's Center Mark Visible is
 /// for an arc or a circle, its Revision for a cloud; on any other line they would only be switches that do nothing.
@@ -175,6 +189,9 @@ fn relevant(e: &Value, key: &str) -> bool {
         // A datum's offsets are from its scope box's boundary: none without one.
         // (A beam's and a run's offsets of the same names are from their levels.)
         (_, "start_offset" | "end_offset") if matches!(e["category"].as_str(), Some("grid" | "level")) => !e["scope_box"].is_null(),
+        // A pattern that follows a line lies by the line's offset and angle, not by its own.
+        (_, "pattern_angle") => e["pattern_along"].is_null(),
+        (_, key) if ON_LINE.contains(&key) => !e["pattern_along"].is_null(),
         // An oblique parallel view is not turned by azimuth/elevation: it has its own oblique angle and scale instead.
         (_, "azimuth" | "elevation") => e["oblique"].is_null(),
         (_, "oblique_angle" | "oblique_scale") => !e["oblique"].is_null(),
@@ -287,6 +304,9 @@ fn rows(category: &str) -> &'static [Row] {
             ("Structural", "framing_angle", msg!("Joist Direction"), NumberOr(msg!("Automatic"))),
             ("Graphics", "pattern_angle", "Pattern Angle", Angle),
             ("Graphics", "pattern_along", msg!("Pattern Follows"), Follows),
+            ("Graphics", "line_along", msg!("Start Along the Line"), Length),
+            ("Graphics", "line_out", msg!("Offset from the Line"), Length),
+            ("Graphics", "line_angle", msg!("Angle on the Line"), Angle),
             ("Dimensions", "volume_m3", "Volume", VolumeShown),
             ("Dimensions", "formwork_m2", msg!("Formwork Area"), AreaShown),
             ("Quantities", "rebar_kg", msg!("Rebar Weight"), Weight),
@@ -305,6 +325,9 @@ fn rows(category: &str) -> &'static [Row] {
             ("Dimensions", "volume_m3", "Volume", VolumeShown),
             ("Graphics", "pattern_angle", "Pattern Angle", Angle),
             ("Graphics", "pattern_along", msg!("Pattern Follows"), Follows),
+            ("Graphics", "line_along", msg!("Start Along the Line"), Length),
+            ("Graphics", "line_out", msg!("Offset from the Line"), Length),
+            ("Graphics", "line_angle", msg!("Angle on the Line"), Angle),
         ],
         "ceiling" => &[
             ("Constraints", "level", "Level", Level),
@@ -358,6 +381,9 @@ fn rows(category: &str) -> &'static [Row] {
             ("Graphics", "interval", msg!("Contour Interval"), Length),
             ("Graphics", "pattern_angle", "Pattern Angle", Angle),
             ("Graphics", "pattern_along", msg!("Pattern Follows"), Follows),
+            ("Graphics", "line_along", msg!("Start Along the Line"), Length),
+            ("Graphics", "line_out", msg!("Offset from the Line"), Length),
+            ("Graphics", "line_angle", msg!("Angle on the Line"), Angle),
             ("Graphics", "smooth", msg!("Smooth Shading"), Flag),
             ("Identity Data", "name", "Name", Text),
         ],
@@ -450,6 +476,9 @@ fn rows(category: &str) -> &'static [Row] {
             ("Graphics", "line_style", "Line Style", RegionLines),
             ("Graphics", "pattern_angle", "Pattern Angle", Angle),
             ("Graphics", "pattern_along", msg!("Pattern Follows"), Follows),
+            ("Graphics", "line_along", msg!("Start Along the Line"), Length),
+            ("Graphics", "line_out", msg!("Offset from the Line"), Length),
+            ("Graphics", "line_angle", msg!("Angle on the Line"), Angle),
             ("Dimensions", "area_m2", "Area", AreaShown),
         ],
         "detailgroup" => &[
@@ -3848,7 +3877,7 @@ impl BimApp {
                     if ids.len() == 1 && first["category"] == "image" && val.is_null() && !flag {
                         continue;
                     }
-                    if ids.len() == 1 && !relevant(&first, key) {
+                    if ids.len() == 1 && !relevant(&first, key) || ids.len() > 1 && ON_LINE.contains(&key) {
                         continue;
                     }
                     let kind = match kind {
@@ -4305,6 +4334,15 @@ impl BimApp {
             self.code_findings = Some(id);
         }
         match change {
+            Some((key, Ok(val))) if ON_LINE.contains(&key) => {
+                let offset = on_line(&first)["offset"].clone();
+                let how = match key {
+                    "line_along" => json!({"id": id, "offset": [val, offset[1]]}),
+                    "line_out" => json!({"id": id, "offset": [offset[0], val]}),
+                    _ => json!({"id": id, "angle": val}),
+                };
+                self.run("pattern_along", how);
+            }
             Some((key, Ok(val))) => {
                 // A toposolid's Flat Bottom: ticked, its bottom is level where its lowest point's is now; unticked, it
                 // follows its top again.

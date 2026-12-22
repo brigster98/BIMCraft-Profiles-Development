@@ -628,9 +628,41 @@ pub(super) enum Lies {
 struct Tiles {
     first: f64,
     rows: Vec<(f64, Vec<Lies>)>,
+    /// The area's edges that reach each row's boxes.
+    near: Vec<Vec<(P2, P2)>>,
+    /// The way the rows run.
+    way: P2,
+}
+
+/// The edges of an area that reach a strip which runs the way `way`, a unit, all of them: enough to tell what in the strip is
+/// inside the area, by looking along it.
+#[derive(Clone, Copy)]
+pub(super) struct Near<'a> {
+    pub(super) edges: &'a [(P2, P2)],
+    pub(super) way: P2,
+}
+
+/// East, the way the rows of an upright grid run.
+pub(super) const EAST: P2 = P2(1.0, 0.0);
+
+impl Near<'_> {
+    /// Whether `q`, in the strip, is inside an odd number of the rings the edges are of.
+    fn inside(&self, q: P2) -> bool {
+        if self.way == EAST {
+            return inside_edges(self.edges, q);
+        }
+        let to = |q: P2| P2(self.way.dot(q), self.way.cross(q));
+        geom::crossings(self.edges.iter().map(|(a, b)| (to(*a), to(*b))), to(q)) % 2 == 1
+    }
 }
 
 impl Tiles {
+    /// The area's edges by row `j`.
+    fn near(&self, j: f64) -> Near<'_> {
+        let edges = self.near.get((j - self.first) as usize).filter(|_| j >= self.first);
+        Near { edges: edges.map_or(&[], Vec::as_slice), way: self.way }
+    }
+
     /// How tile `(i, j)` lies; one not worked out is as good as cut.
     fn at(&self, i: f64, j: f64) -> Lies {
         let row = self.rows.get((j - self.first) as usize).filter(|_| j >= self.first);
@@ -640,41 +672,71 @@ impl Tiles {
     /// The tiles whose box `all` reaches, against `rings`; and the work a drawing of `marks` marks in them then is, counted
     /// before any of it is done. None when it is more than a drawing does.
     fn new(reach: &Reach, all: (P2, P2), rings: &[Vec<P2>], marks: usize) -> Option<(Tiles, usize)> {
-        let edges = rings.iter().map(Vec::len).sum::<usize>().max(1);
         let (first, last) = reach.rows(all);
         if !(first.is_finite() && last.is_finite()) || last - first > MAX_WORK as f64 {
             return None;
         }
-        // Every tile is tried against every edge, and each of its marks stepped over.
-        let each = edges.saturating_add(marks);
         let (mut spans, mut work, mut j) = (Vec::new(), 0usize, first);
         while j <= last {
             let (a, b) = reach.copies(all, j).unwrap_or((0.0, -1.0));
             let n = (b - a + 1.0).max(0.0) as usize;
-            work = work.saturating_add(1).saturating_add(n.saturating_mul(each));
+            // Each of the marks of every tile is stepped over.
+            work = work.saturating_add(1).saturating_add(n.saturating_mul(marks));
             if work > MAX_WORK {
                 return None;
             }
             spans.push((a, n));
             j += 1.0;
         }
+        // The rows each edge reaches: how far across them it lies, and how far across the first row's boxes do, a hair over,
+        // since a box is rounded on its own.
+        let way = if reach.across.1 == 0.0 && reach.across.0 > 0.0 { EAST } else { reach.across.unit() };
+        let off = |q: P2| way.cross(q);
+        let apart = off(reach.up);
+        let boxed = [all.0, P2(all.1.0, all.0.1), all.1, P2(all.0.0, all.1.1)].map(off);
+        let (low, high) = boxed.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), x| (l.min(*x), h.max(*x)));
+        let hair = 1e-9 * (high - low + reach.lo.length() + reach.hi.length());
+        let mut near = vec![Vec::new(); spans.len()];
+        for (a, b) in rings.iter().flat_map(|r| geom::ring_edges(r)) {
+            let (e0, e1) = (off(a).min(off(b)), off(a).max(off(b)));
+            let (x, y) = ((e0 - high - hair) / apart, (e1 - low + hair) / apart);
+            let (from, to) = ((x.min(y).ceil() - first).max(0.0), x.max(y).floor() - first);
+            if !(from.is_finite() && to >= from) {
+                continue;
+            }
+            for row in near.iter_mut().skip(from as usize).take((to - from) as usize + 1) {
+                work = work.saturating_add(1);
+                row.push((a, b));
+            }
+            if work > MAX_WORK {
+                return None;
+            }
+        }
+        // Every tile is tried against every edge by its row.
+        for ((_, n), edges) in spans.iter().zip(&near) {
+            work = work.saturating_add(n.saturating_mul(edges.len()));
+        }
+        if work > MAX_WORK {
+            return None;
+        }
         let mut rows = Vec::with_capacity(spans.len());
         let mut j = first;
-        for (from, n) in spans {
+        for ((from, n), edges) in spans.into_iter().zip(&near) {
+            let by = Near { edges, way };
             let mut row = Vec::with_capacity(n);
             for i in 0..n {
                 let off = reach.across * (from + i as f64) + reach.up * j;
                 let (a, b) = (all.0 + off, all.1 + off);
                 #[cfg(test)]
-                super::done(edges);
-                row.push(if rings.iter().flat_map(|r| geom::ring_edges(r)).any(|e| meets(e, a, b)) {
+                super::done(edges.len());
+                row.push(if edges.iter().any(|e| meets(*e, a, b)) {
                     // Each of its marks against every edge.
-                    work = work.saturating_add(marks.saturating_mul(edges));
+                    work = work.saturating_add(marks.saturating_mul(edges.len()));
                     if work > MAX_WORK {
                         return None;
                     }
                     Lies::Cut
-                } else if inside(rings, (a + b) * 0.5) {
+                } else if by.inside((a + b) * 0.5) {
                     Lies::Inside
                 } else {
                     Lies::Outside
@@ -683,7 +745,7 @@ impl Tiles {
             rows.push((from, row));
             j += 1.0;
         }
-        Some((Tiles { first, rows }, work))
+        Some((Tiles { first, rows, near, way }, work))
     }
 }
 
@@ -697,14 +759,14 @@ pub(super) fn inside_edges(edges: &[(P2, P2)], q: P2) -> bool {
     geom::crossings(edges.iter().copied(), q) % 2 == 1
 }
 
-/// The runs of the line from `a` along unit `u`, `len` long, that lie inside the rings whose `edges` these are, all of those that
-/// reach its height; only the ones that meet the box from `lo` to `hi`, which holds the line, are taken across it.
-fn runs(edges: &[(P2, P2)], (lo, hi): (P2, P2), a: P2, u: P2, len: f64) -> Vec<(f64, f64)> {
+/// The runs of the line from `a` along unit `u`, `len` long, that lie inside the rings whose edges `near` has, all of those that
+/// reach the strip it is in; only the ones that meet the box from `lo` to `hi`, which holds the line, are taken across it.
+fn runs(near: Near<'_>, (lo, hi): (P2, P2), a: P2, u: P2, len: f64) -> Vec<(f64, f64)> {
     #[cfg(test)]
-    super::done(edges.len());
+    super::done(near.edges.len());
     let n = u.perp();
     let mut ts = vec![0.0, len];
-    for (c, d) in edges.iter().filter(|e| meets(**e, lo, hi)) {
+    for (c, d) in near.edges.iter().filter(|e| meets(**e, lo, hi)) {
         let (sc, sd) = ((*c - a).dot(n), (*d - a).dot(n));
         if (sc > 0.0) != (sd > 0.0) {
             ts.push((*c + (*d - *c) * (sc / (sc - sd)) - a).dot(u).clamp(0.0, len));
@@ -713,7 +775,7 @@ fn runs(edges: &[(P2, P2)], (lo, hi): (P2, P2), a: P2, u: P2, len: f64) -> Vec<(
     ts.sort_by(f64::total_cmp);
     let mut out: Vec<(f64, f64)> = Vec::new();
     for (x, y) in ts.iter().copied().zip(ts.iter().copied().skip(1)).filter(|(x, y)| y > x) {
-        if inside_edges(edges, a + u * ((x + y) * 0.5)) {
+        if near.inside(a + u * ((x + y) * 0.5)) {
             match out.last_mut().filter(|(_, to)| *to == x) {
                 Some((_, to)) => *to = y,
                 None => out.push((x, y)),
@@ -768,19 +830,19 @@ impl<'a> Cutter<'a> {
         self.cut_near(f, place, around, None, work, out)
     }
 
-    /// [`Cutter::cut`], a line against no more than `near`, if given: the area's edges that reach the box's height, all of them.
+    /// [`Cutter::cut`], a line against no more than `near`, if given: the area's edges that reach a strip the box is in.
     pub(super) fn cut_near(
         &self,
         f: &Flat,
         place: Place,
         (a, b): (P2, P2),
-        near: Option<&[(P2, P2)]>,
+        near: Option<Near<'_>>,
         work: &mut usize,
         out: &mut Vec<Drawn>,
     ) -> Option<()> {
         // What cutting this copy takes, before it's done.
         let cost = match &f.what {
-            Drawn::Line { pts, .. } => pts.len().saturating_mul(near.map_or(self.edges, <[_]>::len)),
+            Drawn::Line { pts, .. } => pts.len().saturating_mul(near.map_or(self.edges, |n| n.edges.len())),
             Drawn::Fill { rings: shape, .. } => {
                 // Taking the shape and the area apart, the first time.
                 let first = if f.pieces.get().is_none() { piecing(shape) } else { 0 };
@@ -798,7 +860,7 @@ impl<'a> Cutter<'a> {
         match &f.what {
             Drawn::Line { pts, closed, pen, color } => {
                 let cut = match near {
-                    Some(edges) => line_inside(pts, *closed, place, self.within, |q, u, len| runs(edges, (a, b), q, u, len)),
+                    Some(near) => line_inside(pts, *closed, place, self.within, |q, u, len| runs(near, (a, b), q, u, len)),
                     None => line_inside(pts, *closed, place, self.within, |q, u, _| spans(self.rings, q, u, u.perp())),
                 };
                 out.extend(cut.into_iter().map(|pts| Drawn::Line { pts, closed: false, pen: *pen, color: *color }));
@@ -842,8 +904,6 @@ fn tiled((across, up): (P2, P2), marks: &[Flat], rings: &[Vec<P2>], window: (P2,
     if !(lo.0 < hi.0 && lo.1 < hi.1 && det.is_finite() && det != 0.0 && across.length() > 0.0) {
         return Some(out);
     }
-    #[cfg(test)]
-    let edges = rings.iter().map(Vec::len).sum::<usize>().max(1);
     let grid = Reach { across, up, lo, hi };
     let corners: Vec<P2> = marks.iter().flat_map(|f| [f.lo, f.hi]).collect();
     let whole = extent(&corners);
@@ -855,6 +915,7 @@ fn tiled((across, up): (P2, P2), marks: &[Flat], rings: &[Vec<P2>], window: (P2,
         let (first, last) = grid.rows((f.lo, f.hi));
         let mut j = first;
         while j <= last {
+            let near = tiles.near(j);
             let Some((mut i, to)) = grid.copies((f.lo, f.hi), j) else {
                 j += 1.0;
                 continue;
@@ -866,16 +927,16 @@ fn tiled((across, up): (P2, P2), marks: &[Flat], rings: &[Vec<P2>], window: (P2,
                 let (a, b) = (f.lo + off, f.hi + off);
                 if lies == Lies::Cut {
                     #[cfg(test)]
-                    super::done(edges);
-                    if !rings.iter().flat_map(|r| geom::ring_edges(r)).any(|e| meets(e, a, b)) {
-                        lies = if inside(rings, (a + b) * 0.5) { Lies::Inside } else { Lies::Outside };
+                    super::done(near.edges.len());
+                    if !near.edges.iter().any(|e| meets(*e, a, b)) {
+                        lies = if near.inside((a + b) * 0.5) { Lies::Inside } else { Lies::Outside };
                     }
                 }
                 let from = out.len();
                 if lies == Lies::Inside {
                     out.push(f.what.clone().map(|q| q + off));
                 } else if lies == Lies::Cut {
-                    cutter.cut(f, Place { turn: None, size: 1.0, off }, (a, b), &mut work, &mut out)?;
+                    cutter.cut_near(f, Place { turn: None, size: 1.0, off }, (a, b), Some(near), &mut work, &mut out)?;
                 }
                 points = points.saturating_add(out.iter().skip(from).map(Drawn::points).sum());
                 if out.len() > max || points > MAX_POINTS_DRAWN {

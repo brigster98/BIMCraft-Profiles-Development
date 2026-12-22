@@ -2290,13 +2290,13 @@ pub fn outlines(icon: Icon, compact: bool) -> Vec<Outline> {
         }
         Icon::PatternAlong => {
             // An arch's band and its joints, each pointing at its centre.
-            g.arc((12.0, 17.0), 12.0, 208.0, 332.0);
-            g.arc((12.0, 17.0), 6.5, 208.0, 332.0);
+            g.arc((12.0, 17.0), 10.4, 208.0, 332.0);
+            g.arc((12.0, 17.0), 5.2, 208.0, 332.0);
             let joints: &[f64] = if compact { &[208.0, 270.0, 332.0] } else { &[208.0, 232.8, 257.6, 282.4, 307.2, 332.0] };
             for a in joints {
                 let (sin, cos) = a.to_radians().sin_cos();
                 let at = |r: f64| ((12.0 + cos * r) as f32, (17.0 + sin * r) as f32);
-                g.line(&[at(6.5), at(12.0)]);
+                g.line(&[at(5.2), at(10.4)]);
             }
         }
         Icon::FillPatterns => {

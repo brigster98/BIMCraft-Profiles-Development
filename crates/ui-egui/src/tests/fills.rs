@@ -1029,6 +1029,14 @@ fn a_pattern_follows_the_line_clicked_and_is_reversed_and_straightened_from_the_
     let of = line(&h).expect("follows");
     assert!(near(of.start(), 500.0, 500.0) && near(of.end(), 6000.0, 4500.0), "{of:?}");
     assert_eq!((h.state().selection.as_slice(), &h.state().tool), (&[region][..], &Tool::Modify));
+    // How it lies on the line is in Properties, in place of the angle it has when straight.
+    assert!(h.query_by_label("Pattern Angle").is_none());
+    for (row, typed) in [("Offset from the Line", "55"), ("Start Along the Line", "20"), ("Angle on the Line", "45")] {
+        type_into(&mut h, row, typed);
+        key(&mut h, Key::Enter);
+    }
+    let on = bimcraft_core::fills::along::of(&h.state().session.model, region).cloned().unwrap();
+    assert_eq!((on.offset, on.angle), (P2(20.0, 55.0), 45.0), "{}", h.state().status.text);
     press(&mut h, "Reverse");
     assert!(near(line(&h).unwrap().start(), 6000.0, 4500.0));
     // A click on nothing leaves the tool, and the line as it is.
@@ -1075,6 +1083,10 @@ floor {"boundary": [[500, 500], [7500, 500], [7500, 5500], [500, 5500]], "type":
     h.run();
     click(&mut h, P2(4000.0, 500.0));
     assert!(line(&h, floor).is_some(), "{}", h.state().status.text);
+    // Its outline edited off the line, the window says so there and then.
+    h.state_mut().run("modify", json!({"id": floor, "boundary": [[500, 900], [7500, 900], [7500, 5500], [500, 5500]]}));
+    assert!(h.state().status.text.contains("Follow a Line") && !h.state().status.error, "{}", h.state().status.text);
+    h.run();
     let region = ids(&h, "region")[0];
     browse(&mut h, "Section 1");
     h.run();

@@ -2884,7 +2884,14 @@ impl BimApp {
         }
         match self.exec(id, &params) {
             Ok(v) => {
-                self.status = Status::default();
+                // An outline edited off the line its pattern follows: said now, since nothing on the canvas says why.
+                let left = v["patterns_left"].as_array().is_some_and(|ids| !ids.is_empty());
+                let text = if left {
+                    t("The pattern still follows the outline's old edge: pick the edge again with Follow a Line, or lay it Straight Again.")
+                } else {
+                    ""
+                };
+                self.status = Status { text: text.into(), ..Status::default() };
                 Some(v)
             }
             // A group conflict is asked about in its own dialog (`group_conflict_window`), not said again in the corner.

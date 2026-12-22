@@ -309,8 +309,10 @@ mod commands {
         let id = run(&mut s, "floor", json!({"boundary": square}))["id"].clone();
         run(&mut s, "pattern_along", json!({"id": id, "at": [2000, 0]}));
         assert_eq!(s.model.warnings(), Vec::<String>::new());
-        run(&mut s, "modify", json!({"id": id, "boundary": [[0, 500], [4000, 500], [4000, 3000], [0, 3000]]}));
+        let r = run(&mut s, "modify", json!({"id": id, "boundary": [[0, 500], [4000, 500], [4000, 3000], [0, 3000]]}));
         let w = s.model.warnings();
+        assert_eq!((&r["patterns_left"], &r["warnings"]), (&json!([id]), &json!(w)), "the command that did it says so");
+        assert!(run(&mut s, "modify", json!({"id": id, "pattern_angle": 5})).get("patterns_left").is_none(), "and no other");
         assert!(w.iter().any(|w| w.contains("no longer on its outline")), "{w:?}");
         run(&mut s, "pattern_along", json!({"id": id, "at": [2000, 500]}));
         assert_eq!(s.model.warnings(), Vec::<String>::new());

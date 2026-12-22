@@ -9,12 +9,15 @@
 //! At a corner each side owns the plan up to the line that halves the corner, inside it and out.
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
-use super::tile::{Cutter, Drawn, Flat, Lies, MAX_POINTS_DRAWN, MAX_THINNING, Place, extent, inside_edges, meets, one, thinned};
+use super::tile::{
+    Cutter, Drawn, EAST, Flat, Lies, MAX_POINTS_DRAWN, MAX_THINNING, Near, Place, extent, inside_edges, meets, one, thinned,
+};
 use super::{MAX_WORK, Placed, Ready, Repeat};
 use crate::curves::Curve;
 use crate::geom::{self, P2};
-use crate::ids::Key;
+use crate::ids::{Changed, Key};
 use crate::model::{Element, Id, Model};
 
 /// The most points a line to follow is drawn through.
@@ -769,7 +772,7 @@ pub(super) fn followed(ready: &Ready, of: &Along, rings: &[Vec<P2>], window: (P2
                 let had = out.len();
                 match lying(&near, around) {
                     Lies::Inside => out.push(f.what),
-                    Lies::Cut => cutter.cut_near(&f, still, around, Some(&near), &mut work, &mut out)?,
+                    Lies::Cut => cutter.cut_near(&f, still, around, Some(Near { edges: &near, way: EAST }), &mut work, &mut out)?,
                     Lies::Outside => {}
                 }
                 points = points.saturating_add(out.iter().skip(had).map(Drawn::points).sum());
@@ -793,17 +796,40 @@ impl Ready<'_> {
     }
 }
 
+/// Whether the patterns on `id` follow a line taken from its outline that an edit has left off it.
+fn strayed(m: &Model, id: Id) -> bool {
+    of(m, id).is_some_and(|a| a.strayed(&outlines(m, id)))
+}
+
+fn say(m: &Model, id: Id) -> String {
+    format!(
+        "the pattern of {} {id} follows a line that is no longer on its outline: pick the edge again with `pattern_along`, or lay \
+         it `straight`",
+        m.elements.get(id).map_or("element", Element::category)
+    )
+}
+
 /// A warning for each element whose patterns follow a line taken from its outline that an edit has left off it.
 pub fn stale(m: &Model) -> Vec<String> {
-    let strayed = |id: &Id| of(m, *id).is_some_and(|a| a.strayed(&outlines(m, *id)));
-    let say = |id: Id| {
-        format!(
-            "the pattern of {} {id} follows a line that is no longer on its outline: pick the edge again with `pattern_along`, or lay \
-             it `straight`",
-            m.elements.get(id).map_or("element", Element::category)
-        )
-    };
-    m.elements.keys().copied().filter(strayed).map(say).collect()
+    m.elements.keys().copied().filter(|id| strayed(m, *id)).map(|id| say(m, id)).collect()
+}
+
+/// Reply `v` of a command that made `m` of `before`, with the elements whose pattern's line it left behind as `patterns_left`
+/// and a warning for each.
+pub(crate) fn say_left(mut v: Value, m: &Model, before: &Model) -> Value {
+    let Changed::Ids(ids) = m.changed_since(before) else { return v };
+    let left: Vec<Id> = ids.into_iter().filter(|id| strayed(m, *id) && !strayed(before, *id)).collect();
+    if let Some(o) = v.as_object_mut().filter(|_| !left.is_empty()) {
+        let said = left.iter().map(|id| json!(say(m, *id)));
+        match o.get_mut("warnings").and_then(Value::as_array_mut) {
+            Some(w) => w.extend(said),
+            None => {
+                o.insert("warnings".into(), said.collect());
+            }
+        }
+        o.insert("patterns_left".into(), json!(left));
+    }
+    v
 }
 
 #[cfg(test)]

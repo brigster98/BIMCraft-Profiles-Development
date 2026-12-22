@@ -11,7 +11,7 @@ use std::ops::Range;
 use serde::{Deserialize, Serialize};
 
 use super::MAX_WORK;
-use super::tile::{Cutter, Drawn, Flat, Lies, MAX_POINTS_DRAWN, Mark, Place, Repeat, Tile, extent, inside_edges, meets};
+use super::tile::{Cutter, Drawn, EAST, Flat, Lies, MAX_POINTS_DRAWN, Mark, Near, Place, Repeat, Tile, extent, inside_edges, meets};
 use crate::curves::Curve;
 use crate::geom::{self, P2};
 
@@ -285,7 +285,7 @@ pub(super) fn strewn(
                 }
                 match lies {
                     Lies::Inside => out.push(f.what.clone().map(|q| place.to(q))),
-                    Lies::Cut => cutter.cut_near(f, place, around, Some(&near), &mut work, &mut out)?,
+                    Lies::Cut => cutter.cut_near(f, place, around, Some(Near { edges: &near, way: EAST }), &mut work, &mut out)?,
                     Lies::Outside => {}
                 }
             }

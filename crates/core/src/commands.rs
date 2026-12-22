@@ -34282,7 +34282,7 @@ fn pattern_along(s: &mut Session, p: &Value) -> R {
     let ids = ids_param(c, &s.model, p)?;
     let at = point_opt(c, p, "at")?;
     let (reverse, straight) = (flag(c, p, "reverse")?, flag(c, p, "straight")?);
-    let (offset, angle) = (point_opt(c, p, "offset")?, num(c, p, "angle")?);
+    let (offset, angle) = (point_opt(c, p, "offset")?, angle_param(c, p, "angle")?);
     let line = match p.get("line") {
         v if absent(v) => None,
         Some(v) => {

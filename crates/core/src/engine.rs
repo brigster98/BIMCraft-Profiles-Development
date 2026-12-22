@@ -1100,6 +1100,7 @@ impl Session {
                     })
                     .and_then(|()| crate::cowork::leased(self, &before))
                     .map(|()| crate::paint::say_dropped(crate::curtain::warn_of_lost(v, &lost), dropped))
+                    .map(|v| if cmd.undoable { crate::fills::along::say_left(v, &self.model, &before) } else { v })
             });
         match result {
             Err(e) => {
