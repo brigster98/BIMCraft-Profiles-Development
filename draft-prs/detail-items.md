@@ -1,5 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
+**Depends on #856**, which depends on #852 (both by dansity). Please take those first. The diff here includes their commits until they land.
+
 ## In short
 
 Today a Generic Annotation with Scale with View off already draws at the building's size, so it can stand for a piece of construction such as a 2x6 block in a section. But nothing treats it as one. It can't stretch between two points, it has no draw order against the view's detail lines and masking regions, and there's no tool to place it.
@@ -8,7 +10,7 @@ This PR keeps one category, as discussed in #617: a detail item is simply a Gene
 
 The payoff is that a section can be detailed as a block drawn once as a family, then placed, stretched and stacked over a masking region, instead of loose lines. It needs no new category, so the browser, Visibility/Graphics, filters and export stay as they are. Repeating detail components, nesting and schedules can build on it later.
 
-Draft. As asked in review, it now stacks on #856, which stacks on #852, so it can't merge before them. Upstream main (77029ecb) is merged in as well. This PR's own changes are its commits up to 3ba62f8. The last three commits merge #856, fix the build after it (which includes porting #856's interface code to egui 0.38), and bring the tests and catalogs in line with #856 (format 24, sheets that take their paper from a title block). Later commits merge upstream main as it moves, and one keeps the ribbon's Mode panel (Finish and Cancel Edit Mode) whole when the tab runs out of room, which the merged Toposolid by Points needed.
+Upstream main (77029ecb) is merged in as well. This PR's own changes are its commits up to 3ba62f8. The last three commits merge #856, fix the build after it (which includes porting #856's interface code to egui 0.38), and bring the tests and catalogs in line with #856 (format 24, sheets that take their paper from a title block). Later commits merge upstream main as it moves, and one keeps the ribbon's Mode panel (Finish and Cancel Edit Mode) whole when the tab runs out of room, which the merged Toposolid by Points needed.
 
 ## One category (`family.rs`, `family/options.rs`, `commands.rs`)
 
