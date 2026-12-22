@@ -1282,6 +1282,11 @@ fn plan_elements<'a>(
         return near_only(m, m.elements.iter().map(|(id, e)| (*id, e)).collect(), near);
     }
     let found = plan_candidates(m, key, level, r, components, near);
+    // Where its tags stand is asked of each below and again as it draws: found here, with one look at the rooms.
+    m.place_tags(found.iter().filter_map(|id| match m.elements.get(*id) {
+        Some(Element::Tag(t)) => Some(t),
+        _ => None,
+    }));
     let candidates = near_only(m, found.iter().filter_map(|id| Some((*id, m.elements.get(*id)?))).collect(), near);
     let shown: Vec<(Id, &Element)> = plan_filter(m, key, level, r, components, candidates.into_iter());
     // Its twin, which tests hold it to: every element of the model, each asked the same.

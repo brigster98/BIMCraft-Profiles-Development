@@ -6655,7 +6655,8 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
                 extra.insert("connectors".into(), Value::Array(cs.iter().map(connector_json).collect()));
             }
             let base = m.elevation(cp.level) + cp.offset;
-            let top = m.component_pieces(cp).iter().map(|p| p.top).fold(base, f64::max);
+            // Its shape, kept for all like it: a tag of each of many copies asks this at every draw.
+            let top = crate::component_geometry::Components::new(m).pieces(cp).iter().map(|p| p.top).fold(base, f64::max);
             extra.insert("height".into(), json!(hundredth(top - base)));
             // Its work plane, as Properties shows it, and its Offset from Host: on a level, its height over it.
             extra.insert("work_plane".into(), json!(m.work_plane_name(cp)));
