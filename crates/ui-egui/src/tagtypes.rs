@@ -188,7 +188,7 @@ impl BimApp {
     pub(crate) fn tag_all_window(&mut self, ctx: &Context) {
         let Some(mut d) = self.tag_all_dialog.take() else { return };
         let model = std::sync::Arc::clone(&self.session.model);
-        let (mut ok, mut cancel) = (false, false);
+        let (mut ok, mut cancel, mut starters) = (false, false, false);
         let any = d.kinds.iter().any(|(_, _, on)| *on);
         let r = Modal::new(UiId::unique("tag-all"), t("Tag All")).width(420.0).show(ctx, |ui| {
             crate::popup::body(ui, |ui| {
@@ -206,6 +206,11 @@ impl BimApp {
                 });
             });
             crate::popup::footer(ui, |ui| {
+                // A project from before there were tag types has no defaults: the starters give it a new project's.
+                if model.tag_defaults.is_empty() {
+                    let r = ui.button(t("Load Starter Types"));
+                    starters = r.on_hover_text(t("A tag type for each common kind, the default of kinds that have none.")).clicked();
+                }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     cancel = ui.button(t("Cancel")).clicked();
                     ok = ui.add_enabled(any, egui::Button::new(t("OK"))).clicked();
@@ -215,6 +220,9 @@ impl BimApp {
         });
         if cancel || r.should_close() {
             return;
+        }
+        if starters {
+            self.run("tag_type", json!({"starters": true}));
         }
         if ok {
             let kinds: Vec<&str> = d.kinds.iter().filter(|k| k.2).map(|k| k.0.as_str()).collect();

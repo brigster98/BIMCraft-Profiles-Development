@@ -571,6 +571,15 @@ lists No Type and the types for what the selected tags name, and picked while th
 Such a tag holds no `offset` until it is moved by hand: `Model::tag_head` says where any tag stands, and every reader goes through
 it. It writes nothing when it moves, turns or is copied with what it names (`place_tag`), and `modify {offset: null}` puts it back.
 
+Where a type puts its tags is its `position`: `beside`, where a tag of no type goes, or `above`, `centered`, `below`, `left` or
+`right`, `gap` mm on paper clear of what they name. `Model::tag_usual_place` works it out each time, never storing it, from the tag, its host's own
+plan box (`tag_reach`: a wall's faces and length, an opening's stretch of wall, a family's bounds; a room or a floor is a point), its type and its plan's scale and
+turn, and from nothing else drawn there. Up is up in the view, but for a tag whose Orientation is Model, whose own up it is. `orientation` is
+how a new tag of the type starts; the Tag tool's Options Bar says By Type, or another for the tags to come. `leader` is `auto` (once
+moved by hand clear of its host), `always` or `never`; a tag's own `leader: true` puts one there whatever its type says. Dragging a tag to
+within 1.5 mm on paper of where its type puts it snaps it there, marked with a ringed cross, and let go it holds no `offset` again
+(`Model::tag_home`); Put Tag Back in its menu does the same from anywhere. `move` and the arrow keys never do.
+
 Each kind of element has a default tag type (`Model::tag_defaults`): a category, or, for components, `component/` and the family's
 category before plain `component` (`Model::tag_kinds`). A new tag takes its element's (`Model::default_tag_type`) unless it is given a
 `type` (null for none) or a `label`; new projects start with a type for each common kind (`load_starters`, also `tag_type {starters:

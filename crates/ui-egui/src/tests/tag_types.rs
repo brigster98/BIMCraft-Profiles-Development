@@ -119,3 +119,21 @@ fn a_tag_dragged_away_and_back_to_its_place_is_its_type_s_again() {
     h.state_mut().act(crate::context::Action::PutTagBack);
     assert_eq!(of(&h), (None, home));
 }
+
+#[test]
+fn tag_all_gives_an_older_project_the_starter_types() {
+    let mut h = app(WALL);
+    let tags = ids(&h, "tag");
+    h.state_mut().run("delete", json!({"ids": tags}));
+    let names: Vec<String> = h.state().session.model.tag_types.keys().cloned().collect();
+    for n in names {
+        h.state_mut().run("tag_type", json!({"name": n, "delete": true}));
+    }
+    press(&mut h, "Annotate");
+    press_in_panel(&mut h, "Tag", "Tag All");
+    press(&mut h, "Load Starter Types");
+    assert_eq!(h.state().session.model.tag_defaults["door"], "Door Tag");
+    press(&mut h, "OK");
+    let types: Vec<_> = ids(&h, "tag").into_iter().map(|t| type_of(&h, t)).collect();
+    assert_eq!(types, [Some("Door Tag".to_string()), Some("Door Tag".to_string())]);
+}
