@@ -149,6 +149,7 @@ mod style;
 mod swap;
 mod tabcolors;
 mod table_edit;
+mod tagtypes;
 mod takeoff;
 mod templates;
 #[cfg(test)]
@@ -1195,6 +1196,8 @@ pub struct BimApp {
     spot_elevation_type_dialog: Option<leveltypes::SpotElevationTypeDialog>,
     /// Level Type Properties, while it's open.
     level_type_dialog: Option<leveltypes::LevelTypeDialog>,
+    /// Tag Type Properties, while it is open.
+    tag_type_dialog: Option<tagtypes::TagTypeDialog>,
     /// Section Type Properties, while it's open.
     section_type_dialog: Option<sectiontypes::SectionTypeDialog>,
     /// Elevation Type Properties, while it's open.
@@ -2558,6 +2561,7 @@ impl BimApp {
             spot_type_dialog: None,
             spot_elevation_type_dialog: None,
             level_type_dialog: None,
+            tag_type_dialog: None,
             section_type_dialog: None,
             elevation_type_dialog: None,
             spot_grip: None,
@@ -3642,6 +3646,7 @@ impl BimApp {
             || self.spot_type_dialog.is_some()
             || self.spot_elevation_type_dialog.is_some()
             || self.level_type_dialog.is_some()
+            || self.tag_type_dialog.is_some()
             || self.section_type_dialog.is_some()
             || self.elevation_type_dialog.is_some()
             || self.curtain_editor.is_some()
@@ -10101,6 +10106,7 @@ impl BimApp {
         self.spot_type_window(ctx);
         self.spot_elevation_type_window(ctx);
         self.level_type_window(ctx);
+        self.tag_type_window(ctx);
         self.section_type_window(ctx);
         self.elevation_type_window(ctx);
         self.curtain_editor_window(ctx);

@@ -2794,6 +2794,11 @@ impl BimApp {
         if names.len() == 1 { names.into_iter().next() } else { None }
     }
 
+    /// Whether every tag the palette shows is of no type.
+    fn untyped_tags(&self, m: &Model) -> bool {
+        self.palette_ids().iter().all(|id| matches!(m.elements.get(*id), Some(Element::Tag(t)) if t.type_name.is_none()))
+    }
+
     /// The family and type of the components the palette shows, while they share them; with none selected,
     /// the Component tool's.
     pub(crate) fn component_type(&self) -> Option<(String, String)> {
@@ -2844,6 +2849,11 @@ impl BimApp {
         // A door or window of a family: that family's type.
         if let Some((_, ty)) = self.opening_pair(m, self.subject(), category) {
             return Some((category, ty, ids));
+        }
+        // Tags of no type start one of what they name; tags of several kinds share no type.
+        if category == "tag" && !ids.is_empty() {
+            crate::tagtypes::tagged_category(m, &ids)?;
+            return Some((category, self.shared_type(m).unwrap_or_default(), ids));
         }
         let name = match ids.is_empty() {
             false => self.shared_type(m),
@@ -2910,6 +2920,10 @@ impl BimApp {
             if category == "spot" {
                 self.spot_elevation_type_dialog =
                     Some(crate::leveltypes::SpotElevationTypeDialog::new(&self.session.model, name, elements));
+                return;
+            }
+            if category == "tag" {
+                self.tag_type_dialog = crate::tagtypes::TagTypeDialog::new(&self.session.model, &name, elements);
                 return;
             }
             if category == "level" {
@@ -3644,7 +3658,14 @@ impl BimApp {
             None if category == "component" => None,
             None => current,
         };
-        let names: Vec<String> = if category == "component" || annotation.is_some() {
+        // A tag's: the types for what it names, and none.
+        let tags = (category == "tag" && !self.palette_ids().is_empty()).then(|| self.palette_ids());
+        let no_type = t("No Type").to_string();
+        let current = if tags.is_some() && current.is_none() && self.untyped_tags(model) { Some(no_type.clone()) } else { current };
+        let names: Vec<String> = if let Some(ids) = &tags {
+            let of = crate::tagtypes::tagged_category(model, ids);
+            of.map(|of| std::iter::once(no_type.clone()).chain(model.tag_types_for(of).cloned()).collect()).unwrap_or_default()
+        } else if category == "component" || annotation.is_some() {
             pairs.iter().map(label).collect()
         } else {
             model.type_names(category).into_iter().map(String::from).chain(pairs.iter().map(label)).collect()
@@ -3750,6 +3771,9 @@ impl BimApp {
             (Some(n), Subject::Element(_) | Subject::Elements(_)) if current.as_ref() != Some(&n) => {
                 // One of the project's own types takes a door or window off the family it was of.
                 let mut p = json!({"ids": self.palette_ids(), "type": n});
+                if tags.is_some() && n == no_type {
+                    p["type"] = Value::Null;
+                }
                 if hosted.is_some() {
                     p["family"] = Value::Null;
                 }

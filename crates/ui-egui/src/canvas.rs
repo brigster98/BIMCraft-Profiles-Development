@@ -4680,7 +4680,9 @@ impl BimApp {
             Tool::Tag => {
                 if let Some(id) = hovered {
                     let label = self.tag_label.trim();
-                    let p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "label": (!label.is_empty()).then_some(label), "orientation": self.tag_orientation});
+                    let ty = self.tag_type_for(id);
+                    let label = (!label.is_empty() && ty.is_none()).then_some(label);
+                    let p = json!({"ids": [id], "level": key, "leader": self.tag_leader, "label": label, "type": ty, "orientation": self.tag_orientation});
                     self.run("tag", p);
                 }
             }
@@ -7575,13 +7577,14 @@ impl BimApp {
             }
             Tool::Tag => {
                 if let Some(id) = hovered {
-                    let label = Some(self.tag_label.trim().to_string()).filter(|l| !l.is_empty());
+                    let type_name = self.tag_type_for(id);
+                    let label = Some(self.tag_label.trim().to_string()).filter(|l| !l.is_empty() && type_name.is_none());
                     sketched(&Element::Tag(Tag {
                         host: m.guid(id),
                         view: in_view(),
                         ceiling: matches!(self.sheet, Sheet::Ceiling(_)),
                         offset: Some(m.tag_offset(id)),
-                        type_name: None,
+                        type_name,
                         leader: self.tag_leader,
                         label,
                         orientation: self.tag_orientation,
