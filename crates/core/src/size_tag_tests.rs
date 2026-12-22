@@ -210,6 +210,7 @@ fn a_label_the_element_has_no_field_for_is_refused_by_the_elements_number() {
     assert!(e.contains(&format!("door {door} has no field `Size`")), "{e}");
 }
 
+#[test]
 fn a_placed_tag_changes_its_family_and_its_own_words_by_modify() {
     use crate::family::size_tag::{offered, with_family};
     let (mut s, door, window) = house();
