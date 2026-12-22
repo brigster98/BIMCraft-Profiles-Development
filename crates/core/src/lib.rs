@@ -370,6 +370,7 @@ pub mod quantities;
 mod quantities_tests;
 #[cfg(test)]
 mod rafter_cut_tests;
+mod railing_profile_tests;
 pub mod railings;
 #[cfg(test)]
 mod raised_wall_room_tests;
