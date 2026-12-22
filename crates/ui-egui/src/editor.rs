@@ -3,6 +3,7 @@
 //! Every change to the project is a `family` command, so it's checked, and undone, like any other.
 
 mod association;
+pub(crate) mod cad_dialog;
 pub(crate) mod clipboard;
 pub(crate) mod code_window;
 pub(crate) mod connector_marks;
@@ -14,6 +15,7 @@ mod drag_move;
 pub(crate) mod edit_label;
 pub(crate) mod exists;
 mod extrusion;
+pub(crate) use extrusion::LinesOf;
 mod find_replace;
 pub(crate) mod handle_params;
 pub(crate) mod handles3d;
@@ -730,6 +732,11 @@ pub(crate) struct FamilyEditor {
     purging: Option<purge::Purging>,
     /// Annotate > Find/Replace, open.
     find_replace: Option<find_replace::FindReplace>,
+    /// Insert > Import CAD's dialog, open on a drawing: what each of its layers becomes.
+    pub(crate) cad_dialog: Option<cad_dialog::CadDialog>,
+    /// A profile's outline lines picked one by one (Modify | Lines takes those), with the selection they were picked into:
+    /// once the selection is another, the outline is taken whole again (`picked_outline_lines`).
+    outline_picks: Option<(Vec<select_box::Picked>, Vec<bimcraft_core::ids::Guid>)>,
     pub(crate) nested_instances: Vec<bimcraft_core::family::NestedInstance>,
     /// Create > Component, on: the nested family and type a click places.
     pub(crate) placing: Option<(String, String)>,
@@ -820,6 +827,8 @@ pub(crate) struct Asked {
     pub(crate) save_in_place: bool,
     pub(crate) favorite: bool,
     pub(crate) load: bool,
+    /// Insert > Import CAD: a DXF asked for and exploded into the draft, as its profile's lines (true) or symbolic lines.
+    pub(crate) import_cad: Option<bool>,
     /// The document's own Undo and Redo, done when the frame ends.
     pub(crate) undo: bool,
     pub(crate) redo: bool,
@@ -864,6 +873,10 @@ impl FamilyEditor {
 
     /// The editor of family `name` as the project has it.
     pub(crate) fn of(name: &str, f: &Family) -> FamilyEditor {
+        // A profile family's outline is edited as its twin's one form, so the sketch tools, dimensions, Align and locks a
+        // form has reach it (`Family::profile_twin`); `stored` gives it back as the outline.
+        let twin = f.profile_twin();
+        let f = twin.as_ref().unwrap_or(f);
         let own: Vec<&Parameter> = f.parameters.iter().filter(|p| !p.instance && p.formula.is_none()).collect();
         let types = f
             .types
@@ -928,6 +941,8 @@ impl FamilyEditor {
             nested: f.nested.clone(),
             purging: None,
             find_replace: None,
+            cad_dialog: None,
+            outline_picks: None,
             nested_instances: f.nested_instances.clone(),
             placing: None,
             into_host: false,
@@ -941,8 +956,8 @@ impl FamilyEditor {
             label_dialog: None,
             code: None,
         };
-        if f.category.is_paper() {
-            // Its one view is the plan, drawn in its own millimetres.
+        if f.category.is_paper() || f.is_profile() {
+            // Its one view is the plan, drawn in its own millimetres; a profile's x and y are the plan's.
             ed.views.show(Some(bimcraft_core::family::views::Which::Plan));
         }
         ed
@@ -1230,12 +1245,19 @@ impl FamilyEditor {
         Ok(family)
     }
 
+    /// The family as a file or the project holds it: [`FamilyEditor::family`], a profile family's outline taken back from
+    /// the form it is edited as (`Family::from_profile_twin`).
+    pub(crate) fn stored(&self) -> Result<Family, String> {
+        let f = self.family()?;
+        Ok(if f.is_profile() { Family::from_profile_twin(f) } else { f })
+    }
+
     /// The `family` command's parameters making the project's family what's typed: its name, its own and the type it drops.
     fn command(&self, project: &Model) -> Result<Value, String> {
         if self.name.trim().is_empty() {
             return Err(t("a family needs a name").to_string());
         }
-        let mut family = self.family()?;
+        let mut family = self.stored()?;
         // A copy of each of the project's styles it is drawn in, so it carries them (`family/styles.rs`).
         bimcraft_core::family::styles::keep_used(&mut family, project);
         let mut p = serde_json::to_value(&family).map_err(|e| e.to_string())?;
@@ -1296,7 +1318,7 @@ impl FamilyEditor {
                 .insert(GHOST.into(), bimcraft_core::model::Material { color: [150, 150, 150], transparency: 65, ..Default::default() });
             // The scratch stands the family at its own size: an annotation family's paper scaling is a view's, not the
             // editor's, so it is drawn 1 : 1 here.
-            let mut scratch = family.clone();
+            let mut scratch = placeable(family.clone());
             if scratch.is_paper() {
                 scratch.scale_with_view = false;
             }
@@ -1313,13 +1335,8 @@ impl FamilyEditor {
         if family.category.hosted() {
             // Its origin in the middle of the wall, which fixes it across, and on the wall's base, a sill of 0 up it.
             place(&mut s, "wall", json!({"points": [[-2500, y], [2500, y]], "base_offset": z}))?;
-            // A window's sill on Ref. Level: its forms are drawn in axes whose z is up from the sill, as its planes are.
             let kind = if family.category == Category::Door { "door" } else { "window" };
-            let mut p = json!({"at": [x, y], "family": name, "type": type_name});
-            if kind == "window" {
-                p["sill"] = json!(0);
-            }
-            place(&mut s, kind, p)?;
+            place(&mut s, kind, json!({"at": [x, y], "family": name, "type": type_name, "sill": 0}))?;
         } else if family.is_paper() {
             // Its symbols are drawn in the plan of Ref. Level, its own millimetres at 1 : 1.
             let level = match s.model_mut().levels().first() {
@@ -1406,7 +1423,7 @@ pub(super) fn ghosted(f: &Family, values: &BTreeMap<String, bimcraft_core::famil
 }
 
 /// The categories a family may be of, in the order they're offered.
-pub(crate) const CATEGORIES: [Category; 23] = [
+pub(crate) const CATEGORIES: [Category; 26] = [
     Category::Furniture,
     Category::Casework,
     Category::Plumbing,
@@ -1423,13 +1440,27 @@ pub(crate) const CATEGORIES: [Category; 23] = [
     Category::VoiceOutlet,
     Category::PatchPanel,
     Category::Rack,
+    Category::Planting,
+    Category::Site,
     Category::Lighting,
     Category::Generic,
+    Category::Profile,
     Category::Door,
     Category::Window,
     Category::Baluster,
     Category::Annotation,
     Category::TitleBlock,
+];
+
+/// The templates a new profile starts from, as Revit's New Family offers its profile templates: the core's
+/// [`bimcraft_core::family::PROFILE_TEMPLATES`], their names marked for translation. Profile alone is blank.
+pub(crate) const PROFILE_TEMPLATES: [&str; 6] = [
+    msg!("Profile"),
+    msg!("Profile - Hosted"),
+    msg!("Profile - Mullion"),
+    msg!("Profile - Rail"),
+    msg!("Profile - Reveal"),
+    msg!("Profile - Stair Nosing"),
 ];
 
 /// What a paper family's one view (its plan) goes by in its tab, its title and the Project Browser.
@@ -1455,6 +1486,8 @@ pub(crate) fn category_label(c: Category) -> String {
         Category::VoiceOutlet => msg!("Voice Outlets"),
         Category::PatchPanel => msg!("Patch Panels"),
         Category::Rack => msg!("Racks"),
+        Category::Planting => msg!("Planting"),
+        Category::Site => msg!("Site"),
         Category::Lighting => msg!("Lighting"),
         Category::Generic => msg!("Generic"),
         Category::Door => "Door",
@@ -1559,6 +1592,21 @@ fn visible_row(ui: &mut Ui, visible: &mut String, name: String, values: &BTreeMa
         .inner;
     ui.end_row();
     pressed
+}
+
+/// Whether a draft the editor holds is sound, as its family is stored: a profile family's twin, its outline edited as a form,
+/// is checked as the profile it stands for (`Family::from_profile_twin`), which a form of its own would break.
+pub(crate) fn checked(f: &Family) -> Result<(), String> {
+    if f.is_profile() { Family::from_profile_twin(f.clone()).check(&|_| true) } else { f.check(&|_| true) }
+}
+
+/// What the editor's scratch project places of a family: a profile family, edited as its twin's one form, placed as a generic
+/// one, since a project never places a profile (`Family::profile_twin`).
+pub(crate) fn placeable(mut f: Family) -> Family {
+    if f.is_profile() {
+        f.category = Category::Generic;
+    }
+    f
 }
 
 /// Whether a form or a symbol whose Visible is typed `visible` shows with `values`: unless it says otherwise, it does.
@@ -2019,6 +2067,10 @@ impl BimApp {
 
     /// Open the Family Editor on a new family of `category`: "Family1", "Family2" and so on.
     pub(crate) fn new_family(&mut self, category: Category) {
+        if category == Category::Profile {
+            self.new_profile(PROFILE_TEMPLATES[0]);
+            return;
+        }
         let mut editor = FamilyEditor::blank(category);
         // A title block starts on the open project's standard: its paper, border and title box.
         if category == Category::TitleBlock
@@ -2027,6 +2079,16 @@ impl BimApp {
             editor = FamilyEditor::of(t("New Family"), &f);
             editor.original = None;
         }
+        editor.name = self.next_family_name();
+        self.open_family_document(editor, None);
+    }
+
+    /// Open the Family Editor on a new profile family from `template` (one of [`PROFILE_TEMPLATES`]): its notes on the centre
+    /// planes and no outline, as the core's `template` makes it.
+    pub(crate) fn new_profile(&mut self, template: &str) {
+        let Ok(family) = bimcraft_core::family::profile::template_family(template) else { return };
+        let mut editor = FamilyEditor::of(t("New Family"), &family);
+        editor.original = None;
         editor.name = self.next_family_name();
         self.open_family_document(editor, None);
     }
@@ -2100,6 +2162,24 @@ impl BimApp {
                     if row.double_clicked() {
                         ok = true;
                     }
+                    // Profiles go on to their templates, under the category: Profile alone is blank.
+                    if c == Category::Profile && picked == c {
+                        for template in PROFILE_TEMPLATES {
+                            let row = ui
+                                .horizontal(|ui| {
+                                    ui.add_space(18.0);
+                                    ui.selectable_label(self.new_profile_template == template, t(template))
+                                })
+                                .inner;
+                            if row.clicked() {
+                                self.new_profile_template = template;
+                            }
+                            if row.double_clicked() {
+                                self.new_profile_template = template;
+                                ok = true;
+                            }
+                        }
+                    }
                 }
             });
             crate::popup::footer(ui, |ui| {
@@ -2112,7 +2192,11 @@ impl BimApp {
         if ok {
             self.new_family_dialog = None;
             let home = self.home.shown;
-            self.new_family(picked);
+            if picked == Category::Profile {
+                self.new_profile(self.new_profile_template);
+            } else {
+                self.new_family(picked);
+            }
             if home {
                 self.family_from_start_page();
             }
@@ -2235,6 +2319,10 @@ impl BimApp {
             self.family_manage(&mut ed, m);
         }
         let base = Arc::clone(&self.session.model);
+        if ask.import_cad.is_some() {
+            let dialog = rfd::AsyncFileDialog::new().add_filter(t("DXF drawing"), &["dxf"]);
+            self.ask_file(ctx, dialog, false, move |app, path| app.open_cad_dialog(doc, path));
+        }
         let Asked {
             capture: capture_context,
             place: place_adaptive,
@@ -2328,7 +2416,7 @@ impl BimApp {
         // family the project has otherwise asks first (`exists`); Load into Project and Close closes once it went in.
         if !cancel && ed.into_host && (apply || ok) {
             // A nested family's document loads into the family under it, asking as a load into the project does.
-            let family = ed.family();
+            let family = ed.stored();
             match family {
                 Ok(family) => {
                     let name = ed.name.trim().to_string();
@@ -2425,12 +2513,50 @@ mod tests {
             "profile": [{"start": [0, 0], "end": [50, 0]}, {"start": [50, 0], "end": [50, 80]}, {"start": [50, 80], "end": [0, 0]}]}))
         .unwrap();
         assert_eq!(family.profile.len(), 3);
+        // Its lines as drawn (lines that come with no GUID are given one on the way, as the project would give them).
+        let curves = |f: &Family| f.profile.iter().map(|l| l.curve.clone()).collect::<Vec<_>>();
         let mut ed = FamilyEditor::of("Band", &family);
-        assert_eq!(ed.family().unwrap().profile, family.profile);
+        assert_eq!(curves(&ed.stored().unwrap()), curves(&family));
+        assert_eq!(ed.forms.len(), 1, "edited as its twin's one form");
         let draft = document::Draft::of(&ed);
-        ed.profile.clear();
+        ed.forms.clear();
         draft.restore(&mut ed);
-        assert_eq!(ed.family().unwrap().profile, family.profile, "an undo brings it back");
+        assert_eq!(curves(&ed.stored().unwrap()), curves(&family), "an undo brings it back");
+        assert!(ed.stored().unwrap().forms.is_empty());
+    }
+
+    /// A profile family's outline locked to its planes and labelled: opened in the editor, its dimensions measure the form
+    /// it is edited as, flex it with the type previewed, and come back as they were.
+    #[test]
+    fn a_profile_familys_dimensions_and_locks_reach_its_outline_in_the_editor() {
+        let (face, top) = ("44444444-4444-4444-8444-000000000001", "44444444-4444-4444-8444-000000000002");
+        let (bottom, out, up, back) = (
+            "55555555-5555-4555-8555-000000000001",
+            "55555555-5555-4555-8555-000000000002",
+            "55555555-5555-4555-8555-000000000003",
+            "55555555-5555-4555-8555-000000000004",
+        );
+        let plane = |g: &str, a: [f64; 3], b: [f64; 3]| json!({"guid": g, "name": g, "start": a, "end": b, "up": [0, 0, 1]});
+        let lock = |a: Value, b: Value| json!({"view": "plan", "refs": [a, b], "at": [0, 0, 0], "locked": [{"segment": 0, "length": 0}], "alignment": true});
+        let (lr, fb) = (bimcraft_core::family::CENTER_LEFT_RIGHT, bimcraft_core::family::CENTER_FRONT_BACK);
+        let family: Family = serde_json::from_value(json!({"category": "profile",
+            "parameters": [{"name": "Thickness", "kind": "length", "value": 19.05}, {"name": "Width", "kind": "length", "value": 88.9}],
+            "types": {"1x4": {}, "1x8": {"Width": 184.15}},
+            "planes": [plane(face, [19.05, -1000.0, 0.0], [19.05, 1000.0, 0.0]), plane(top, [-1000.0, 88.9, 0.0], [1000.0, 88.9, 0.0])],
+            "profile": [{"guid": bottom, "start": [0, 0], "end": [19.05, 0]}, {"guid": out, "start": [19.05, 0], "end": [19.05, 88.9]},
+                        {"guid": up, "start": [19.05, 88.9], "end": [0, 88.9]}, {"guid": back, "start": [0, 88.9], "end": [0, 0]}],
+            "dimensions": [
+                {"view": "plan", "refs": [{"plane": lr}, {"plane": face}], "at": [0, -50, 0], "label": "Thickness"},
+                {"view": "plan", "refs": [{"plane": fb}, {"plane": top}], "at": [-50, 0, 0], "label": "Width"},
+                lock(json!({"plane": lr}), json!({"profile": back})), lock(json!({"plane": fb}), json!({"profile": bottom})),
+                lock(json!({"plane": face}), json!({"profile": out})), lock(json!({"plane": top}), json!({"profile": up}))]}))
+        .unwrap();
+        let mut ed = FamilyEditor::of("1x Board", &family);
+        ed.picked = ed.types.iter().position(|(n, _)| n == "1x8").unwrap();
+        let held = held_forms(&ed, &ed.values());
+        let outline = held[0].as_ref().expect("the 1x8 moves the outline off where it is drawn");
+        assert!(outline.profile.contains("184.15"), "{}", outline.profile);
+        assert_eq!(ed.stored().unwrap(), family, "back as it was");
     }
 
     #[test]
