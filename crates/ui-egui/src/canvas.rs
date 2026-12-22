@@ -3155,12 +3155,12 @@ impl BimApp {
                         let by = self.dragged(&model, level, &view, base, q, &self.selection, mods.shift || self.constrain);
                         if by.length() > 0.0 && !self.move_point(by) {
                             // An elevation taken alone is taken by its mark, which goes apart from its line.
-                            match self.selection.as_slice() {
-                                &[id] if matches!(model.elements.get(id), Some(Element::Elevation(_))) => {
+                            match *self.selection.as_slice() {
+                                [id] if matches!(model.elements.get(id), Some(Element::Elevation(_))) => {
                                     self.run("move", json!({"ids": [id], "by": point(by), "end": "mark"}))
                                 }
                                 // Let go where its type puts it, it is its type's to place again.
-                                &[id] if self.tag_home(&model, by).is_some() => {
+                                [id] if self.tag_home(&model, by).is_some() => {
                                     self.run("modify", json!({"id": id, "offset": Value::Null}))
                                 }
                                 _ => self.run("move", json!({"ids": self.selection, "by": point(by)})),
