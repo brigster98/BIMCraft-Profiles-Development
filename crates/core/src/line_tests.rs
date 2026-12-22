@@ -339,6 +339,19 @@ fn what_is_on_a_wall_stays_in_place_as_trim_extend_moves_its_start() {
 }
 
 #[test]
+fn a_wall_with_an_edited_profile_is_not_trimmed_and_the_error_says_what_to_do() {
+    let mut s = Session::new();
+    let w = run(&mut s, "wall", json!({"points": [[0, 0], [6000, 0]], "height": 3000}))["ids"][0].as_u64().unwrap();
+    run(&mut s, "modify", json!({"id": w, "profile": [[[0, 0], [6000, 0], [6000, 2000], [0, 3000]]]}));
+    let near = run(&mut s, "wall", json!({"points": [[1000, -500], [1000, 500]]}))["ids"][0].as_u64().unwrap();
+    let far = run(&mut s, "wall", json!({"points": [[8000, -500], [8000, 500]]}))["ids"][0].as_u64().unwrap();
+    for to in [near, far] {
+        let e = s.execute("trim_extend", &json!({"boundary": to, "ids": [w], "keep": [[5000, 0]]})).unwrap_err().to_string();
+        assert!(e.contains("edited profile") && e.contains("reset"), "{e}");
+    }
+}
+
+#[test]
 fn offset_draws_a_detail_line_again_beside_itself_arcs_round_their_centres() {
     let mut s = Session::new();
     let a = line(&mut s, json!({"start": [0, 0], "end": [2000, 0], "arc": -180}));

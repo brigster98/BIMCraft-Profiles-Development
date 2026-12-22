@@ -31400,6 +31400,12 @@ fn trimmed_wall(
     if matches!(m.elements.get(boundary), Some(Element::DetailLine(l)) if m.plan_level(l.view).is_none()) {
         return Err(bad(c, format!("{boundary} is drawn in another view than a plan; trim wall {id} to a line of a plan")));
     }
+    if !w.profile.is_empty() {
+        return Err(bad(
+            c,
+            format!("wall {id} has an edited profile, which runs from end to end; reset it (`modify {{id, profile: []}}`) before trimming"),
+        ));
+    }
     let axis = crate::curves::Curve::line(w.start, w.end);
     let x = crate::draw::meet(&axis, edge, keep).ok_or_else(|| bad(c, format!("wall {id} never meets {boundary}")))?;
     let cut = crate::draw::trim_to(&axis, keep, x)
@@ -31413,12 +31419,21 @@ fn trimmed_wall(
     let mut out = keep_openings(c, m, id, w, &after)?;
     // How far along the wall its start went: what is measured from there is that much nearer to it.
     let went = (after.start - w.start).dot(Axis::of(w).tangent(0.0));
-    if went != 0.0 {
-        for sw in after.sweeps.iter_mut().filter(|sw| sw.vertical) {
-            sw.along -= went;
+    let (was, now) = (w.start.dist(w.end), after.start.dist(after.end));
+    for sw in after.sweeps.iter_mut().filter(|sw| sw.vertical) {
+        let along = ((sw.along - went) * 1e3).round() / 1e3;
+        // One past the wall's end already isn't built until the wall reaches it again, trimmed or not.
+        if sw.along <= was + TOL && !(-TOL..=now + TOL).contains(&along) {
+            return Err(bad(
+                c,
+                format!("a vertical sweep is in the part of wall {id} the trim cuts away; move it along the wall or take it off first"),
+            ));
         }
-        for q in after.profile.iter_mut().flatten() {
-            q.0 -= went;
+        sw.along = along.max(0.0);
+    }
+    if went != 0.0 {
+        for g in after.curtain.iter_mut().flat_map(|e| &mut e.grids).filter(|g| g.way == crate::curtain::GridWay::Vertical) {
+            g.at -= went;
         }
         for side in face_hosted(m, &[id]).1 {
             let Some(Element::Component(mut cp)) = m.elements.get(side).cloned() else { continue };
