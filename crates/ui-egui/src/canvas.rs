@@ -334,7 +334,6 @@ impl PlanCache {
     }
 
     /// The drawing shown now.
-    #[cfg(test)]
     pub(crate) fn shown_drawing(&self) -> Option<Arc<Drawing>> {
         self.shown.as_ref().map(|(.., drawing)| Arc::clone(drawing))
     }

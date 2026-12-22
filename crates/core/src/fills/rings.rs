@@ -11,16 +11,24 @@ use serde::{Deserialize, Serialize};
 use super::tile::{Cutter, Drawn, Flat, Lies, MAX_OUTLINE, MAX_POINTS_DRAWN, Place, extent, inside, meets, ring_of};
 use super::{FilledRegion, MAX_SPACING, MAX_WORK, Placed};
 use crate::geom::{self, P2};
+use crate::graphics::Detail;
 use crate::ids::Key;
-use crate::model::{Element, Floor, Model, Toposolid};
+use crate::model::{Element, Floor, Id, Model, Toposolid};
+use crate::render::Drawing;
 use crate::sketch::Profile;
 
 /// The most copies in every ring one may ask for. A ring that holds as many as fit may have more, far from the centre.
 pub const MAX_COPIES: u32 = 3_600;
 /// The most rings one may ask for.
 pub const MAX_RINGS: u32 = 10_000;
-/// The most pieces a straight stretch of a mark is bent in.
+/// The most pieces a straight stretch of a mark is bent in for each [`SPAN`] it turns.
 const MAX_BEND: f64 = 512.0;
+/// The furthest a solid shape turns in one piece where it is cut, radians: more, and it is cut a span at a time ([`Ring::spans`]).
+const SPAN: f64 = 0.436;
+/// About how many pieces a side of a span is bent in at most, as taking a shape apart costs the square of its points.
+const SPAN_BEND: f64 = 32.0;
+/// The most spans a shape is cut in.
+const MAX_SPANS: f64 = 512.0;
 
 /// How a tile repeats in rings. Its lengths are its pattern's.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -56,7 +64,8 @@ impl Rings {
 
     /// How far on ring `n` starts, a part of its copy. By size, each ring holds a few copies more than the last, so with any one
     /// step from ring to ring there is a way out from the centre where the joints line up all along it: a different step to each
-    /// ring, by the golden ratio, leaves three in line at most.
+    /// ring, by the golden ratio, leaves three in line at most. That holds up to ring 1,000,000, where the steps start over: a
+    /// square of a larger number has no digits left for its part of a copy.
     fn phase(&self, n: f64) -> f64 {
         let on = match (self.shift, self.count) {
             (Some(shift), _) => shift * n,
@@ -113,16 +122,30 @@ impl Rings {
     }
 }
 
-/// The middle of the area inside `rings`: what the arcs of its outlines go round where they all go round one point (a round
-/// patio's straight side, or a quarter circle's, doesn't move it), else the middle of the box round them. None of no area.
+/// The middle of the area inside `rings`: what the arcs of its outer outlines go round, where they all go round one point and are
+/// a quarter of those outlines or more (a round patio's straight side, or a quarter circle's, doesn't move it), else the middle of
+/// the box round them. A rounded corner is too little of an outline to say, and a hole, a round column's, says nothing. None of
+/// no area.
 pub fn middle(rings: &[Vec<P2>]) -> Option<P2> {
     let (lo, hi) = extent(rings.iter().flatten());
     if !(lo.is_finite() && hi.is_finite()) {
         return None;
     }
-    let mut arcs = rings.iter().flat_map(|r| arcs_of(r));
-    let round = arcs.next().filter(|(c, r)| arcs.all(|(d, s)| c.dist(d) <= 1.0 + 1e-3 * r.max(s)));
-    Some(round.map_or((lo + hi) * 0.5, |(c, _)| c))
+    let boxes: Vec<(P2, P2)> = rings.iter().map(|r| extent(r)).collect();
+    let within = |(a, b): &(P2, P2), q: P2| a.0 <= q.0 && q.0 <= b.0 && a.1 <= q.1 && q.1 <= b.1;
+    let outer = |i: usize, q: P2| {
+        let others = rings.iter().zip(&boxes).enumerate().filter(|(j, (_, b))| *j != i && within(b, q));
+        others.filter(|(_, (r, _))| geom::contains(r, q)).count() % 2 == 0
+    };
+    let mut arcs = Vec::new();
+    let mut length = 0.0;
+    for (_, r) in rings.iter().enumerate().filter(|(i, r)| r.first().is_some_and(|q| outer(*i, *q))) {
+        arcs.extend(arcs_of(r));
+        length += geom::ring_edges(r).map(|(a, b)| a.dist(b)).sum::<f64>();
+    }
+    let round = arcs.first().filter(|a| arcs.iter().all(|b| a.at.dist(b.at) <= 1.0 + 1e-3 * a.radius.max(b.radius)));
+    let round = round.filter(|_| arcs.iter().map(|a| a.length).sum::<f64>() >= 0.25 * length);
+    Some(round.map_or((lo + hi) * 0.5, |a| a.at))
 }
 
 /// Where the middle of an outline with `openings` is: see [`middle`].
@@ -162,32 +185,90 @@ pub struct Center {
     pub set: bool,
 }
 
-/// The centre of the rings that filled region, floor or toposolid `id` shows; none, it shows none.
-pub fn center_of(m: &Model, id: impl Key) -> Option<Center> {
-    let ringed = |n: Option<&String>| n.and_then(|n| m.fill_patterns.get(n)?.tile.as_ref()?.rings()).is_some();
-    let surface = |category: &str, kind: &str, params: &std::collections::BTreeMap<String, serde_json::Value>| {
-        let painted = params.get(crate::paint::KEY).and_then(|p| p.get("top")).and_then(serde_json::Value::as_str);
-        let layers = m.type_layers(category, kind);
-        let x = painted.or_else(|| layers.first().map(|l| l.material.as_str())).and_then(|n| m.materials.get(n));
-        x.is_some_and(|x| ringed(x.surface_pattern.as_ref()) || ringed(x.surface_background.as_ref().and_then(|b| b.fill.as_ref())))
-    };
-    let (placed, set) = match m.elements.get(id)? {
-        Element::FilledRegion(r) => {
-            let t = m.region_types.get(&r.type_name)?;
-            if !(ringed(t.foreground.as_ref()) || ringed(t.background.as_ref())) {
-                return None;
-            }
-            (r.placed(&crate::sketch::solve(&r.sketch).ok()?), r.pattern_center)
-        }
-        Element::Floor(f) if surface("floor", &f.type_name, &f.params) => (f.placed(), f.pattern_center),
-        Element::Toposolid(t) if surface("toposolid", &t.type_name, &t.params) => (t.placed(), t.pattern_center),
-        _ => return None,
-    };
-    Some(Center { at: placed.center?, set: set.is_some() })
+/// The centre someone set for the rings on element `id`; none, it is worked out, or `id` has no rings to go round one.
+pub fn center_set(m: &Model, id: impl Key) -> Option<P2> {
+    match m.elements.get(id)? {
+        Element::FilledRegion(r) => r.pattern_center,
+        Element::Floor(f) => f.pattern_center,
+        Element::Toposolid(t) => t.pattern_center,
+        _ => None,
+    }
 }
 
-/// The arcs among the edges of `ring`, a curve's own points: the centre and the radius of each that turns 30° or more.
-fn arcs_of(ring: &[P2]) -> Vec<(P2, f64)> {
+/// How the patterns of filled region, floor or toposolid `id` lie.
+fn placed(m: &Model, id: impl Key) -> Option<Placed> {
+    match m.elements.get(id)? {
+        Element::FilledRegion(r) => Some(r.placed(&crate::sketch::solve(&r.sketch).ok()?)),
+        Element::Floor(f) => Some(f.placed()),
+        Element::Toposolid(t) => Some(t.placed()),
+        _ => None,
+    }
+}
+
+fn ringed_pattern(m: &Model, name: Option<&String>) -> bool {
+    name.and_then(|n| m.fill_patterns.get(n)?.tile.as_ref()?.rings()).is_some()
+}
+
+/// Whether the background and the foreground of what `id` is made of go round in rings: its type's, its material's surface's.
+fn own_rings(m: &Model, id: impl Key) -> [bool; 2] {
+    let material = |category: &str, kind: &str, painted: Option<&str>| {
+        let layers = m.type_layers(category, kind);
+        let x = painted.or_else(|| layers.first().map(|l| l.material.as_str())).and_then(|n| m.materials.get(n));
+        x.map_or([false; 2], |x| {
+            let under = x.surface_background.as_ref().filter(|b| b.shows()).and_then(|b| b.fill.as_ref());
+            // A picture of the surface is drawn in place of its patterns.
+            [under, x.surface_pattern.as_ref()].map(|n| x.surface_image.is_none() && ringed_pattern(m, n))
+        })
+    };
+    match m.elements.get(id) {
+        Some(Element::FilledRegion(r)) => {
+            m.region_types.get(&r.type_name).map_or([false; 2], |t| [&t.background, &t.foreground].map(|n| ringed_pattern(m, n.as_ref())))
+        }
+        Some(Element::Floor(f)) => material("floor", &f.type_name, None),
+        Some(Element::Toposolid(t)) => {
+            let painted = t.params.get(crate::paint::KEY).and_then(|p| p.get("top")).and_then(serde_json::Value::as_str);
+            material("toposolid", &t.type_name, painted)
+        }
+        _ => [false; 2],
+    }
+}
+
+/// The centre of the rings that filled region, floor or toposolid `id` is made of; none, it has none.
+pub fn center_of(m: &Model, id: impl Key) -> Option<Center> {
+    if own_rings(m, id) == [false; 2] {
+        return None;
+    }
+    Some(Center { at: placed(m, id)?.center?, set: center_set(m, id).is_some() })
+}
+
+/// The centre of the rings drawing `d` of the model shows on `id`, in its own pattern or in the view's in place of it; none
+/// where it shows none, as at a detail level under Fine a floor's surface isn't drawn.
+pub fn center_shown(m: &Model, d: &Drawing, id: Id) -> Option<Center> {
+    let region = matches!(m.elements.get(id)?, Element::FilledRegion(_));
+    let [under, over] = d.pattern_overrides(id).map(|n| n.map(|n| ringed_pattern(m, n)));
+    let own = own_rings(m, id);
+    let shown = if region {
+        // The view's layer in place of the type's, each by itself.
+        under.unwrap_or(own[0]) || over.unwrap_or(own[1])
+    } else {
+        // Its foreground in place of the material's surface, which is drawn only at Fine; its background under that.
+        under == Some(true) || over.unwrap_or(d.detail() == Detail::Fine && own != [false; 2])
+    };
+    if !(shown && d.shows_pattern(id)) {
+        return None;
+    }
+    Some(Center { at: placed(m, id)?.center?, set: center_set(m, id).is_some() })
+}
+
+/// An arc in an outline: what it goes round, its radius and its length.
+struct Arc {
+    at: P2,
+    radius: f64,
+    length: f64,
+}
+
+/// The arcs among the edges of `ring`, a curve's own points: those that turn 30° or more.
+fn arcs_of(ring: &[P2]) -> Vec<Arc> {
     let n = ring.len();
     let at = |i: usize| ring.get(i % n.max(1)).copied().unwrap_or(P2(0.0, 0.0));
     let mut out = Vec::new();
@@ -208,7 +289,7 @@ fn arcs_of(ring: &[P2]) -> Vec<(P2, f64)> {
         let turn: f64 = (i..to).map(|k| ((at(k) - c).cross(at(k + 1) - c)).atan2((at(k) - c).dot(at(k + 1) - c)).abs()).sum();
         // A square's corners are on a circle too: an arc's points turn less from one to the next.
         if turn >= 30_f64.to_radians() && turn / (to - i) as f64 <= 50_f64.to_radians() {
-            out.push((c, r));
+            out.push(Arc { at: c, radius: r, length: r * turn });
         }
         i = to;
     }
@@ -255,7 +336,8 @@ impl Ring {
         // How many pieces a stretch comes in: it strays from its curve by an eighth of how fast that turns off, r a² + 2 |dr| a.
         let pieces = |a: P2, b: P2| {
             let (r, t) = (self.foot + a.1.max(b.1), turn(a, b));
-            ((r.max(0.0) * t * t + 2.0 * (b.1 - a.1).abs() * t) / (8.0 * self.fine)).sqrt().ceil().clamp(1.0, MAX_BEND)
+            let n = ((r.max(0.0) * t * t + 2.0 * (b.1 - a.1).abs() * t) / (8.0 * self.fine)).sqrt();
+            n.ceil().clamp(1.0, MAX_BEND * (t / SPAN).max(1.0))
         };
         let next = pts.iter().skip(1).chain(if closed { pts.first() } else { None });
         let edges: Vec<(P2, P2)> = pts.iter().copied().zip(next.copied()).collect();
@@ -278,8 +360,35 @@ impl Ring {
         out
     }
 
-    /// Mark `f` bent, the part of it at the centre or past it left out: nothing where that is all of it.
-    fn mark(&self, f: &Flat) -> Vec<Flat> {
+    /// Solid shape `f` in the spans it is cut a copy at a time in, each as long round the ring, straight and with the x it is
+    /// from and to: bent whole, one that turns far folds round the centre, in more points than are taken apart. None where it
+    /// turns too little to need it.
+    fn spans(&self, f: &Flat) -> Option<Vec<Flat>> {
+        let Drawn::Fill { rings, color } = &f.what else { return None };
+        let turn = (f.hi.0 - f.lo.0) / self.unit * self.step();
+        let bends = ((self.foot + f.hi.1).max(0.0) * turn * turn / (8.0 * self.fine)).sqrt();
+        if turn <= SPAN && bends <= 2.0 * SPAN_BEND {
+            return None;
+        }
+        let n = (turn / SPAN).max(bends / SPAN_BEND).ceil().clamp(1.0, MAX_SPANS);
+        let at = |k: f64| f.lo.0 + (f.hi.0 - f.lo.0) * (k / n);
+        let mut out = Vec::with_capacity(n as usize);
+        let mut k = 0.0;
+        while k < n {
+            let (a, b) = (at(k), at(k + 1.0));
+            let part = |r: &Vec<P2>| geom::clip(&geom::clip(r, |q| q.0 - a), |q| b - q.0);
+            let rings: Vec<Vec<P2>> = rings.iter().map(part).filter(|r| r.len() >= 3 && geom::area(r) != 0.0).collect();
+            if !rings.is_empty() {
+                out.push(Flat::new(Drawn::Fill { rings, color: *color }));
+            }
+            k += 1.0;
+        }
+        Some(out)
+    }
+
+    /// Mark `f` bent, the part of it at the centre or past it left out: nothing where that is all of it. A solid shape has no
+    /// more than `most` points to a ring, if it had fewer.
+    fn mark(&self, f: &Flat, most: usize) -> Vec<Flat> {
         let floor = -self.foot;
         match &f.what {
             Drawn::Line { pts, closed, pen, color } => {
@@ -296,7 +405,7 @@ impl Ring {
             Drawn::Fill { rings, color } => {
                 let rings: Vec<Vec<P2>> = (rings.iter())
                     .map(|r| if f.lo.1 < floor { geom::clip(r, |q| q.1 - floor) } else { r.clone() })
-                    .map(|r| ring_of(self.bend(&r, true, MAX_OUTLINE)))
+                    .map(|r| ring_of(self.bend(&r, true, most)))
                     .filter(|r| r.len() >= 3 && geom::area(r) != 0.0)
                     .collect();
                 if rings.is_empty() { Vec::new() } else { vec![Flat::new(Drawn::Fill { rings, color: *color })] }
@@ -365,6 +474,19 @@ fn join(last: Option<&mut Drawn>, next: Drawn, near: f64) -> Option<Drawn> {
         return None;
     }
     Some(next)
+}
+
+/// The solid shapes `parts`, of one mark, as one.
+fn joined(parts: Vec<Drawn>) -> Option<Drawn> {
+    let mut all = Vec::new();
+    let mut of = None;
+    for part in parts {
+        if let Drawn::Fill { rings, color } = part {
+            all.extend(rings);
+            of = Some(color);
+        }
+    }
+    of.map(|color| Drawn::Fill { rings: all, color })
 }
 
 /// `marks`, straight, laid in rings round the origin over the area inside `rings`: see [`super::Ready::drawn`].
@@ -458,7 +580,10 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
             if row.iter().all(|l| *l == Lies::Outside) {
                 continue;
             }
-            for bent in ring.mark(f) {
+            // A solid shape that turns far: its spans, straight, and bent once a copy is cut.
+            let spans = ring.spans(f);
+            let mut cuts: Option<Vec<(Flat, Vec<Flat>)>> = None;
+            for bent in ring.mark(f, if spans.is_some() { usize::MAX } else { MAX_OUTLINE }) {
                 // The copy last drawn, if the line may go on into the next.
                 let mut on = None;
                 let near = (1e-6 * (ring.foot + of.depth)).min(1e-3 * of.unit);
@@ -488,7 +613,36 @@ pub(super) fn ringed(of: &Rings, marks: &[Flat], fine: f64, rings: &[Vec<P2>], w
                             }
                             on = Some(i);
                         }
-                        Lies::Cut => cutter.cut(&bent, place, around, &mut work, &mut out)?,
+                        Lies::Cut => match &spans {
+                            None => cutter.cut(&bent, place, around, &mut work, &mut out)?,
+                            Some(spans) => {
+                                let cuts = cuts.get_or_insert_with(|| {
+                                    let bent = |s: &Flat| (Flat::new(s.what.clone()), ring.mark(s, MAX_OUTLINE));
+                                    spans.iter().map(bent).collect()
+                                });
+                                let around = |s: &Flat| ring.boxed(radii(ring, s.lo, s.hi), (s.lo.0, s.hi.0), i);
+                                work = work.saturating_add(cuts.len().saturating_mul(edges));
+                                let lies: Vec<Lies> = (cuts.iter().map(|(s, _)| around(s)))
+                                    .map(|b| if apart(b) { Lies::Outside } else { lying(b) })
+                                    .collect();
+                                // One shape, of its spans where it is cut, so that no seam shows between them.
+                                if lies.iter().all(|l| *l == Lies::Inside) {
+                                    out.push(bent.what.clone().map(|q| place.to(q)));
+                                } else {
+                                    let mut parts = Vec::new();
+                                    for ((s, bent), l) in cuts.iter().zip(&lies) {
+                                        for bent in bent {
+                                            match l {
+                                                Lies::Inside => parts.push(bent.what.clone().map(|q| place.to(q))),
+                                                Lies::Cut => cutter.cut(bent, place, around(s), &mut work, &mut parts)?,
+                                                Lies::Outside => {}
+                                            }
+                                        }
+                                    }
+                                    out.extend(joined(parts));
+                                }
+                            }
+                        },
                         Lies::Outside => {}
                     }
                     points = points.saturating_add(match l {

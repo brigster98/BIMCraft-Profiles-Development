@@ -612,6 +612,25 @@ fn the_centre_of_rings_is_dragged_by_its_grip_snaps_and_is_reset_from_the_menu()
 }
 
 #[test]
+fn a_floors_rings_have_a_grip_only_where_the_plan_draws_them() {
+    let mut h = wide(&format!(
+        "{BOX}\n{TERRACE}\n{}",
+        r#"material {"name": "Setts", "color": [200, 200, 200], "surface": "Setts"}
+type {"category": "floor", "name": "Terrace", "layers": [{"function": "finish", "material": "Setts", "thickness": 80}]}
+floor {"boundary": [[1500, 1500], [6500, 1500], [6500, 4500], [1500, 4500]], "type": "Terrace"}
+detail {"view": "Level 1", "detail": "medium"}"#
+    ));
+    let floor = ids(&h, "floor").pop().unwrap();
+    h.state_mut().selection = vec![floor];
+    h.run();
+    assert!(bimcraft_core::fills::rings::center_of(&h.state().session.model, floor).is_some());
+    assert!(!h.state().has_ring_grip(), "at Medium a floor's surface isn't drawn");
+    h.state_mut().run("detail", json!({"view": "Level 1", "detail": "fine"}));
+    h.run();
+    assert!(h.state().has_ring_grip());
+}
+
+#[test]
 fn a_drawn_tile_is_laid_in_rings_in_its_preview_and_redefined_as_it_was() {
     let mut h = app(BOX);
     brick_lines(&mut h);

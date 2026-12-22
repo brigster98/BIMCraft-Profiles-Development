@@ -2,7 +2,7 @@
 //! a small target, hollow while the centre is worked out from the outline, solid once someone set it. Dragged, the centre goes
 //! where the point snaps (`modify {pattern_center}`); the right-click menu's Reset Pattern Center has it worked out again.
 
-use bimcraft_core::fills::rings::{Center, center_of};
+use bimcraft_core::fills::rings::{Center, center_set, center_shown};
 use bimcraft_core::geom::P2;
 use bimcraft_core::model::{Id, Model};
 use bimcraft_core::render::View;
@@ -20,12 +20,16 @@ const SIZE: f32 = 5.5;
 const CROSS: f32 = 11.0;
 
 impl BimApp {
-    /// The element selected alone whose rings have a centre, with Modify: what has the grip.
+    /// The element selected alone, with Modify, on which the plan's drawing shows rings, and their centre: what has the grip.
     fn ring_gripped(&self) -> Option<(Id, Center)> {
-        match (self.selection.as_slice(), &self.tool, self.sketch.is_some()) {
-            (&[id], Tool::Modify, false) => Some((id, center_of(&self.session.model, id)?)),
-            _ => None,
-        }
+        let (&[id], Tool::Modify, false) = (self.selection.as_slice(), &self.tool, self.sketch.is_some()) else { return None };
+        let drawing = self.canvas.drawing.shown_drawing()?;
+        Some((id, center_shown(&self.session.model, &drawing, id)?))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn has_ring_grip(&self) -> bool {
+        self.ring_gripped().is_some()
     }
 
     /// Where the centre dragged to the pointer lands: snapped as a drawn point is, to the element's own outline too.
@@ -86,7 +90,7 @@ impl BimApp {
     /// The elements selected whose rings' centre someone set.
     pub(crate) fn ring_centers_set(&self) -> Vec<Id> {
         let m = &self.session.model;
-        self.selection.iter().copied().filter(|id| center_of(m, *id).is_some_and(|c| c.set)).collect()
+        self.selection.iter().copied().filter(|id| center_set(m, *id).is_some()).collect()
     }
 
     /// Reset Pattern Center: the centres someone set worked out from the outlines again.

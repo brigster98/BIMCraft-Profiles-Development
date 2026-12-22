@@ -850,13 +850,17 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   step for all there is always a way out along which the joints line up. A mark
   lies within a tile and a ring of its own, and what of it falls at the centre or past it is left out. Curves are drawn as
   chords no further off than the drawing shows, bent once for each ring; which rings and copies reach the area is found by
-  arithmetic, and the work counted before anything is bent, so a centre 10 km away costs nothing.
+  arithmetic, and the work counted before anything is bent, so a centre 10 km away costs nothing. A solid shape that turns far
+  round the centre, as one copy to a ring does, is cut a span of 25° at a time (`Ring::spans`): in one piece it has too many
+  points to be taken apart.
 - **The rings' centre.** `Floor`, `Toposolid` and `FilledRegion` have a `pattern_center`; none, it is worked out
-  (`rings::middle`): what the arcs of the outline go round, if they all go round one point, else the middle of its box. It
+  (`rings::middle`): what the arcs of the outer outline go round, if they all go round one point and are a quarter of it or
+  more, else the middle of its box: a rounded corner is too little to say, and a column's round hole says nothing. It
   follows the outline until it is set, and once set moves, turns, mirrors and scales with the element. It isn't
   `pattern_origin`, which moving an element shifts whether anyone set it or not. A wall's face, a roof's or a cut has none of
   its own: the middle of what is filled. On the desktop the element selected alone shows it as a grip
-  (`ring_grip.rs`), hollow while worked out and solid once set, that drags and snaps; right-click > Reset Pattern Center has it
+  (`ring_grip.rs`), hollow while worked out and solid once set, that drags and snaps, in a plan whose drawing shows the rings (`rings::center_shown`: not under Fine, for a floor's surface);
+  right-click > Reset Pattern Center has it
   worked out again. Align refuses such a pattern: it has no line to move by. A mirror turns `pattern_angle` as it does a grid's
   and doesn't flip the tile's hand, so rings may stand turned about their centre after it.
 - **In lines only.** A section box's cap is one colour and lines, and a face in an elevation shows its pattern in lines, so solid

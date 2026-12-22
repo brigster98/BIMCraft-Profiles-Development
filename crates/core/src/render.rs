@@ -9377,6 +9377,24 @@ fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>
     d.part = part;
 }
 
+impl Drawing {
+    /// The background and the foreground pattern this view shows on element `id`'s surface in place of its own; none, its own.
+    pub(crate) fn pattern_overrides(&self, id: Id) -> [Option<Option<&String>>; 2] {
+        let style = self.pattern_styles.get(&id).map(|[surface, _]| surface);
+        let layers = [style.and_then(|s| s.background.as_ref()), style.and_then(|s| s.foreground.as_ref())];
+        layers.map(|layer| layer.map(|p| p.pattern.as_ref()))
+    }
+
+    pub(crate) fn detail(&self) -> Detail {
+        self.detail
+    }
+
+    /// Whether it draws any of a pattern of element `id`.
+    pub(crate) fn shows_pattern(&self, id: Id) -> bool {
+        self.owners.iter().zip(&self.parts).any(|(o, part)| *o == Some(id) && matches!(part, Part::Pattern | Part::LinePattern))
+    }
+}
+
 fn pattern_style(d: &Drawing, cut: bool) -> Option<crate::graphics::Style> {
     let s = d.pattern_styles.get(&d.owner?)?.get(usize::from(cut))?;
     (s.foreground.is_some() || s.background.is_some()).then(|| s.clone())

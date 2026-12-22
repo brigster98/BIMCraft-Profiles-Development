@@ -145,6 +145,79 @@ fn shapes_are_cut_at_the_areas_edge_and_what_is_past_the_centre_is_left_out() {
 }
 
 #[test]
+fn solid_shapes_of_a_few_copies_a_ring_are_cut_true_however_far_they_turn() {
+    // How much of a square of half side `h` round `s` lies in the bands 0 to `part` of every 300 out from the origin.
+    let bands = |s: P2, h: f64, part: f64| {
+        let n = 1500;
+        let step = 2.0 * h / f64::from(n);
+        let at = |k: i32| -h + (f64::from(k) + 0.5) * step;
+        let hits = (0..n).flat_map(|i| (0..n).map(move |j| (i, j)));
+        hits.filter(|(i, j)| (s + P2(at(*i), at(*j))).length().rem_euclid(300.0) < part).count() as f64 * step * step
+    };
+    for (count, half) in [(1, 7_500.0), (1, 15_000.0), (2, 7_500.0), (3, 7_500.0)] {
+        let r = Rings { count: Some(count), ..of(400.0, 300.0) };
+        let p = pattern(r, vec![block(O, P2(400.0, 150.0))]);
+        for center in [O, P2(half, half), P2(half + 5000.0, 300.0)] {
+            let want = bands(O - center, half, 150.0);
+            for fine in [1.25, 0.125] {
+                let d = drawn(&p, &[square(O, half)], fine, center);
+                let got = area(&d);
+                assert!((got / want - 1.0).abs() < 4e-3, "{got} of {want}: {count} copies, {half}, round {center:?}, {fine}");
+                for x in &d {
+                    let Drawn::Fill { rings, .. } = x else { panic!("a line") };
+                    for q in rings.iter().flatten() {
+                        assert!(q.0.abs() < half + 0.001 && q.1.abs() < half + 0.001, "outside the area");
+                        // In a band, an arc's points on it and a cut's between.
+                        let r = q.dist(center).rem_euclid(300.0);
+                        assert!(!(150.0 + 0.01..300.0 - 2.0 * fine - 0.01).contains(&r), "{r} between the bands");
+                    }
+                }
+            }
+        }
+    }
+    // One with a bay and a hole, cut by the area's edge, is the same shape as uncut.
+    let bay = |d: f64| P2(d, 0.0);
+    let points = vec![O, bay(100.0), P2(100.0, 200.0), P2(300.0, 200.0), bay(300.0), bay(400.0), P2(400.0, 300.0), P2(0.0, 300.0)];
+    let hole = vec![P2(150.0, 230.0), P2(250.0, 230.0), P2(250.0, 270.0), P2(150.0, 270.0)];
+    let curve = |points| Curve::Poly { points, arcs: Vec::new(), closed: true };
+    let mark = Mark::Fill { outline: vec![curve(points), curve(hole)], color: None };
+    let p = pattern(Rings { inner: 1000.0, count: Some(1), rings: Some(1), ..of(400.0, 300.0) }, vec![mark]);
+    let whole = area(&drawn(&p, &[square(O, 2000.0)], 0.05, O));
+    let halves = [-2000.0, 0.0].map(|x: f64| vec![P2(x, -2000.0), P2(x + 2000.0, -2000.0), P2(x + 2000.0, 2000.0), P2(x, 2000.0)]);
+    let cut: f64 = halves.iter().map(|r| area(&drawn(&p, std::slice::from_ref(r), 0.05, O))).sum();
+    assert!(whole > 1e6 && (cut / whole - 1.0).abs() < 1e-3, "{cut} of {whole}");
+}
+
+#[test]
+fn the_centre_a_view_shows_is_of_the_rings_it_draws() {
+    let mut s = paved();
+    let level = s.model.levels()[0].0;
+    let ring = json!([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]);
+    let floor = run(&mut s, "floor", json!({"boundary": ring, "type": "Terrace"}))["id"].as_u64().unwrap();
+    let plain = run(&mut s, "floor", json!({"boundary": [[5000, 0], [7000, 0], [7000, 2000], [5000, 2000]], "type": "Generic - 200mm"}));
+    let plain = plain["id"].as_u64().unwrap();
+    let id = |s: &Session, k: u64| k.id_in(&s.model.elements).unwrap();
+    let shown = |s: &Session, k: u64| center_shown(&s.model, &plan(s), id(s, k)).map(|c| c.at);
+    run(&mut s, "detail", json!({"view": level, "detail": "fine"}));
+    assert_eq!((shown(&s, floor), shown(&s, plain)), (Some(P2(2000.0, 2000.0)), None));
+    // Under Fine a floor's surface isn't drawn.
+    run(&mut s, "detail", json!({"view": level, "detail": "medium"}));
+    assert_eq!(shown(&s, floor), None);
+    assert!(center_of(&s.model, floor).is_some());
+    // The view's own pattern in rings is, at any detail; another in place of the rings leaves none.
+    let over = |s: &mut Session, k: u64, name: &str| {
+        let front = json!({"pattern": name, "color": [0, 0, 0]});
+        run(s, "graphics", json!({"view": level, "elements": {k.to_string(): {"projection": {"foreground": front}}}}))
+    };
+    over(&mut s, plain, "Round Paving");
+    assert_eq!(shown(&s, plain), Some(P2(6000.0, 1000.0)));
+    run(&mut s, "detail", json!({"view": level, "detail": "fine"}));
+    run(&mut s, "fill_pattern", json!({"name": "Rows", "target": "model", "lines": [{"angle": 0, "spacing": 100}]}));
+    over(&mut s, floor, "Rows");
+    assert_eq!(shown(&s, floor), None);
+}
+
+#[test]
 fn a_centre_kilometres_away_costs_what_the_view_shows_and_stays_true() {
     let far = P2(10_000_000.0, 0.0);
     let p = pattern(of(200.0, 100.0), vec![line(O, P2(200.0, 0.0)), line(O, P2(0.0, 100.0))]);
@@ -210,10 +283,19 @@ fn the_middle_is_what_the_outlines_arcs_go_round_else_the_boxs() {
     arch.extend(arc(c, 1500.0, 160.0, 20.0));
     near(&[arch], c);
     let round: Vec<P2> = arc(c, 800.0, 0.0, 360.0).into_iter().take(24).collect();
-    near(&[square(P2(1000.0, -500.0), 3000.0), round.clone()], c);
+    // A round patio is, but a round column's hole is not, though it is the only arc there is.
+    near(std::slice::from_ref(&round), c);
+    near(&[square(P2(1000.0, -500.0), 3000.0), round.clone()], P2(1000.0, -500.0));
+    near(&[round.iter().map(|q| c + (*q - c) * 0.1).collect(), round.clone()], c);
+    // Nor is one rounded corner.
+    let mut corner = vec![O, P2(6000.0, 0.0)];
+    corner.extend(arc(P2(5000.0, 3000.0), 1000.0, 0.0, 90.0));
+    corner.push(P2(0.0, 4000.0));
+    near(&[corner], P2(3000.0, 2000.0));
     // Two arcs round two points, and a side that barely bows, say nothing.
     let other: Vec<P2> = round.iter().map(|q| *q + P2(1800.0, 0.0)).collect();
-    near(&[square(P2(1500.0, 0.0), 5000.0), round, other], P2(1500.0, 0.0));
+    let (lo, hi) = extent(round.iter().chain(&other));
+    near(&[round, other], (lo + hi) * 0.5);
     let mut bowed = arc(P2(0.0, -20_000.0), 20_000.0, 85.0, 95.0);
     bowed.extend([P2(-1743.0, -1000.0), P2(1743.0, -1000.0)]);
     near(&[bowed], P2(0.0, -500.0));
