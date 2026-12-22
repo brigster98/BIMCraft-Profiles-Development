@@ -7760,6 +7760,7 @@ mod railing;
 mod rebar_detail;
 mod reinforce;
 mod renovation;
+mod repeat;
 mod revit;
 mod ribbon_fit;
 mod rooms;
