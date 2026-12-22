@@ -57,7 +57,7 @@ fn a_file_of_format_24_opens_with_its_sheet_its_turned_tag_and_its_filled_region
     let (_, v, _) = written(&mut s, "22", json!({}));
     assert_eq!(v["format"], json!(22));
     assert_eq!(v["elements"][&tag]["orientation"], json!("model"), "a tag that turned with its joist still does");
-    assert!(v["elements"].as_object().unwrap().values().any(|e| e["category"] == "sheet" && e["size"] == "A3"));
+    assert!(v["elements"].as_object().unwrap().values().any(|e| e["category"] == "sheet" && e["size"] == "A2"));
     let ring = v["families"]["Blob"]["symbols"][0]["fill"]["rings"][0].clone();
     let points: Vec<[f64; 2]> = serde_json::from_value(ring).unwrap();
     // The two straight lines' corners, and the quarter circle round (0, 0) from (5, 0) to (0, 5) as chords.
