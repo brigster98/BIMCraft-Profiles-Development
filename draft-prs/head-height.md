@@ -20,6 +20,8 @@ Now every door and window reports its Head Height. It sits under Sill Height in 
 - `properties.rs`, and the same row in Rune's table.
 - A paragraph in `docs/areas/schedules.md`, and the catalogs.
 
+![Head Height under Sill Height in Properties](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/head-height/properties.png)
+
 ## Tests
 
 New tests:
@@ -27,7 +29,10 @@ New tests:
 - Core: a window and a door report their head over the level, with the wall's base at it and 300 below; a schedule and a tag read it; setting it moves the sill, for one, for several and with a new type, and undoes in one step; what is refused leaves the model as it was; a project parameter, a calculated field and a family parameter of the name stay what is read; no new project parameter takes the name.
 - Desktop: the row stands between Sill Height and Width for a window and a door, takes a typed height in millimetres and in feet and inches (8' gives 8'-0"), and Undo puts the sill back.
 
-Run locally: the core tests around schedules, tags, labels and parameters, the new desktop test, clippy with Rust 1.100, `cargo fmt --check` and the `i18n` check all pass. The full suites are still running here; this stays a draft until they and CI are done.
+Run locally: the core tests around schedules, tags, labels and parameters, the new desktop test, clippy with Rust 1.100, `cargo fmt --check` and the `i18n` check all pass. Full suites, run locally:
+
+- Desktop: 3,110 passed, 1 failed. The failure is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too.
+- Core (library tests): 4,893 passed, none failed, all but `hostile_params_never_panic_or_break_the_model`, which takes hours on this machine; CI runs it.
 
 ## Not in this PR
 
