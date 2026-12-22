@@ -13,6 +13,7 @@ use std::cell::OnceCell;
 
 use serde::{Deserialize, Serialize};
 
+use super::along;
 use super::rings::{self, Rings};
 use super::scatter::{self, Drawing, Scatter};
 use super::{FillPattern, MAX_SPACING, MAX_WORK, MIN_SPACING, Placed, families_placed, placing, reach, spans};
@@ -28,7 +29,7 @@ pub const MAX_OUTLINE: usize = 500;
 /// How many tiles from the first a mark may reach, any way.
 pub const MAX_REACH: f64 = 4.0;
 /// The most points looked at to thin a pattern's curves. Past it the rest of the points stay, which is only slower to draw.
-const MAX_THINNING: usize = 1_000_000;
+pub(super) const MAX_THINNING: usize = 1_000_000;
 /// The most points a pattern draws over one area, all its lines and shapes together.
 pub(super) const MAX_POINTS_DRAWN: usize = 400_000;
 
@@ -76,7 +77,7 @@ pub enum Mark {
 }
 
 /// A curve as its fields, as a detail line's are.
-mod one {
+pub(super) mod one {
     use super::Curve;
     use crate::curves::Fields;
     use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
@@ -356,7 +357,7 @@ fn convex(ring: &[P2]) -> bool {
 
 /// `pts` less those within `tol` of the line drawn without them (Douglas and Peucker's); its ends stay. It looks at no more
 /// points than `budget`, which it takes them from, and keeps every one it has not looked at.
-fn thinned(pts: &[P2], tol: f64, budget: &mut usize) -> Vec<P2> {
+pub(super) fn thinned(pts: &[P2], tol: f64, budget: &mut usize) -> Vec<P2> {
     let last = pts.len().saturating_sub(1);
     let mut keep = vec![false; pts.len()];
     // A closed one's ends are one point, so the farthest from it is kept first.
@@ -467,12 +468,12 @@ impl Flat {
 
 /// A pattern made ready to draw, over one area or many, at one scale.
 pub struct Ready<'a> {
-    pattern: &'a FillPattern,
+    pub(super) pattern: &'a FillPattern,
     k: f64,
     /// How far a curve drawn may stray from its own, model mm.
-    fine: f64,
+    pub(super) fine: f64,
     /// How a tile repeats and its marks, straight, at the size they are drawn.
-    tile: Option<(Repeat, Vec<Flat>)>,
+    pub(super) tile: Option<(Repeat, Vec<Flat>)>,
     /// A scattered tile's drawings, whose marks lie round their middles.
     drawings: Vec<Drawing>,
 }
@@ -535,6 +536,10 @@ impl<'a> Ready<'a> {
     /// Rings go round `placed`'s centre, or, none, the middle of the area ([`rings::middle`]).
     pub fn drawn(&self, rings: &[Vec<P2>], window: (P2, P2), max: usize, placed: impl Into<Placed>) -> Option<Vec<Drawn>> {
         let placed = placed.into();
+        let rings_of = matches!(&self.tile, Some((Repeat::Rings(_), _)));
+        if let Some(along) = placed.along.as_ref().filter(|_| !rings_of) {
+            return along::followed(self, along, rings, window, max);
+        }
         let start = (placed.origin, placed.angle);
         let Some((repeat, marks)) = &self.tile else {
             let (strokes, ends) = families_placed(self.pattern, rings, self.k, window, max, start)?;

@@ -223,6 +223,7 @@ icon_names! {
     FilledRegion,
     MaskingRegion,
     FillPatterns,
+    PatternAlong,
     AnnotationSettings,
     LinePatterns,
     Halftone,
@@ -2286,6 +2287,17 @@ pub fn outlines(icon: Icon, compact: bool) -> Vec<Outline> {
             g.line(&[(3.0, 21.0), (8.0, 16.0)]);
             g.line(&[(15.0, 3.0), (21.0, 3.0)]);
             g.closed(&[(8.0, 8.0), (21.0, 8.0), (21.0, 21.0), (8.0, 21.0)]);
+        }
+        Icon::PatternAlong => {
+            // An arch's band and its joints, each pointing at its centre.
+            g.arc((12.0, 17.0), 12.0, 208.0, 332.0);
+            g.arc((12.0, 17.0), 6.5, 208.0, 332.0);
+            let joints: &[f64] = if compact { &[208.0, 270.0, 332.0] } else { &[208.0, 232.8, 257.6, 282.4, 307.2, 332.0] };
+            for a in joints {
+                let (sin, cos) = a.to_radians().sin_cos();
+                let at = |r: f64| ((12.0 + cos * r) as f32, (17.0 + sin * r) as f32);
+                g.line(&[at(6.5), at(12.0)]);
+            }
         }
         Icon::FillPatterns => {
             // Three swatches: hatched, crosshatched, solid's outline.

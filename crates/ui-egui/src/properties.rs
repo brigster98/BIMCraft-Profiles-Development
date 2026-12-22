@@ -129,6 +129,8 @@ enum Kind {
     PaperOrientation,
     /// The scope box a grid, a level or a view follows: None or one of the project's, a drop-down.
     ScopeBox,
+    /// The line a fill pattern follows, or none, straight: a button that picks one.
+    Follows,
     /// A percent, 0 to 100, on a slider: set once it is let go, one undo step.
     Percent,
 }
@@ -284,6 +286,7 @@ fn rows(category: &str) -> &'static [Row] {
             ("Structural", "framing", "Framing", Framing),
             ("Structural", "framing_angle", msg!("Joist Direction"), NumberOr(msg!("Automatic"))),
             ("Graphics", "pattern_angle", "Pattern Angle", Angle),
+            ("Graphics", "pattern_along", msg!("Pattern Follows"), Follows),
             ("Dimensions", "volume_m3", "Volume", VolumeShown),
             ("Dimensions", "formwork_m2", msg!("Formwork Area"), AreaShown),
             ("Quantities", "rebar_kg", msg!("Rebar Weight"), Weight),
@@ -301,6 +304,7 @@ fn rows(category: &str) -> &'static [Row] {
             ("Dimensions", "thickness", "Thickness", LengthShown),
             ("Dimensions", "volume_m3", "Volume", VolumeShown),
             ("Graphics", "pattern_angle", "Pattern Angle", Angle),
+            ("Graphics", "pattern_along", msg!("Pattern Follows"), Follows),
         ],
         "ceiling" => &[
             ("Constraints", "level", "Level", Level),
@@ -353,6 +357,7 @@ fn rows(category: &str) -> &'static [Row] {
             ("Dimensions", "net_cut_fill_m3", msg!("Net Cut/Fill"), VolumeShown),
             ("Graphics", "interval", msg!("Contour Interval"), Length),
             ("Graphics", "pattern_angle", "Pattern Angle", Angle),
+            ("Graphics", "pattern_along", msg!("Pattern Follows"), Follows),
             ("Graphics", "smooth", msg!("Smooth Shading"), Flag),
             ("Identity Data", "name", "Name", Text),
         ],
@@ -444,6 +449,7 @@ fn rows(category: &str) -> &'static [Row] {
         "region" => &[
             ("Graphics", "line_style", "Line Style", RegionLines),
             ("Graphics", "pattern_angle", "Pattern Angle", Angle),
+            ("Graphics", "pattern_along", msg!("Pattern Follows"), Follows),
             ("Dimensions", "area_m2", "Area", AreaShown),
         ],
         "detailgroup" => &[
@@ -3791,6 +3797,7 @@ impl BimApp {
             }
         }
         let mut change: Option<(&str, Result<Value, String>)> = None;
+        let mut follow = false;
         // A second field the change sets with it: a room's Limit Offset, kept where its top is as its Upper Limit changes.
         let mut also: Option<(&str, Value)> = None;
         let mut crop = None;
@@ -4117,6 +4124,13 @@ impl BimApp {
                                 }
                             });
                         }
+                        Follows => {
+                            let said = if val.is_null() { t("Straight") } else { t("A line") };
+                            let tip = t("Pick the line for the pattern to follow");
+                            if ui.add_enabled(self.follower().is_some(), egui::Button::new(said)).on_hover_text(tip).clicked() {
+                                follow = true;
+                            }
+                        }
                         Link => {
                             if let Some(other) = id_of(val)
                                 && link(ui, model, other)
@@ -4270,6 +4284,9 @@ impl BimApp {
         }
         if let Some(view) = view_properties {
             self.show_view_properties(view);
+        }
+        if follow {
+            self.set_tool(crate::Tool::FollowLine);
         }
         if range {
             self.open_view_ranges(ids);

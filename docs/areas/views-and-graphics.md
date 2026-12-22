@@ -877,6 +877,26 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   fills about 450 m² at 1 : 50, 1,800 m² at 1 : 100 and 7,200 m² at 1 : 200, Planting about 3,000 m². Every stone is a path of
   its own in a PDF, about 550 KB for 100 m² of Gravel at 1 : 50. (The `scatter` command is another thing: families over a site.) The
   starters Gravel (paper) and Planting (building) are scatters; Sand and Grass stay lines, as they are in people's files.
+- **Following a line.** The pattern says how it repeats, the element says where: `pattern_along` (`fills/along.rs`, `Along`) on a
+  `FilledRegion`, a `Floor` or a `Toposolid` has its patterns run along a line, a soldier course round an elliptical arch, brick
+  along a curved path. A PAT file's pattern does it as a drawn tile does; one in rings goes round its own centre and doesn't. The
+  line is copied into the element, a detail line or the edge of its own outline nearest a point as far as it runs without a corner,
+  so it moves, turns, mirrors and scales with the element. `pattern_origin` and `pattern_angle` say nothing meanwhile, and count again once it is
+  `straight`; `offset` and `angle` are its own. Along runs from the line's start, out is to its left. A floor's and a toposolid's
+  top follow it in plan, and only their surface patterns: cut patterns lie as they did, and a subdivision starts with
+  its host's line. A wall's face has none yet: an arch in an elevation is a filled region over it.
+- **How it is drawn.** The strip beside the line that covers the area is filled straight, `s` along and `n` out, and what that draws
+  is bent back, each point square to the line at its `s`; past its ends the line runs on straight. Where it bends tighter than the pattern is
+  deep, a point stays only if the line is no nearer to it than its own `n`, and at a corner each side ends at the line that
+  halves it: courses meet in a mitre and nothing is drawn twice. The strip is true to size along the line only: further out joints
+  open, further in they close, and a scatter thins and thickens with them. A closed line stretches a tile's grid, a few parts in a
+  hundred, to a whole number of copies. A line is drawn through 4,000 points at most, and the work is counted as it goes, so one too long for
+  its pattern is given up, as too many lines are.
+- **The line left behind.** An outline edited afterwards doesn't take the line along. If it came from the outline and no longer lies on it,
+  a warning says so (`along::stale`), and picking the edge again mends it. On the desktop (`follow_line.rs`) Follow a Line is on the
+  Modify tab's Pattern panel, in the right-click menu and at Pattern Follows in Properties: the line under the cursor lights, and a click takes it, from the end nearer the
+  click; a click on nothing, or Esc, leaves the tool with the element still selected. Reverse and Straight Again stand beside it, and
+  the line followed shows dashed, an arrow at its start, while the element is selected.
 - **In lines only.** A section box's cap is one colour and lines, and a face in an elevation shows its pattern in lines, so solid
   shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,
   whatever their order in the tile.

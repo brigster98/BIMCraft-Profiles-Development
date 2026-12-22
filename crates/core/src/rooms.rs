@@ -461,6 +461,7 @@ fn made(r: &Room, part: Part, ty: &str, offset: f64, boundary: Vec<P2>, openings
             pattern_origin: P2(0.0, 0.0),
             pattern_angle: 0.0,
             pattern_center: None,
+            pattern_along: None,
             sketch: Vec::new(),
             shape: Default::default(),
             framing: None,

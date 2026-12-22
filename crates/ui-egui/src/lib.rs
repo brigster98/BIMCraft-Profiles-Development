@@ -70,6 +70,7 @@ mod viewrange;
 pub use gpu::{features_for, limits_for, points_drawn_by};
 mod asset_manager;
 mod coordination;
+mod follow_line;
 mod graphics;
 mod gridtypes;
 mod groups;
@@ -455,6 +456,8 @@ pub enum Tool {
     Dormer,
     /// The roof footprint edge clicked stands upright, a gable end, or slopes again.
     GableEdge,
+    /// The line the fill pattern of the element selected is to follow, picked (`follow_line.rs`).
+    FollowLine,
     /// Attach the selected walls' tops (or, as the Options Bar says, their bases) to the roof or
     /// floor picked.
     Attach,
@@ -3004,6 +3007,7 @@ impl BimApp {
             | Tool::Linework
             | Tool::Attach
             | Tool::GableEdge
+            | Tool::FollowLine
             | Tool::SlopeArrow(_)
             | Tool::ModifySubElements
             | Tool::AddPoint
@@ -4594,6 +4598,14 @@ impl BimApp {
             self.status = Status { text: t("select the walls or columns to attach first").into(), error: true, folders: Vec::new() };
             return;
         }
+        if tool == Tool::FollowLine && self.follower().is_none() {
+            self.status = Status {
+                text: t("select one filled region, floor or toposolid with a fill pattern first").into(),
+                error: true,
+                folders: Vec::new(),
+            };
+            return;
+        }
         if matches!(tool, Tool::SlopeArrow(_)) && self.selected_floor().is_none() {
             self.status = Status { text: t("select the floor to slope first").into(), error: true, folders: Vec::new() };
             return;
@@ -4633,7 +4645,12 @@ impl BimApp {
                 | Tool::FasciaSegments { .. }
         );
         let digging = matches!(tool, Tool::Excavate(..));
-        if tool != Tool::Modify && tool != Tool::Attach && tool != Tool::GableEdge && !shaping && !edits && !placing_grid && !digging {
+        if !matches!(tool, Tool::Modify | Tool::Attach | Tool::GableEdge | Tool::FollowLine)
+            && !shaping
+            && !edits
+            && !placing_grid
+            && !digging
+        {
             self.selection.clear();
         }
         if tool != Tool::Modify && !picks {
@@ -5539,6 +5556,7 @@ impl BimApp {
             | Tool::AddRemovePoint
             | Tool::AddSplitLine(_)
             | Tool::GableEdge
+            | Tool::FollowLine
             | Tool::ToposolidPoints { .. } => self.tool = Tool::Modify,
             _ => {}
         }
@@ -8220,6 +8238,7 @@ impl BimApp {
                 }
             });
         }
+        self.follow_panel(ui);
         // A toposurface selected: it is not edited, and ground to edit is made from it.
         if let Some(surface) = self.selected_toposurface().filter(|_| self.tool == Tool::Modify) {
             panel(ui, msg!("Toposurface"), |ui| {
@@ -9414,6 +9433,9 @@ impl BimApp {
             }
             Tool::ExtrusionRoof(_) => msg!("Click how far across the roof is swept, to either side of the line. Esc cancels."),
             Tool::Dormer => msg!("Click a roof's slope where the dormer's front wall goes, across the slope."),
+            Tool::FollowLine => msg!(
+                "Click the line for the pattern to follow, nearer the end it starts from: an edge of the outline or a detail line. Click on nothing, or Esc, to leave it."
+            ),
             Tool::GableEdge => msg!("Click an edge of a roof's footprint: it stands upright, a gable end; click it again to slope it."),
             Tool::Floor => msg!("Click inside the walls to floor them: the slab runs under their outline, its top at the level."),
             Tool::Ceiling => msg!("Click inside a room: a ceiling out to its walls' faces, as high as the Options Bar says."),

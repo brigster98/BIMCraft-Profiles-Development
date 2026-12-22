@@ -1001,3 +1001,116 @@ fn section_selection_and_hover_reuse_geometry_and_visibility() {
     assert_eq!(h.state().cut.pictures, pictures, "interaction rebuilt visibility");
     assert_eq!(h.state().cut.drawings, drawings, "interaction rebuilt cut geometry");
 }
+
+/// A brick path that runs east and bends north, with a detail line in it, and a round-headed arch of soldier bricks.
+const PATH: &str = r#"fill_pattern {"name": "Bricks", "target": "model", "tile": {"repeat": {"kind": "grid", "across": [230, 0], "up": [115, 110]}, "marks": [{"kind": "line", "curve": {"start": [0, 0], "end": [230, 0]}}, {"kind": "line", "curve": {"start": [0, 0], "end": [0, 110]}}]}}
+fill_pattern {"name": "Soldiers", "target": "model", "tile": {"repeat": {"kind": "grid", "across": [90, 0], "up": [0, 300]}, "marks": [{"kind": "line", "curve": {"start": [0, 0], "end": [0, 300]}}]}}
+filled_region_type {"name": "Bricks", "foreground": "Bricks"}
+filled_region_type {"name": "Soldiers", "foreground": "Soldiers"}
+filled_region {"type": "Bricks", "sketch": [{"start": [500, 500], "end": [3500, 500]}, {"start": [3500, 500], "end": [6000, 3000], "arc": 90}, {"start": [6000, 3000], "end": [6000, 4500]}, {"start": [6000, 4500], "end": [4900, 4500]}, {"start": [4900, 4500], "end": [4900, 3000]}, {"start": [4900, 3000], "end": [3500, 1600], "arc": -90}, {"start": [3500, 1600], "end": [500, 1600]}, {"start": [500, 1600], "end": [500, 500]}]}
+detail_line {"start": [1000, 1000], "end": [2500, 1200]}
+filled_region {"type": "Soldiers", "sketch": [{"start": [3700, 3300], "end": [1300, 3300], "arc": 180}, {"start": [1300, 3300], "end": [1000, 3300]}, {"start": [1000, 3300], "end": [4000, 3300], "arc": -180}, {"start": [4000, 3300], "end": [3700, 3300]}]}"#;
+
+#[test]
+fn a_pattern_follows_the_line_clicked_and_is_reversed_and_straightened_from_the_ribbon_and_the_menu() {
+    use crate::context::Action;
+    let mut h = wide(&format!("{BOX}\n{PATH}"));
+    let region = ids(&h, "region")[0];
+    let line = |h: &Harness<BimApp>| bimcraft_core::fills::along::of(&h.state().session.model, region).map(|a| a.curve.clone());
+    let near = |a: P2, x: f64, y: f64| a.dist(P2(x, y)) < 2.0;
+    assert!(h.state().follower().is_none());
+    h.state_mut().selection = vec![region];
+    h.run();
+    press(&mut h, "Modify | Filled Regions");
+    press(&mut h, "Follow a Line");
+    assert_eq!((h.state().selection.as_slice(), &h.state().tool), (&[region][..], &Tool::FollowLine), "it stays selected");
+    // The outer edge, as far as it runs without a corner, from the end clicked by.
+    click(&mut h, P2(1500.0, 500.0));
+    let of = line(&h).expect("follows");
+    assert!(near(of.start(), 500.0, 500.0) && near(of.end(), 6000.0, 4500.0), "{of:?}");
+    assert_eq!((h.state().selection.as_slice(), &h.state().tool), (&[region][..], &Tool::Modify));
+    press(&mut h, "Reverse");
+    assert!(near(line(&h).unwrap().start(), 6000.0, 4500.0));
+    // A click on nothing leaves the tool, and the line as it is.
+    h.state_mut().act(Action::FollowLine);
+    h.run();
+    click(&mut h, P2(8000.0, 5000.0));
+    assert_eq!((h.state().selection.as_slice(), &h.state().tool), (&[region][..], &Tool::Modify));
+    assert!(line(&h).is_some());
+    // Esc does too.
+    h.state_mut().act(Action::FollowLine);
+    h.run();
+    key(&mut h, Key::Escape);
+    assert_eq!((h.state().selection.as_slice(), &h.state().tool), (&[region][..], &Tool::Modify));
+    // A detail line of the view.
+    h.state_mut().act(Action::FollowLine);
+    h.run();
+    click(&mut h, P2(2400.0, 1186.0));
+    assert!(near(line(&h).unwrap().start(), 2500.0, 1200.0), "{:?}", line(&h));
+    h.state_mut().act(Action::LayStraight);
+    h.run();
+    assert_eq!(line(&h), None);
+    let offered = h.state().context_items().iter().flatten().any(|i| i.action == Action::ReverseFollowed);
+    assert!(!offered, "there is no line to reverse");
+    // A wall has no pattern to lay.
+    h.state_mut().selection = ids(&h, "wall")[..1].to_vec();
+    h.run();
+    assert!(h.query_by_label("Follow a Line").is_none());
+}
+
+#[test]
+fn a_region_in_a_section_follows_a_line_there_and_a_floors_top_follows_its_edge() {
+    let mut h = app(&format!(
+        "{BOX}\n{}\n{}",
+        r#"section {"start": [-1000, 3000], "end": [9000, 3000]}"#,
+        r#"filled_region {"view": "Section 1", "type": "Crosshatch", "sketch": [[[2500, 500], [6000, 500]], [[6000, 500], [6000, 2500]], [[6000, 2500], [2500, 2500]], [[2500, 2500], [2500, 500]]]}
+material {"name": "Tiles", "color": [200, 200, 200], "surface": "Crosshatch"}
+type {"category": "floor", "name": "Tiled", "layers": [{"function": "finish", "material": "Tiles", "thickness": 80}]}
+floor {"boundary": [[500, 500], [7500, 500], [7500, 5500], [500, 5500]], "type": "Tiled"}"#
+    ));
+    let line = |h: &Harness<BimApp>, id| bimcraft_core::fills::along::of(&h.state().session.model, id).map(|a| a.curve.clone());
+    let floor = ids(&h, "floor").pop().unwrap();
+    h.state_mut().selection = vec![floor];
+    h.state_mut().set_tool(Tool::FollowLine);
+    h.run();
+    click(&mut h, P2(4000.0, 500.0));
+    assert!(line(&h, floor).is_some(), "{}", h.state().status.text);
+    let region = ids(&h, "region")[0];
+    browse(&mut h, "Section 1");
+    h.run();
+    h.state_mut().selection = vec![region];
+    h.state_mut().set_tool(Tool::FollowLine);
+    h.run();
+    click(&mut h, P2(4000.0, 2500.0));
+    let of = line(&h, region).expect("follows");
+    assert!((of.start().1 - 2500.0).abs() < 1.0 && (of.end().1 - 2500.0).abs() < 1.0, "{of:?}");
+    assert_eq!((h.state().selection.as_slice(), &h.state().tool), (&[region][..], &Tool::Modify));
+}
+
+/// Screenshots for a look (not a check) of patterns that follow a line, light and dark:
+/// `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui follow_shots -- --ignored`.
+#[test]
+#[ignore]
+fn follow_shots() {
+    let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    for (name, dark) in [("light", false), ("dark", true)] {
+        let mut h = super::software::drawn(&format!("{BOX}\n{PATH}"), crate::style::Profile::Rev, dark, false);
+        let save = |h: &mut Harness<BimApp>, what: &str| {
+            h.run();
+            h.render().unwrap().save(std::path::Path::new(&folder).join(format!("follow-{what}-{name}.png"))).unwrap();
+        };
+        let region = ids(&h, "region");
+        save(&mut h, "before");
+        h.state_mut().run("pattern_along", json!({"id": region[1], "at": [3600, 3700]}));
+        h.state_mut().selection = vec![region[0]];
+        h.run();
+        h.state_mut().set_tool(Tool::FollowLine);
+        h.run();
+        let q = h.state().screen(P2(1500.0, 500.0));
+        h.hover_at(q);
+        save(&mut h, "pick");
+        click(&mut h, P2(1500.0, 500.0));
+        save(&mut h, "after");
+    }
+}

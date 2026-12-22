@@ -158,7 +158,7 @@ impl Floor {
     /// How its top's patterns lie.
     pub fn placed(&self) -> Placed {
         let center = self.pattern_center.or_else(|| middle_of(&self.boundary, &self.openings));
-        Placed { origin: self.pattern_origin, angle: self.pattern_angle, center }
+        Placed { origin: self.pattern_origin, angle: self.pattern_angle, center, along: self.pattern_along.clone() }
     }
 }
 
@@ -166,7 +166,7 @@ impl Toposolid {
     /// How its top's patterns lie.
     pub fn placed(&self) -> Placed {
         let center = self.pattern_center.or_else(|| middle_of(&self.boundary, &self.openings));
-        Placed { origin: self.pattern_origin, angle: self.pattern_angle, center }
+        Placed { origin: self.pattern_origin, angle: self.pattern_angle, center, along: self.pattern_along.clone() }
     }
 }
 
@@ -174,7 +174,12 @@ impl FilledRegion {
     /// How its patterns lie, `profile` what its sketch closes into: all its outlines go round one centre.
     pub fn placed(&self, profile: &Profile) -> Placed {
         let rings = || profile.regions.iter().flat_map(|r| std::iter::once(&r.outer).chain(&r.holes)).cloned().collect::<Vec<_>>();
-        Placed { origin: self.pattern_origin, angle: self.pattern_angle, center: self.pattern_center.or_else(|| middle(&rings())) }
+        Placed {
+            origin: self.pattern_origin,
+            angle: self.pattern_angle,
+            center: self.pattern_center.or_else(|| middle(&rings())),
+            along: self.pattern_along.clone(),
+        }
     }
 }
 
@@ -209,28 +214,33 @@ fn ringed_pattern(m: &Model, name: Option<&String>) -> bool {
     name.and_then(|n| m.fill_patterns.get(n)?.tile.as_ref()?.rings()).is_some()
 }
 
-/// Whether the background and the foreground of what `id` is made of go round in rings: its type's, its material's surface's.
-fn own_rings(m: &Model, id: impl Key) -> [bool; 2] {
+/// The background's and the foreground's pattern of what `id` is made of: its type's, its material's surface's.
+pub(super) fn patterns(m: &Model, id: impl Key) -> [Option<&String>; 2] {
     let material = |category: &str, kind: &str, painted: Option<&str>| {
         let layers = m.type_layers(category, kind);
         let x = painted.or_else(|| layers.first().map(|l| l.material.as_str())).and_then(|n| m.materials.get(n));
-        x.map_or([false; 2], |x| {
+        // A picture of the surface is drawn in place of its patterns.
+        x.filter(|x| x.surface_image.is_none()).map_or([None; 2], |x| {
             let under = x.surface_background.as_ref().filter(|b| b.shows()).and_then(|b| b.fill.as_ref());
-            // A picture of the surface is drawn in place of its patterns.
-            [under, x.surface_pattern.as_ref()].map(|n| x.surface_image.is_none() && ringed_pattern(m, n))
+            [under, x.surface_pattern.as_ref()]
         })
     };
     match m.elements.get(id) {
         Some(Element::FilledRegion(r)) => {
-            m.region_types.get(&r.type_name).map_or([false; 2], |t| [&t.background, &t.foreground].map(|n| ringed_pattern(m, n.as_ref())))
+            m.region_types.get(&r.type_name).map_or([None; 2], |t| [t.background.as_ref(), t.foreground.as_ref()])
         }
         Some(Element::Floor(f)) => material("floor", &f.type_name, None),
         Some(Element::Toposolid(t)) => {
             let painted = t.params.get(crate::paint::KEY).and_then(|p| p.get("top")).and_then(serde_json::Value::as_str);
             material("toposolid", &t.type_name, painted)
         }
-        _ => [false; 2],
+        _ => [None; 2],
     }
+}
+
+/// Whether the background and the foreground of what `id` is made of go round in rings.
+fn own_rings(m: &Model, id: impl Key) -> [bool; 2] {
+    patterns(m, id).map(|n| ringed_pattern(m, n))
 }
 
 /// The centre of the rings that filled region, floor or toposolid `id` is made of; none, it has none.

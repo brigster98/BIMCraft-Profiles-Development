@@ -29,6 +29,7 @@ pub fn scaled(e: &Element, about: P2, k: f64) -> Result<Element, &'static str> {
             // Its pattern is its type's, the same size; it starts where its origin goes.
             r.pattern_origin = f(r.pattern_origin);
             r.pattern_center = r.pattern_center.map(f);
+            r.pattern_along = r.pattern_along.as_ref().map(|a| Box::new(a.scaled(about, k)));
         }
         // Its outline about `about`; what is on it follows (`scope_box::keep`).
         Element::ScopeBox(b) => b.outline.iter_mut().for_each(|q| *q = micron(f(*q))),

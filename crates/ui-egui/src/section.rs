@@ -811,6 +811,7 @@ impl BimApp {
         // Only edit through the model generation being displayed. A stale picture must never
         // lend a reference to geometry from a newer snapshot.
         let fresh = self.cut.shown.as_ref().is_some_and(|(m, v, ..)| *v == id && Arc::ptr_eq(m, &model));
+        self.follow_overlay(&p, rect, &view, id, local);
         if self.vertical_tools(ui, &p, rect, view, id, local, clicked.filter(|_| fresh), hovered) {
             self.context_menu(&response);
             self.nav_bar(ui, rect, id);

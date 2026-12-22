@@ -354,6 +354,8 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// kind of repeat it doesn't know. A file without them needs no step.
 /// 22 also: a drawn tile may be scattered (`Repeat::Scatter`, `{kind: "scatter", ...}`), as the starters Gravel and Planting are;
 /// an earlier build of 22 leaves such a pattern out as it does one in rings.
+/// 22 also: a floor's, a toposolid's and a filled region's patterns may follow a line (`pattern_along`); an earlier build of 22
+/// would leave the line out and draw them straight. A file without one needs no step.
 pub const FORMAT: u32 = 22;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
@@ -552,6 +554,9 @@ pub struct Toposolid {
     /// What a pattern in rings on its top goes round, once someone has said; none, its middle ([`crate::fills::rings::middle`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern_center: Option<P2>,
+    /// The line its top's patterns follow, in place of lying straight by their origin and angle ([`crate::fills::along`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern_along: Option<Box<crate::fills::Along>>,
     #[serde(default)]
     pub name: String,
     /// Its values of the project's parameters, by name.
@@ -1203,6 +1208,9 @@ pub struct Floor {
     /// What a pattern in rings on its top goes round, once someone has said; none, its middle ([`crate::fills::rings::middle`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern_center: Option<P2>,
+    /// The line its top's patterns follow, in place of lying straight by their origin and angle ([`crate::fills::along`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern_along: Option<Box<crate::fills::Along>>,
     /// The sketch it was drawn or last edited by: its lines, each a part with an id and a GUID of its own. Empty when it
     /// was made another way (over the walls, from a file); Edit Boundary then starts from its outline.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -8882,6 +8890,9 @@ impl Model {
         if crate::fills::rings::center_of(self, id).is_some() {
             return Err("align: this pattern goes round in rings, so it moves by its center (`pattern_center`), not by a line".into());
         }
+        if crate::fills::along::of(self, id).is_some() {
+            return Err("align: this pattern follows a line (`pattern_along`), so its `offset` on that line moves it".into());
+        }
         if [reference, line].iter().any(|(a, b)| !(a.is_finite() && b.is_finite()) || a.dist(*b) < TOL) {
             return Err("align: a line of no length, or no number, can't be aligned to".into());
         }
@@ -10327,6 +10338,7 @@ impl Model {
             pattern_origin: P2::default(),
             pattern_angle: 0.0,
             pattern_center: None,
+            pattern_along: None,
             sketch: Vec::new(),
             shape: r.shape.clone(),
             framing: None,
@@ -10356,6 +10368,7 @@ impl Model {
             pattern_origin: P2::default(),
             pattern_angle: 0.0,
             pattern_center: None,
+            pattern_along: None,
             sketch: Vec::new(),
             shape: t.shape.clone(),
             framing: None,
@@ -13156,6 +13169,7 @@ impl Model {
                 point(&format!("{who} pattern origin"), r.pattern_origin)?;
                 coord(&format!("{who} pattern angle"), r.pattern_angle)?;
                 r.pattern_center.map_or(Ok(()), |c| point(&format!("{who} pattern centre"), c))?;
+                r.pattern_along.as_ref().map_or(Ok(()), |a| a.check(&format!("{who} pattern's line")))?;
                 crate::sketch::check(who, &r.sketch)?;
                 if r.sketch.is_empty() {
                     return Err(format!("{who}: a region's sketch has no lines; it needs a loop of them (a circle is one)"));
@@ -13231,6 +13245,7 @@ impl Model {
                 if k == 1 { "s" } else { "" }
             )
         }));
+        out.extend(crate::fills::along::stale(self));
         // A face-hosted component its face no longer reaches (Revit's lost association): it keeps to the face's plane.
         out.extend(self.off_their_faces().into_iter().map(|(id, on)| {
             format!(
@@ -14604,6 +14619,7 @@ impl Model {
                 point(&format!("{who} pattern origin"), t.pattern_origin)?;
                 coord(&format!("{who} pattern angle"), t.pattern_angle)?;
                 t.pattern_center.map_or(Ok(()), |c| point(&format!("{who} pattern centre"), c))?;
+                t.pattern_along.as_ref().map_or(Ok(()), |a| a.check(&format!("{who} pattern's line")))?;
                 level_ok(t.level)?;
                 known(&who, &t.type_name, &self.types.toposolid)?;
                 boundary(&who, &t.boundary)?;
@@ -14827,6 +14843,7 @@ impl Model {
                 point(&format!("{who} pattern origin"), f.pattern_origin)?;
                 coord(&format!("{who} pattern angle"), f.pattern_angle)?;
                 f.pattern_center.map_or(Ok(()), |c| point(&format!("{who} pattern centre"), c))?;
+                f.pattern_along.as_ref().map_or(Ok(()), |a| a.check(&format!("{who} pattern's line")))?;
                 let of = known(&who, &f.type_name, &self.types.floor)?;
                 // A hardscape is of a hardscape type, a floor of a floor type.
                 if of.hardscape != f.hardscape.is_some() {

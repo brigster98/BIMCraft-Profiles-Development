@@ -3909,7 +3909,7 @@ fn section_base_cancellable(
         d.owner = Some(*owner);
         if pattern_style(&d, true).is_some() {
             d.fill(rings, PAPER);
-            override_patterns(&mut d, m, rings, true, Placed::default());
+            override_patterns(&mut d, m, rings, true, &Placed::default());
         } else {
             d.fill(rings, POCHE);
         }
@@ -5593,12 +5593,12 @@ pub(crate) fn plan_raw(
                     let placed = t.placed();
                     for (ring, plane) in m.toposolid_faces(t) {
                         for piece in m.less_shafts(&plane.lift(&ring), rise).0 {
-                            let replaced = override_patterns(&mut d, m, std::slice::from_ref(&piece), false, placed);
+                            let replaced = override_patterns(&mut d, m, std::slice::from_ref(&piece), false, &placed);
                             if !replaced
                                 && d.detail == Detail::Fine
                                 && let Some(x) = material
                             {
-                                material_surface(&mut d, m, x, &piece, FAINT, placed);
+                                material_surface(&mut d, m, x, &piece, FAINT, &placed);
                             }
                         }
                     }
@@ -5784,12 +5784,12 @@ pub(crate) fn plan_raw(
             let placed = f.placed();
             for (face, rise) in m.floor_slabs(f) {
                 for piece in less_holes(m.less_shafts(&face, rise).0, &cut_by) {
-                    let replaced = override_patterns(&mut d, m, std::slice::from_ref(&piece), false, placed);
+                    let replaced = override_patterns(&mut d, m, std::slice::from_ref(&piece), false, &placed);
                     if !replaced
                         && d.detail == Detail::Fine
                         && let Some(x) = material
                     {
-                        material_surface(&mut d, m, x, &piece, FAINT, placed);
+                        material_surface(&mut d, m, x, &piece, FAINT, &placed);
                     }
                 }
             }
@@ -5889,7 +5889,7 @@ pub(crate) fn plan_raw(
         d.drawing(Some(id));
         d.owner = Some(id);
         if !look.no_fill(id, false) {
-            let replaced = override_patterns(&mut d, m, std::slice::from_ref(&o), false, Placed::default());
+            let replaced = override_patterns(&mut d, m, std::slice::from_ref(&o), false, &Placed::default());
             // A curb's top in its material, as the paving and the ground beside it show theirs.
             if !replaced
                 && d.detail == Detail::Fine
@@ -5898,7 +5898,7 @@ pub(crate) fn plan_raw(
             {
                 let [r, g, b] = x.color;
                 d.fill(std::slice::from_ref(&o), Rgb(r, g, b));
-                material_surface(&mut d, m, x, &o, FAINT, Placed::default());
+                material_surface(&mut d, m, x, &o, FAINT, &Placed::default());
             }
         }
         // Past the bottom, in the underlay: lightened with the rest of it. A curb is the ground's, drawn as it is.
@@ -6122,7 +6122,7 @@ pub(crate) fn plan_raw(
         let pieces = rings.iter().skip(1).fold(vec![o.clone()], |pieces, hole| walls::minus(&pieces, hole));
         if pattern_style(&d, true).is_some() {
             d.fill(&pieces, PAPER);
-            override_patterns(&mut d, m, &rings, true, Placed::default());
+            override_patterns(&mut d, m, &rings, true, &Placed::default());
         } else {
             d.fill(&pieces, POCHE);
         }
@@ -6861,7 +6861,7 @@ fn fill_mark(d: &mut Drawing, m: &Model, rings: &[Vec<P2>], pattern: Option<&str
         if p.is_solid() {
             d.fill(&pieces, color);
         } else {
-            fill_pattern(d, p, &rings, &pieces, color, (origin, angle).into());
+            fill_pattern(d, p, &rings, &pieces, color, &(origin, angle).into());
         }
     }
     d.part = part;
@@ -6940,7 +6940,7 @@ fn component_rings<'a>(
         for (_, ring, holes, top) in outlines.clone() {
             let own = less_holes(vec![ring.to_vec()], holes);
             let visible = covers.clone().filter(|&(_, _, z)| z > top + 1e-6).fold(own, |rings, (_, r, _)| walls::minus(&rings, r));
-            override_patterns(d, m, &visible, false, Placed::default());
+            override_patterns(d, m, &visible, false, &Placed::default());
         }
     }
     for (i, ring, holes, top) in outlines.clone() {
@@ -7092,7 +7092,7 @@ impl<'a> PaintedTops<'a> {
                 rings
             };
             match pattern {
-                PaintedSurface::Named(pat) => fill_pattern(d, pat, rings, rings, FAINT, anchor.into()),
+                PaintedSurface::Named(pat) => fill_pattern(d, pat, rings, rings, FAINT, &anchor.into()),
                 PaintedSurface::Hatch(Pattern::Solid) => {
                     let window = d.view.shown();
                     let pieces: Vec<_> = rings.iter().map(|ring| hatch_in_view(ring, window)).filter(|ring| ring.len() >= 3).collect();
@@ -7254,7 +7254,7 @@ fn members_cut(d: &mut Drawing, m: &Model, f: &crate::framing::Framing, layer: &
         for piece in outside_columns(vec![ring], columns) {
             if pattern_style(d, true).is_some() {
                 d.fill(std::slice::from_ref(&piece), PAPER);
-                override_patterns(d, m, std::slice::from_ref(&piece), true, Placed::default());
+                override_patterns(d, m, std::slice::from_ref(&piece), true, &Placed::default());
             } else {
                 d.fill(std::slice::from_ref(&piece), POCHE);
             }
@@ -7424,13 +7424,13 @@ fn cut_layer(d: &mut Drawing, m: &Model, layer: &Layer, ring: &[P2], u: P2, room
         if let Some(b) = back {
             let tint = b.color.map_or(INK, |[r, g, b]| Rgb(r, g, b));
             match b.fill.as_ref().and_then(|n| m.fill_patterns.get(n)) {
-                Some(p) => fill_pattern(d, p, &[ring.to_vec()], &[ring.to_vec()], tint, along.into()),
+                Some(p) => fill_pattern(d, p, &[ring.to_vec()], &[ring.to_vec()], tint, &along.into()),
                 None => hatch(d, ring, b.pattern, u, tint, gap / d.view.scale, P2(0.0, 0.0)),
             }
         }
         // A fill pattern of the project's, its courses along the layer; else one drawn in code.
         if let Some(p) = fill {
-            fill_pattern(d, p, &[ring.to_vec()], &[ring.to_vec()], ink, along.into());
+            fill_pattern(d, p, &[ring.to_vec()], &[ring.to_vec()], ink, &along.into());
         } else if lines {
             hatch(d, ring, pattern, u, ink, gap / d.view.scale, P2(0.0, 0.0));
         }
@@ -7467,7 +7467,7 @@ pub(crate) fn cap_fill(
     (d.paper, d.detail, d.owner, d.outlines) = (paper_of(n, scale), detail, Some(owner), true);
     if let Some(s) = over {
         d.pattern_styles.insert(owner, [Default::default(), s]);
-        override_patterns(&mut d, m, &[ring.to_vec()], true, Placed::default());
+        override_patterns(&mut d, m, &[ring.to_vec()], true, &Placed::default());
     } else if let Some(layer) = layer {
         // How wide the layer is: a strip's area over half its length round.
         let round: f64 = geom::ring_edges(ring).map(|(a, b)| a.dist(b)).sum();
@@ -7503,7 +7503,7 @@ fn average(rgba: &[u8]) -> Option<Rgb> {
 
 /// What material `x` shows on a surface over `piece`: its background, then its foreground over it, each in its colour, else in
 /// `ink`, placed as `placed` says.
-fn material_surface(d: &mut Drawing, m: &Model, x: &Material, piece: &[P2], ink: Rgb, placed: Placed) {
+fn material_surface(d: &mut Drawing, m: &Model, x: &Material, piece: &[P2], ink: Rgb, placed: &Placed) {
     if let Some(s) = x.surface_image.as_ref().and_then(|t| Sampler::new(t, x.color, &m.images)) {
         image_fill(d, &s, piece, (placed.origin, placed.angle));
         return;
@@ -7784,9 +7784,9 @@ fn ceiling(d: &mut Drawing, m: &Model, id: Id, c: &Ceiling, no_fill: bool, omitt
     if !no_fill {
         for (face, rise) in &slabs {
             for piece in less_holes(m.less_shafts(face, *rise).0, &cut_by) {
-                let replaced = override_patterns(d, m, std::slice::from_ref(&piece), false, Placed::default());
+                let replaced = override_patterns(d, m, std::slice::from_ref(&piece), false, &Placed::default());
                 if !replaced && let Some(x) = material {
-                    material_surface(d, m, x, &piece, INK, Placed::default());
+                    material_surface(d, m, x, &piece, INK, &Placed::default());
                 }
             }
         }
@@ -8762,7 +8762,7 @@ fn flights(d: &mut Drawing, m: &Model, st: &Stair, l: &stairs::Layout, cut: f64,
             return;
         }
         if let (Some(p), Shown::Full) = (look.fill, if over { look.above } else { look.below }) {
-            fill_pattern(d, p, std::slice::from_ref(&ring), std::slice::from_ref(&ring), INK, Placed::default());
+            fill_pattern(d, p, std::slice::from_ref(&ring), std::slice::from_ref(&ring), INK, &Placed::default());
         }
     };
     let kind = m.types.stair.get(&st.type_name);
@@ -9027,7 +9027,7 @@ fn ramp(d: &mut Drawing, m: &Model, r: &Ramp, level: impl Key, no_fill: bool) ->
         for (k, part) in parts.iter().enumerate() {
             let over = (part.z.0 + part.z.1) / 2.0 > cut + 1e-6;
             if let (Some(f), Shown::Full) = (fill, if over { above } else { below }) {
-                fill_pattern(d, f, std::slice::from_ref(&part.ring), std::slice::from_ref(&part.ring), INK, Placed::default());
+                fill_pattern(d, f, std::slice::from_ref(&part.ring), std::slice::from_ref(&part.ring), INK, &Placed::default());
             }
             if part.landing || part.left.len() < 2 {
                 for (a, b) in geom::ring_edges(&part.ring) {
@@ -9289,7 +9289,7 @@ fn roof(d: &mut Drawing, m: &Model, id: Id, r: &Roof, no_fill: bool, omitted: Op
     let shaped = !r.shape.is_empty();
     for f in faces {
         if !no_fill {
-            override_patterns(d, m, std::slice::from_ref(&f), false, Placed::default());
+            override_patterns(d, m, std::slice::from_ref(&f), false, &Placed::default());
         }
         d.line(&f, BY_CATEGORY, if shaped { FAINT } else { INK }, true);
     }
@@ -9333,7 +9333,7 @@ const CURVE_STRAY: f64 = 0.05;
 /// Fill pattern `p` over `rings` (model mm; `pieces`, the same with their holes cut out, for a solid one) in `color`, its
 /// lines thin and its tile's marks in their own pens and colours where they have them, started at `placed`'s origin and turned its angle. Lines closer than a pixel are too dense to read: left out,
 /// and so are all of them when there would be more than a drawing can hold, which `d.notes` says.
-fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>], pieces: &[Vec<P2>], color: Rgb, placed: Placed) {
+fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>], pieces: &[Vec<P2>], color: Rgb, placed: &Placed) {
     let part = std::mem::replace(&mut d.part, Part::Pattern);
     if p.is_solid() {
         d.fill(pieces, color);
@@ -9349,7 +9349,7 @@ fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>
     };
     if p.legible(k * d.view.scale) {
         let own = |c: Option<[u8; 3]>| c.map_or(color, |[r, g, b]| Rgb(r, g, b));
-        match crate::fills::Ready::new(p, k, CURVE_STRAY / d.view.scale, d.outlines).drawn(rings, window, 50_000, placed) {
+        match crate::fills::Ready::new(p, k, CURVE_STRAY / d.view.scale, d.outlines).drawn(rings, window, 50_000, placed.clone()) {
             Some(drawn) => {
                 for mark in drawn {
                     match mark {
@@ -9404,7 +9404,7 @@ fn pattern_style(d: &Drawing, cut: bool) -> Option<crate::graphics::Style> {
 }
 
 /// The overridden layers, clipped to the same pieces as the original surface. Whether its foreground replaces the material's.
-fn override_patterns(d: &mut Drawing, m: &Model, pieces: &[Vec<P2>], cut: bool, placed: Placed) -> bool {
+fn override_patterns(d: &mut Drawing, m: &Model, pieces: &[Vec<P2>], cut: bool, placed: &Placed) -> bool {
     let Some(s) = pattern_style(d, cut) else { return false };
     for layer in [&s.background, &s.foreground].into_iter().flatten() {
         let Some(p) = layer.pattern.as_ref().and_then(|n| m.fill_patterns.get(n)) else { continue };
@@ -9449,7 +9449,7 @@ pub(crate) fn filled_region(d: &mut Drawing, m: &Model, r: &FilledRegion) {
         }
         let before_patterns = d.prims.len();
         for (p, color) in &layers {
-            fill_pattern(d, p, &rings, &pieces, *color, placed);
+            fill_pattern(d, p, &rings, &pieces, *color, &placed);
         }
         if !t.masking && d.prims.len() > before_patterns {
             regions::foreground(d, m, &rings);
@@ -9941,7 +9941,7 @@ pub(crate) fn annotation_marks(
             d.fill(&pieces, Rgb(r, g, b));
         }
         for (p, color) in layers {
-            fill_pattern(d, p, &rings, &pieces, color, Placed::default());
+            fill_pattern(d, p, &rings, &pieces, color, &Placed::default());
         }
         d.part = part;
     }

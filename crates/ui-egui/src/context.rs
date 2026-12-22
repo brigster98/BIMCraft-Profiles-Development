@@ -85,6 +85,10 @@ pub(crate) enum Action {
     Unpin,
     /// The centre of the rings a fill pattern goes round in, worked out from the outline again.
     ResetPatternCenter,
+    /// The fill pattern of the element selected to follow a line picked next; run the other way; or straight again.
+    FollowLine,
+    ReverseFollowed,
+    LayStraight,
     /// Edit Dimension References: the selected dimension's references picked again.
     EditDimensionReferences,
     /// Of a curtain wall's mullion picked: every mullion along its grid.
@@ -133,6 +137,9 @@ impl Action {
             Action::Pin => msg!("Pin"),
             Action::Unpin => msg!("Unpin"),
             Action::ResetPatternCenter => msg!("Reset Pattern Center"),
+            Action::FollowLine => msg!("Pattern Follows a Line"),
+            Action::ReverseFollowed => msg!("Reverse Pattern's Line"),
+            Action::LayStraight => msg!("Pattern Straight Again"),
             Action::EditDimensionReferences => msg!("Edit Dimension References"),
             Action::SelectAlongGrid => msg!("Select Along Grid"),
             Action::Cut => msg!("Cut to Clipboard"),
@@ -332,6 +339,13 @@ impl BimApp {
             if !self.ring_centers_set().is_empty() {
                 groups.push(vec![Item::new(Action::ResetPatternCenter, true)]);
             }
+            if self.follower().is_some() {
+                let mut items = vec![Item::new(Action::FollowLine, true)];
+                if self.followed().is_some() {
+                    items.extend([Action::ReverseFollowed, Action::LayStraight].map(|a| Item::new(a, true)));
+                }
+                groups.push(items);
+            }
             // Toposolids with contour labels: all their label lines taken away at once.
             if !self.labelled_toposolids().is_empty() {
                 groups.push(vec![Item::new(Action::RemoveContourLabels, true)]);
@@ -396,6 +410,9 @@ impl BimApp {
             Action::Delete => self.delete(),
             Action::PickNewHost => self.start_rehost(),
             Action::ResetPatternCenter => self.reset_ring_centers(),
+            Action::FollowLine => self.set_tool(Tool::FollowLine),
+            Action::ReverseFollowed => self.reverse_followed(),
+            Action::LayStraight => self.lay_straight(),
             Action::WorkPlane => self.open_work_plane(),
             Action::SelectAlongGrid => self.select_along_grid(),
             Action::ReloadCad => {

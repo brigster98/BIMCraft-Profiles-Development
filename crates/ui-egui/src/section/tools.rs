@@ -51,6 +51,7 @@ impl BimApp {
                 | Tool::DetailView(_)
                 | Tool::Trim(_)
                 | Tool::TrimTo { .. }
+                | Tool::FollowLine
         ) || self.curtain_face_tool()
         {
             return false;
@@ -264,6 +265,11 @@ impl BimApp {
                         Some(a) if a.dist(at) > 1e-6 && self.make_callout(id, a, at) => self.tool = Tool::DetailView(None),
                         Some(_) => {}
                     }
+                }
+            }
+            Tool::FollowLine => {
+                if let Some(at) = clicked.map(|q| view.mm(q)) {
+                    self.follow_click(m, id, view.scale, at);
                 }
             }
             Tool::Trim(_) | Tool::TrimTo { .. } => {

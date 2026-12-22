@@ -3652,6 +3652,7 @@ impl BimApp {
         self.image_grip_overlay(ui, &ui.painter_at(rect), rect, &view);
         self.scope_box_grip_overlay(ui, &ui.painter_at(rect), rect, &view, level);
         self.ring_grip_overlay(ui, &ui.painter_at(rect), rect, &view, level);
+        self.follow_overlay(&ui.painter_at(rect), rect, &view, key, local);
         self.shape_overlay(ui, &model, &view, rect, level);
         self.temporary_dimension(ui, &model, &view, rect);
         self.dimension_overlays(ui, &model, &view, rect, key);
@@ -4905,6 +4906,7 @@ impl BimApp {
                     }
                 }
             }
+            Tool::FollowLine => self.follow_click(m, key, v.scale, v.mm(at)),
             // The roof edge picked stands upright, or slopes again.
             Tool::GableEdge => {
                 if let Some((id, i)) = m.roof_edge(level, v.mm(at), f64::from(PICK) / v.scale)
@@ -7137,6 +7139,7 @@ impl BimApp {
                 }
                 return;
             }
+            Tool::FollowLine => return,
             // The edge a click would stand up, or slope.
             Tool::GableEdge => {
                 if let Some((id, i)) = m.roof_edge(level, v.mm(q), f64::from(PICK) / v.scale)

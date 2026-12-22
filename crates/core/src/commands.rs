@@ -3526,7 +3526,7 @@ pub static ALL: &[Command] = &[
          `keep: body` it stays where it is and its line moves across it instead. \
          A filled region's, a floor's or a toposolid's model pattern is set by `pattern_origin` [x, y], plan mm, where its lines start, and \
          `pattern_angle`, degrees counter-clockwise (both shown by `elements`); a pattern in rings goes round `pattern_center` [x, y] in \
-         place of `pattern_origin`, or, where that is null, round its middle, or what its outline's arcs go round; to put a pattern line of one on a reference \
+         place of `pattern_origin`, or, where that is null, round its middle, or what its outline's arcs go round; `pattern_along` has one follow a line instead; to put a pattern line of one on a reference \
          line, Model::align_pattern gives the `pattern_origin` that does. A sheet's `orientation` is landscape or portrait: \
          portrait swaps its paper's width and height, and the views on it keep their paper coordinates. A floor's, a \
          ceiling's, a roof's or a shaft's outline it sets is held to what `floor` says of it. For a footprint roof with \
@@ -3981,6 +3981,21 @@ pub static ALL: &[Command] = &[
          or lie one in another, taken whole where its middle is in it, and scattered as `fill_pattern` says, as thick as they were drawn unless told a `spacing`; `drawings` in the answer is how many it found. It returns the pattern's `name` and the \
          `pattern`, and `trimmed`, how many marks run in past the centre and stop there, if any do",
         make_fill_pattern,
+    ),
+    edit(
+        "pattern_along",
+        ui_msg!("Pattern Follows a Line"),
+        &[],
+        "{id | ids, line?: id, at?: [x, y], reverse?: true, straight?: true, offset?: [along, out], angle?: degrees} has the fill patterns of a \
+         filled region, of a floor's or a toposolid's top follow a line: a soldier course round an arch, brick along a curved \
+         path. The line is a detail line, `line`, or else the edge of the element's own outline nearest `at`, as far as it runs without a \
+         corner; it is copied, so it moves with the element and not with what it was taken from. Along runs from its end nearer `at`, out \
+         is to its left: `reverse` runs it the other way, `offset` starts the pattern that far on and out, mm, and `angle` turns it on the \
+         line. With `straight` it lies straight again, by the element's `pattern_origin` and `pattern_angle`. Where the line bends \
+         tighter than the pattern is deep, and at its corners, the courses meet in a mitre. A line that closes takes whole copies of a \
+         drawn tile. A pattern in rings goes round its own centre and follows none; cut patterns lie as they did. Changing the outline \
+         doesn't change the line: a warning says when an edge it was taken from has gone",
+        pattern_along,
     ),
     edit(
         "make_line_pattern",
@@ -6565,6 +6580,7 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             extra.insert("pattern_origin".into(), json!(t.pattern_origin));
             extra.insert("pattern_angle".into(), json!(t.pattern_angle));
             extra.insert("pattern_center".into(), json!(t.pattern_center));
+            extra.insert("pattern_along".into(), json!(t.pattern_along));
         }
         Element::RoomSeparator(rs) => {
             extra.insert("length".into(), json!(hundredth(rs.start.dist(rs.end))));
@@ -6873,6 +6889,7 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             extra.insert("pattern_origin".into(), json!(f.pattern_origin));
             extra.insert("pattern_angle".into(), json!(f.pattern_angle));
             extra.insert("pattern_center".into(), json!(f.pattern_center));
+            extra.insert("pattern_along".into(), json!(f.pattern_along));
             // The room it follows, when it is a room's own.
             if let Some((room, _)) = m.finish_of(id) {
                 extra.insert("room".into(), json!(room));
@@ -6969,6 +6986,7 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             extra.insert("pattern_origin".into(), json!(r.pattern_origin));
             extra.insert("pattern_angle".into(), json!(r.pattern_angle));
             extra.insert("pattern_center".into(), json!(r.pattern_center));
+            extra.insert("pattern_along".into(), json!(r.pattern_along));
         }
         Element::DetailLine(l) => {
             let length = l.curve.length();
@@ -14731,6 +14749,7 @@ fn toposolid(s: &mut Session, p: &Value) -> R {
         pattern_origin: P2(0.0, 0.0),
         pattern_angle: 0.0,
         pattern_center: None,
+        pattern_along: None,
         name: name.clone(),
         params: BTreeMap::new(),
         host: None,
@@ -16722,6 +16741,7 @@ fn floor(s: &mut Session, p: &Value) -> R {
         pattern_origin: P2(0.0, 0.0),
         pattern_angle: 0.0,
         pattern_center: None,
+        pattern_along: None,
         joined_by: Vec::new(),
         void_cuts: Vec::new(),
     }));
@@ -27677,6 +27697,7 @@ const PLACED_BY: &[&str] = &[
     "pattern_origin",
     "pattern_angle",
     "pattern_center",
+    "pattern_along",
     "join",
     "attach_top",
     "attach_base",
@@ -28353,6 +28374,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
         Element::FilledRegion(r) => {
             (r.pattern_origin, r.pattern_angle) = turned(f, r.pattern_origin, r.pattern_angle);
             r.pattern_center = r.pattern_center.map(f);
+            r.pattern_along = r.pattern_along.as_ref().map(|a| Box::new(a.moved(f, mo.mirror)));
         }
         // Its members go with it; a mirror image is its type's, flipped.
         Element::DetailGroup(g) => {
@@ -28531,6 +28553,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
             fl.arrow = fl.arrow.map(|a| a.map(f));
             (fl.pattern_origin, fl.pattern_angle) = turned(f, fl.pattern_origin, fl.pattern_angle);
             fl.pattern_center = fl.pattern_center.map(f);
+            fl.pattern_along = fl.pattern_along.as_ref().map(|a| Box::new(a.moved(f, mo.mirror)));
             // Its shape's points and lines go with it, each at its height.
             fl.shape.points.iter_mut().for_each(|x| x.at = f(x.at));
             fl.shape.lines.iter_mut().for_each(|l| (l.a, l.b) = (f(l.a), f(l.b)));
@@ -28555,6 +28578,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
             // Its top's pattern goes with it: turned as the element turns, moved as its origin moves.
             (t.pattern_origin, t.pattern_angle) = turned(f, t.pattern_origin, t.pattern_angle);
             t.pattern_center = t.pattern_center.map(f);
+            t.pattern_along = t.pattern_along.as_ref().map(|a| Box::new(a.moved(f, mo.mirror)));
         }
         Element::Shaft(Shaft { boundary, openings, .. }) => {
             for ring in std::iter::once(boundary).chain(openings.iter_mut()) {
@@ -34251,6 +34275,81 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
     Ok(json!({"name": name, "pattern": pattern}))
 }
 
+fn pattern_along(s: &mut Session, p: &Value) -> R {
+    use crate::fills::along::{self, Along};
+    let c = "pattern_along";
+    only(c, p, &["id", "ids", "line", "at", "reverse", "straight", "offset", "angle"])?;
+    let ids = ids_param(c, &s.model, p)?;
+    let at = point_opt(c, p, "at")?;
+    let (reverse, straight) = (flag(c, p, "reverse")?, flag(c, p, "straight")?);
+    let (offset, angle) = (point_opt(c, p, "offset")?, num(c, p, "angle")?);
+    let line = match p.get("line") {
+        v if absent(v) => None,
+        Some(v) => {
+            let id = element_id(c, &s.model, v)?;
+            let Some(Element::DetailLine(l)) = s.model.elements.get(id) else {
+                return Err(bad(c, format!("{id} is no detail line; `line` is one, or give `at`, a point by the element's own outline")));
+            };
+            Some(l.clone())
+        }
+        None => None,
+    };
+    if straight && (line.is_some() || at.is_some() || reverse || offset.is_some() || angle.is_some()) {
+        return Err(bad(c, "`straight` takes the line away: give it alone"));
+    }
+    if !straight && line.is_none() && at.is_none() && !reverse && offset.is_none() && angle.is_none() {
+        return Err(bad(
+            c,
+            "give a `line` to follow, or a point `at` the element's own outline; or `reverse`, `offset`, `angle` or `straight`",
+        ));
+    }
+    let mut set = Vec::new();
+    for id in &ids {
+        let m = &s.model;
+        if !along::may_follow(m, *id) {
+            let what = m.elements.get(*id).map_or("nothing", Element::category);
+            return Err(bad(c, format!("{id} is a {what}; a filled region's, a floor's or a toposolid's patterns follow a line")));
+        }
+        if let (Some(l), Some(Element::FilledRegion(r))) = (&line, m.elements.get(*id))
+            && l.view != r.view
+        {
+            return Err(bad(c, format!("the line is in another view than region {id}")));
+        }
+        let now = along::of(m, *id);
+        let picked = match (&line, at) {
+            (Some(l), at) => {
+                let of = Along::new(l.curve.clone());
+                Some(at.map_or(of.clone(), |q| of.from_end(q)))
+            }
+            (None, Some(q)) => Some(along::edge(m, *id, q).ok_or_else(|| bad(c, format!("{id} has no outline to follow")))?),
+            (None, None) => None,
+        };
+        // Another line: the pattern lies on it as it lay on the last.
+        let kept = |of: Along| now.map_or(of.clone(), |n| Along { offset: n.offset, angle: n.angle, ..of });
+        let of = match picked.map(kept).or_else(|| now.cloned()) {
+            _ if straight => None,
+            None => return Err(bad(c, format!("the pattern of {id} follows no line yet: give it one, `line` or `at`"))),
+            Some(of) => {
+                let of = if reverse { of.reversed() } else { of };
+                Some(Box::new(Along { offset: offset.unwrap_or(of.offset), angle: angle.unwrap_or(of.angle), ..of }))
+            }
+        };
+        if let Some(of) = &of {
+            of.check("the line").map_err(|e| bad(c, e))?;
+        }
+        set.push((*id, of));
+    }
+    for (id, of) in set {
+        match s.model_mut().elements.get_mut(id) {
+            Some(Element::FilledRegion(r)) => r.pattern_along = of,
+            Some(Element::Floor(f)) => f.pattern_along = of,
+            Some(Element::Toposolid(t)) => t.pattern_along = of,
+            _ => {}
+        }
+    }
+    Ok(json!({"ids": ids}))
+}
+
 fn make_fill_pattern(s: &mut Session, p: &Value) -> R {
     use crate::fills::make::How;
     let c = "make_fill_pattern";
@@ -34415,6 +34514,7 @@ fn filled_region(s: &mut Session, p: &Value) -> R {
         pattern_origin: P2(0.0, 0.0),
         pattern_angle: 0.0,
         pattern_center: None,
+        pattern_along: None,
     };
     let id = s.model_mut().insert(Element::FilledRegion(r));
     Ok(json!({"id": id, "area_m2": m2(profile.area())}))

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<title>PatternAlong</title>
+<g fill="none" stroke="#353535" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+<path d="M8.51 20.51L1.14 17.07A16.40 16.40 0 0 1 5.68 11.25L10.80 17.58A8.27 8.27 0 0 0 8.51 20.51Z" fill="#dededc"/>
+<path d="M10.80 17.58L5.68 11.25A16.40 16.40 0 0 1 12.31 8.02L14.14 15.95A8.27 8.27 0 0 0 10.80 17.58Z" fill="#f4f4f2"/>
+<path d="M14.14 15.95L12.31 8.02A16.40 16.40 0 0 1 19.69 8.02L17.86 15.95A8.27 8.27 0 0 0 14.14 15.95Z" fill="#dededc"/>
+<path d="M17.86 15.95L19.69 8.02A16.40 16.40 0 0 1 26.32 11.25L21.20 17.58A8.27 8.27 0 0 0 17.86 15.95Z" fill="#f4f4f2"/>
+<path d="M21.20 17.58L26.32 11.25A16.40 16.40 0 0 1 30.86 17.07L23.49 20.51A8.27 8.27 0 0 0 21.20 17.58Z" fill="#b3b3b1"/>
+</g>
+</svg>

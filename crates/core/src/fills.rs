@@ -24,11 +24,13 @@ use crate::language::Language;
 use crate::pen::Pen;
 use crate::sketch::SketchLine;
 
+pub mod along;
 pub mod make;
 pub mod rings;
 pub mod scatter;
 pub mod tile;
 
+pub use along::Along;
 pub use rings::Rings;
 pub use tile::{Drawn, Mark, Ready, Repeat, Tile};
 
@@ -205,7 +207,7 @@ impl FillPattern {
 }
 
 /// Where a pattern lies on what it fills.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Placed {
     /// Where its lines, or its grid, start.
     pub origin: P2,
@@ -213,11 +215,13 @@ pub struct Placed {
     pub angle: f64,
     /// What a tile in rings goes round; none, the middle of what it fills ([`rings::middle`]).
     pub center: Option<P2>,
+    /// The line it follows, on which `origin` and `angle` say nothing; none, it lies straight.
+    pub along: Option<Box<Along>>,
 }
 
 impl From<(P2, f64)> for Placed {
     fn from((origin, angle): (P2, f64)) -> Placed {
-        Placed { origin, angle, center: None }
+        Placed { origin, angle, center: None, along: None }
     }
 }
 
@@ -452,6 +456,9 @@ pub struct FilledRegion {
     /// What its patterns in rings go round, once someone has said; none, its middle ([`rings::middle`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern_center: Option<P2>,
+    /// The line its patterns follow, in place of lying straight by their origin and angle ([`along`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern_along: Option<Box<crate::fills::Along>>,
 }
 
 pub fn at_origin(p: &P2) -> bool {
