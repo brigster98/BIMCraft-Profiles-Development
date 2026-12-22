@@ -122,7 +122,7 @@ fn a_metric_project_reads_millimetres_and_what_has_no_size_a_question_mark() {
     let tag = id(&run(&mut s, "tag", json!({"id": door, "family": NAME})));
     assert_eq!(text_of(&mut s, tag), "900 x 2100");
     let tag = id(&run(&mut s, "tag", json!({"id": wall, "family": NAME})));
-    assert!(text_of(&mut s, tag).ends_with('?'), "a wall has no Height-by-Width of an opening's: never the family's own numbers");
+    assert!(text_of(&mut s, tag).starts_with("? x "), "a wall has a height but no width: never the family's own number");
 }
 
 #[test]
