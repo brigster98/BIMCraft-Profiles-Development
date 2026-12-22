@@ -1,4 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+**Depends on #968** (species, grade and headers), which depends on #967. Please take those first. The diff here includes their commits until they land. #970 and #971 build on this one.
+
 ## In short
 
 Where a sloped roof ends at the eave, the end of its rafters can be cut in different ways: Plumb (straight up and down, the default), Two Cut - Plumb and Two Cut - Square, with a Fascia Depth for the two cuts. BimCraft only builds plumb eaves.
@@ -7,7 +10,7 @@ This PR adds Rafter Cut and Fascia Depth to roofs by footprint. Two Cut - Plumb 
 
 The payoff: eaves are drawn the way the house is built, in 3D, plans and sections. Fascias and gutters can then hang where the roof really ends.
 
-The first of three roof improvements, with #970 and #971. Draft, stacked on the header PR (#968): the diff includes its commits and those under it until they merge. The desktop's Properties rows for these settings come in the next PR of the stack.
+The first of three roof improvements, with #970 and #971. The desktop's Properties rows for these settings come in the next PR of the stack.
 
 ## What it adds
 
