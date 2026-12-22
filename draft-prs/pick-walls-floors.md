@@ -1,5 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
+**Depends on #955** (dimensions to the core face). Please take that one first. The diff here includes its commits until it lands. #971 builds on this one.
+
 ## In short
 
 Today, when you make a floor with Pick Walls, BIMCraft already lets you choose the wall's finish face or its core face (Extend into wall (to core)), add an Offset, and flip to the other side. But once you press Finish, the floor forgets which wall each edge came from. Move the wall, or give it thicker siding, and the floor stays where it was.
@@ -8,7 +10,7 @@ This PR makes a picked floor edge remember its wall, the face it was picked on, 
 
 The payoff: a floor drawn to the face of stud stays on the stud however the walls change. That's how framed buildings are laid out. Agents get the same thing as a command, by naming the walls.
 
-Draft. Closes #680. Stacked on #955 (dimensions to the core face), which it builds on and which should merge first.
+Closes #680.
 
 ## What it adds
 
