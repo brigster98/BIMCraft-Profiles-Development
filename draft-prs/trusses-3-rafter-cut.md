@@ -1,9 +1,9 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 ## In short
 
-Where a sloped roof ends at the eave, the end of its rafters can be cut in different ways. Revit's Rafter Cut offers Plumb (straight up and down, the default), Two Cut - Plumb and Two Cut - Square, with a Fascia Depth for the two cuts. BimCraft only builds plumb eaves.
+Where a sloped roof ends at the eave, the end of its rafters can be cut in different ways: Plumb (straight up and down, the default), Two Cut - Plumb and Two Cut - Square, with a Fascia Depth for the two cuts. BimCraft only builds plumb eaves.
 
-This PR adds Rafter Cut and Fascia Depth to roofs by footprint. Two Cut - Plumb gives a plumb face as tall as the Fascia Depth, then cuts level back to the underside. Two Cut - Square gives a face square to the slope, then cuts level from its foot. A depth past the roof's thickness is kept as typed and built as the whole thickness, as Revit does. A depth of 0 is a knife edge.
+This PR adds Rafter Cut and Fascia Depth to roofs by footprint. Two Cut - Plumb gives a plumb face as tall as the Fascia Depth, then cuts level back to the underside. Two Cut - Square gives a face square to the slope, then cuts level from its foot. A depth past the roof's thickness is kept as typed and built as the whole thickness. A depth of 0 is a knife edge.
 
 The payoff: eaves are drawn the way the house is built, in 3D, plans and sections. Fascias and gutters can then hang where the roof really ends.
 
