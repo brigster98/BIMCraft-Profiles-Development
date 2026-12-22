@@ -2651,7 +2651,7 @@ pub static ALL: &[Command] = &[
         "tag",
         ui_msg!("Tag by Category"),
         &["TG"],
-        "{ids?: [id,…], label?, level?, view?, ceiling?, category?, offset?: [dx, dy], leader?, orientation?} tags elements with a field of theirs: a door's or \
+        "{ids?: [id,…], label?, level?, view?, ceiling?, category?, offset?: [dx, dy], leader?, orientation?, family?: name | {family, type?, params?}} tags elements with a field of theirs: a door's or \
          window's mark, a room's name, else the type, or `label`, any field its category's schedule has (`Height`, `Area`, a \
          project parameter); doors, windows, walls, columns, components, floors, ceilings, roofs, toposolids, rooms, runs and stairs. `offset` \
          mm from the point it names (beside the wall for a door or window, else up and right); without ids, every door and window \
@@ -2664,7 +2664,10 @@ pub static ALL: &[Command] = &[
          tag is drawn there alone, pointing at its element's middle as the view sees it (a door's or window's half way up it), \
          `offset` along the view's line and up, mm (none: on a door or window, else up and right); it goes with its element, \
          and only what the view sees (along its line, between its clips, in its crop) is tagged; without ids, every door and \
-         window it sees not tagged in it yet, or of `category`, but none hidden behind something or edge-on (`ids` tags those)",
+         window it sees not tagged in it yet, or of `category`, but none hidden behind something or edge-on (`ids` tags those). `family` draws the tag with an annotation family instead of the \
+         built-in mark, in place of `label`: each of its parameters named as a field of what's tagged reads it (a `Nominal …` one \
+         reads the field without the word where there's none), or what `params` says for this tag. `Size Tag` is made the first \
+         time it's named: a door's or window's size, 3'-0\" x 5'-0\" as 3⁰5⁰ (900 x 2100 in a metric project), its Comments under it",
         tag,
     ),
     edit(
@@ -3314,7 +3317,7 @@ pub static ALL: &[Command] = &[
          and `end` at its end, one loop each), twist?: n (a Blend's top or a Swept Blend's end profile paired from its vertex n \
          on: Edit Vertices' Twist), code?: a script (Model by Code: its shape made by the code from the family's parameters, \
          in place of a sketch; see `model_by_code`)}], profile?: [sketch lines] (a profile family's cross-section: closed loops in its x and y, \
-         its origin what a sweep places, the host's face along y and the shape toward +x), symbols?: [{line?: [[x, y], …] | arc?: {centre: [x, y], radius, from?, to} | text?: {at: [x, y], height, value, align?: left|center|right, valign?: top|middle|bottom, text_type?, wrap?, angle?, parts?: [{parameter, prefix?, suffix?, sample?, break?}] (a label: its value becomes their {Parameter} text)} | dot?: {centre: [x, y], radius} | fill?: {rings: [[[x, y], …], …], type?, pattern?}, style?, color?: [r, g, b], visible?, visibility?: {coarse?, medium?, fine?}}], form?: {id | guid, …a \
+         its origin what a sweep places, the host's face along y and the shape toward +x), symbols?: [{line?: [[x, y], …] | arc?: {centre: [x, y], radius, from?, to} | text?: {at: [x, y], height, value, align?: left|center|right, valign?: top|middle|bottom, text_type?, wrap?, angle?, parts?: [{parameter, prefix?, suffix?, sample?, break?, format?: feet_inches}] (a label: its value becomes their {Parameter} text; `feet_inches` says a length as window and door sizes are, 3⁰ for 3'-0\", the inches small and raised), background?: transparent|opaque} | dot?: {centre: [x, y], radius} | fill?: {rings: [[[x, y], …], …], type?, pattern?}, style?, color?: [r, g, b], visible?, visibility?: {coarse?, medium?, fine?}}], form?: {id | guid, …a \
          form's fields}, text_types?: {name: {font?, size?, bold?, italic?, underline?, width_factor?, letter_spacing?, color?, border?, \
          border_offset?, border_pen?}} (an annotation family's own text types, the whole map replaced: a text's `text_type` \
          names one, else the project's of that name; its size is the text's height), groups?: [{guid?, name, symbols: [guid, …], \
@@ -18879,9 +18882,30 @@ fn dimension_edit(s: &mut Session, p: &Value, g: Guid) -> R {
     Ok(json!({"id": id, "values": values, "refs": refs}))
 }
 
+/// A tag's `family`: a name, or {family, type?, params?}; none without one. The [`crate::family::size_tag`] is made in the project
+/// the first time a tag names it.
+fn tag_family_param(c: &str, s: &mut Session, v: Option<&Value>) -> Result<Option<crate::headings::HeadingFamily>, String> {
+    if absent(v) {
+        return Ok(None);
+    }
+    let given = match v {
+        Some(Value::String(name)) => json!({"family": name.trim()}),
+        Some(v) => v.clone(),
+        None => return Ok(None),
+    };
+    let hf: crate::headings::HeadingFamily =
+        serde_json::from_value(given).map_err(|e| bad(c, format!("`family` is a family's name, or {{family, type?, params?}}: {e}")))?;
+    if hf.family == crate::family::size_tag::NAME && !s.model.families.contains_key(&hf.family) {
+        let f = crate::family::size_tag::starter(s.model.units).map_err(|e| bad(c, e))?;
+        s.model_mut().families.insert(hf.family.clone(), f);
+    }
+    Ok(Some(hf))
+}
+
 fn tag(s: &mut Session, p: &Value) -> R {
     let c = "tag";
-    only(c, p, &["ids", "id", "label", "level", "view", "ceiling", "category", "offset", "leader", "orientation"])?;
+    only(c, p, &["ids", "id", "label", "level", "view", "ceiling", "category", "offset", "leader", "orientation", "family"])?;
+    let family = tag_family_param(c, s, p.get("family"))?;
     let m = &s.model;
     let offset = point_opt(c, p, "offset")?;
     let leader = flag(c, p, "leader")?;
@@ -18953,6 +18977,7 @@ fn tag(s: &mut Session, p: &Value) -> R {
                 leader,
                 label: label.clone(),
                 orientation,
+                family: family.clone(),
             })
             .collect();
         let m = s.model_mut();
@@ -19004,6 +19029,7 @@ fn tag(s: &mut Session, p: &Value) -> R {
             leader,
             label: label.clone(),
             orientation,
+            family: family.clone(),
         })
         .collect();
     // A Model tag of what runs no way (a room, a floor) reads level: say so, as Revit leaves such tags to be turned by hand.

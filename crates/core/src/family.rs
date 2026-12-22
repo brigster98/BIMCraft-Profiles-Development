@@ -41,6 +41,7 @@ pub mod profile;
 pub mod purge;
 pub(crate) mod reload;
 pub mod select;
+pub mod size_tag;
 pub mod sketch;
 pub mod styles;
 pub mod title_block;
@@ -889,6 +890,9 @@ pub struct Label {
     /// is theirs as `{Parameter}` text ([`Label::parts_value`]), which a build from before parts letters the same.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<LabelPart>,
+    /// What lies behind its lettering: what is drawn there (transparent), or the paper (opaque). An annotation family's only.
+    #[serde(default, skip_serializing_if = "crate::size_text::LabelBackground::is_transparent")]
+    pub background: crate::size_text::LabelBackground,
 }
 
 /// One parameter a label shows: the family's parameter, words before and after its value, what the Family Editor shows when
@@ -906,6 +910,9 @@ pub struct LabelPart {
     pub sample: String,
     #[serde(default, rename = "break", skip_serializing_if = "std::ops::Not::not")]
     pub line_break: bool,
+    /// How its value, a length, is said: feet and small raised inches; none, a number of millimetres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<crate::size_text::PartFormat>,
 }
 
 /// The most parts a label shows.
@@ -1008,6 +1015,14 @@ impl Family {
     }
 }
 
+impl Family {
+    /// The parameters its labels show, by name.
+    pub(crate) fn shown_by_labels(&self) -> std::collections::BTreeSet<&str> {
+        let labels = self.symbols.iter().filter_map(|y| y.text.as_ref());
+        labels.flat_map(|l| fields(&l.value).unwrap_or_default().into_iter().chain(l.parts.iter().map(|p| p.parameter.as_str()))).collect()
+    }
+}
+
 /// What a label of no parameter says in the Family Editor.
 pub const EMPTY_LABEL: &str = "<Label>";
 
@@ -1034,7 +1049,14 @@ pub(crate) fn label_text(
     let mut broke = None;
     for p in &l.parts {
         // In the Family Editor, as Revit's, a part shows its Sample Value, else its parameter's name; in a project, its value.
-        let said = if samples {
+        // A length in a format shows the family's own value there, so its lettering is seen as it will be.
+        let sized = match (p.format, values.get(&p.parameter)) {
+            (Some(crate::size_text::PartFormat::FeetInches), Some(Val::Number(mm))) => Some(crate::size_text::feet_inches(*mm)),
+            _ => None,
+        };
+        let said = if let Some(sized) = sized.filter(|_| !samples || p.sample.trim().is_empty()) {
+            sized
+        } else if samples {
             if p.sample.trim().is_empty() { p.parameter.clone() } else { p.sample.clone() }
         } else {
             said_text_in(&format!("{{{}}}", p.parameter), values, parameters, false, placeholder)?
@@ -3245,6 +3267,12 @@ impl Family {
                     )));
                 }
                 part_words(p).map_err(said)?;
+                if p.format.is_some()
+                    && let Some(q) = self.parameters.iter().find(|q| q.name == p.parameter)
+                    && q.kind != Kind::Length
+                {
+                    return Err(said(format!("its format is for a length; `{}` is {}", q.name, q.kind.said())));
+                }
             }
             for name in fields(&label.value).map_err(|e| format!("symbol {}: {e}", i + 1))? {
                 if !self.reads(name) {

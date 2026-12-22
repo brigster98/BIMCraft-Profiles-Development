@@ -429,6 +429,9 @@ pub mod shortcuts;
 pub mod site;
 #[cfg(test)]
 mod site_tests;
+#[cfg(test)]
+mod size_tag_tests;
+pub mod size_text;
 pub mod skeleton;
 pub mod sketch;
 pub mod snap;

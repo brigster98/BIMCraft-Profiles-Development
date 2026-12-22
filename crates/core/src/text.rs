@@ -36,7 +36,7 @@ pub const MAX_NOTE: usize = 4000;
 /// From one line's top to the next, times the text size.
 pub const LINE_PITCH: f64 = 1.6;
 /// How far an italic letter leans: across, for each unit up.
-const SLANT: f32 = 0.2;
+pub(crate) const SLANT: f32 = 0.2;
 /// Spaces a tab is.
 const TAB: usize = 4;
 
@@ -875,6 +875,10 @@ pub struct Placed {
     pub x: f64,
     pub advance: f64,
     pub style: Style,
+    /// Its height, of the layout's size, and how far it stands above its line's baseline, of the size too: 1 and 0, but for a
+    /// size's feet and raised inches (`size_text.rs`).
+    pub scale: f64,
+    pub rise: f64,
 }
 
 /// A line of a note laid out: characters `start` up to `end` (its line break not among them), its `top` and `baseline` mm
@@ -920,7 +924,7 @@ pub fn layout(t: &TextType, text: &str, styles: &[Style]) -> Layout {
             let shape = shape(&face, ch);
             let advance = f64::from(shape.advance) * size * wf;
             let text_range = byte_start + byte..byte_start + byte + ch.len_utf8();
-            chars.push(Placed { index, text_range, shape, slant: face.slant, ch, x, advance, style });
+            chars.push(Placed { index, text_range, shape, slant: face.slant, ch, x, advance, style, scale: 1.0, rise: 0.0 });
             x += advance;
             if n + 1 < count {
                 x += letter;
@@ -996,7 +1000,8 @@ impl Layout {
             for c in &l.chars {
                 let s = &c.shape;
                 let slant = if c.slant { SLANT } else { 0.0 };
-                let (x0, base) = (c.x as f32, l.baseline as f32);
+                let (x0, base) = (c.x as f32, (l.baseline - c.rise * self.size) as f32);
+                let size = size * c.scale as f32;
                 let at = |&(gx, gy): &(f32, f32)| (x0 + (gx * wf + slant * gy) * size, base - gy * size);
                 if !s.fill.is_empty() {
                     out.fill.push(s.fill.iter().map(|r| r.iter().map(at).collect()).collect());

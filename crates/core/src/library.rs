@@ -1777,6 +1777,12 @@ impl crate::model::Element {
             // A framing member's material is the library's, as a run's type's is.
             Element::FramingMember(mb) if !mb.material.trim().is_empty() => f(&Kind::Material, &mut mb.material),
             Element::Tag(t) => {
+                if let Some(hf) = &mut t.family {
+                    match &mut hf.type_name {
+                        Some(type_name) => family_and_type(&mut hf.family, type_name, f),
+                        None => f(&Kind::Family, &mut hf.family),
+                    }
+                }
                 if let Some(label) = &mut t.label {
                     f(&Kind::Parameter, label);
                 }

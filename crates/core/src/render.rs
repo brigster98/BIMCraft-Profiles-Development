@@ -10093,17 +10093,32 @@ pub(crate) fn annotation_marks(
                 valign,
                 wrap,
                 angle: own_angle,
+                sized,
+                background,
                 ..
             } => {
                 let anchor = place.text(*label_at);
                 let turned = text_angle + own_angle;
-                let typed = text_type.as_deref().and_then(|n| family.text_type(m, n));
+                let named = text_type.as_deref().and_then(|n| family.text_type(m, n));
+                if let (None, Some(n)) = (named, text_type) {
+                    note_once(d, format!("annotation `{name}`: there's no text type `{n}`; its lettering is used"));
+                }
+                let opaque = !background.is_transparent();
+                // A size, or a label over the paper, in the family's own lettering is laid out as a text type of it would be.
+                let own_type = (named.is_none() && (*sized || opaque)).then(|| own_lettering(*height));
+                let typed = named.or(own_type.as_ref());
                 let color = own(*i).or(typed.map(|t| t.color)).map_or(INK, |[r, g, b]| Rgb(r, g, b));
                 match typed {
                     Some(t) => {
-                        let (layout, along, down) = typed_label(t, text, *wrap, *align, *valign);
+                        let (layout, along, down) = typed_label(t, text, *wrap, *align, *valign, *sized);
                         let at = NoteFrame { at: d.view.px(anchor), k: px_per_unit as f32, angle: -(turned.to_radians() as f32) };
                         let frame = NoteFrame { at: at.px((-along, -down)), ..at };
+                        if opaque {
+                            for [l, top, r, b] in crate::size_text::backgrounds(&layout) {
+                                let ring = [(l, top), (r, top), (r, b), (l, b)].into_iter().map(|p| frame.px(p)).collect();
+                                d.push(Prim::Fill { rings: vec![ring], color: PAPER });
+                            }
+                        }
                         lettering(d, &layout, frame, color);
                         if t.border {
                             let [l, top, r, b] = layout.frame(t.border_offset);
@@ -10112,9 +10127,6 @@ pub(crate) fn annotation_marks(
                         }
                     }
                     None => {
-                        if let Some(n) = text_type {
-                            note_once(d, format!("annotation `{name}`: there's no text type `{n}`; its lettering is used"));
-                        }
                         let (sin, cos) = turned.to_radians().sin_cos();
                         for line in crate::family::lettering(text, *label_at, *height, *align) {
                             let pts: Vec<P2> = line
@@ -10133,6 +10145,11 @@ pub(crate) fn annotation_marks(
     }
 }
 
+/// The family's own stroke lettering, its capitals `height` tall, as a text type.
+fn own_lettering(height: f64) -> crate::text::TextType {
+    crate::text::TextType { font: crate::text::LETTERING.into(), size: height, ..Default::default() }
+}
+
 /// A label lettered in text type `t`: its layout, its lines aligned by `align` and wrapped at `wrap`, and its point in the
 /// layout's millimetres (x right, y down from its top left): how far along its widest line, and how far down (its top, middle
 /// or bottom by `valign`).
@@ -10142,12 +10159,17 @@ fn typed_label(
     wrap: Option<f64>,
     align: crate::family::Align,
     valign: crate::family::VAlign,
+    sized: bool,
 ) -> (crate::text::Layout, f64, f64) {
     let shown = match wrap {
         Some(w) => wrap_text(t, text, w),
         None => text.to_string(),
     };
-    let mut layout = crate::text::layout(t, &shown, &crate::text::styles(t, &shown, false, &[]));
+    let mut layout = if sized {
+        crate::size_text::layout(t, &shown)
+    } else {
+        crate::text::layout(t, &shown, &crate::text::styles(t, &shown, false, &[]))
+    };
     let along = align_lines(&mut layout, align);
     let down = match valign {
         crate::family::VAlign::Top => 0.0,
@@ -10223,11 +10245,15 @@ pub fn annotation_label_layout(
     family: &crate::family::Family,
     mark: &crate::family::annotation::PaperMark,
 ) -> Option<(crate::text::Layout, NoteFrame)> {
-    let crate::family::annotation::PaperMark::Label { at, text, align, text_type, valign, wrap, angle, .. } = mark else {
+    let crate::family::annotation::PaperMark::Label { at, height, text, align, text_type, valign, wrap, angle, sized, background, .. } =
+        mark
+    else {
         return None;
     };
-    let t = text_type.as_deref().and_then(|n| family.text_type(m, n))?;
-    let (layout, along, down) = typed_label(t, text, *wrap, *align, *valign);
+    // In the family's own lettering only a size or an opaque label is laid out as one ([`annotation_marks`]).
+    let own = (*sized || !background.is_transparent()).then(|| own_lettering(*height));
+    let t = text_type.as_deref().and_then(|n| family.text_type(m, n)).or(own.as_ref())?;
+    let (layout, along, down) = typed_label(t, text, *wrap, *align, *valign, *sized);
     let point = NoteFrame { at: (at.0 as f32, -at.1 as f32), k: 1.0, angle: -(angle.to_radians() as f32) };
     Some((layout, NoteFrame { at: point.px((-along, -down)), ..point }))
 }
@@ -10676,11 +10702,15 @@ fn tag_turn_in(m: &Model, t: &Tag, v: &Section) -> f64 {
 /// `turn` degrees counter-clockwise on the view, its box or hexagon with it.
 fn tag_at(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms, anchor: P2, turn: f64) {
     let head = anchor + t.offset;
+    if let Some(hf) = &t.family {
+        tag_family(d, m, t, hf, rooms, [anchor, head], turn);
+        return;
+    }
     if t.leader {
         d.line(&[anchor, head], Pen::PROJECTION, INK, false);
     }
-    let text = m.tag_text_with(t, rooms);
     let (x, y) = d.view.px(head);
+    let text = m.tag_text_with(t, rooms);
     let from = d.prims.len();
     let (w, h) = ((font::width(&text, 10.0) / 2.0 + 5.0).max(8.0), 8.0);
     let local = if matches!(m.elements.get(t.host), Some(Element::Window(_))) {
@@ -10698,6 +10728,65 @@ fn tag_at(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms, anch
     }
     d.text_turned(&text, (x, y), 10.0, -(turn.to_radians() as f32), INK);
     d.grow(from, (x, y));
+}
+
+/// Tag `t` as its annotation family `hf` draws it, the family's origin on its head, turned `turn` degrees and as big on paper as
+/// the family is, its labels read from its host ([`Model::tag_values`]). Its leader stops at the lettering.
+fn tag_family(
+    d: &mut Drawing,
+    m: &Model,
+    t: &Tag,
+    hf: &crate::headings::HeadingFamily,
+    rooms: &crate::rooms::Rooms,
+    [anchor, head]: [P2; 2],
+    turn: f64,
+) {
+    let Some(family) = m.families.get(&hf.family) else { return };
+    let values = match m.tag_values(t, rooms) {
+        Ok(v) => v,
+        Err(e) => {
+            note_once(d, format!("tag: {e}"));
+            return;
+        }
+    };
+    // One paper millimetre of the family is as many model ones as the view's annotation says, as any tag's lettering.
+    let paper = f64::from(d.px(sheet::DENSITY as f32)) / d.view.scale;
+    let k = if family.paper_scale() && paper.is_finite() { paper } else { 1.0 };
+    if t.leader {
+        // The leader in the family's own axes and millimetres, cut where it meets a label's box.
+        let (sin, cos) = turn.to_radians().sin_cos();
+        let v = (anchor - head) * (1.0 / k);
+        let to = P2(v.0 * cos + v.1 * sin, -v.0 * sin + v.1 * cos);
+        let from = crate::family::annotation::marks(family, &values)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|mark| annotation_label_corners(m, family, mark))
+            .filter_map(|corners| leaves(&corners, to))
+            .fold(0.0, f64::max);
+        if from < 1.0 {
+            d.line(&[anchor, head + (anchor - head) * from], Pen::PROJECTION, INK, false);
+        }
+    }
+    annotation_marks(d, m, &hf.family, family, &values, head, turn, false, k);
+}
+
+/// How far along the line from the origin to `to` it leaves the upright box round `corners`, 0 to 1; none when it misses it.
+fn leaves(corners: &[P2; 4], to: P2) -> Option<f64> {
+    let lo = corners.iter().fold(P2(f64::INFINITY, f64::INFINITY), |a, p| P2(a.0.min(p.0), a.1.min(p.1)));
+    let hi = corners.iter().fold(P2(f64::NEG_INFINITY, f64::NEG_INFINITY), |a, p| P2(a.0.max(p.0), a.1.max(p.1)));
+    let (mut enter, mut leave) = (0.0f64, 1.0f64);
+    for (d, a, b) in [(to.0, lo.0, hi.0), (to.1, lo.1, hi.1)] {
+        if d.abs() < 1e-9 {
+            if a > 0.0 || b < 0.0 {
+                return None;
+            }
+            continue;
+        }
+        let (p, q) = (a / d, b / d);
+        enter = enter.max(p.min(q));
+        leave = leave.min(p.max(q));
+    }
+    (enter <= leave).then_some(leave)
 }
 
 /// A circuit in the plan of its board's level: its home run, a dashed line from its first device toward the board (up to 800 mm,

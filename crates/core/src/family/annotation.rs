@@ -42,6 +42,9 @@ pub enum PaperMark {
         /// Its box's height; none, as tall as its lettering. Nothing is drawn of it.
         box_height: Option<f64>,
         angle: f64,
+        /// A size's figures are lettered as one: the feet tall, the inches small and raised (`size_text.rs`).
+        sized: bool,
+        background: crate::size_text::LabelBackground,
     },
     /// A Filled or Masking Region: its sketch lines and what they close into, as a drafting filled region's ([`super::Fill::shape`]),
     /// its type, and the line style its boundary is drawn in (none, invisible).
@@ -109,7 +112,9 @@ pub fn marks_indexed<'a>(family: &'a Family, values: &BTreeMap<String, Val>) -> 
             }
             let angle = l.angle.as_ref().map(&mut n).transpose()?.unwrap_or(0.0);
             let (align, text_type, valign) = (l.align, l.text_type.clone(), l.valign);
-            out.push((i, PaperMark::Label { at, height, text, align, text_type, valign, wrap, box_height, angle }));
+            let sized = l.parts.iter().any(|p| p.format.is_some());
+            let background = l.background;
+            out.push((i, PaperMark::Label { at, height, text, align, text_type, valign, wrap, box_height, angle, sized, background }));
             continue;
         }
         let mut pts = Vec::new();
@@ -154,17 +159,21 @@ impl PaperMark {
         match self {
             PaperMark::Line { pts, style } => PaperMark::Line { pts: pts.iter().map(|p| f(*p)).collect(), style: style.clone() },
             PaperMark::Dot { centre, radius } => PaperMark::Dot { centre: f(*centre), radius: *radius },
-            PaperMark::Label { at, height, text, align, text_type, valign, wrap, box_height, angle } => PaperMark::Label {
-                at: f(*at),
-                height: *height,
-                text: text.clone(),
-                align: *align,
-                text_type: text_type.clone(),
-                valign: *valign,
-                wrap: *wrap,
-                box_height: *box_height,
-                angle: angle + r.turn,
-            },
+            PaperMark::Label { at, height, text, align, text_type, valign, wrap, box_height, angle, sized, background } => {
+                PaperMark::Label {
+                    at: f(*at),
+                    height: *height,
+                    text: text.clone(),
+                    align: *align,
+                    text_type: text_type.clone(),
+                    valign: *valign,
+                    wrap: *wrap,
+                    box_height: *box_height,
+                    angle: angle + r.turn,
+                    sized: *sized,
+                    background: *background,
+                }
+            }
             PaperMark::Fill { shape, type_name, style } => {
                 PaperMark::Fill { shape: shape.map(f), type_name: type_name.clone(), style: style.clone() }
             }
@@ -224,8 +233,10 @@ pub fn bounds(family: &Family, values: &BTreeMap<String, Val>) -> Result<Option<
                 at(P2(centre.0 - radius, centre.1 - radius));
                 at(P2(centre.0 + radius, centre.1 + radius));
             }
-            PaperMark::Label { at: p, height, text, wrap, box_height, align, valign, angle, .. } => {
+            PaperMark::Label { at: p, height, text, wrap, box_height, align, valign, angle, sized, .. } => {
+                let own = || crate::text::TextType { font: crate::text::LETTERING.into(), size: height, ..Default::default() };
                 let wide = wrap
+                    .or_else(|| sized.then(|| crate::size_text::layout(&own(), &text).width))
                     .unwrap_or_else(|| lettering(&text, P2(0.0, 0.0), height, Align::Left).iter().flatten().fold(0.0, |w, q| w.max(q.0)));
                 match box_height {
                     // A box given its height: its corners.

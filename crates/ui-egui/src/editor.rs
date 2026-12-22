@@ -456,6 +456,8 @@ struct SymbolText {
     wrap: String,
     /// Its box's height; blank, as tall as its lettering. Its grips resize it.
     box_height: String,
+    /// What lies behind a text's lettering.
+    background: bimcraft_core::size_text::LabelBackground,
     /// Its Rotation, degrees, a number or a formula; blank, level.
     angle: String,
     /// A label's parts (Edit Label); none, a text, which `value` says.
@@ -493,6 +495,7 @@ impl SymbolText {
             valign: bimcraft_core::family::VAlign::Middle,
             wrap: String::new(),
             box_height: String::new(),
+            background: Default::default(),
             angle: String::new(),
             parts: Vec::new(),
             visible: String::new(),
@@ -557,6 +560,7 @@ impl SymbolText {
             t.text_type = l.text_type.clone().unwrap_or_default();
             t.valign = l.valign;
             t.wrap = l.wrap.as_ref().map(expr_text).unwrap_or_default();
+            t.background = l.background;
             t.box_height = l.box_height.as_ref().map(expr_text).unwrap_or_default();
             t.angle = l.angle.as_ref().map(expr_text).unwrap_or_default();
             // A label's parts; an older family's `{Parameter}` text opens as the parts that say it the same, which Edit Label
@@ -608,6 +612,7 @@ impl SymbolText {
                     wrap: (!self.wrap.trim().is_empty()).then(|| text_expr(&self.wrap)),
                     box_height: (!self.box_height.trim().is_empty()).then(|| text_expr(&self.box_height)),
                     angle: (!self.angle.trim().is_empty()).then(|| text_expr(&self.angle)),
+                    background: self.background,
                 }),
                 ..base
             },
@@ -2869,6 +2874,7 @@ mod tests {
                 valign: bimcraft_core::family::VAlign::Middle,
                 wrap: None,
                 box_height: None,
+                background: Default::default(),
                 angle: None,
                 parts: vec![bimcraft_core::family::LabelPart { parameter: "Circuit".into(), prefix: "C".into(), ..Default::default() }],
             }),

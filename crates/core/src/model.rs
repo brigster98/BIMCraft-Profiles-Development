@@ -360,6 +360,9 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// 24 also: a view's detail elements (detail items, detail lines, filled regions, repeating details) may hold an `order`
 /// (`arrange`, `draw_order.rs`), left out of a file at 0. An earlier reader of 24 lists it as left out and draws them as
 /// it always has; a file without it needs no step.
+/// 24 also: a tag may be drawn by an annotation family (`Tag.family`), a label's part may say a length in feet and small raised
+/// inches (`LabelPart.format`), and a label may stand on the paper (`Label.background`). An earlier reader of 24 leaves each
+/// out, drawing the tag's built-in mark and the size in millimetres; a file without them needs no step.
 pub const FORMAT: u32 = 24;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
@@ -2782,6 +2785,10 @@ pub struct Tag {
     /// How its lettering lies (Revit's Orientation): level or upright in its view, or along what it names.
     #[serde(default, skip_serializing_if = "TagOrientation::is_horizontal")]
     pub orientation: TagOrientation,
+    /// The annotation family that draws it, its labels reading what it tags by their parameters' names ([`Model::tag_values`]);
+    /// none, the built-in mark, which shows `label`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub family: Option<crate::headings::HeadingFamily>,
 }
 
 /// How a tag's lettering lies: level in its view (the default), upright in it, or along what it names in the model (its host's
@@ -11952,11 +11959,54 @@ impl Model {
 
     /// [`Model::tag_text`], a room's boundary found among `rooms`.
     pub fn tag_text_with(&self, t: &Tag, rooms: &crate::rooms::Rooms) -> String {
+        if let Some(family) = t.family.as_ref().and_then(|hf| self.families.get(&hf.family)) {
+            let marks = self.tag_values(t, rooms).and_then(|v| crate::family::annotation::marks(family, &v)).unwrap_or_default();
+            let said = marks.into_iter().filter_map(|mark| match mark {
+                crate::family::annotation::PaperMark::Label { text, .. } if !text.trim().is_empty() => Some(text),
+                _ => None,
+            });
+            return said.collect::<Vec<_>>().join("\n");
+        }
         let field = t.label.clone().or_else(|| self.elements.get(t.host).map(|e| Tag::usual(e.category()).to_string()));
         field
             .and_then(|f| crate::schedule::field_text_with(self, t.host, &f, rooms))
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "?".into())
+    }
+
+    /// What tag `t`'s family is drawn with: its type's values, over them what its host says of each parameter it names as a
+    /// schedule of its category does (`Width`, `Mark`, a project parameter's), and over those the tag's own `params`. A
+    /// `Nominal …` parameter its host has none of reads the one without the word, so a size is the unit's where the project
+    /// says it and the opening's elsewhere. A number a label shows that its host doesn't have is `?`, never the family's own.
+    pub fn tag_values(&self, t: &Tag, rooms: &crate::rooms::Rooms) -> Result<BTreeMap<String, crate::family::Val>, String> {
+        use crate::family::Val;
+        let Some(hf) = &t.family else { return Ok(BTreeMap::new()) };
+        let heading = crate::headings::Heading { family: t.family.clone(), ..Default::default() };
+        let mut values = self.heading_values(&heading, &BTreeMap::new(), "")?;
+        let Some(family) = self.families.get(&hf.family) else { return Ok(values) };
+        let Some(host) = self.elements.get(t.host) else { return Ok(values) };
+        let fields = crate::schedule::fields(self, host.category());
+        let shown = family.shown_by_labels();
+        for p in family.parameters.iter().filter(|p| !hf.params.contains_key(&p.name)) {
+            let names = [Some(p.name.as_str()), p.name.strip_prefix("Nominal ")];
+            let has = |name: &&str| fields.iter().any(|(n, _)| n == name);
+            let given = names.into_iter().flatten().filter(has).find_map(|name| {
+                if p.kind.text() {
+                    crate::schedule::field_text_with(self, t.host, name, rooms).map(Val::Text)
+                } else {
+                    crate::schedule::field_value_with(self, t.host, name, rooms).and_then(|(_, v)| v.as_f64()).map(Val::Number)
+                }
+            });
+            let known = names.into_iter().flatten().any(|name| has(&name));
+            let v = match given {
+                Some(v) => v,
+                None if p.kind.text() && known => Val::Text(String::new()),
+                None if !p.kind.text() && shown.contains(p.name.as_str()) => Val::Text("?".into()),
+                None => continue,
+            };
+            values.insert(p.name.clone(), v);
+        }
+        Ok(values)
     }
 
     /// The line of column `e` that `face` names: its centre line along its angle, the line across
@@ -16712,6 +16762,20 @@ impl Model {
                         let names: Vec<String> = fields.into_iter().map(|(name, _)| name).collect();
                         return Err(format!("{who}: {cat} {} has no field `{label}`; its fields are: {}", t.host, names.join(", ")));
                     }
+                }
+                if let Some(hf) = &t.family {
+                    if t.label.is_some() {
+                        return Err(format!("{who}: its family says what it shows; give it a `label` or a `family`, not both"));
+                    }
+                    if !hf.bindings.is_empty() || hf.offset != [0.0, 0.0] {
+                        return Err(format!(
+                            "{who}: its family reads its host by its parameters' names and stands at its offset; it takes no `bindings` or \
+                             `offset` of the family's"
+                        ));
+                    }
+                    let heading = crate::headings::Heading { family: Some(hf.clone()), ..Default::default() };
+                    heading.check(&who, &[])?;
+                    self.check_heading_family(&heading, &who)?;
                 }
                 point(&format!("{who} offset"), t.offset)?;
             }

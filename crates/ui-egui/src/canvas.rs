@@ -7700,6 +7700,7 @@ impl BimApp {
                         leader: self.tag_leader,
                         label,
                         orientation: self.tag_orientation,
+                        family: None,
                     }));
                 }
                 return;
