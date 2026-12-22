@@ -23,8 +23,9 @@ The fascia it builds on is in `main` (batch 19).
   - A roof whose footprint is drawn again takes each lock to the edge its line still lies along, even when the outline starts from another corner, and otherwise to the edge's new number (`fascia::remap_edges`).
   - A copied or pasted soffit keeps a lock only while its line still lies along the host. Otherwise it locks to what it lies along now (the roof copied with it) or lets go. It is never pulled back to the original roof.
   - A deleted host leaves its line where it was, unlocked.
+  - A flipped wall keeps the soffit on the side it was on: the lock takes the face now there.
   - `modify {locks}` and `edit_boundary {picked, unlocked}` lock and unlock lines.
-- **Height Offset From Level sets the underside** (a 4" soffit at 10'-0" has its bottom face at 10'-0"). The top is the type's thickness above it, measured plumb across the slope.
+- **Height Offset From Level sets the underside** (a 4" soffit at 10'-0" has its bottom face at 10'-0"). The top is the type's thickness above it, measured plumb across the slope. Without an `offset`, a soffit picked on a roof starts at the underside of the first eave picked, otherwise at its level.
 - **Slope**: `slope` in degrees along a slope `arrow`, or a sketch line with `defines_slope`. The slope is capped at ±75°, as a roof's is.
 - **Soffit types** (`types.soffit`, `type {category: soffit}`): layered like floor types. A new project has `Soffit - 19mm`, a 3/4" board.
 - **Drawn**:
@@ -45,6 +46,9 @@ The fascia it builds on is in `main` (batch 19).
   - The Draw panel starts with Boundary Line and Slope Arrow, and the shapes are followed by Pick Walls and Pick Roof Edges.
   - Pick Roof Edges lights the roof edge under the cursor along its whole length in the pre-selection colour, with no halftone preview, and a click puts a line on it.
   - Pick Walls takes the finish face on the clicked side. With the Options Bar's Extend into wall (to core) it takes the core face, and Offset is measured from whichever face is taken.
+  - One eave's strip needs four picks and no trims: a wall picked across two roof edges that the eave between them already joins runs on to both, and they are cut there. A ring of picks round a whole house is left as picked.
+  - The first eave picked sets Height Offset From Level to its underside, until a height is typed. Picking an eave at another height says which one the soffit stays at, and the next sketch starts at 0 again.
+  - Started in a 3D view or a section, the tool says in the error box to open a plan. An Undo in a sketch clears the error it answers.
   - The Options Bar has Height Offset From Level, a Lock checkbox (whether picks come in locked), and the Slope while a slope arrow is drawn.
   - The line just picked, and each selected line that lies along a roof edge or wall face, shows a padlock outside the loop. It is shut when locked and open on a drawn line, and a click on it switches. What the line lies along is drawn dashed.
   - Properties lists Level, Height Offset From Level, Slope, Perimeter, Area, Volume and Thickness.
@@ -80,10 +84,12 @@ A slope arrow, and the soffit in 3D:
 
 ## Tests
 
-- `bimcraft-core` on the tip: the 64 soffit, fascia, gutter and `hostile_params_never_panic_or_break_the_model` tests pass, and `agent_docs` passes. The soffit tests include four for review findings: a pick locked to the roof picked when another roof's edge lines up with it, a wall pick next to a far roof in line with it, a copied soffit (alone, and with its roof), and a roof outline given again from another corner. Two more check that a soffit is left alone when nothing it is locked to changed (all 20 soffit tests pass on the tip).
-- `bimcraft-ui-egui`: the whole library passed before the gutter branch was merged in (2,990 passed; the 7 tests that need a graphics card fail in the cloud machine, as on main). On the tip, after the sketch ribbon was moved to its own PR, the 397 soffit, sketch, pick and contour tests pass.
+On the tip:
 
-`cargo fmt --check` is clean, and `cargo +1.100 clippy --workspace --all-targets -- -D warnings` (the toolchain upstream CI uses) is clean.
+- `bimcraft-core`: the whole suite passes, 4,933 unit tests (the sweep of bad input over every command among them) and 322 integration tests. 20 of them are the soffit's: locks following their hosts, a flipped wall, copies, a roof outline given again, and the height an eave gives.
+- `bimcraft-ui-egui`: 3,120 pass. The 7 that fail need a graphics card, which the machine they ran on doesn't have.
+
+`cargo fmt --check`, `cargo +1.100 clippy --workspace --all-targets -- -D warnings` (the toolchain upstream CI uses) and `cargo i18n check` are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
