@@ -38,6 +38,7 @@ fn prims(s: &Session, id: u64) -> Vec<Prim> {
 fn a_tag_of_a_type_says_its_parts_with_their_words_and_leaves_out_what_has_no_value() {
     let mut s = Session::new();
     let (_, d) = door(&mut s);
+    run(&mut s, "parameter", json!({"name": "Comments", "categories": ["door"]}));
     run(
         &mut s,
         "tag_type",
@@ -48,11 +49,11 @@ fn a_tag_of_a_type_says_its_parts_with_their_words_and_leaves_out_what_has_no_va
     );
     let t = placed(&mut s, d, "Door Full");
     assert_eq!(s.model.tag_text(&tag(&s, t)), "NO. D-101\n900 x 2100");
-    run(&mut s, "modify", json!({"id": d, "comments": "EXISTING"}));
+    run(&mut s, "modify", json!({"id": d, "params": {"Comments": "EXISTING"}}));
     assert_eq!(s.model.tag_text(&tag(&s, t)), "NO. D-101\n(EXISTING)\n900 x 2100");
     // Nothing to say at all is a question, as in a tag of no type.
     run(&mut s, "tag_type", json!({"name": "Said", "of": "door", "parts": [{"parameter": "Comments", "prefix": "("}]}));
-    run(&mut s, "modify", json!({"id": d, "comments": ""}));
+    run(&mut s, "modify", json!({"id": d, "params": {"Comments": ""}}));
     run(&mut s, "modify", json!({"id": t, "type": "Said"}));
     assert_eq!(s.model.tag_text(&tag(&s, t)), "?");
 }
