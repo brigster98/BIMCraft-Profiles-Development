@@ -2265,9 +2265,12 @@ mod hostile_tests {
     fn a_sketch_kept_with_too_many_pieces_is_refused_by_the_model_as_the_command_refuses_it() {
         let mut s = Session::new();
         let f = s.execute("floor", &json!({"boundary": [[0, 0], [4000, 0], [4000, 4000], [0, 4000]]})).unwrap()["id"].clone();
+        // What any edit takes: the starter fascia and gutter profiles are looked over with it.
+        let (r, any) = timed(&mut s, "modify", &json!({"id": f, "offset": 100}));
+        assert!(r.is_ok(), "{r:?}");
         let (r, steps) = timed(&mut s, "modify", &json!({"id": f, "sketch": circles(100, 1.0e6, 1000.0)}));
         assert!(r.unwrap_err().contains("straight pieces"));
-        assert!(steps <= 1_000, "{steps} steps");
+        assert!(any <= 10_000 && steps <= any + 1_000, "{steps} steps, {any} for any edit");
     }
 
     #[test]

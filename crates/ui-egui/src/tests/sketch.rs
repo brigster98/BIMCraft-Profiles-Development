@@ -623,7 +623,7 @@ fn picked_walls_on_different_faces_close_their_corners() {
     let mut h = app(&core_box());
     press(&mut h, "Floor");
     press(&mut h, "Pick Walls");
-    press(&mut h, "Extend into wall (to core)");
+    press(&mut h, "Extend Into Wall");
     // The south and west walls on their outer finish faces, the other two on their inner ones.
     for p in [P2(4000.0, -50.0), P2(7950.0, 3000.0), P2(4000.0, 5950.0), P2(-50.0, 3000.0)] {
         click(&mut h, p);
