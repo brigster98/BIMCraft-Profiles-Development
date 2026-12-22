@@ -617,6 +617,42 @@ fn drawn_tile_shots() {
     }
 }
 
+/// Screenshots for a look (not a check) of a brick house's south elevation under a scale-patterned roof, light and dark, as it
+/// is and with a wall selected: `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui surface_pattern_shots -- --ignored`.
+#[test]
+#[ignore]
+fn surface_pattern_shots() {
+    let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    let house = r#"fill_pattern {"name": "Bond", "target": "model", "lines": [{"angle": 0, "spacing": 75}, {"angle": 90, "spacing": 100, "shift": 75, "dashes": [75, -75]}]}
+fill_pattern {"name": "Scale", "target": "model", "tile": {"repeat": {"kind": "grid", "across": [300, 0], "up": [150, 150]}, "marks": [{"kind": "line", "pen": 2, "curve": {"start": [0, 150], "end": [300, 150], "arc": 180}}]}}
+material {"name": "Bricks", "color": [190, 110, 90], "surface": "Bond"}
+material {"name": "Shingles", "color": [120, 120, 120], "surface": "Scale"}
+type {"category": "wall", "name": "Bricks", "layers": [{"function": "finish", "material": "Bricks", "thickness": 100}, {"function": "structure", "thickness": 200}]}
+type {"category": "roof", "name": "Shingles", "layers": [{"function": "finish", "material": "Shingles", "thickness": 20}, {"function": "structure", "thickness": 180}]}
+wall {"points": [[0, 0], [0, 6000], [9000, 6000], [9000, 0]], "closed": true, "type": "Bricks", "height": 3000}
+roof {"boundary": [[0, 0], [9000, 0], [9000, 6000], [0, 6000]], "type": "Shingles", "slope": 35, "overhang": 400, "offset": 0}
+window {"at": [2500, 0]}
+window {"at": [6500, 0]}
+elevation {"facing": "south", "name": "South"}"#;
+    for (name, dark) in [("light", false), ("dark", true)] {
+        let mut h = super::software::drawn(house, crate::style::Profile::Rev, dark, false);
+        let elevation = ids(&h, "elevation")[0];
+        let wall =
+            ids(&h, "wall").into_iter().find(|w| h.state().session.model.wall(*w).is_some_and(|w| w.start.1 == 0.0 && w.end.1 == 0.0));
+        h.state_mut().open_sheet(Sheet::Section(elevation));
+        for (what, selection) in [("elevation", None), ("selected", wall)] {
+            h.state_mut().selection = selection.into_iter().collect();
+            // The elevation is drawn on a thread of its own.
+            for _ in 0..60 {
+                h.step();
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            h.render().unwrap().save(std::path::Path::new(&folder).join(format!("{what}-{name}.png"))).unwrap();
+        }
+    }
+}
+
 #[test]
 fn escape_while_picking_brings_the_dialog_back_and_nothing_picked_says_so() {
     let mut h = app(BOX);
