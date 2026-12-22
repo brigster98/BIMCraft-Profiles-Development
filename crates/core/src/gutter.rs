@@ -139,14 +139,14 @@ fn origin(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>) ->
 /// [`origin`], with the corners of the fascia along eave `k` worked out already (`all`, [`crate::fascia::corners`]): what
 /// the Gutter tool's hover asks of every corner of an eave, which works the fascia's profile out once for them all.
 fn origin_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>, all: &[(f64, f64)]) -> (f64, f64) {
-    let eave = m.roof_eave_height(r);
+    // Where the roof's Rafter Cut puts its eave, as a fascia's origin; a gutter hangs level there, never tilted to the slope.
+    let eave = |at| {
+        let o = crate::fascia::eave_origin(m, r, k, at);
+        (-o.inward, o.z)
+    };
     match on {
-        GutterOn::Bottom => (0.0, eave),
-        GutterOn::Top => {
-            let thickness = m.types.roof.get(&r.type_name).map_or(0.0, |t| t.thickness);
-            let slope = if r.slope == 0.0 { 0.0 } else { r.edge_slopes().get(k).copied().unwrap_or(r.slope) };
-            (0.0, eave + thickness / slope.to_radians().cos().max(1e-6))
-        }
+        GutterOn::Bottom => eave(crate::fascia::FasciaAt::Bottom),
+        GutterOn::Top => eave(crate::fascia::FasciaAt::Top),
         GutterOn::Fascia => {
             let outer = || {
                 all.iter().copied().fold(None, |b: Option<(f64, f64)>, q| match b {
@@ -154,7 +154,7 @@ fn origin_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usiz
                     _ => Some(q),
                 })
             };
-            corner.and_then(|c| all.get(c).copied()).or_else(outer).unwrap_or((0.0, eave))
+            corner.and_then(|c| all.get(c).copied()).or_else(outer).unwrap_or_else(|| eave(crate::fascia::FasciaAt::Bottom))
         }
     }
 }

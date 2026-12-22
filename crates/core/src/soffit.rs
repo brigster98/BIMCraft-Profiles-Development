@@ -420,6 +420,7 @@ impl Model {
     fn soffit_underside(&self, so: &Soffit) -> Floor {
         Floor {
             imported: None,
+            framing_edits: Vec::new(),
             type_name: String::new(),
             level: so.level,
             boundary: crate::model::ccw(&so.boundary),

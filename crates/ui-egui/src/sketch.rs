@@ -538,6 +538,13 @@ impl Sketch {
             if line.curve == face {
                 return true;
             }
+            // Still on its wall's face, shorter or longer: it follows the wall as it did.
+            if m.elements.guid(p.wall).is_some_and(|wall| {
+                let picked = bimcraft_core::pick_walls::Picked { wall, face: p.face, offset: p.offset };
+                bimcraft_core::pick_walls::lies_on_face(m, &picked, &line.curve)
+            }) {
+                return true;
+            }
             if line.curve.kind() != "line" || face.kind() != "line" {
                 return false;
             }

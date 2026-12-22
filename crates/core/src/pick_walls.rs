@@ -389,6 +389,10 @@ pub(crate) fn follow(s: &mut crate::engine::Session, before: &Model) -> Result<V
         for (id, e) in changes {
             model.elements.insert(id, e);
         }
+        // A fascia or a gutter left on no edge takes its id and GUID out of the library.
+        if !s.model.library_in_step() {
+            s.model_mut().sync_library();
+        }
     }
     Ok(said)
 }
@@ -399,7 +403,7 @@ fn follows(e: Option<&Element>) -> bool {
 }
 
 /// Roof `old` on its sketch's `lines` as they follow their walls, solved into `outer` and `courtyards`: what each edge held
-/// (its slope, plate offset, being a gable) stays with the edge made from the same line, as Revit's footprint lines keep
+/// (its slope, plate offset, being a gable, its fascias and gutters) stays with the edge made from the same line, as Revit's footprint lines keep
 /// their properties when a wall moves them; an edge of a line no edge was made from before takes the roof's.
 fn roof_on(old: &crate::model::Roof, outer: Vec<P2>, courtyards: Vec<Vec<P2>>, lines: Vec<SketchLine>) -> crate::model::Roof {
     // A roof's outline is its lines moved out by its overhang, as the `roof` command makes it (a picked roof's overhang is in
@@ -420,7 +424,20 @@ fn roof_on(old: &crate::model::Roof, outer: Vec<P2>, courtyards: Vec<Vec<P2>>, l
     };
     new.slopes = carry(&old.slopes);
     new.plate_offsets = carry(&old.plate_offsets);
-    new.gables = from.iter().enumerate().filter(|(_, i)| i.is_some_and(|i| old.gables.contains(&i))).map(|(j, _)| j).collect();
+    let held = |edges: &[usize]| -> Vec<usize> {
+        from.iter().enumerate().filter(|(_, i)| i.is_some_and(|i| edges.contains(&i))).map(|(j, _)| j).collect()
+    };
+    new.gables = held(&old.gables);
+    // Its fascias and gutters stay on the edges they were on, however solving the outline again numbers them; one whose edges
+    // are all gone goes.
+    for f in &mut new.fascias {
+        f.edges = held(&f.edges);
+    }
+    new.fascias.retain(|f| !f.edges.is_empty());
+    for g in &mut new.gutters {
+        g.edges = held(&g.edges);
+    }
+    new.gutters.retain(|g| !g.edges.is_empty());
     new
 }
 

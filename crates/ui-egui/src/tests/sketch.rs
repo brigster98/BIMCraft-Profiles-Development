@@ -545,6 +545,34 @@ fn a_roof_picked_on_the_walls_follows_them_and_takes_rafter_or_truss() {
 }
 
 #[test]
+fn a_picked_line_trimmed_to_a_drawn_one_still_follows_its_wall() {
+    let mut h = app(&core_box());
+    press(&mut h, "Floor");
+    press(&mut h, "Pick Walls");
+    for p in [P2(4000.0, 50.0), P2(7950.0, 3000.0), P2(4000.0, 5950.0), P2(50.0, 3000.0)] {
+        click(&mut h, p);
+    }
+    key(&mut h, Key::Escape);
+    // The west line drawn at x 1000 instead, and the south and north ones trimmed to it, along their walls' faces.
+    let sk = h.state_mut().sketch.as_mut().unwrap();
+    let west = sk.lines.iter().map(|l| l.start().0.min(l.end().0)).fold(f64::MAX, f64::min);
+    for l in &mut sk.lines {
+        let at = |p: P2| if (p.0 - west).abs() < 1e-6 { P2(1000.0, p.1) } else { p };
+        l.curve = bimcraft_core::curves::Curve::line(at(l.start()), at(l.end()));
+    }
+    h.run();
+    assert_eq!(h.state().sketch.as_ref().map(|sk| sk.picks.len()), Some(3), "only the line off its wall is let go");
+    press(&mut h, "Finish Edit Mode");
+    let f = ids(&h, "floor")[0];
+    let area = |h: &Harness<BimApp>| field(h, f, "area_m2").as_f64().unwrap();
+    let (before, east) = (area(&h), 8000.0 - west);
+    let south = ids(&h, "wall")[0];
+    h.state_mut().session.execute("move", &json!({"ids": [south], "by": [0, -1000]})).unwrap();
+    h.run();
+    assert!((area(&h) - before - (east - 1000.0) / 1000.0).abs() < 0.02, "{before} then {}, {}", area(&h), h.state().status.text);
+}
+
+#[test]
 fn picked_walls_of_an_l_with_offset_close_every_corner() {
     let mut h = app(&core_l());
     press(&mut h, "Floor");

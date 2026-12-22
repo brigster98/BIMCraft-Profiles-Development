@@ -182,3 +182,15 @@ fn a_tag_in_a_callout_of_an_elevation_points_through_its_parent_and_keeps_to_its
     assert!(e.contains("doesn't see"), "{e}");
     assert!(s.execute("tag", &json!({"view": callout})).unwrap_err().contains("nothing to tag"));
 }
+
+#[test]
+fn a_framing_tags_keys_are_refused_in_a_section_rather_than_dropped() {
+    let mut s = Session::new();
+    let (window, _, south, _) = house(&mut s);
+    for (key, value) in [("member", json!("stud-1")), ("span", json!(true)), ("attach", json!("start")), ("rotate", json!(true))] {
+        let mut p = json!({"ids": [window], "view": south});
+        p[key] = value;
+        let e = s.execute("tag", &p).unwrap_err();
+        assert!(e.contains(&format!("`{key}`")), "{e}");
+    }
+}
