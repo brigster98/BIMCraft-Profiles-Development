@@ -1,0 +1,398 @@
+//! Surface patterns in sections and elevations: the fill patterns of the materials that the flat faces past the cut show.
+//!
+//! A section's picture is pixels, but its patterns are lines of its drawing, in their own pens, so they stay sharp on paper.
+//! Whoever draws the picture, the processor or the card, leaves with it the patterned faces it shows ([`Surfaces`]). The
+//! drawing over it lays each pattern in its face's own plane, cuts it to the face exactly, then keeps the stretches whose pixels
+//! show that face, so whatever is nearer hides it.
+
+use std::collections::{BTreeMap, HashMap};
+
+use super::*;
+use crate::view3d::{P3, PatternedFace, Surfaces, add, cross, dot, mul, sub};
+
+/// How square to the view a face must be to show its pattern, as the cosine of the angle between: past about 80° its lines run
+/// together.
+const FACING: f64 = 0.17;
+
+/// The most lines all the faces of a view draw between them.
+const MAX_LINES: usize = 50_000;
+
+/// How long a stretch behind something may be, in pixels, and still be drawn through: a face's edge is a pixel's rounding
+/// off its pixels.
+const BRIDGE: usize = 2;
+
+/// Whether material `x` draws a pattern of lines on its surface, in front or behind.
+fn patterned(m: &Model, x: &Material) -> bool {
+    let back = x.surface_background.as_ref().and_then(|b| b.fill.as_ref());
+    x.surface_image.is_none() && x.surface_pattern.iter().chain(back).any(|n| m.fill_patterns.get(n).is_some_and(|p| !p.is_solid()))
+}
+
+/// The material element `e`'s face `face` shows: what it is painted, else its outermost layer there. None for a face that shows
+/// no pattern: an end, a slab's edge, an opening's side.
+fn material_of<'a>(m: &'a Model, id: Id, e: &'a Element, face: &str) -> Option<&'a str> {
+    let layers = match e {
+        Element::Wall(w) if matches!(face, "exterior" | "interior") => {
+            // A curtain wall's parts and an imported shape are in materials of their own.
+            if crate::curtain::pattern(m, w).is_some() || crate::imported::live(m, id).is_some() {
+                &[]
+            } else {
+                m.type_layers("wall", &w.type_name)
+            }
+        }
+        Element::Floor(f) if matches!(face, "top" | "bottom") => m.type_layers("floor", &f.type_name),
+        Element::Roof(r) if matches!(face, "top" | "bottom") => m.type_layers("roof", &r.type_name),
+        Element::Ceiling(c) if matches!(face, "top" | "bottom") => m.type_layers("ceiling", &c.type_name),
+        _ => return None,
+    };
+    let paint = e.params().and_then(|p| p.get(crate::paint::KEY)).and_then(|p| p.get(face)).and_then(serde_json::Value::as_str);
+    let mut thick = layers.iter().filter(|l| l.thickness > 1e-9);
+    let outer = if matches!(face, "exterior" | "top") { thick.next() } else { thick.next_back() };
+    paint.or_else(|| outer.map(|l| l.material.as_str()))
+}
+
+/// What decides which faces of a scene are patterned.
+struct Finder<'a> {
+    m: &'a Model,
+    look: &'a Look,
+    /// Toward the camera.
+    back: P3,
+    /// Whether each of the library's materials is patterned, in its order, and where each is.
+    patterned: Vec<bool>,
+    place: HashMap<&'a str, u32>,
+    /// The elements whose pattern in projection the view overrides.
+    overridden: std::collections::BTreeSet<Id>,
+    /// The place of the material each element's face shows, found once.
+    found: HashMap<(Id, &'static str), Option<u32>>,
+}
+
+impl<'a> Finder<'a> {
+    /// None where no material or override draws a pattern, as in most models.
+    fn new(m: &'a Model, look: &'a Look, back: P3) -> Option<Finder<'a>> {
+        let patterned: Vec<bool> = m.materials.values().map(|x| patterned(m, x)).collect();
+        let overridden: std::collections::BTreeSet<Id> = look
+            .pattern_styles()
+            .into_iter()
+            .filter(|(_, [projection, _])| projection.foreground.is_some() || projection.background.is_some())
+            .map(|(id, _)| id)
+            .collect();
+        if overridden.is_empty() && !patterned.contains(&true) {
+            return None;
+        }
+        let place = m.materials.keys().enumerate().map(|(i, k)| (k.as_str(), i as u32)).collect();
+        Some(Finder { m, look, back, patterned, place, overridden, found: HashMap::new() })
+    }
+
+    /// The material triangle `i` of `scene` shows a pattern of, by its place in the library.
+    fn of(&mut self, scene: &Scene, i: u32) -> Option<(Id, u32, u32)> {
+        let f = scene.face_of(i).filter(|f| !f.curved)?;
+        let n = cross(sub(f.corners[1], f.corners[0]), sub(f.corners[2], f.corners[0]));
+        let len = dot(n, n).sqrt();
+        if !(len > 1e-9 && dot(n, self.back) >= FACING * len) {
+            return None;
+        }
+        let material = if f.paint != 0 {
+            f.paint - 1
+        } else {
+            let (m, look) = (self.m, self.look);
+            let place = &self.place;
+            let found = self.found.entry((f.owner, f.face)).or_insert_with(|| {
+                let e = m.elements.get(f.owner)?;
+                // Where the view hides some of its layers, what shows isn't its outermost.
+                if hides_layers_of(m, look, f.owner) {
+                    return None;
+                }
+                material_of(m, f.owner, e, f.face).and_then(|name| place.get(name).copied())
+            });
+            // A wall's sweep, a roof's fascia and a framing member are in materials of their own.
+            if f.trim {
+                return None;
+            }
+            (*found)?
+        };
+        let shows = self.patterned.get(material as usize) == Some(&true) || self.overridden.contains(&f.owner);
+        shows.then_some((f.owner, f.plane, material))
+    }
+}
+
+/// The patterned faces among triangles `shown` of `scene`, seen from `back`, each with all of its triangles; and which of them
+/// each of those triangles is of.
+fn faces_of(m: &Model, scene: &Scene, look: &Look, back: P3, shown: impl Iterator<Item = u32>) -> (Vec<PatternedFace>, BTreeMap<u32, u32>) {
+    let Some(mut finder) = Finder::new(m, look, back) else { return Default::default() };
+    let mut places: BTreeMap<(Id, u32, u32), u32> = BTreeMap::new();
+    let (mut list, mut of): (Vec<PatternedFace>, BTreeMap<u32, u32>) = (Vec::new(), BTreeMap::new());
+    for t in shown {
+        let Some(key) = finder.of(scene, t) else { continue };
+        let at = *places.entry(key).or_insert_with(|| {
+            list.push(PatternedFace { owner: key.0, material: key.2, tris: Vec::new() });
+            (list.len() - 1) as u32
+        });
+        of.insert(t, at);
+    }
+    if list.is_empty() {
+        return Default::default();
+    }
+    let owners: std::collections::BTreeSet<Id> = list.iter().map(|s| s.owner).collect();
+    for t in 0..scene.triangles() {
+        if scene.face_of(t).is_some_and(|f| owners.contains(&f.owner))
+            && let Some(at) = finder.of(scene, t).and_then(|k| places.get(&k))
+            && let (Some(s), Some(f)) = (list.get_mut(*at as usize), scene.face_of(t))
+        {
+            s.tris.push(f.corners);
+        }
+    }
+    (list, of)
+}
+
+/// Leaves with `img`, drawn of `scene` through `cam`, the patterned faces it shows.
+pub(super) fn attach(m: &Model, scene: &Scene, look: &Look, cam: &Camera, img: &mut Image) {
+    let shown = img.triangles_shown();
+    let (list, of) = faces_of(m, scene, look, cam.axes().0, shown.into_iter());
+    if !list.is_empty() {
+        img.set_surfaces(Surfaces { list, of: of.into_iter().collect() });
+    }
+}
+
+/// The patterned faces of a card's `scene`, by element and plane, which is all its picture says of a pixel. None where one of
+/// those planes shows two things, a pattern and another or nothing: then the processor draws the picture.
+pub(super) fn of_card(m: &Model, scene: &Scene, look: &Look, back: P3) -> Option<view3d::PlaneSurfaces> {
+    let (list, of) = faces_of(m, scene, look, back, 0..scene.triangles());
+    let mut planes: HashMap<(Id, u32), u32> = HashMap::new();
+    for (t, at) in &of {
+        let f = scene.face_of(*t)?;
+        if *planes.entry((f.owner, f.plane)).or_insert(*at) != *at {
+            return None;
+        }
+    }
+    if !planes.is_empty() {
+        // What faces away shows nowhere but inside what the line cuts, under its fill: a layer's back lies on the next one's front.
+        let faces_us = |c: &[P3; 3]| dot(cross(sub(c[1], c[0]), sub(c[2], c[0])), back) > 0.0;
+        for f in (0..scene.triangles()).filter(|t| !of.contains_key(t)).filter_map(|t| scene.face_of(t)) {
+            if planes.contains_key(&(f.owner, f.plane)) && faces_us(&f.corners) {
+                return None;
+            }
+        }
+    }
+    Some((list, planes))
+}
+
+/// A face's own axes: across, level, to the right of whoever looks at it; up the face; and where up is measured from.
+struct Frame {
+    across: P3,
+    up: P3,
+    normal: P3,
+    from: f64,
+    off: f64,
+}
+
+impl Frame {
+    /// Where a face's pattern starts, the one place that says it: across, from the project's zero, so walls in line share their
+    /// joints; up, from the project's zero too, so courses are level round corners, but for a roof from the face's eave (its
+    /// lowest point), so its first course starts there and faces with eaves at one height meet along their hips.
+    fn of(tris: &[[P3; 3]], roof: bool) -> Option<Frame> {
+        let tri = tris.first()?;
+        let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
+        let len = dot(n, n).sqrt();
+        let level = n[0].hypot(n[1]);
+        if !(len > 1e-9 && level > 1e-6 * len) {
+            return None;
+        }
+        let normal = mul(n, 1.0 / len);
+        let across = [-n[1] / level, n[0] / level, 0.0];
+        let up = cross(normal, across);
+        let zero = if roof { tris.iter().flatten().map(|p| p[2]).fold(f64::INFINITY, f64::min) } else { 0.0 };
+        let from = dot(up, tri[0]) - (tri[0][2] - zero) / up[2];
+        let f = Frame { across, up, normal, from, off: dot(normal, tri[0]) };
+        [f.from, f.off].iter().all(|v| v.is_finite()).then_some(f)
+    }
+
+    fn flat(&self, p: P3) -> P2 {
+        P2(dot(self.across, p), dot(self.up, p) - self.from)
+    }
+
+    fn at(&self, q: P2) -> P3 {
+        add(add(mul(self.across, q.0), mul(self.up, q.1 + self.from)), mul(self.normal, self.off))
+    }
+}
+
+/// The part of the face's plane that `cam` shows, as a box of it.
+fn window(f: &Frame, cam: &Camera) -> Option<(P2, P2)> {
+    let (back, ..) = cam.axes();
+    let square = dot(f.normal, back);
+    let (w, h) = (f64::from(cam.width), f64::from(cam.height));
+    let corners: Vec<P2> = [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)]
+        .into_iter()
+        .map(|q| {
+            let p = cam.point_at(q, 0.0);
+            f.flat(add(p, mul(back, (f.off - dot(f.normal, p)) / square)))
+        })
+        .collect();
+    bounds(&corners).filter(|(lo, hi)| [lo.0, lo.1, hi.0, hi.1].iter().all(|v| v.is_finite()))
+}
+
+/// Straight lines that carry on from the one before made one: where a face is of several pieces, its lines come in as many.
+fn joined(drawn: Vec<crate::fills::Drawn>) -> Vec<crate::fills::Drawn> {
+    use crate::fills::Drawn::Line;
+    let mut out: Vec<crate::fills::Drawn> = Vec::with_capacity(drawn.len());
+    for next in drawn {
+        if let (Some(Line { pts: a, closed: false, pen: p, color: c }), Line { pts: b, closed: false, pen: q, color: e }) =
+            (out.last_mut(), &next)
+            && let ([a0, a1], [b0, b1]) = (a.as_mut_slice(), b.as_slice())
+            && (*p, *c) == (*q, *e)
+            && a1.dist(*b0) < 1e-6
+            && geom::dist_to_segment(*a1, *a0, *b1) < 1e-6
+        {
+            *a1 = *b1;
+            continue;
+        }
+        out.push(next);
+    }
+    out
+}
+
+/// The stretches of the line through pixels `pts` that `seen` says show, tried a pixel apart; one hidden for no more than
+/// [`BRIDGE`] of them goes on through.
+fn stretches(pts: &[(f64, f64)], size: (f64, f64), seen: impl Fn(f64, f64) -> bool) -> Vec<Vec<(f32, f32)>> {
+    // Each step: where it starts and ends, and whether it shows.
+    let mut steps: Vec<((f64, f64), (f64, f64), bool, bool)> = Vec::new();
+    for (a, b) in pts.iter().zip(pts.iter().skip(1)) {
+        let at = |t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+        // The part of it in the picture.
+        let (mut lo, mut hi) = (0.0_f64, 1.0_f64);
+        for (from, by, most) in [(a.0, b.0 - a.0, size.0), (a.1, b.1 - a.1, size.1)] {
+            if by.abs() < 1e-12 {
+                if !(0.0..=most).contains(&from) {
+                    hi = -1.0;
+                }
+            } else {
+                let (s, t) = (-from / by, (most - from) / by);
+                (lo, hi) = (lo.max(s.min(t)), hi.min(s.max(t)));
+            }
+        }
+        // A gap in the line where part of it lies outside.
+        let mut fresh = lo > 0.0 || steps.last().is_some_and(|s| s.1 != *a);
+        if !(lo < hi) {
+            continue;
+        }
+        let len = (b.0 - a.0).hypot(b.1 - a.1) * (hi - lo);
+        let n = len.ceil().clamp(1.0, 1e6) as usize;
+        for k in 0..n {
+            let t = |k: f64| lo + (hi - lo) * k / n as f64;
+            let end = if k + 1 == n { t(n as f64) } else { t((k + 1) as f64) };
+            let middle = at(t(k as f64 + 0.5));
+            let (start, end) = (at(t(k as f64)), if end >= 1.0 { *b } else { at(end) });
+            steps.push((start, end, seen(middle.0, middle.1), std::mem::take(&mut fresh)));
+        }
+    }
+    if !steps.iter().any(|s| s.2) {
+        return Vec::new();
+    }
+    let mut at = 0;
+    while at < steps.len() {
+        let run = steps[at..].iter().take_while(|s| !s.2).count();
+        if (1..=BRIDGE).contains(&run) {
+            steps[at..at + run].iter_mut().for_each(|s| s.2 = true);
+        }
+        at += run.max(1);
+    }
+    let px = |q: (f64, f64)| (q.0 as f32, q.1 as f32);
+    let mut out: Vec<Vec<(f32, f32)>> = Vec::new();
+    let mut open = false;
+    for (start, end, shows, fresh) in steps {
+        if !shows {
+            open = false;
+            continue;
+        }
+        if !open || fresh {
+            out.push(vec![px(start)]);
+            open = true;
+        }
+        let Some(line) = out.last_mut() else { continue };
+        // Straight on from the step before: the same stroke, longer.
+        if let [.., p, q] = line.as_slice() {
+            let (u, v) = ((q.0 - p.0, q.1 - p.1), (px(end).0 - q.0, px(end).1 - q.1));
+            if (f64::from(u.0) * f64::from(v.1) - f64::from(u.1) * f64::from(v.0)).abs() < 2e-3 * f64::from(u.0.hypot(u.1))
+                && u.0 * v.0 + u.1 * v.1 > 0.0
+            {
+                line.pop();
+            }
+        }
+        line.push(px(end));
+    }
+    out
+}
+
+/// The patterns of the faces that `img`, the picture section `id` is drawn over, shows: under what `d` holds, the section's cut
+/// and its levels.
+pub(super) fn draw(d: &mut Drawing, m: &Model, id: Id, img: &Image) {
+    let Some(surfaces) = img.surfaces() else { return };
+    let Some((cam, _)) = section_camera(m, id, d.view) else { return };
+    let (back, ..) = cam.axes();
+    let size = (f64::from(d.view.width), f64::from(d.view.height));
+    let mut under = Drawing::new(d.view);
+    (under.k, under.paper, under.detail, under.weights) = (d.k, d.paper, d.detail, d.weights);
+    let materials: Vec<&Material> = m.materials.values().collect();
+    for (at, s) in surfaces.list.iter().enumerate() {
+        let Some(frame) = Frame::of(&s.tris, matches!(m.elements.get(s.owner), Some(Element::Roof(_)))) else { continue };
+        let Some(window) = window(&frame, &cam) else { continue };
+        let x = materials.get(s.material as usize);
+        let style = d.pattern_styles.get(&s.owner).map(|[projection, _]| projection);
+        let colour = |c: Option<[u8; 3]>| c.map_or(FAINT, |[r, g, b]| Rgb(r, g, b));
+        // Behind, then in front, each the view's own where it overrides it.
+        let layers = [
+            match style.and_then(|s| s.background.as_ref()) {
+                Some(l) => l.pattern.as_ref().map(|p| (p, colour(Some(l.color)))),
+                None => x.and_then(|x| x.surface_background.as_ref()).and_then(|b| Some((b.fill.as_ref()?, colour(b.color)))),
+            },
+            match style.and_then(|s| s.foreground.as_ref()) {
+                Some(l) => l.pattern.as_ref().map(|p| (p, colour(Some(l.color)))),
+                None => x.and_then(|x| Some((x.surface_pattern.as_ref()?, colour(x.surface_color)))),
+            },
+        ];
+        let tris: Vec<[P2; 3]> = s.tris.iter().map(|t| t.map(|p| frame.flat(p))).collect();
+        let rings = crate::component_geometry::boundary(&tris);
+        let square = dot(frame.normal, back);
+        under.owner = Some(s.owner);
+        under.part = Part::Pattern;
+        for (pattern, color) in layers.into_iter().flatten() {
+            let Some(p) = m.fill_patterns.get(pattern).filter(|p| !p.is_solid()) else { continue };
+            let k = match p.target {
+                crate::fills::Target::Drafting => sheet::DENSITY * f64::from(d.paper) / d.view.scale,
+                crate::fills::Target::Model => 1.0,
+            };
+            if !p.legible(k * d.view.scale * square) {
+                continue;
+            }
+            // A tile's solid shapes as their outlines: what is hidden is found along lines.
+            let ready = crate::fills::Ready::new(p, k, CURVE_STRAY / d.view.scale, true);
+            let left = MAX_LINES.saturating_sub(under.prims.len());
+            let Some(drawn) = ready.drawn(&rings, window, left, (P2(0.0, 0.0), 0.0)) else {
+                let note = format!(
+                    "{} {}'s surface pattern {pattern} is too fine for this view at this scale and is left out: zoom in, or space its lines wider",
+                    m.elements.get(s.owner).map_or("element", Element::category),
+                    s.owner
+                );
+                if under.notes.len() < 32 {
+                    under.notes.push(note);
+                }
+                continue;
+            };
+            for mark in joined(drawn) {
+                let crate::fills::Drawn::Line { mut pts, closed, pen, color: own } = mark else { continue };
+                if closed && let Some(first) = pts.first().copied() {
+                    pts.push(first);
+                }
+                let pts: Vec<(f64, f64)> = pts
+                    .into_iter()
+                    .map(|q| {
+                        let (x, y, _) = cam.project(frame.at(q));
+                        (x, y)
+                    })
+                    .collect();
+                for line in stretches(&pts, size, |x, y| img.surface_at(x / size.0, y / size.1) == Some(at as u32)) {
+                    under.stroke(line, pen.unwrap_or(Pen::FINE), own.map_or(color, |c| colour(Some(c))), None, false);
+                }
+            }
+        }
+    }
+    d.put_under(under);
+}

@@ -3480,12 +3480,18 @@ mod tests {
         let mut s = sample();
         // One of its own, across the house with a far clip; and the sample's section and elevations.
         s.execute("section", &serde_json::json!({"start": [4000, -1500], "end": [6000, 8500], "depth": 3000})).unwrap();
+        // Every material shows a pattern, which the card's picture must find on the same faces.
+        let lines = serde_json::json!([{"angle": 0, "spacing": 150}, {"angle": 90, "spacing": 300}]);
+        s.execute("fill_pattern", &serde_json::json!({"name": "Courses", "target": "model", "lines": lines})).unwrap();
+        for name in s.model.materials.keys().cloned().collect::<Vec<_>>() {
+            s.execute("material", &serde_json::json!({"name": name, "surface": "Courses"})).unwrap();
+        }
         let m = Arc::clone(&s.model);
         let views: Vec<Id> = m.elements.iter().map(|(id, _)| *id).filter(|id| m.section_geometry(*id).is_some()).collect();
         assert!(views.len() >= 6, "the sample's four elevations and its section, and the one made here");
         let work = render::SectionWork::new(&m);
         let wall = *m.elements.iter().find(|(_, e)| e.category() == "wall").unwrap().0;
-        let mut compared = 0;
+        let (mut compared, mut patterned) = (0, 0.0);
         for id in views {
             let card = render::section_card_cancellable(&m, &work, id, &|| false).unwrap();
             let fit = render::section_fit(&m, id, 480, 320);
@@ -3511,6 +3517,20 @@ mod tests {
                 };
                 let other = (0..n).filter(|&k| picked(&image, k) != picked(&cpu, k)).count();
                 assert!(other * 100 <= n, "{id}: {other} pixels of {n} pick otherwise");
+                // The surface patterns over it, by how long their lines are: an end behind something is to a pixel.
+                let inked = |i: &bimcraft_core::view3d::Image| -> f64 {
+                    let d = render::section_over(&m, id, view, i);
+                    let long =
+                        |pts: &[(f32, f32)]| pts.windows(2).map(|w| f64::from((w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))).sum::<f64>();
+                    let of = |(p, part): (&render::Prim, &render::Part)| match p {
+                        render::Prim::Line { pts, .. } if *part == render::Part::Pattern => long(pts),
+                        _ => 0.0,
+                    };
+                    d.prims.iter().zip(&d.parts).map(of).sum()
+                };
+                let (ours, theirs) = (inked(&image), inked(&cpu));
+                assert!((ours - theirs).abs() <= 0.02 * theirs + 50.0, "{id}: {ours} px of pattern lines, the processor's {theirs}");
+                patterned += theirs;
                 // Tinted as the processor's picture is.
                 let mut tinted = cpu.clone();
                 let tints = [(wall, Rgb(255, 160, 0))];
@@ -3521,6 +3541,7 @@ mod tests {
             }
         }
         assert!(compared >= 18);
+        assert!(patterned > 10_000.0, "{patterned} px of pattern lines");
     }
 
     /// The time a section's and an elevation's picture takes on the card and on the processor, of the project at

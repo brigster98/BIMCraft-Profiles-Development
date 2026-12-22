@@ -841,7 +841,7 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   of every edge of the area is in or out whole, and only the marks of one an edge runs through are tried by themselves
   (`Tiles`), so a tile of many marks draws on a large round floor. Where a pattern gives up, a bigger tile or fewer marks
   draws. Thinning a curve's points has a budget too, past which they all stay.
-- **In lines only.** A section box's cap is one colour and lines, and a painted face in an elevation is inked in lines, so solid
+- **In lines only.** A section box's cap is one colour and lines, and a face in an elevation shows its pattern in lines, so solid
   shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,
   whatever their order in the tile.
 - **Known.** Each wall is filled by itself, so a solid shape on the mitre between two is two shapes, with a hairline between them
@@ -968,6 +968,33 @@ that arithmetic (the origin moved across by the gap between the two parallel lin
 element has no model pattern, or the lines aren't parallel or have no length), so every front end gets the same answer and
 sets it with `modify`. `pattern_origin` and `pattern_angle` are in the `modify`, `filled_region` and `floor` command docs, and
 `elements` shows them for a region and a floor even at their defaults.
+
+## Surface patterns in elevations
+
+Sections and elevations show the surface patterns of what lies past the cut (`render/surfaces.rs`): a wall's outermost layer on
+its exterior and its interior, a roof's, a floor's or a ceiling's on its top and bottom, or the paint over them, and a
+component's painted faces. The material must name a fill pattern (`Material::surface_pattern`, or its background's `fill`); its
+built-in hatch shows in plans only. Every detail level shows them. A wall's ends and openings' sides, a slab's edge, sweeps,
+fascias, framing members, curtain walls and curved faces show none, nor a wall some of whose layers the view hides.
+
+- **Lines, not pixels.** The picture (`Image`) is as it was. Whoever draws it, the processor (`surfaces::attach`) or the card
+  (`surfaces::of_card`, `CardFaces`), leaves with it the patterned faces it shows (`view3d::Surfaces`), and `surfaces::draw`
+  puts their lines under the drawing's cut, in the pattern's pens and colours, owned by their element (`Part::Pattern`). So they
+  stay sharp on a sheet, take the element's halftone, and pick as it.
+- **In the face's plane.** `Frame::of` says where a pattern starts, and nothing else does. Across is level, from the project's
+  zero; up is up the face, from the project's zero for a wall, so courses are level round corners, and from the face's eave for a
+  roof. It is then projected, so an angled wall's or a roof's is foreshortened. A plan lays a roof's pattern flat instead, so the
+  two show different lines for one roof.
+- **What hides it.** A line is cut to its face's outline exactly, then kept where the picture's pixels show that face, so an end
+  behind something nearer is right to a pixel.
+- **When it is too fine.** `FillPattern::legible` at the view's scale and the face's foreshortening, as in plans, and a face
+  within about 10° of edge on (`FACING`) shows none. A view's faces share 50,000 lines; past them a note names the element.
+- **Overrides.** An element's or a category's projection patterns (`Style::foreground`, `background`) replace the material's; one
+  with no pattern hides it.
+- **The card** draws a patterned view too, but for one where a plane of an element shows two materials, which its picture can't
+  tell apart: the processor draws that.
+
+Tests: `surface_pattern_tests.rs`, `component_paint_plan_tests.rs`.
 
 ## A 3D view's background
 
