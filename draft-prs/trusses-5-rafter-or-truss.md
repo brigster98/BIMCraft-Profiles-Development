@@ -16,6 +16,8 @@ The last of three roof improvements, after #969 and #970. Draft, stacked on the 
 - `Model::roof_bearings(r)` and `roof_bearing(r, edge)` give how far in from the eave the bearing face lies, found once per footprint. They return None for a line drawn by hand or a curved or skewed face. `edge_plate` brings the eave down by that run at its slope, so the moved-edge skeleton of the plate offsets PR builds it.
 - Bearings that can't be built (two eaves in one line at different heights, or a fold) never refuse an edit the user made to a wall. The roof is built at the datum instead, and `elements` gives `bearing_note` with each edge's `bearings`.
 - `pick_walls::follow` takes roofs: a moved, flipped or retyped wall moves its eave. A deleted wall leaves its edge drawn, with a warning. A roof pasted without its walls lets them go, and one pasted with them follows the copies.
+- An `overhang` given over a sketch with picked lines moves every line out from the roof, whichever face a line was picked on, the straight lines drawn between them too.
+- Desktop: a roof finished with Pick Walls lines keeps its picks, so it follows its walls, and Edit Boundary opens with them. Properties has Rafter or Truss (None, Rafter, Truss).
 - After this lands, anything keyed on a roof's edge numbers (fascias #941, gutters #945, soffit locks #957) must treat a followed roof as redrawn. Whichever PR lands second carries that change, with a test.
 
 Format 22 note added. No bump.
