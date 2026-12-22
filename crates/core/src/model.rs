@@ -12338,14 +12338,6 @@ impl Model {
         p.iter().all(|v| v.is_finite()).then_some(p)
     }
 
-    /// Where tag `t` points, in its view: in a plan, its host's [`Model::anchor`]; in a section, an elevation or a detail of
-    /// one, its host's [`Model::tag_point`] in that view's drawing plane (along its line, and up).
-    pub fn tag_anchor(&self, t: &Tag) -> Option<P2> {
-        match t.view.filter(|v| self.vertical_view(*v)) {
-            Some(v) => Some(crate::drawing_plane::DrawingPlane::of(self, v)?.project(self.tag_point(t.host)?)),
-            None => self.anchor(t.host),
-        }
-    }
 
     /// Whether section or elevation `view` (or a detail of one) sees `host`'s [`Model::tag_point`]: along its line, between
     /// its near and far clips, inside its crop's heights, and shown by its graphics. What may be tagged there.
@@ -12438,7 +12430,11 @@ impl Model {
 
     /// Where tag `t` points: at its member for a framing tag (none while the host's framing hasn't it), the middle of its line
     /// for a framing callout, else at its host ([`Model::anchor`]).
+    /// In a section, an elevation or a detail of one, its host's [`Model::tag_point`] in that view's drawing plane.
     pub fn tag_anchor(&self, t: &Tag) -> Option<P2> {
+        if let Some(v) = t.view.filter(|v| self.vertical_view(*v)) {
+            return Some(crate::drawing_plane::DrawingPlane::of(self, v)?.project(self.tag_point(t.host)?));
+        }
         if let Some([a, b]) = t.span {
             return Some((a + b) * 0.5);
         }

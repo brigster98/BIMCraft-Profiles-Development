@@ -19307,6 +19307,10 @@ fn tag(s: &mut Session, p: &Value) -> R {
                 }),
                 leader,
                 label: label.clone(),
+                member: None,
+                span: None,
+                attach: Default::default(),
+                rotate: false,
                 orientation,
             })
             .collect();
