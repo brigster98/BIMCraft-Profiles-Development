@@ -1,9 +1,13 @@
 <!-- title: Wall Sweep: no stray lines in the preview -->
 ## In short
 
-Before you place a wall sweep, a grey preview follows the cursor along the wall. With a curved profile, such as a cornice, the preview shoots long stray lines across the view, in starbursts around the wall.
+Before you place a wall sweep, a grey preview follows the cursor along the wall. With a curved profile, such as a cornice, the preview also throws stray lines over the view, in starbursts at the wall's corners.
 
 With this PR the preview is a clean grey shape with nothing outside it.
+
+![Before: stray lines at both ends of the sweep to come.](https://raw.githubusercontent.com/brigster98/bimcraft-profiles-development/pr-assets/small-bugs/sweep-preview.png)
+
+Before: stray lines at both ends of the sweep to come.
 
 ## The cause
 
