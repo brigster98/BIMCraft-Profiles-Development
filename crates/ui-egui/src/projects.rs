@@ -91,6 +91,14 @@ impl BimApp {
         let mut out = vec![(self.project_seq, self.project_seq, self.project_label_current(), true)];
         out.extend(self.projects.iter().map(|p| (p.uid, p.seq, project_label_of(&p.session), false)));
         out.sort_by_key(|(_, seq, _, _)| *seq);
+        // Two of one name, as unsaved ones are, are told apart in the order they were opened.
+        let names: Vec<String> = out.iter().map(|(_, _, n, _)| n.clone()).collect();
+        for (i, (_, _, label, _)) in out.iter_mut().enumerate() {
+            let before = names[..i].iter().filter(|n| *n == label).count();
+            if before > 0 {
+                *label = format!("{label} ({})", before + 1);
+            }
+        }
         out
     }
 

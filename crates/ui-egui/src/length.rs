@@ -29,7 +29,16 @@ const INCH: f64 = 25.4;
 pub(crate) fn model(v: &mut f64, range: RangeInclusive<f64>) -> DragValue<'_> {
     let u = units();
     let per = if u.imperial() { INCH / 8.0 } else { 1.0 };
-    field(v, range, per, move |x| u.field(x), move |s| u.parse(s)).speed(if u.imperial() { 1.0 } else { 5.0 })
+    field(v, range, per, move |x| u.field(x), move |s| read(s, u)).speed(if u.imperial() { 1.0 } else { 5.0 })
+}
+
+/// A length typed; a metric one with a decimal comma too (`0,5`), but not where the comma may part thousands.
+fn read(text: &str, units: Units) -> Option<f64> {
+    units.parse(text).or_else(|| {
+        let (whole, part) = text.trim().split_once(',')?;
+        let digits = part.chars().take_while(char::is_ascii_digit).count();
+        (!units.imperial() && digits != 3).then(|| units.parse(&format!("{whole}.{part}")))?
+    })
 }
 
 /// A length on paper, mm.

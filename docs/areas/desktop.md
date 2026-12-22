@@ -899,7 +899,8 @@ Unhide. Only Reveal Hidden Elements lets what a view hides be picked, so the Mod
 `BimApp::hidden_selection` finds the active view hiding: the elements hidden one by one, and the categories hidden whole. They run `graphics` with `show_elements` or `show`
 (`unhide_selection`), the selection stays, and with nothing of it hidden EU opens the Elements tab as before and VU says so.
 
-Filter. While something is selected, every tab's Select panel has Filter, and the funnel by the status bar's count opens it too
+Filter. The Modify tab's Select panel has Filter, greyed while nothing is selected, and so has the Tools palette; the other tabs don't,
+so selecting moves none of their buttons. The funnel by the status bar's count opens it from any tab
 (`filter.rs`): Revit's Filter, the selection counted by category, each checked to keep or cleared to leave out, with Check All,
 Check None and the total kept; OK keeps what is checked selected. Its Filter by list goes further: any parameter every selected
 element has, which `selection::common` finds (the schedules' fields their categories share, Category first, Count left out; what

@@ -354,7 +354,10 @@ impl BimApp {
             }
             let sheet = self.session.model.sheet(sheet).map_or_else(String::new, |s| format!("{} - {}", s.number, s.name));
             let text = match reply["warning"].as_str() {
-                Some(warning) => tf("Placed {} on {}: {}", &[&name, &sheet, warning]),
+                Some(warning) => {
+                    let warning = crate::plain::said("place", warning.to_string(), self.session.model.units);
+                    tf("Placed {} on {}: {}", &[&name, &sheet, &warning])
+                }
                 None => tf("Placed {} on {}", &[&name, &sheet]),
             };
             self.status = Status { text, error: false, folders: Vec::new() };

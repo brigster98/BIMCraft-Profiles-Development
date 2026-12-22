@@ -1116,6 +1116,10 @@ impl FamilyEditor {
     /// a window's with a Sill plane on Ref. Level (F10c), as Revit's window template has it.
     pub(crate) fn blank(category: Category) -> FamilyEditor {
         let length = |name: &str, value: f64| json!({"name": name, "value": value});
+        // Its sizes to begin with, and the type named after them, are round in the project's own units.
+        let units = crate::length::units();
+        let feet = units.imperial();
+        let size = |metric: f64, inches: f64| if feet { inches * 25.4 } else { metric };
         let block = |x: [&str; 2], y: [&str; 2], z: [&str; 2]| json!({"profile": [[x[0], y[0]], [x[1], y[0]], [x[1], y[1]], [x[0], y[1]]], "from": z[0], "to": z[1]});
         let family = if category == Category::TitleBlock {
             // The default standard's paper, border and title box; New Family starts on the open project's.
@@ -1128,14 +1132,19 @@ impl FamilyEditor {
             json!({"category": category, "parameters": [length("Width", 100.0), length("Height", 50.0)],
                    "types": {"Standard": {}}})
         } else if category.hosted() {
-            json!({"category": category, "parameters": [length("Width", 900.0), length("Height", if category == Category::Door { 2100.0 } else { 1200.0 }), length("Sill Height", if category == Category::Door { 0.0 } else { 900.0 })],
-                   "types": {"900": {}},
+            let door = category == Category::Door;
+            let (width, height) = (size(900.0, 36.0), if door { size(2100.0, 80.0) } else { size(1200.0, 48.0) });
+            let name = if feet { units.with_unit(width) } else { "900".into() };
+            json!({"category": category, "parameters": [length("Width", width), length("Height", height), length("Sill Height", if door { 0.0 } else { size(900.0, 36.0) })],
+                   "types": {name: {}},
                    "forms": [block(["-Width / 2", "-Width / 2 + 50"], ["-Wall Thickness / 2", "Wall Thickness / 2"], ["0", "Height"]),
                              block(["Width / 2 - 50", "Width / 2"], ["-Wall Thickness / 2", "Wall Thickness / 2"], ["0", "Height"]),
                              block(["-Width / 2 + 50", "Width / 2 - 50"], ["-20", "20"], ["0", "Height - 50"])]})
         } else {
-            json!({"category": category, "parameters": [length("Width", 1000.0), length("Depth", 600.0), length("Height", 750.0)],
-                   "types": {"1000 x 600": {}},
+            let (width, depth) = (size(1000.0, 36.0), size(600.0, 24.0));
+            let name = if feet { format!("{} x {}", units.with_unit(width), units.with_unit(depth)) } else { "1000 x 600".into() };
+            json!({"category": category, "parameters": [length("Width", width), length("Depth", depth), length("Height", size(750.0, 30.0))],
+                   "types": {name: {}},
                    "forms": [block(["-Width / 2", "Width / 2"], ["-Depth / 2", "Depth / 2"], ["0", "Height"])]})
         };
         let mut family: Family = serde_json::from_value(family).unwrap_or_default();
@@ -2097,6 +2106,8 @@ impl BimApp {
         let (mut ok, mut close) = (false, false);
         let found = category_typed(ctx, picked);
         picked = found.unwrap_or(picked);
+        // Enter takes the category picked, unless a button has the keyboard: it is that one's.
+        ok |= ctx.memory(|m| m.focused().is_none()) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
         let r = Modal::new(UiId::unique("new-family"), t("New Family")).width(360.0).show(ctx, |ui| {
             crate::popup::body(ui, |ui| {
                 ui.add_space(6.0);

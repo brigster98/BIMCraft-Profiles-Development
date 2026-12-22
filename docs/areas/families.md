@@ -1300,8 +1300,10 @@ plans and elevations show its test placement and nothing more (no selection, no 
 While a shape is drawn its numbers show by the pointer in the project's units, a line's length and angle or what the shape takes
 (`editor/typed.rs`, the core's `draw::numbers`, as in the project's views): digits type the first, Tab goes to the other, Enter
 or a click places the point, and Escape gives up the number before the chain. With one straight line picked its length shows on
-it and in the Options Bar's Length box; a length typed there moves the end farther from the family's origin, with what joins
-it, so a rectangle stays one.
+it and in the Options Bar's Length box; a length typed there moves the end farther from the family's origin (both ends by
+half where they are as far, so a centred shape stays centred; an arrow at each end that will move), and what joins it goes along
+up to the first line that can take the change in its own length, so a rectangle stays one and square corners stay square
+(`lengthened`). An end a label, a lock or EQ holds is passed over for the other; with both held the box is greyed.
 
 F5, part of FORMAT 18. A form's profile is its `sketch` (`family/sketch.rs`): lines (`start`, `end`), arcs (`turn` degrees
 counter-clockwise from start to end) and whole circles (`centre`, `radius`) in its host plane's own axes, each number a number or a

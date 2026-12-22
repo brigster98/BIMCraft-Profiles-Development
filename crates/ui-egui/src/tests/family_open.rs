@@ -222,3 +222,31 @@ fn find_knows_mullion_and_baseboard() {
     press(&mut h, "Wall: Sweep");
     assert_eq!(h.state().tool, Tool::WallSweep);
 }
+
+#[test]
+fn enter_takes_the_category_typed_in_new_family_whose_sizes_are_round_in_feet() {
+    let mut h = app(r#"units {"length": "ft-in"}"#);
+    h.state_mut().new_family_dialog = Some(bimcraft_core::family::Category::Generic);
+    h.run();
+    for c in ["w", "i"] {
+        h.event(egui::Event::Text(c.into()));
+    }
+    h.run();
+    h.key_press(Key::Enter);
+    h.run();
+    assert!(h.state().new_family_dialog.is_none());
+    let types: Vec<String> = h.state().active_family().expect("open").draft_family().unwrap().types.keys().cloned().collect();
+    assert_eq!(types, ["3'-0\""]);
+}
+
+/// The ribbon's buttons stay where they are when something is selected.
+#[test]
+fn selecting_moves_no_button_of_the_ribbon() {
+    let mut h = wide(BOX);
+    let at = |h: &Harness<BimApp>| ["Roof", "Door"].map(|l| h.get_by_label(l).rect().left());
+    let before = at(&h);
+    let wall = h.state().session.model.elements.iter().find(|(_, e)| e.category() == "wall").map(|(id, _)| *id).unwrap();
+    h.state_mut().selection = vec![wall];
+    h.run();
+    assert_eq!(at(&h), before);
+}

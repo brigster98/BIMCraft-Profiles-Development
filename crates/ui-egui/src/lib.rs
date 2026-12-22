@@ -2363,6 +2363,11 @@ const FASCIA_TIP: &str =
 const FOOTPRINT_TOOL: &str = msg!("Roof by Footprint");
 const EXTRUSION_TOOL: &str = msg!("Roof by Extrusion");
 
+/// The roof overhang offered to begin with: 500 mm, or 1'-6".
+fn overhang(units: Units) -> String {
+    units.length(if units.imperial() { 457.2 } else { 500.0 })
+}
+
 impl BimApp {
     pub fn new(session: Session) -> BimApp {
         let first = Sheet::Plan(session.model.levels().first().map_or(0, |(id, _)| *id));
@@ -2499,7 +2504,7 @@ impl BimApp {
             stair_offset: units.length(0.0),
             roof_slope: "30".into(),
             scale_text: String::new(),
-            roof_overhang: units.length(500.0),
+            roof_overhang: overhang(units),
             roof_gable: false,
             roof_shed: false,
             dormer_width: units.length(1600.0),
@@ -3540,6 +3545,8 @@ impl BimApp {
         // The Options Bar's lengths, rewritten in the project's units when they change.
         let (from, to) = (self.units, self.session.model.units);
         if from != to {
+            // The overhang offered to begin with is round in either.
+            let stock = self.roof_overhang == overhang(from);
             let fields = [
                 &mut self.wall_height,
                 &mut self.column_height,
@@ -3558,6 +3565,9 @@ impl BimApp {
                 if let Some(mm) = from.parse(field) {
                     *field = to.field(mm);
                 }
+            }
+            if stock {
+                self.roof_overhang = overhang(to);
             }
             self.units = to;
         }
@@ -6614,9 +6624,14 @@ impl BimApp {
             {
                 self.set_tool(Tool::Modify);
             }
-            if !self.selection.is_empty() {
+            // Always in its place, greyed with nothing selected, and on the ribbon on the Modify tab alone: coming and going
+            // with the selection, it pushed every button after it from under the pointer. The status bar has it on every tab.
+            let modify = matches!(self.tab, Tab::Modify | Tab::Context) && (self.tool == Tool::Modify || !self.selection.is_empty());
+            if !self.family_doc() && ((modify && self.sketch.is_none()) || ribbon::listing()) {
                 let tip = msg!("Filter: keep some of the selection, by category or by the values of a parameter they all have");
-                if big_button(ui, Icon::Filter, "Filter", self.selection_filter.is_some(), tip).clicked() {
+                let on = self.selection_filter.is_some();
+                let r = ui.add_enabled_ui(!self.selection.is_empty(), |ui| big_button(ui, Icon::Filter, "Filter", on, tip)).inner;
+                if r.clicked() {
                     self.open_filter();
                 }
             }
@@ -8471,14 +8486,14 @@ impl BimApp {
                 Tool::Ceiling => {
                     let l = ui.label(t("Height Offset:"));
                     let hint = self.session.model.units.name();
-                    ui.add(TextEdit::singleline(&mut self.ceiling_height).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                    ui.add(TextEdit::singleline(&mut self.ceiling_height).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                 }
                 Tool::Camera(_) => {
                     let hint = self.session.model.units.name();
                     let l = ui.label(t("Eye Height:"));
-                    ui.add(TextEdit::singleline(&mut self.camera_eye_height).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                    ui.add(TextEdit::singleline(&mut self.camera_eye_height).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                     let l = ui.label(t("Target Height:"));
-                    ui.add(TextEdit::singleline(&mut self.camera_target_height).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                    ui.add(TextEdit::singleline(&mut self.camera_target_height).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                     let l = ui.label(t("Lens:"));
                     ui.add(TextEdit::singleline(&mut self.camera_lens).desired_width(48.0).hint_text("mm")).labelled_by(l.id);
                 }
@@ -8493,10 +8508,10 @@ impl BimApp {
                     let hint = self.session.model.units.name();
                     if self.shape_along {
                         let l = ui.label(t("Offset from Surface:"));
-                        crate::length::tidy(ui.add(TextEdit::singleline(&mut self.shape_offset).desired_width(64.0).hint_text(hint)).labelled_by(l.id), &mut self.shape_offset, self.session.model.units);
+                        crate::length::tidy(ui.add(TextEdit::singleline(&mut self.shape_offset).desired_width(84.0).hint_text(hint)).labelled_by(l.id), &mut self.shape_offset, self.session.model.units);
                     } else {
                         let l = ui.label(t("Elevation:"));
-                        ui.add(TextEdit::singleline(&mut self.shape_z).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                        ui.add(TextEdit::singleline(&mut self.shape_z).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                         self.elevation_base(ui);
                     }
                 }
@@ -8505,7 +8520,7 @@ impl BimApp {
                 Tool::ToposolidPoints { .. } => {
                     let l = ui.label(t("Elevation:"));
                     let hint = self.session.model.units.name();
-                    ui.add(TextEdit::singleline(&mut self.site.points_elevation).desired_width(64.0).hint_text(hint))
+                    ui.add(TextEdit::singleline(&mut self.site.points_elevation).desired_width(84.0).hint_text(hint))
                         .labelled_by(l.id);
                     ui.checkbox(&mut self.site.points_absolute, t("Absolute Elevation")).on_hover_text(t(
                         "Count the elevation from the project's zero instead of the plan's level",
@@ -8523,7 +8538,7 @@ impl BimApp {
                 Tool::AddRemovePoint => {
                     let l = ui.label(t("Elevation:"));
                     let hint = self.session.model.units.name();
-                    ui.add(TextEdit::singleline(&mut self.site.points_elevation).desired_width(64.0).hint_text(hint))
+                    ui.add(TextEdit::singleline(&mut self.site.points_elevation).desired_width(84.0).hint_text(hint))
                         .labelled_by(l.id);
                     ui.checkbox(&mut self.site.points_absolute, t("Absolute Elevation")).on_hover_text(t(
                         "Count the elevation from the project's zero instead of the element's level",
@@ -8532,7 +8547,7 @@ impl BimApp {
                 Tool::ModifySubElements => {
                     let l = ui.label(t("Elevation:"));
                     let hint = self.session.model.units.name();
-                    let field = ui.add(TextEdit::singleline(&mut self.shape_z).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                    let field = ui.add(TextEdit::singleline(&mut self.shape_z).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                     // Under Modify Sub Elements, Enter sets the selection to it.
                     if self.tool == Tool::ModifySubElements && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                         self.shape_apply();
@@ -8573,7 +8588,7 @@ impl BimApp {
                     crate::length::tidy(ui.add(TextEdit::singleline(&mut self.stair_offset).desired_width(56.0).hint_text(hint)).labelled_by(l.id), &mut self.stair_offset, self.session.model.units);
                     let l = ui.label(t("Width:"));
                     let hint = self.session.model.units.name();
-                    ui.add(TextEdit::singleline(&mut self.stair_width).desired_width(64.0).hint_text(hint))
+                    ui.add(TextEdit::singleline(&mut self.stair_width).desired_width(84.0).hint_text(hint))
                         .labelled_by(l.id)
                         .on_hover_text(t("How wide the stair is. Change it between clicks to give the next flight or landing its own width."));
                     // The riser and the tread: as typed, to match a drawing exactly; empty, as the rules say.
@@ -8608,7 +8623,7 @@ impl BimApp {
                     }
                     let hint = self.session.model.units.name();
                     let l = ui.label(t("Width:"));
-                    ui.add(TextEdit::singleline(&mut self.ramp_width).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                    ui.add(TextEdit::singleline(&mut self.ramp_width).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                     let l = ui.label(t("Slope:"));
                     ui.add(TextEdit::singleline(&mut self.ramp_slope).desired_width(56.0)).labelled_by(l.id).on_hover_text(t(
                         "The slope of the flight being drawn: change it between clicks for each flight its own",
@@ -8650,7 +8665,7 @@ impl BimApp {
                     ui.add(TextEdit::singleline(&mut self.roof_slope).desired_width(48.0).hint_text("°")).labelled_by(l.id);
                     let l = ui.label(t("Overhang:"));
                     let hint = self.session.model.units.name();
-                    ui.add(TextEdit::singleline(&mut self.roof_overhang).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                    ui.add(TextEdit::singleline(&mut self.roof_overhang).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                     ui.checkbox(&mut self.roof_gable, t("Gable"));
                 }
                 Tool::ExtrusionRoof(_) => {
@@ -8661,9 +8676,9 @@ impl BimApp {
                 Tool::Dormer => {
                     let hint = self.session.model.units.name();
                     let l = ui.label(t("Width:"));
-                    ui.add(TextEdit::singleline(&mut self.dormer_width).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                    ui.add(TextEdit::singleline(&mut self.dormer_width).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                     let l = ui.label(t("Height:"));
-                    ui.add(TextEdit::singleline(&mut self.dormer_height).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                    ui.add(TextEdit::singleline(&mut self.dormer_height).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
                     let l = ui.label(t("Slope:"));
                     ui.add(TextEdit::singleline(&mut self.roof_slope).desired_width(48.0).hint_text("°")).labelled_by(l.id);
                     ui.checkbox(&mut self.dormer_window, t("Window"));

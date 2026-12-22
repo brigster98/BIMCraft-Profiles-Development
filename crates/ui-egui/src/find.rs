@@ -46,12 +46,13 @@ pub(crate) fn matches(label: &str, query: &str) -> bool {
 const LISTED: [&str; 3] = [crate::CURTAIN_TOOL, crate::SWEEP_TOOL, crate::FASCIA_TOOL];
 
 /// Words people look a tool up by that its name doesn't have, each with the tools it finds.
-const ALSO: [(&str, &[&str]); 14] = [
+const ALSO: [(&str, &[&str]); 15] = [
     ("mullion", &[crate::CURTAIN_TOOL]),
     ("storefront", &[crate::CURTAIN_TOOL]),
     ("glazing", &[crate::CURTAIN_TOOL, "Window"]),
     ("cornice", &[crate::SWEEP_TOOL]),
     ("baseboard", &[crate::SWEEP_TOOL]),
+    ("skirting", &[crate::SWEEP_TOOL]),
     ("crown", &[crate::SWEEP_TOOL]),
     ("moulding", &[crate::SWEEP_TOOL]),
     ("molding", &[crate::SWEEP_TOOL]),

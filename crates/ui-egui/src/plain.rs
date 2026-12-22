@@ -8,7 +8,7 @@ use bimcraft_i18n::msg;
 use crate::lang::tf;
 
 /// A message of the core's, `{}` where it names something, and what the window says for it; the numbers are which of the names,
-/// in the order the window's words take them. A test makes the core say each, so a message reworded there is noticed here.
+/// in the order the window's words take them. A test looks for each one's words in the core's sources, so a message reworded there is noticed here.
 const WORDS: &[(&str, &str, &[usize])] = &[
     (
         "its type `{}` has no structure layer to frame: give the type a layer of function structure (`type` {}) or `unframe` it",
@@ -42,12 +42,12 @@ const WORDS: &[(&str, &str, &[usize])] = &[
     ),
     (
         "no walls enclose an area on {}; give `boundary`",
-        msg!("The walls on {} don't close around an area: close the gap between them, or draw the outline yourself"),
+        msg!("No walls on {} close around an area: draw them, close the gap between them, or draw the outline yourself"),
         &[0],
     ),
     (
         "no walls on {} close around [{}, {}]; give `boundary`",
-        msg!("The walls on {} don't close around that point: close the gap between them, or draw the outline yourself"),
+        msg!("No walls on {} close around that point: draw them, close the gap between them, or draw the outline yourself"),
         &[0],
     ),
     (
@@ -84,22 +84,21 @@ const WORDS: &[(&str, &str, &[usize])] = &[
     ),
     (
         "the view and its title, {} mm at 1 : {}, reach past the {} mm paper: give `at`, a smaller `scale` or a larger sheet",
-        msg!(
-            "The view and its title take {} mm on paper, more than the sheet's {} mm: give the view a smaller scale, or use a larger sheet"
-        ),
-        &[0, 2],
+        msg!("Part of the view or its title is off the sheet: move it in, give it a smaller scale, or use a larger sheet"),
+        &[],
     ),
     (
         "the viewport frame and its title are {} mm at 1 : {}, and the title block's drawing area {} mm: choose a smaller view scale or give `at`",
-        msg!(
-            "The view and its title take {} mm on paper, more than the title block's {} mm: give the view a smaller scale, or use a larger sheet"
-        ),
-        &[0, 2],
+        msg!("The view and its title don't fit the title block's drawing area: give the view a smaller scale, or use a larger sheet"),
+        &[],
     ),
     ("isn't a simple outline: {}; redraw it with `edit_boundary`", msg!("isn't a simple outline: {}. Redraw it with Edit Boundary"), &[0]),
 ];
 
-/// What `error`, command `id`'s, says in the window.
+/// Put round a name in the window's words, which have no backticks to say that it is one; never shown.
+const NAME: char = '\u{2}';
+
+/// What `error` (or a reply's warning), command `id`'s, says in the window.
 pub(crate) fn said(id: &str, error: String, units: Units) -> String {
     // Groups' own question reads its error by its start.
     if bimcraft_core::groups::is_conflict(&error) {
@@ -108,10 +107,37 @@ pub(crate) fn said(id: &str, error: String, units: Units) -> String {
     let text = error.strip_prefix(id).and_then(|rest| rest.strip_prefix(": ")).unwrap_or(&error);
     let found = WORDS.iter().find_map(|(core, window, order)| {
         let (before, names) = read(core, text)?;
-        let names: Vec<&str> = order.iter().filter_map(|i| names.get(*i).copied()).collect();
+        let quoted = |i: usize| core.split("{}").nth(i).is_some_and(|p| p.ends_with('`'));
+        let name = |i: &usize| names.get(*i).map(|n| if quoted(*i) { format!("{NAME}{n}{NAME}") } else { n.to_string() });
+        let names: Vec<String> = order.iter().filter_map(name).collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
         Some(format!("{before}{}", tf(window, &names)))
     });
-    sizes(&found.unwrap_or_else(|| text.to_string()), units)
+    outside_names(&found.unwrap_or_else(|| text.to_string()), units)
+}
+
+/// `text` with its sizes in the project's units, but for those in a name (`Brick 200 mm`).
+fn outside_names(text: &str, units: Units) -> String {
+    let mut out = String::new();
+    let mut within = None;
+    for part in text.split_inclusive(['`', NAME]) {
+        let (said, mark) = match part.chars().next_back().filter(|c| matches!(*c, '`' | NAME)) {
+            Some(c) => (&part[..part.len() - c.len_utf8()], Some(c)),
+            None => (part, None),
+        };
+        out.push_str(&if within.is_some() { said.to_string() } else { sizes(said, units) });
+        if let Some(c) = mark {
+            if c == '`' {
+                out.push(c);
+            }
+            within = match within {
+                None => Some(c),
+                Some(open) if open == c => None,
+                open => open,
+            };
+        }
+    }
+    out
 }
 
 /// What stands before `pattern` in `text`, and what its `{}`s are there; none where it isn't what the text ends with. A pattern
@@ -182,8 +208,9 @@ fn number(text: &str, units: Units) -> Option<(&str, String)> {
         .rfind(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | '-' | '+')))
         .map_or(0, |i| i + text[i..].chars().next().map_or(1, char::len_utf8));
     let mm: f64 = text[start..].parse().ok()?;
-    let shown = units.with_unit(mm);
-    (mm == 0.0 || shown != units.with_unit(0.0)).then(|| (&text[..start], shown))
+    // Under a foot, inches alone.
+    let shown = if mm != 0.0 && mm.abs() < 304.8 - 0.01 { units.paper(mm) } else { units.with_unit(mm) };
+    (mm == 0.0 || (shown != units.with_unit(0.0) && shown != units.paper(0.0))).then(|| (&text[..start], shown))
 }
 
 #[cfg(test)]
@@ -201,19 +228,27 @@ mod tests {
     fn sizes_are_in_the_projects_units_and_nothing_else_is_touched() {
         let feet = Units::FeetInches;
         assert_eq!(sizes("too short (304.8 mm)", feet), "too short (1'-0\")");
-        assert_eq!(sizes("it is 0 to 609.6 mm, not 25.4 mm", feet), "it is 0'-0\" to 2'-0\", not 0'-1\"");
+        assert_eq!(sizes("it is 0 to 609.6 mm, not 25.4 mm", feet), "it is 0'-0\" to 2'-0\", not 1\"");
         assert_eq!(sizes("304.8 × 609.6 mm paper", feet), "1'-0\" × 2'-0\" paper");
         assert_eq!(sizes("95 mm² and 80 mm/h, under 0.01 mm", feet), "95 mm² and 80 mm/h, under 0.01 mm");
         assert_eq!(sizes("too short (304.8 mm)", Units::Metres), "too short (304.8 mm)");
     }
 
     #[test]
+    fn a_size_in_a_name_is_left_as_the_name_has_it() {
+        let feet = Units::FeetInches;
+        assert_eq!(said("wall", "type `Brick 200 mm` is 609.6 mm".into(), feet), "type `Brick 200 mm` is 2'-0\"");
+        let e = said("paint", "material `Oak 20 mm` isn't in the library; add it with `material`".into(), feet);
+        assert_eq!(e, "There is no material Oak 20 mm in the project: add it in Materials");
+    }
+
+    #[test]
     fn a_refusal_says_the_step_to_take_at_the_window() {
         let mut s = Session::new();
         let e = refused(&mut s, "floor", json!({}));
-        assert!(e.starts_with("The walls on ") && !e.contains('`'), "{e}");
+        assert!(e.starts_with("No walls on ") && !e.contains('`'), "{e}");
         let e = refused(&mut s, "ceiling", json!({"point": [0, 0]}));
-        assert!(e.contains("don't close around that point") && !e.contains('`'), "{e}");
+        assert!(e.contains("close around that point") && !e.contains('`'), "{e}");
         let level = s.model.levels()[0].1.name.clone();
         let e = refused(&mut s, "roof", json!({"level": level}));
         assert!(e.contains("is the lowest level") && !e.contains('`'), "{e}");

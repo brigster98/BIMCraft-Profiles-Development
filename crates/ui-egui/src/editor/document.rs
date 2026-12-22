@@ -2128,7 +2128,7 @@ impl BimApp {
                 ui.label(t(name));
                 ui.separator();
                 super::sketch::options_bar(ui, ed, units);
-                if let Some(e) = ed.sketch.as_mut().and_then(|s| super::typed::length_bar(ui, s)) {
+                if let Some(e) = super::typed::length_bar(ui, ed) {
                     self.status = Status { text: e, error: true, folders: Vec::new() };
                 }
             });

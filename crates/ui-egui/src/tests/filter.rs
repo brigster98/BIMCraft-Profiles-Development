@@ -19,6 +19,8 @@ fn house() -> (Harness<'static, BimApp>, Vec<Id>, Id) {
 #[test]
 fn filter_leaves_a_cleared_category_out_of_the_selection() {
     let (mut h, walls, _) = house();
+    h.state_mut().tab = Tab::Modify;
+    h.run();
     press(&mut h, "Filter");
     assert!(h.state().selection_filter.is_some(), "the Select panel's Filter opens it");
     h.get_by_label("Total selected items: 5");

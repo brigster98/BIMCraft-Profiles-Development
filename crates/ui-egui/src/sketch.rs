@@ -1780,7 +1780,7 @@ impl BimApp {
         ui.add(TextEdit::singleline(&mut self.roof_slope).desired_width(48.0).hint_text("°")).labelled_by(l.id);
         let l = ui.label(t("Overhang:"));
         let hint = self.session.model.units.name();
-        ui.add(TextEdit::singleline(&mut self.roof_overhang).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+        ui.add(TextEdit::singleline(&mut self.roof_overhang).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
         ui.checkbox(&mut self.roof_gable, t("Gable"));
     }
 
@@ -1932,7 +1932,7 @@ impl BimApp {
             Some(ContourTarget::Ceiling { .. }) => {
                 let l = ui.label(t("Height Offset:"));
                 let hint = self.session.model.units.name();
-                ui.add(TextEdit::singleline(&mut self.ceiling_height).desired_width(64.0).hint_text(hint)).labelled_by(l.id);
+                ui.add(TextEdit::singleline(&mut self.ceiling_height).desired_width(84.0).hint_text(hint)).labelled_by(l.id);
             }
             Some(ContourTarget::Shaft { .. }) => {
                 if let Some(level) = self.plan_level() {

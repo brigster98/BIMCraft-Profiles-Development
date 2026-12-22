@@ -91,6 +91,29 @@ fn a_rectangle_takes_a_typed_width_and_height() {
     assert_eq!(sizes, [1905, 1905, 13970, 13970]);
 }
 
+/// Tab, then a space inside the second number: neither goes to a button of the window, the first of which is Home.
+#[test]
+fn tab_and_a_space_stay_with_the_numbers() {
+    let mut h = drawing("Rectangle");
+    click_family(&mut h, [0.0, 0.0, 0.0]);
+    hover_family(&mut h, [900.0, 500.0, 0.0]);
+    keys(&mut h, "3' 6-1/2\"");
+    h.key_press(Key::Tab);
+    h.run();
+    assert!(h.ctx.memory(|m| m.focused().is_none()), "no button has the keyboard");
+    keys(&mut h, "2'");
+    h.key_press(Key::Space);
+    h.event(egui::Event::Text(" ".into()));
+    h.run();
+    assert!(!h.state().home.shown, "the space is the number's");
+    keys(&mut h, "6\"");
+    h.key_press(Key::Enter);
+    h.run();
+    let mut sizes: Vec<i64> = ends(&h).iter().map(|(a, b)| (a.dist(*b) * 10.0).round() as i64).collect();
+    sizes.sort_unstable();
+    assert_eq!(sizes, [7620, 7620, 10795, 10795]);
+}
+
 /// A line picked says its length on the Options Bar; typed, a rectangle's side takes it and it stays a rectangle.
 #[test]
 fn a_picked_line_shows_its_length_and_takes_another() {

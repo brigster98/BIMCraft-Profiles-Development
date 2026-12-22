@@ -734,3 +734,18 @@ fn a_project_opened_or_started_in_a_tab_of_its_own_keeps_the_network() {
     h.run();
     assert!(same(&h), "Open");
 }
+
+#[test]
+fn unsaved_projects_are_told_apart() {
+    let mut h = app("");
+    for _ in 0..2 {
+        new_project(&mut h);
+        h.run();
+        h.state_mut().run("wall", json!({"points": [[0, 0], [2000, 0]]}));
+        h.run();
+    }
+    let names: Vec<String> = h.state().open_project_list().into_iter().map(|(_, _, n, _)| n).collect();
+    let mut once = names.clone();
+    once.dedup();
+    assert!(names.len() > 1 && once.len() == names.len(), "{names:?}");
+}

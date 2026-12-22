@@ -1586,6 +1586,14 @@ impl FamilyEditor {
         {
             crate::canvas::tag(painter, at + egui::vec2(12.0, -12.0), egui::Align2::LEFT_BOTTOM, text);
         }
+        // Which way the picked line's Length moves it.
+        for (at, out) in s.length_arrows() {
+            if let (Some(tail), Some(ahead)) = (screen(at), screen(at + out)) {
+                let way = (ahead - tail).normalized();
+                let ink = Stroke::new(2.0, crate::style::canvas_pal().accent);
+                painter.arrow(tail + way * 8.0, way * 18.0, ink);
+            }
+        }
         // The lines a paste would put where the pointer is.
         if let (Some(clip), Some(h)) = (s.pasting.as_ref(), s.hover)
             && let Some(c) = clip.centre()

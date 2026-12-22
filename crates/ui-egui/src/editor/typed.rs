@@ -22,6 +22,8 @@ pub(crate) struct Typed {
     pub(crate) texts: [String; 2],
     pub(crate) field: usize,
     aim: Option<P2>,
+    /// The ends the picked line's Length would move, for their arrows.
+    moves: Option<Ends>,
 }
 
 impl FormSketch {
@@ -77,7 +79,7 @@ impl FormSketch {
     pub(super) fn type_numbers(&mut self, ctx: &Context, units: Units) -> Option<String> {
         let names = self.numbers();
         if names.is_empty() {
-            self.typing = Typed::default();
+            self.typing = Typed { moves: self.typing.moves, ..Typed::default() };
             return None;
         }
         let field = self.typing.field.min(names.len() - 1);
@@ -101,6 +103,8 @@ impl FormSketch {
                         egui::Key::Enter if begun => enter = true,
                         egui::Key::Backspace if begun => back = true,
                         egui::Key::Escape if begun => escape = true,
+                        // Its text is what is typed.
+                        egui::Key::Space if begun => {}
                         _ => return true,
                     }
                     false
@@ -108,6 +112,16 @@ impl FormSketch {
                 _ => true,
             });
         });
+        if tab || begun || !text.is_empty() {
+            // Tab is the numbers' and no step to the window's next button, which a space typed after it would press; nor has a
+            // button that had the keyboard before it any claim on what is typed.
+            ctx.memory_mut(|m| {
+                m.move_focus(egui::FocusDirection::None);
+                if let Some(f) = m.focused() {
+                    m.surrender_focus(f);
+                }
+            });
+        }
         if escape {
             self.typing.texts = Default::default();
             return None;
@@ -183,47 +197,266 @@ impl FormSketch {
         let c = &self.sketch.lines.get(i)?.curve;
         (c.kind() == "line").then(|| (i, c.start().dist(c.end())))
     }
+}
 
-    /// Line `i` made `length` long: its end farther from the family's origin moves, and what joins it there goes along whole,
-    /// so a rectangle stays one and the shape stays on its origin.
+/// Which ends of a line a new length moves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Ends {
+    Start,
+    End,
+    Both,
+}
+
+/// `curves` with the straight line `i` made `length` long by moving `ends` of it. What joins a moved end goes along whole up to
+/// the first line that can take the change up in its own length, one running back beside the picked line; where the shape comes
+/// round to the held end without one, a sloping line takes it, so what is square stays square.
+fn lengthened(curves: &[Curve], i: usize, length: f64, ends: Ends) -> Option<Vec<Curve>> {
+    let (a, b) = curves.get(i).map(|c| (c.start(), c.end()))?;
+    let by = length - a.dist(b);
+    let out = match ends {
+        Ends::End => stretched(curves, i, (a, b), by),
+        Ends::Start => stretched(curves, i, (b, a), by),
+        Ends::Both => {
+            let half = stretched(curves, i, (a, b), by / 2.0);
+            let b = half[i].end();
+            stretched(&half, i, (b, a), by / 2.0)
+        }
+    };
+    // None left without a length.
+    let whole = |(old, new): (&Curve, &Curve)| old.length() <= NEAR || new.length() > NEAR;
+    curves.iter().zip(&out).all(whole).then_some(out)
+}
+
+/// `curves` with line `i`'s end `going` moved `by` away from its end `held`.
+fn stretched(curves: &[Curve], i: usize, (held, going): (P2, P2), by: f64) -> Vec<Curve> {
+    let along = (going - held).unit();
+    let shift = along * by;
+    let straight = |c: &Curve| c.kind() == "line";
+    // The points that go when the lines of `taking` move at one end only.
+    let reach = |taking: &[usize]| {
+        let (mut points, mut met, mut at) = (vec![going], vec![i], 0);
+        while let Some(p) = points.get(at).copied() {
+            at += 1;
+            for (j, c) in curves.iter().enumerate() {
+                let (a, b) = (c.start(), c.end());
+                let other = if a.dist(p) <= NEAR {
+                    b
+                } else if b.dist(p) <= NEAR {
+                    a
+                } else {
+                    continue;
+                };
+                if met.contains(&j) {
+                    continue;
+                }
+                met.push(j);
+                let run = other - p;
+                let back = straight(c) && run.unit().cross(along).abs() < 1e-6 && run.dot(along) < 0.0 && a.dist(b) + by > NEAR;
+                if !back && !taking.contains(&j) && !points.iter().any(|q| q.dist(other) <= NEAR) {
+                    points.push(other);
+                }
+            }
+        }
+        (points, met)
+    };
+    let returns = |points: &[P2]| points.iter().any(|p| p.dist(held) <= NEAR);
+    let sloping = |c: &Curve| {
+        let d = (c.end() - c.start()).unit();
+        !straight(c) || (d.cross(along).abs() > 1e-6 && d.dot(along).abs() > 1e-6)
+    };
+    let mut taking = Vec::new();
+    let mut points = loop {
+        let (points, met) = reach(&taking);
+        if !returns(&points) {
+            break points;
+        }
+        match met.into_iter().find(|j| *j != i && !taking.contains(j) && sloping(&curves[*j])) {
+            Some(j) => taking.push(j),
+            None => break vec![going],
+        }
+    };
+    points.retain(|p| p.dist(held) > NEAR);
+    let goes = |p: P2| points.iter().any(|q| q.dist(p) <= NEAR);
+    // Each line's new ends from its old ones, set once.
+    let set = |(j, c): (usize, &Curve)| {
+        let (a, b) = (c.start(), c.end());
+        match (goes(a), goes(b)) {
+            (false, false) => c.clone(),
+            (true, true) if j != i => c.map(|p| p + shift),
+            (at_a, at_b) if straight(c) => Curve::line(if at_a { a + shift } else { a }, if at_b { b + shift } else { b }),
+            (true, _) => c.moved(a, a + shift),
+            (_, _) => c.moved(b, b + shift),
+        }
+    };
+    curves.iter().enumerate().map(set).collect()
+}
+
+impl FormSketch {
+    /// The ends of line `i` a new length may move, the best first: the one farther from the family's origin, so the shape stays
+    /// on it, or both by half where they are as far, so a centred shape stays centred.
+    fn ends_to_move(&self, i: usize) -> Vec<Ends> {
+        let Some(l) = self.sketch.lines.get(i) else { return Vec::new() };
+        let origin = P2(0.0, 0.0);
+        let (a, b) = (l.start().dist(origin), l.end().dist(origin));
+        if (a - b).abs() <= NEAR {
+            vec![Ends::Both, Ends::End, Ends::Start]
+        } else if a < b {
+            vec![Ends::End, Ends::Start, Ends::Both]
+        } else {
+            vec![Ends::Start, Ends::End, Ends::Both]
+        }
+    }
+
+    fn curves(&self) -> Vec<Curve> {
+        self.sketch.lines.iter().map(|l| l.curve.clone()).collect()
+    }
+
+    fn set_curves(&mut self, curves: Vec<Curve>) {
+        for (l, c) in self.sketch.lines.iter_mut().zip(curves) {
+            l.curve = c;
+        }
+    }
+
+    /// Where the picked line's length moves it, and which way, for the arrows at its ends.
+    pub(crate) fn length_arrows(&self) -> Vec<(P2, P2)> {
+        let (Some((i, _)), Some(ends)) = (self.picked_length(), self.typing.moves) else { return Vec::new() };
+        let Some(l) = self.sketch.lines.get(i) else { return Vec::new() };
+        let (a, b) = (l.start(), l.end());
+        let out = (b - a).unit();
+        let mut arrows = Vec::new();
+        if ends != Ends::Start {
+            arrows.push((b, out));
+        }
+        if ends != Ends::End {
+            arrows.push((a, out * -1.0));
+        }
+        arrows
+    }
+}
+
+impl FamilyEditor {
+    /// The sketch's lines with line `i` made `length` long, and the ends that moved: the best way ([`FormSketch::ends_to_move`])
+    /// that the sketch's labels, locks and EQ leave alone. None where they hold the line at another length.
+    fn length_way(&mut self, i: usize, length: f64) -> Result<(Ends, Vec<Curve>), String> {
+        let Some(s) = self.sketch.as_ref() else { return Err(String::new()) };
+        let (was, ways) = (s.curves(), s.ends_to_move(i));
+        let holding = self.sketch_dimensions().iter().any(|d| d.label.is_some() || !d.locked.is_empty() || d.equal || d.alignment);
+        let mut fits = false;
+        for ends in ways {
+            let Some(curves) = lengthened(&was, i, length, ends) else { continue };
+            fits = true;
+            let free = !holding || {
+                if let Some(s) = self.sketch.as_mut() {
+                    s.set_curves(curves.clone());
+                }
+                let free = self.sketch_stands();
+                if let Some(s) = self.sketch.as_mut() {
+                    s.set_curves(was.clone());
+                }
+                free
+            };
+            if free {
+                return Ok((ends, curves));
+            }
+        }
+        Err(if fits {
+            t("A dimension or a lock sets this length: unlock it, or change its parameter in Family Types.").to_string()
+        } else {
+            t("At that length a line next to this one would have none left.").to_string()
+        })
+    }
+
+    /// The picked line `i` made `length` long.
     pub(crate) fn set_length(&mut self, i: usize, length: f64) -> Result<(), String> {
         if !(length.is_finite() && length > NEAR && length <= bimcraft_core::model::MAX_COORD) {
             return Err(t("A line's length has to be over 0.").to_string());
         }
-        let Some((a, b)) = self.sketch.lines.get(i).map(|l| (l.start(), l.end())) else { return Ok(()) };
-        let origin = P2(0.0, 0.0);
-        let (held, end) = if a.dist(origin) <= b.dist(origin) + NEAR { (a, b) } else { (b, a) };
-        let by = (end - held).unit() * (length - a.dist(b));
-        let mut going = vec![end];
-        for (_, l) in self.sketch.lines.iter().enumerate().filter(|(j, _)| *j != i) {
-            let ends = [l.start(), l.end()];
-            for (at, other) in [(ends[0], ends[1]), (ends[1], ends[0])] {
-                if at.dist(end) <= NEAR && other.dist(held) > NEAR {
-                    going.push(other);
-                }
-            }
+        let (_, curves) = self.length_way(i, length)?;
+        if let Some(s) = self.sketch.as_mut() {
+            s.set_curves(curves);
+            let picked = std::mem::take(&mut s.sketch.picked);
+            s.sketch.changed();
+            s.sketch.picked = picked;
         }
-        let goes = |p: P2| going.iter().any(|q| q.dist(p) <= NEAR);
-        for l in &mut self.sketch.lines {
-            let (a, b) = (l.start(), l.end());
-            let mut c: Curve = l.curve.clone();
-            for p in [a, b].into_iter().filter(|p| goes(*p)) {
-                c = c.moved(p, p + by);
-            }
-            l.curve = c;
-        }
-        self.sketch.changed();
         Ok(())
     }
 }
 
-/// The Options Bar's Length of the one line picked while sketching: typed, the line takes it on Enter or when it is left.
-pub(super) fn length_bar(ui: &mut Ui, s: &mut FormSketch) -> Option<String> {
-    let (i, now) = s.picked_length()?;
+/// The Options Bar's Length of the one line picked while sketching: typed, the line takes it on Enter or when it is left;
+/// greyed where a dimension's label or a lock sets it.
+pub(super) fn length_bar(ui: &mut Ui, ed: &mut FamilyEditor) -> Option<String> {
+    let Some((i, now)) = ed.sketch.as_ref().and_then(|s| s.picked_length()) else {
+        if let Some(s) = ed.sketch.as_mut() {
+            s.typing.moves = None;
+        }
+        return None;
+    };
+    let way = ed.length_way(i, now + 1.0);
+    if let Some(s) = ed.sketch.as_mut() {
+        s.typing.moves = way.as_ref().ok().map(|(ends, _)| *ends);
+    }
     ui.separator();
     let l = ui.label(t("Length"));
     let mut length = now;
     let size = [90.0, ui.spacing().interact_size.y];
-    ui.add_sized(size, crate::length::model(&mut length, 0.0..=bimcraft_core::model::MAX_COORD)).labelled_by(l.id);
-    if (length - now).abs() > 1e-9 { s.set_length(i, length).err() } else { None }
+    let field =
+        |ui: &mut Ui| ui.add_sized(size, crate::length::model(&mut length, 0.0..=bimcraft_core::model::MAX_COORD)).labelled_by(l.id);
+    let r = ui.add_enabled_ui(way.is_ok(), field).inner;
+    if let Err(why) = way {
+        r.on_disabled_hover_text(why);
+        return None;
+    }
+    if (length - now).abs() > 1e-9 { ed.set_length(i, length).err() } else { None }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn outline(points: &[(f64, f64)]) -> Vec<Curve> {
+        let at = |i: usize| P2(points[i % points.len()].0, points[i % points.len()].1);
+        (0..points.len()).map(|i| Curve::line(at(i), at(i + 1))).collect()
+    }
+
+    /// Outline `points`, its line 0 made `length` long by moving `ends`.
+    fn made(points: &[(f64, f64)], length: f64, ends: Ends) -> Vec<(f64, f64)> {
+        let out = lengthened(&outline(points), 0, length, ends).expect("a way");
+        for (i, c) in out.iter().enumerate() {
+            assert!(c.end().dist(out[(i + 1) % out.len()].start()) < 1e-9, "closed: {out:?}");
+        }
+        out.iter().map(|c| (c.start().0.round(), c.start().1.round())).collect()
+    }
+
+    #[test]
+    fn a_neighbour_in_line_keeps_its_length() {
+        let two = [(0.0, 0.0), (600.0, 0.0), (1200.0, 0.0), (1200.0, 400.0), (0.0, 400.0)];
+        assert_eq!(made(&two, 1200.0, Ends::End), [(0.0, 0.0), (1200.0, 0.0), (1800.0, 0.0), (1800.0, 400.0), (0.0, 400.0)]);
+        assert_eq!(made(&two, 300.0, Ends::End), [(0.0, 0.0), (300.0, 0.0), (900.0, 0.0), (900.0, 400.0), (0.0, 400.0)]);
+    }
+
+    #[test]
+    fn a_centred_shape_grows_both_ways() {
+        let slab = [(-300.0, -200.0), (300.0, -200.0), (300.0, 200.0), (-300.0, 200.0)];
+        assert_eq!(made(&slab, 900.0, Ends::Both), [(-450.0, -200.0), (450.0, -200.0), (450.0, 200.0), (-450.0, 200.0)]);
+    }
+
+    #[test]
+    fn upright_sides_stay_upright() {
+        // A right triangle: the sloping side takes it, whichever end has it.
+        assert_eq!(made(&[(0.0, 0.0), (600.0, 0.0), (0.0, 200.0)], 900.0, Ends::End), [(0.0, 0.0), (900.0, 0.0), (0.0, 200.0)]);
+        assert_eq!(made(&[(0.0, 0.0), (600.0, 0.0), (600.0, 200.0)], 900.0, Ends::End), [(0.0, 0.0), (900.0, 0.0), (900.0, 200.0)]);
+        // A chamfered board: the chamfer keeps its shape and the top takes it.
+        let board = [(0.0, 0.0), (80.0, 0.0), (100.0, 20.0), (100.0, 50.0), (0.0, 50.0)];
+        assert_eq!(made(&board, 130.0, Ends::End), [(0.0, 0.0), (130.0, 0.0), (150.0, 20.0), (150.0, 50.0), (0.0, 50.0)]);
+    }
+
+    #[test]
+    fn no_line_is_left_without_a_length() {
+        for (length, ends) in [(200.0, Ends::End), (100.0, Ends::Both), (1.0, Ends::Start)] {
+            let l = [(0.0, 0.0), (600.0, 0.0), (600.0, 300.0), (400.0, 300.0), (400.0, 100.0), (0.0, 100.0)];
+            if let Some(out) = lengthened(&outline(&l), 0, length, ends) {
+                assert!(out.iter().all(|c| c.length() > NEAR), "{out:?}");
+            }
+        }
+    }
 }
