@@ -258,3 +258,14 @@ fn tag_all_takes_several_kinds_at_once() {
     assert_eq!(hosts, [s.model.guid(w as Id), s.model.guid(d as Id)]);
     assert!(crate::tag_types::untagged(&s.model, level, false).is_empty());
 }
+
+#[test]
+fn a_part_names_the_type_mark_by_its_first_name_after_a_rename() {
+    let mut s = Session::new();
+    let (wall, _) = door(&mut s);
+    let name = crate::element_json(&s.model, wall)["type"].clone();
+    run(&mut s, "type_parameter", json!({"category": "wall", "type": name, "values": {"Type Mark": "W1"}}));
+    run(&mut s, "parameter", json!({"name": "Type Mark", "rename": "Build up"}));
+    run(&mut s, "tag_type", json!({"name": "Walls", "of": "wall", "parts": [{"parameter": "Type Mark", "prefix": "("}]}));
+    assert_eq!(s.model.tag_types["Walls"].parts[0].parameter, "Build up");
+}
