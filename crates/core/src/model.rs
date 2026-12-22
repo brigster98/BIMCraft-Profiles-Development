@@ -16783,7 +16783,11 @@ impl Model {
                     let fields = crate::schedule::fields(self, cat);
                     if !fields.iter().any(|(name, _)| name == label) {
                         let names: Vec<String> = fields.into_iter().map(|(name, _)| name).collect();
-                        return Err(format!("{who}: {cat} {} has no field `{label}`; its fields are: {}", t.host, names.join(", ")));
+                        return Err(format!(
+                            "{who}: {cat} {} has no field `{label}`; its fields are: {}",
+                            self.shown(t.host),
+                            names.join(", ")
+                        ));
                     }
                 }
                 if let Some(hf) = &t.family {

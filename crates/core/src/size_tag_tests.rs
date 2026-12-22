@@ -202,3 +202,10 @@ fn a_window_familys_own_parameters_are_read_too() {
     run(&mut s, "modify", json!({"id": window, "type": "B", "params": {"Vent": false}}));
     assert_eq!(text_of(&mut s, tag), "2⁶5²\nTRIPLE DH");
 }
+
+#[test]
+fn a_label_the_element_has_no_field_for_is_refused_by_the_elements_number() {
+    let (mut s, door, _) = house();
+    let e = s.execute("tag", &json!({"id": door, "label": "Size"})).unwrap_err();
+    assert!(e.contains(&format!("door {door} has no field `Size`")), "{e}");
+}
