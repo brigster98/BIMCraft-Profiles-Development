@@ -1,4 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+**Depends on #957** (roof soffits), which depends on #945 (roof gutters). Please take those first. The diff here includes their commits until they land.
+
 ## In short
 
 When you sketch a floor, a roof or a soffit, the ribbon shows a sketch tab. Today its Finish and Cancel buttons sit at the far right, its drawing shapes are one long row, and the options of Pick Walls (how far the line sits from the wall, and whether it runs on the wall's finish or its core) are only on the Options Bar over the view.
@@ -6,8 +9,6 @@ When you sketch a floor, a roof or a soffit, the ribbon shows a sketch tab. Toda
 This PR lays that tab out more clearly. Mode comes first, with Cancel over Finish. The drawing shapes sit in a compact gallery of five by three with scroll arrows. While Pick Walls is on, its options become ribbon panels: Set Offset for a floor and a soffit, and Slope and Create Roof for a roof by footprint.
 
 The payoff is that Finish, the shapes and the Pick Walls options are where users of the ribbon expect them, and a roof picked from walls with an overhang meets those walls at its base height, with its eaves hanging lower.
-
-Draft, stacked on #957 (Roof soffits, sketched in plan), which stacks on #945 (Roof: Gutter). The diff here includes their commits until they merge, so please review it after those.
 
 ## What it changes
 
