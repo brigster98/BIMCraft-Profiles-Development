@@ -119,9 +119,13 @@ impl TableEditor {
     fn command(&self, m: &Model) -> (&'static str, Value) {
         if self.kind == TableKind::Legend {
             let types: Vec<&str> = self.types.split(',').map(str::trim).filter(|t| !t.is_empty()).collect();
+            // A new legend is of walls: of a category with no thickness instead, it doesn't keep an empty column for one.
+            let changed = matches!(m.elements.get(self.id), Some(Element::Table(t)) if t.category != self.category);
+            let bare = changed && !bimcraft_core::table::has_thickness(&self.category);
             let columns: Vec<Value> = split_headings(&self.headings)
                 .iter()
                 .enumerate()
+                .filter(|(_, heading)| !(bare && *heading == "Thickness"))
                 .map(|(i, heading)| {
                     let width = self.widths.get(i).copied().unwrap_or(0.0);
                     if width > 0.0 {
@@ -412,5 +416,18 @@ mod tests {
         assert!(widths.is_empty());
         assert_eq!(headings, ["No", "Item"]);
         assert_eq!(rows, [vec!["1", "Screw"]]);
+    }
+
+    #[test]
+    fn a_legend_turned_to_types_with_no_thickness_leaves_that_column_out() {
+        let mut s = bimcraft_core::engine::Session::new();
+        s.execute("sheet", &json!({"name": "Notes"})).unwrap();
+        let made = s.execute("legend", &json!({"sheet": "A101", "at": [20, 200], "category": "wall"})).unwrap();
+        let mut edit = TableEditor::of(&s.model, made["id"].as_u64().unwrap()).unwrap();
+        assert_eq!(edit.command(&s.model).1["columns"].as_array().unwrap().len(), 2);
+        edit.category = "region".into();
+        assert_eq!(edit.command(&s.model).1["columns"], json!([{"heading": "Type"}]));
+        edit.category = "floor".into();
+        assert_eq!(edit.command(&s.model).1["columns"].as_array().unwrap().len(), 2);
     }
 }
