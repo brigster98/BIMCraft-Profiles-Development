@@ -9,7 +9,7 @@ use egui::{Context, DragValue, Key, Modifiers, TextEdit};
 use serde_json::{Value, json};
 
 use crate::BimApp;
-use crate::lang::t;
+use crate::lang::{category, t};
 use crate::popup::Modal;
 
 /// A table open for editing: what the fields say, and the cells as they were, so a cell whose text
@@ -125,7 +125,7 @@ impl TableEditor {
             let columns: Vec<Value> = split_headings(&self.headings)
                 .iter()
                 .enumerate()
-                .filter(|(_, heading)| !(bare && *heading == "Thickness"))
+                .filter(|(_, heading)| !(bare && heading.to_lowercase().contains("thick")))
                 .map(|(i, heading)| {
                     let width = self.widths.get(i).copied().unwrap_or(0.0);
                     if width > 0.0 {
@@ -267,6 +267,35 @@ fn split_headings(s: &str) -> Vec<String> {
     }
 }
 
+/// The categories a legend can be of, those the project has types of, by the names they are shown under.
+fn legend_categories(m: &Model) -> Vec<(&'static str, String)> {
+    const OTHERS: [&str; 19] = [
+        "wall",
+        "floor",
+        "hardscape",
+        "roof",
+        "ceiling",
+        "door",
+        "window",
+        "column",
+        "structuralcolumn",
+        "footing",
+        "stair",
+        "ramp",
+        "railing",
+        "fascia",
+        "curtainpanel",
+        "mullion",
+        "cornermullion",
+        "toposolid",
+        "region",
+    ];
+    let every = OTHERS.into_iter().chain(bimcraft_core::model::RUN_CATEGORIES);
+    let mut out: Vec<_> = every.filter(|c| !m.type_names(c).is_empty()).map(|c| (c, category(c, true))).collect();
+    out.sort_by(|a, b| a.1.cmp(&b.1));
+    out
+}
+
 impl BimApp {
     /// A new text table, legend or note block of `kind` at `at` on sheet `sheet`, opened in its editor.
     pub(crate) fn place_table(&mut self, sheet: Id, at: P2, kind: TableKind) {
@@ -330,8 +359,22 @@ impl BimApp {
             });
             if kind == TableKind::Legend {
                 ui.horizontal(|ui| {
-                    ui.label(t("Category:"));
-                    ui.add(TextEdit::singleline(&mut edit.category).desired_width(160.0));
+                    let label = ui.label(t("Category:"));
+                    let before = edit.category.clone();
+                    egui::ComboBox::from_id_salt("legend-category")
+                        .selected_text(category(&before, true))
+                        .width(160.0)
+                        .show_ui(ui, |ui| {
+                            for (key, name) in legend_categories(&self.session.model) {
+                                ui.selectable_value(&mut edit.category, key.to_string(), name);
+                            }
+                        })
+                        .response
+                        .labelled_by(label.id);
+                    if edit.category != before {
+                        // The types named were the other category's.
+                        edit.types.clear();
+                    }
                     ui.label(t("Types, separated by commas (blank: all):"));
                     ui.add(TextEdit::singleline(&mut edit.types).desired_width(260.0));
                 });
