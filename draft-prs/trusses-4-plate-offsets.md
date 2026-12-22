@@ -1,4 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+**Depends on #969** (rafter cuts), which depends on #968 and #967. Please take those first. The diff here includes their commits until they land. #971 builds on this one.
+
 ## In short
 
 In BimCraft every eave of a roof sits at one height. Real houses often have eaves at different heights, for example a raised plate on one side or split-level plates. This PR gives each footprint line a Plate Offset From Base.
@@ -7,7 +10,7 @@ This PR adds `plate_offsets`, one value per edge, that raises or lowers that eav
 
 How it works: an edge raised by D is the same plane as that edge moved out by D over its slope at the lowest height. So one weighted straight skeleton of the moved footprint gives every face, and each face is cut back to the footprint. That moved-edge skeleton is the helper #949 (the half-hip ridge fix) uses for its mitred tops, so the two share `skeleton_over_moved`.
 
-The second of three roof improvements, between #969 and #971. Draft, stacked on the Rafter Cut PR (#969): the diff includes its commits and those under it until they merge. Review after it. The roof mitre fix it also builds on (#949) is in main.
+The second of three roof improvements, between #969 and #971. The roof mitre fix it also builds on (#949) is in main.
 
 ## What it adds
 
