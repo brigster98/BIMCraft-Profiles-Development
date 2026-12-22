@@ -72,3 +72,28 @@ fn line_weights_and_level_types_are_read_only_under_a_built_in_standard_and_dupl
     press(&mut h, "Duplicate Standard…");
     assert!(!h.state().session.model.standard_locked());
 }
+
+#[test]
+fn ok_in_a_type_dialog_changes_the_type_and_the_elements_it_was_opened_for_as_one_undo_step() {
+    let mut h = app(BOX);
+    let level = ids(&h, "level")[0];
+    let of = |h: &Harness<BimApp>| match h.state().session.model.elements.get(level) {
+        Some(Element::Level(l)) => l.type_name.clone(),
+        _ => panic!("the level"),
+    };
+    let model = std::sync::Arc::clone(&h.state().session.model);
+    let name = model.default_type("level").unwrap().to_string();
+    let (types, own) = (model.level_types.clone(), of(&h));
+    let steps = h.state().session.history().len();
+    h.state_mut().level_type_dialog = Some(crate::leveltypes::LevelTypeDialog::new(&model, name.clone(), vec![level]));
+    h.run();
+    h.get_by_role_and_label(Role::CheckBox, "Show level name").click_accesskit();
+    h.run();
+    press(&mut h, "OK");
+    assert!(h.state().level_type_dialog.is_none());
+    assert_ne!(h.state().session.model.level_types, types);
+    assert_eq!(of(&h), Some(name));
+    assert_eq!(h.state().session.history().len(), steps + 1);
+    h.state_mut().run("undo", json!({}));
+    assert_eq!((h.state().session.model.level_types.clone(), of(&h)), (types, own));
+}
