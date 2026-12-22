@@ -451,12 +451,12 @@ fn a_part_names_the_type_mark_by_its_first_name_after_a_rename() {
 #[test]
 fn a_door_s_tag_clears_the_leaf_on_the_side_it_opens_to() {
     let mut s = Session::new();
-    let (_, d) = door(&mut s);
+    let (wall, d) = door(&mut s);
     run(&mut s, "tag_type", json!({"name": "D", "of": "door", "position": "above", "gap": 2}));
     let t = placed(&mut s, d, "D");
     let scale = crate::graphics::scale_of(&s.model, s.model.levels()[0].0);
     let width = s.model.opening_type(s.model.elements.get(d as Id).unwrap()).unwrap().width;
-    let half = s.model.thickness(s.model.wall_of(d as Id).unwrap()) / 2.0;
+    let half = s.model.thickness(s.model.wall(s.model.guid(wall as Id)).unwrap()) / 2.0;
     let low = |s: &Session| box_of(s, t).iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
     let high = |s: &Session| box_of(s, t).iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
     let near = |a: f64, b: f64| assert!((a - b).abs() < 2.0, "{a} is not {b}");
@@ -492,7 +492,7 @@ fn what_a_tag_says_follows_the_project_s_units_and_language() {
 fn a_room_s_tag_says_its_area_with_the_unit() {
     let mut s = Session::new();
     run(&mut s, "wall", json!({"points": [[0, 0], [4000, 0], [4000, 3000], [0, 3000]], "closed": true}));
-    let r = run(&mut s, "room", json!({"at": [2000, 1500]}))["id"].as_u64().unwrap();
+    let r = run(&mut s, "room", json!({"point": [2000, 1500]}))["id"].as_u64().unwrap();
     run(&mut s, "tag_type", json!({"name": "R", "of": "room", "parts": [{"parameter": "Area"}]}));
     let t = placed(&mut s, r, "R");
     assert!(s.model.tag_text(&tag(&s, t)).ends_with(" m²"), "{}", s.model.tag_text(&tag(&s, t)));
