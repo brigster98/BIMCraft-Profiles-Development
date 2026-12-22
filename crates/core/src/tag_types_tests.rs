@@ -120,6 +120,16 @@ fn a_tag_type_draws_its_shape_and_background_in_its_text_type() {
     assert!(matches!(&drawn[0], Prim::Fill { rings, .. } if rings[0].len() == 48), "paper behind it");
     assert!(drawn.iter().any(|p| matches!(p, Prim::Line { closed: true, pts, .. } if pts.len() == 48)));
     assert!(drawn.iter().any(|p| matches!(p, Prim::Text { layout, .. } if layout.size == 5.0)));
+    // However near the plan is seen, it is as big as any other lettering of 5 mm.
+    let level = s.model.levels()[0].0;
+    for wide in [300, 1200, 2400] {
+        let d = render::plan(&s.model, level, wide, wide);
+        let k = d.prims.iter().zip(&d.owners).find_map(|(p, o)| match p {
+            Prim::Text { frame, .. } if *o == Some(t as Id) => Some(frame.k),
+            _ => None,
+        });
+        assert!((k.unwrap() - d.k * crate::sheet::DENSITY as f32).abs() < 1e-3, "{wide}: {k:?} at {}", d.k);
+    }
     run(&mut s, "tag_type", json!({"name": "Round", "background": "clear", "shape": "none"}));
     let drawn = prims(&s, t);
     assert!(drawn.iter().all(|p| matches!(p, Prim::Text { .. })), "its words alone");

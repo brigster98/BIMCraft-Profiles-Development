@@ -10575,14 +10575,15 @@ fn typed_tag(d: &mut Drawing, m: &Model, ty: &crate::tag_types::TagType, text: &
         align_lines(&mut layout, crate::family::Align::Center);
         (tt, layout)
     });
+    // One pixel to the pixel, as `Drawing::grow` makes the whole tag as big as the view's scale says.
+    const K: f32 = sheet::DENSITY as f32;
     let rows: Vec<&str> = text.split('\n').collect();
     // From its middle to its sides, how far a hexagon's points reach past them, and each line's middle.
     const SIZE: f32 = 10.0;
     const PITCH: f32 = 14.0;
     let (w, h, out) = match &lettered {
         Some((tt, l)) => {
-            let k = d.px(sheet::DENSITY as f32);
-            let (size, wide, tall) = (tt.size as f32 * k, l.width as f32 * k, l.height as f32 * k);
+            let (size, wide, tall) = (tt.size as f32 * K, l.width as f32 * K, l.height as f32 * K);
             ((wide / 2.0 + size * 0.5).max(size * 0.8), tall / 2.0 + size * 0.3, size * 0.4)
         }
         None => {
@@ -10601,9 +10602,8 @@ fn typed_tag(d: &mut Drawing, m: &Model, ty: &crate::tag_types::TagType, text: &
     }
     match &lettered {
         Some((_, l)) => {
-            let k = d.px(sheet::DENSITY as f32);
-            let top_left = at((-(l.width as f32) * k / 2.0, -(l.height as f32) * k / 2.0));
-            lettering(d, l, NoteFrame { at: top_left, k, angle: -(turn.to_radians() as f32) }, ink);
+            let top_left = at((-(l.width as f32) * K / 2.0, -(l.height as f32) * K / 2.0));
+            lettering(d, l, NoteFrame { at: top_left, k: K, angle: -(turn.to_radians() as f32) }, ink);
         }
         None => {
             let first = -PITCH * (rows.len().saturating_sub(1)) as f32 / 2.0;
