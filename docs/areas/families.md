@@ -1539,6 +1539,11 @@ undo too, so a profile family opened there and loaded back keeps its outline; a 
 - **Rails** of a railing type name a profile family of the project and its type (`RailPart.profile`, `railings.rs`,
   [levels, walls and roofs](levels-walls-roofs.md)); Edit Railing picks one from the project's profile families.
 
+**Balusters and Newels** (category `baluster`) are what a railing type's posts and balusters are shaped by (`PostPart.family`,
+`railings/uprights.rs`, [levels, walls and roofs](levels-walls-roofs.md)), never placed as components. New Family starts one as
+a square base, a turning (a revolve) of its own length and a square top that takes up the rest of `Height`, which the railing
+sets.
+
 Formats: a profile family, `sweep.family` and a wall's `sweeps` are FORMAT 22's, which a build that reads up to 21 refuses as
 newer. A file of 21 holds none of them and needs no step.
 
