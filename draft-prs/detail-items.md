@@ -60,7 +60,7 @@ The other looks (dark, light, dark interface with a light canvas) are in [pr-ass
 
 Each slice was written test first, through commands, the plan's pixels and the window (egui_kittest):
 
-- Core lib at the tip: 4,535 tests. A full run on the merge gave 4,522 passed and 13 failed, all from #856's changes (format 24, sheets by title block, annotations in detail groups, missing Ukrainian strings); each is fixed and passes in a rerun. The hostile-params sweep passes. Core integration tests (`--test '*'`) all pass.
+- Core lib at the tip (with upstream main 77029ecb merged): 4,941 passed, 0 failed, the hostile-params sweep included. Core integration tests (`--test '*'`) all pass.
 - Desktop at the tip (with upstream main 77029ecb merged): 3,171 passed. The 8 that still fail need a graphics adapter the cloud box lacks (`family_labels` multi-line, `family_modify_3d` x2, `family_nav3d` x2, `family_sketch` finish/cancel colours from #856, `family_views::gpu`, `family_zoom::gpu`), and they pass on a machine with a card.
 - `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings` and `cargo i18n check` are clean.
 - New test files: `crates/core/src/detail_item_tests.rs`, `detail_order_tests.rs`, `detail_line_based_tests.rs`, `crates/ui-egui/src/tests/detail_items.rs`. Hostile payloads for `detail_component`, `arrange` and `line_based` are in `detail_tests::sweep_payloads`.
