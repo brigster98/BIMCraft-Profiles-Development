@@ -1,9 +1,9 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 ## In short
 
-A roof sits on its walls. Revit's Rafter or Truss setting says where the roof's base height is measured on the wall it bears on. With Truss it's the wall's outside face, and with Rafter it's the inside face. That is the finish face, or the core's face with "Extend into wall (to core)". In BimCraft a roof's height is measured only at its eave, so a roof can't sit on a wall the way it's framed.
+A roof sits on its walls. A Rafter or Truss setting can say where the roof's base height is measured on the wall it bears on. With Truss it's the wall's outside face, and with Rafter it's the inside face. That is the finish face, or the core's face with "Extend into wall (to core)". In BimCraft a roof's height is measured only at its eave, so a roof can't sit on a wall the way it's framed.
 
-This PR lets a roof's sketch lines be picked on walls, as #959 does for floors, and adds `rafter_or_truss`. On a picked edge the underside meets the roof's plate height at the wall's inside face (rafter) or outside face (truss). A picked roof also follows its walls, as Revit's does. When a wall moves or gets a thicker type, its eave moves with it, the overhang stays the same distance out from the face, and each edge keeps its slope, plate offset and gable.
+This PR lets a roof's sketch lines be picked on walls, as #959 does for floors, and adds `rafter_or_truss`. On a picked edge the underside meets the roof's plate height at the wall's inside face (rafter) or outside face (truss). A picked roof also follows its walls. When a wall moves or gets a thicker type, its eave moves with it, the overhang stays the same distance out from the face, and each edge keeps its slope, plate offset and gable.
 
 The payoff: the roof sits on the walls the way it's framed, and stays there through edits. Fascias, gutters and framing then read each eave where it really is.
 
