@@ -144,7 +144,9 @@ enum SpaceBy {
 const PER_TREAD: u32 = 2;
 const SPACING: f64 = 120.0;
 /// How far apart posts are first set again, when a type that had them only at its ends takes some between, mm.
-const POSTS_APART: f64 = 1200.0;
+fn posts_apart(units: Units) -> f64 {
+    if units.imperial() { 1219.2 } else { 1200.0 }
+}
 
 impl SpaceBy {
     fn of(p: &PostPart) -> SpaceBy {
@@ -603,7 +605,7 @@ impl RailingEditor {
                             [(true, t(msg!("Spread evenly")).to_string()), (false, t(msg!("None: only at ends and corners")).to_string())];
                         row(ui, msg!("Between the ends"), |ui| pick(ui, "post-between", &mut between, &choices));
                         if between != was {
-                            q.spacing = if between { POSTS_APART } else { 0.0 };
+                            q.spacing = if between { posts_apart(units) } else { 0.0 };
                         }
                     }
                     let label = match by {
