@@ -716,6 +716,8 @@ pub struct Derived {
     /// of: a plan and a snap ask them at each draw and each move of the pointer.
     level_tags: Mutex<Option<KeptLevelTags>>,
     /// What tags say and where they stand by their types, kept until the elements, the types or the families change.
+    /// It leans, as `tables` does, on every command working on a copy of the model, which starts with none (`clone`): a command
+    /// that reads a tag and then changes a setting this isn't kept by (the units, the language) must call [`Derived::forget`].
     tag_spots: Mutex<Option<KeptSpots>>,
     /// Each view's snap candidates outside the tiles by their boxes ([`crate::snap::Far`]), with what they are of: a snap asked
     /// a tower's storey's ten thousand of them at every move of the pointer. Shared by the model's copies, which find theirs

@@ -3987,7 +3987,7 @@ impl BimApp {
                                 change = Some((key, Ok(json!(v.round().clamp(0.0, 100.0) as u8))));
                             }
                         }
-                        TypedFlag if v["type"].is_string() => {
+                        TypedFlag if matches!(model.elements.get(id), Some(Element::Tag(t)) if t.type_name.is_some()) => {
                             let names = [t("By Type").to_string(), t("Yes").to_string(), t("No").to_string()];
                             let now = val.as_bool().map_or(0, |on| if on { 1 } else { 2 });
                             if let Some(i) =
