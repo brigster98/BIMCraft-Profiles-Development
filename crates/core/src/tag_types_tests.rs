@@ -1,6 +1,7 @@
 //! Tag types: what they say, how they draw, and where their tags stand.
 use crate::engine::Session;
-use crate::model::{Element, Id, P2, Tag};
+use crate::geom::P2;
+use crate::model::{Element, Id, Tag};
 use crate::render::{self, Prim};
 use serde_json::{Value, json};
 
@@ -68,7 +69,8 @@ fn a_new_type_draws_what_a_tag_of_no_type_draws() {
         assert!(!before.is_empty());
         run(&mut s, "modify", json!({"id": plain, "type": kind}));
         assert_eq!(tag(&s, plain).offset, None, "it stood where tags go, so it holds no place of its own");
-        assert_eq!(prims(&s, plain), before, "{what}");
+        let after = prims(&s, plain);
+        assert!(after.len() == before.len() && after.iter().zip(&before).all(|(a, b)| a.same_as(b)), "{what}");
     }
 }
 
@@ -115,12 +117,12 @@ fn a_tag_type_draws_its_shape_and_background_in_its_text_type() {
     run(&mut s, "tag_type", json!({"name": "Round", "of": "door", "shape": "circle", "text_type": "Tag Text"}));
     let t = placed(&mut s, d, "Round");
     let drawn = prims(&s, t);
-    assert!(matches!(&drawn[0], Prim::Fill { rings, .. } if rings[0].len() == 48), "paper behind it: {:?}", drawn[0]);
+    assert!(matches!(&drawn[0], Prim::Fill { rings, .. } if rings[0].len() == 48), "paper behind it");
     assert!(drawn.iter().any(|p| matches!(p, Prim::Line { closed: true, pts, .. } if pts.len() == 48)));
     assert!(drawn.iter().any(|p| matches!(p, Prim::Text { layout, .. } if layout.size == 5.0)));
     run(&mut s, "tag_type", json!({"name": "Round", "background": "clear", "shape": "none"}));
     let drawn = prims(&s, t);
-    assert!(drawn.iter().all(|p| matches!(p, Prim::Text { .. })), "its words alone: {drawn:?}");
+    assert!(drawn.iter().all(|p| matches!(p, Prim::Text { .. })), "its words alone");
     assert!(s.execute("text_type", &json!({"name": "Tag Text", "delete": true})).unwrap_err().contains("Round"));
 }
 
