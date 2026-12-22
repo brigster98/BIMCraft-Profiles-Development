@@ -37,8 +37,13 @@ pub(crate) fn types(m: &mut Model, language: Language) {
     }
 }
 
+/// To the thousandth of a millimetre: 0.57 in is 14.478, and not 14.477999999999998.
+fn tidy(value: f64) -> f64 {
+    (value * 1000.0).round() / 1000.0
+}
+
 fn length(name: &str, value: f64) -> Value {
-    json!({"name": name, "kind": "length", "value": value})
+    json!({"name": name, "kind": "length", "value": tidy(value)})
 }
 
 /// The closed outline through `points`, each with how far the line from it to the next turns (none, straight).
@@ -76,7 +81,7 @@ fn half_round(language: Language) -> (String, Value) {
     let family = json!({
         "category": "profile",
         "parameters": [length(&width, 5.0 * INCH), length(&rise, INCH / 4.0), length(&bead, 0.57 * INCH), length(&metal, METAL)],
-        "types": {"5 in": {}, "6 in": {&width: 6.0 * INCH}},
+        "types": {"5 in": {}, "6 in": {&width: tidy(6.0 * INCH)}},
         "profile": outline(&points)
     });
     (w(msg!("Half Round Gutter")), family)
@@ -118,7 +123,7 @@ fn k_style(language: Language) -> (String, Value) {
             length(&bottom, 3.25 * INCH),
             length(&metal, METAL)
         ],
-        "types": {"5 in": {}, "6 in": {&width: 6.0 * INCH, &back: 5.0 * INCH, &front: 4.5 * INCH, &bottom: 3.875 * INCH}},
+        "types": {"5 in": {}, "6 in": {&width: tidy(6.0 * INCH), &back: tidy(5.0 * INCH), &front: tidy(4.5 * INCH), &bottom: tidy(3.875 * INCH)}},
         "profile": outline(&points)
     });
     (w(msg!("K-Style Gutter")), family)
