@@ -372,7 +372,11 @@ fn paint_drawn(painter: &egui::Painter, drawn: &[Drawn], at: impl Fn(P2) -> egui
                         // A thin line is a point wide here; a heavier pen as much wider as it is on paper, to four.
                         let width = pen.map_or(1.0, |p| (p.mm() / Pen::FINE.mm()).clamp(1.0, 4.0) as f32);
                         let stroke = Stroke::new(width, colour);
-                        painter.add(if *closed { Shape::closed_line(pts, stroke) } else { Shape::line(pts, stroke) });
+                        painter.add(match pts.as_slice() {
+                            [a, b] => Shape::line_segment([*a, *b], stroke),
+                            _ if *closed => Shape::closed_line(pts, stroke),
+                            _ => Shape::line(pts, stroke),
+                        });
                     }
                 }
             }

@@ -552,3 +552,38 @@ fn an_asset_file_carries_a_tile_to_another_project() {
     assert_eq!(v["left_out"], json!([]), "{v}");
     assert_eq!(b.model.fill_patterns["Stone"], a.model.fill_patterns["Stone"]);
 }
+
+#[test]
+fn a_tile_of_many_marks_draws_on_a_large_round_terrace() {
+    // 20 m across, in 144 edges, by a 300 tile of 12 marks: some 40,000 marks, and few of its tiles at an edge.
+    let ring: Vec<P2> = (0..144).map(|i| f64::from(i) * std::f64::consts::TAU / 144.0).map(|a| P2(a.cos(), a.sin()) * 10_000.0).collect();
+    let marks = (0..12).map(|i| fill(vec![poly(square(f64::from(i % 4) * 75.0 + 10.0, f64::from(i / 4) * 100.0 + 10.0, 50.0))])).collect();
+    let p = grid(300.0, marks);
+    let ready = Ready::new(&p, 1.0, 0.0, false);
+    let out = ready.drawn(std::slice::from_ref(&ring), ALL, 50_000, HERE).expect("it draws");
+    // Its shapes cover twelve 50 squares in each 300 of the terrace.
+    let covered: f64 =
+        out.iter().map(|d| if let Drawn::Fill { rings, .. } = d { rings.iter().map(|r| crate::geom::area(r)).sum() } else { 0.0 }).sum();
+    let expected = crate::geom::area(&ring).abs() * 12.0 * 2500.0 / 90_000.0;
+    assert!((covered / expected - 1.0).abs() < 0.005, "{covered} {expected}");
+    // The same as each of its marks drawn alone, whose tiles are the marks themselves.
+    let alone: usize = (p.tile.as_ref().unwrap().marks.iter())
+        .map(|m| {
+            Ready::new(&grid(300.0, vec![m.clone()]), 1.0, 0.0, false).drawn(std::slice::from_ref(&ring), ALL, 50_000, HERE).unwrap().len()
+        })
+        .sum();
+    assert_eq!(out.len(), alone);
+}
+
+#[test]
+fn thinning_a_curve_stops_at_its_budget_and_keeps_the_points_it_has_not_looked_at() {
+    // A zigzag that narrows: each split takes one point off an end.
+    let pts: Vec<P2> = (0..9_990).map(|i| P2(f64::from(i), f64::from(10_000 - i) * if i % 2 == 0 { 1.0 } else { -1.0 })).collect();
+    let mut budget = 50_000;
+    let out = thinned(&pts, 0.01, &mut budget);
+    assert!(budget < 10_000, "{budget}");
+    assert_eq!(out, pts, "none of them can go");
+    let line: Vec<P2> = (0..100).map(|i| P2(f64::from(i), 0.0)).collect();
+    assert_eq!(thinned(&line, 0.01, &mut 1_000), [line[0], line[99]]);
+    assert_eq!(thinned(&line, 0.01, &mut 10), line);
+}

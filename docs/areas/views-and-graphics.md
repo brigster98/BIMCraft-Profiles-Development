@@ -837,10 +837,15 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   region type's, the material's or a view override's.
 - **Limits.** A tile has at most 1,024 marks drawn through 20,000 points, an outline 500 points; a mark lies within four tiles
   of the first; the grid's rows are 0.05 or more apart. Rows under two pixels apart aren't drawn, and a tile gives up as lines
-  do, with the same note: past 50,000 marks, 400,000 points or `fills::MAX_WORK`, counted before any copy is cut.
+  do, with the same note: past 50,000 marks, 400,000 points or `fills::MAX_WORK`, counted before any copy is cut. A tile clear
+  of every edge of the area is in or out whole, and only the marks of one an edge runs through are tried by themselves
+  (`Tiles`), so a tile of many marks draws on a large round floor. Where a pattern gives up, a bigger tile or fewer marks
+  draws. Thinning a curve's points has a budget too, past which they all stay.
 - **In lines only.** A section box's cap is one colour and lines, and a painted face in an elevation is inked in lines, so solid
   shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,
   whatever their order in the tile.
+- **Known.** Each wall is filled by itself, so a solid shape on the mitre between two is two shapes, with a hairline between them
+  in some PDF viewers, as the walls' ground has there.
 - **Making one.** `make_fill_pattern` with `kind: "tile"` (`fills::make::tile_from`) keeps each detail line's curve, its style's
   pen, and its colour unless black. A line style's dashes are not kept. Open lines are cut at the tile's edges; closed ones, and
   filled regions of types that fill solid, stay whole and repeat over their neighbours. `fill_pattern` takes a `tile` as JSON.

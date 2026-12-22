@@ -25,6 +25,8 @@ pub const MAX_TILE_POINTS: usize = 20_000;
 pub const MAX_OUTLINE: usize = 500;
 /// How many tiles from the first a mark may reach, any way.
 pub const MAX_REACH: f64 = 4.0;
+/// The most points looked at to thin a pattern's curves. Past it the rest of the points stay, which is only slower to draw.
+const MAX_THINNING: usize = 1_000_000;
 /// The most points a pattern draws over one area, all its lines and shapes together.
 const MAX_POINTS_DRAWN: usize = 400_000;
 
@@ -258,7 +260,8 @@ fn crossed(rings: &[Vec<P2>]) -> bool {
 
 /// `rings` each turned by how deep it nests in the others: counter-clockwise where it is inside an even number of them, the
 /// other way where odd. The area inside an odd number of rings is then wound once and the rest not at all. A ring is inside
-/// another when most of three of its edges' middles are: one of them may lie on the other's edge.
+/// another when most of three of its edges' middles are: one of them may lie on the other's edge. Rings that cross each other
+/// would be told apart wrongly; `check` refuses a shape of them, and `sketch::solve` a boundary.
 fn wound(rings: &[Vec<P2>]) -> Vec<Vec<P2>> {
     rings
         .iter()
@@ -282,8 +285,9 @@ fn convex(ring: &[P2]) -> bool {
     ring.iter().zip(next.clone()).zip(next.skip(1)).all(|((a, b), c)| (*b - *a).cross(*c - *b) >= 0.0)
 }
 
-/// `pts` less those within `tol` of the line drawn without them (Douglas and Peucker's); its ends stay.
-fn thinned(pts: &[P2], tol: f64) -> Vec<P2> {
+/// `pts` less those within `tol` of the line drawn without them (Douglas and Peucker's); its ends stay. It looks at no more
+/// points than `budget`, which it takes them from, and keeps every one it has not looked at.
+fn thinned(pts: &[P2], tol: f64, budget: &mut usize) -> Vec<P2> {
     let last = pts.len().saturating_sub(1);
     let mut keep = vec![false; pts.len()];
     // A closed one's ends are one point, so the farthest from it is kept first.
@@ -295,6 +299,11 @@ fn thinned(pts: &[P2], tol: f64) -> Vec<P2> {
     }
     while let Some((i, j)) = todo.pop() {
         let (Some(a), Some(b)) = (pts.get(i).copied(), pts.get(j).copied()) else { continue };
+        let Some(left) = budget.checked_sub(j - i) else {
+            keep.iter_mut().take(j).skip(i).for_each(|k| *k = true);
+            continue;
+        };
+        *budget = left;
         let u = (b - a).unit();
         let off = |q: P2| {
             let d = q - a;
@@ -396,9 +405,12 @@ impl<'a> Ready<'a> {
             let t = outlined.as_ref().unwrap_or(t);
             let (across, up) = t.vectors();
             let up_to = t.measure();
+            let budget = std::cell::Cell::new(MAX_THINNING);
             let points = |c: &Curve| {
                 let pts: Vec<P2> = c.scaled(O, up_to).points().into_iter().map(|q| q * (k / up_to)).collect();
-                let thin = if fine > 0.0 { thinned(&pts, fine) } else { pts.clone() };
+                let mut left = budget.get();
+                let thin = if fine > 0.0 { thinned(&pts, fine, &mut left) } else { pts.clone() };
+                budget.set(left);
                 // A ring thinned to a line is kept as it was.
                 if thin.len() < 4 && c.is_closed() { pts } else { thin }
             };
@@ -460,71 +472,154 @@ fn meets((a, b): (P2, P2), lo: P2, hi: P2) -> bool {
     sides.iter().any(|s| *s >= 0.0) && sides.iter().any(|s| *s <= 0.0)
 }
 
-/// `marks` at every whole number of `across` and `up` over the area inside `rings`: see [`Ready::drawn`].
+/// Where the copies of a box lie that reach another: a grid's vectors and the box they reach.
+struct Reach {
+    across: P2,
+    up: P2,
+    lo: P2,
+    hi: P2,
+}
+
+impl Reach {
+    /// The rows in which a copy of the box from `a` to `b` may reach, the first and the last.
+    fn rows(&self, (a, b): (P2, P2)) -> (f64, f64) {
+        let det = self.across.cross(self.up);
+        let (a, b) = (self.lo - b, self.hi - a);
+        let (first, last) = [a, P2(b.0, a.1), b, P2(a.0, b.1)]
+            .iter()
+            .map(|q| self.across.cross(*q) / det)
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(x, y), j| (x.min(j), y.max(j)));
+        (first.ceil(), last.floor())
+    }
+
+    /// The copies in row `j` that do, the first and the last; none where the row passes it by.
+    fn copies(&self, (a, b): (P2, P2), j: f64) -> Option<(f64, f64)> {
+        let side = self.across.length();
+        let (t0, t1) = reach(self.up * j, self.across * (1.0 / side), self.lo - b, self.hi - a)?;
+        Some(((t0 / side).ceil(), (t1 / side).floor()))
+    }
+}
+
+/// How a whole tile's box, all its marks', lies in the area.
+#[derive(Clone, Copy, PartialEq)]
+enum Lies {
+    Inside,
+    Outside,
+    /// An edge runs through it: each of its marks is tried by itself.
+    Cut,
+}
+
+/// The tiles that reach an area, a row each: the first one's place along it, and how each lies.
+struct Tiles {
+    first: f64,
+    rows: Vec<(f64, Vec<Lies>)>,
+}
+
+impl Tiles {
+    /// How tile `(i, j)` lies; one not worked out is as good as cut.
+    fn at(&self, i: f64, j: f64) -> Lies {
+        let row = self.rows.get((j - self.first) as usize).filter(|_| j >= self.first);
+        row.and_then(|(first, all)| all.get((i - first) as usize).filter(|_| i >= *first)).copied().unwrap_or(Lies::Cut)
+    }
+
+    /// The tiles whose box `all` reaches, against `rings`; and the work a drawing of `marks` marks in them then is, counted
+    /// before any of it is done. None when it is more than a drawing does.
+    fn new(reach: &Reach, all: (P2, P2), rings: &[Vec<P2>], marks: usize) -> Option<(Tiles, usize)> {
+        let edges = rings.iter().map(Vec::len).sum::<usize>().max(1);
+        let (first, last) = reach.rows(all);
+        if !(first.is_finite() && last.is_finite()) || last - first > MAX_WORK as f64 {
+            return None;
+        }
+        // Every tile is tried against every edge, and each of its marks stepped over.
+        let each = edges.saturating_add(marks);
+        let (mut spans, mut work, mut j) = (Vec::new(), 0usize, first);
+        while j <= last {
+            let (a, b) = reach.copies(all, j).unwrap_or((0.0, -1.0));
+            let n = (b - a + 1.0).max(0.0) as usize;
+            work = work.saturating_add(1).saturating_add(n.saturating_mul(each));
+            if work > MAX_WORK {
+                return None;
+            }
+            spans.push((a, n));
+            j += 1.0;
+        }
+        let mut rows = Vec::with_capacity(spans.len());
+        let mut j = first;
+        for (from, n) in spans {
+            let mut row = Vec::with_capacity(n);
+            for i in 0..n {
+                let off = reach.across * (from + i as f64) + reach.up * j;
+                let (a, b) = (all.0 + off, all.1 + off);
+                #[cfg(test)]
+                super::done(edges);
+                row.push(if rings.iter().flat_map(|r| geom::ring_edges(r)).any(|e| meets(e, a, b)) {
+                    // Each of its marks against every edge.
+                    work = work.saturating_add(marks.saturating_mul(edges));
+                    if work > MAX_WORK {
+                        return None;
+                    }
+                    Lies::Cut
+                } else if inside(rings, (a + b) * 0.5) {
+                    Lies::Inside
+                } else {
+                    Lies::Outside
+                });
+            }
+            rows.push((from, row));
+            j += 1.0;
+        }
+        Some((Tiles { first, rows }, work))
+    }
+}
+
+/// Whether `q` is inside an odd number of `rings`.
+fn inside(rings: &[Vec<P2>], q: P2) -> bool {
+    rings.iter().filter(|r| geom::contains(r, q)).count() % 2 == 1
+}
+
+/// `marks` at every whole number of `across` and `up` over the area inside `rings`: see [`Ready::drawn`]. A tile clear of every
+/// edge is in or out whole; only the marks of one an edge runs through are tried against the edges, each by itself.
 fn tiled((across, up): (P2, P2), marks: &[Flat], rings: &[Vec<P2>], window: (P2, P2), max: usize) -> Option<Vec<Drawn>> {
     let mut out: Vec<Drawn> = Vec::new();
     let (lo, hi) = extent(rings.iter().flatten());
     let (lo, hi) = (P2(lo.0.max(window.0.0), lo.1.max(window.0.1)), P2(hi.0.min(window.1.0), hi.1.min(window.1.1)));
-    let (det, side) = (across.cross(up), across.length());
-    if !(lo.0 < hi.0 && lo.1 < hi.1 && det.is_finite() && det != 0.0 && side > 0.0) {
+    let det = across.cross(up);
+    if !(lo.0 < hi.0 && lo.1 < hi.1 && det.is_finite() && det != 0.0 && across.length() > 0.0) {
         return Some(out);
     }
     let edges = rings.iter().map(Vec::len).sum::<usize>().max(1);
-    let u = across * (1.0 / side);
-    // The rows of a mark that reach the box, and in one the copies that do.
-    let rows = |f: &Flat| {
-        let (a, b) = (lo - f.hi, hi - f.lo);
-        let (first, last) = [a, P2(b.0, a.1), b, P2(a.0, b.1)]
-            .iter()
-            .map(|q| across.cross(*q) / det)
-            .fold((f64::INFINITY, f64::NEG_INFINITY), |(x, y), j| (x.min(j), y.max(j)));
-        (first.ceil(), last.floor())
-    };
-    let copies = |f: &Flat, j: f64| {
-        let (t0, t1) = reach(up * j, u, lo - f.hi, hi - f.lo)?;
-        Some(((t0 / side).ceil(), (t1 / side).floor()))
-    };
-    // Every copy is tried against every edge: counted before any is, so that too dense a pattern costs nothing.
-    let mut work = 0usize;
-    for f in marks {
-        let (first, last) = rows(f);
-        if !(first.is_finite() && last.is_finite()) || last - first > MAX_WORK as f64 {
-            return None;
-        }
-        let mut j = first;
-        while j <= last {
-            let n = copies(f, j).map_or(0.0, |(a, b)| (b - a + 1.0).max(0.0));
-            work = work.saturating_add(1).saturating_add((n as usize).saturating_mul(edges));
-            if work > MAX_WORK {
-                return None;
-            }
-            j += 1.0;
-        }
-    }
+    let grid = Reach { across, up, lo, hi };
+    let corners: Vec<P2> = marks.iter().flat_map(|f| [f.lo, f.hi]).collect();
+    let whole = extent(&corners);
+    // Counted before any mark is drawn, so that too dense a pattern costs nothing.
+    let (tiles, mut work) = Tiles::new(&grid, whole, rings, marks.len())?;
     // The area's convex pieces, each with the box round it, once a shape is cut.
     let area: OnceCell<Vec<(Piece, (P2, P2))>> = OnceCell::new();
     let mut points = 0usize;
     for f in marks {
-        let (first, last) = rows(f);
+        let (first, last) = grid.rows((f.lo, f.hi));
         let mut j = first;
         while j <= last {
-            let Some((mut i, to)) = copies(f, j) else {
+            let Some((mut i, to)) = grid.copies((f.lo, f.hi), j) else {
                 j += 1.0;
                 continue;
             };
             while i <= to {
                 let off = across * i + up * j;
+                let mut lies = tiles.at(i, j);
                 i += 1.0;
                 let (a, b) = (f.lo + off, f.hi + off);
-                #[cfg(test)]
-                super::done(edges);
-                let cut = rings.iter().flat_map(|r| geom::ring_edges(r)).any(|e| meets(e, a, b));
-                let from = out.len();
-                if !cut {
-                    if rings.iter().filter(|r| geom::contains(r, (a + b) * 0.5)).count() % 2 == 1 {
-                        out.push(f.what.clone().map(|q| q + off));
+                if lies == Lies::Cut {
+                    #[cfg(test)]
+                    super::done(edges);
+                    if !rings.iter().flat_map(|r| geom::ring_edges(r)).any(|e| meets(e, a, b)) {
+                        lies = if inside(rings, (a + b) * 0.5) { Lies::Inside } else { Lies::Outside };
                     }
-                } else {
+                }
+                let from = out.len();
+                if lies == Lies::Inside {
+                    out.push(f.what.clone().map(|q| q + off));
+                } else if lies == Lies::Cut {
                     // What cutting this copy takes, before it's done.
                     let cost = match &f.what {
                         Drawn::Line { pts, .. } => pts.len().saturating_mul(edges),
