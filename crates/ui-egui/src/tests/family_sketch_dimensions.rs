@@ -736,3 +736,15 @@ fn a_picked_lines_length_gives_way_to_labels_and_locks() {
         assert!((a.dist(b) - 500.0).abs() < 1e-6, "{held}");
     }
 }
+
+/// Edit Extrusion is for the lines there: the first click picks one, with nothing to put down first.
+#[test]
+fn an_existing_sketch_opens_ready_to_pick_its_lines() {
+    let mut h = sketching("", 0);
+    let count = editor(&h).sketch.as_ref().unwrap().sketch.lines.len();
+    click_family(&mut h, [100.0, -200.0, 0.0]);
+    let s = &editor(&h).sketch.as_ref().unwrap();
+    let south = s.sketch.lines.iter().position(|l| l.guid == g(SOUTH)).unwrap();
+    assert_eq!((s.sketch.picked.iter().copied().collect::<Vec<_>>(), s.sketch.lines.len()), (vec![south], count));
+    assert!(s.points.is_empty(), "no line begun");
+}

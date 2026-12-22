@@ -131,6 +131,7 @@ fn undo_in_edit_path_takes_back_the_last_change_to_the_path_not_the_model() {
     let lines = |h: &Harness<BimApp>| h.state().sketch.as_ref().map(|sk| sk.lines.len());
     assert_eq!(lines(&h), Some(1));
     // A line on from its end.
+    press(&mut h, "Line");
     click(&mut h, P2(1000.0, 5500.0));
     click(&mut h, P2(3000.0, 5500.0));
     key(&mut h, Key::Escape);

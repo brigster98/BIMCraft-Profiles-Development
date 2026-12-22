@@ -574,7 +574,9 @@ impl FormSketch {
             _ => None,
         };
         let lit: Vec<usize> = self.fillet.into_iter().chain(self.trim.flatten().map(|(i, _)| i)).collect();
-        self.sketch.paint(p, shown, hovered, cursor, &lit, &[]);
+        // A line picked says its length where its name would be.
+        let named = hovered.filter(|i| !self.sketch.picked.contains(i));
+        self.sketch.paint(p, shown, named, cursor, &lit, &[]);
         for l in self.sketch.lines.iter().filter(|l| is_axis(l)) {
             let pts: Vec<Pos2> = l.points().into_iter().filter_map(at).collect();
             if let [a, b] = pts.as_slice() {
@@ -873,7 +875,7 @@ impl FamilyEditor {
     }
 
     /// Sketch mode on: `lines` to begin with (its sketch: a profile, a Blend's base, a sweep's path), drawing with Line (a
-    /// revolve with no axis yet, with Axis Line).
+    /// revolve with no axis yet, with Axis Line); one there already opens in Modify, its lines to be picked.
     pub(super) fn start_form_sketch(&mut self, index: Option<usize>, kind: FormKind, void: bool, host: PlaneRef, lines: Vec<SketchLine>) {
         let edit = index.is_some();
         let revolve = kind == FormKind::Revolve;
@@ -910,7 +912,7 @@ impl FamilyEditor {
             to: to.into(),
             material: String::new(),
             // A sweep's own mode draws nothing: Sketch Path opens the path's.
-            tool: (!kind.swept()).then_some(Shape::Line),
+            tool: (!kind.swept() && !edit).then_some(Shape::Line),
             axis_tool: false,
             points: Vec::new(),
             typing: Default::default(),

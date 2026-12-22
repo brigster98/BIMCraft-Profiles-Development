@@ -16,6 +16,7 @@ use bimcraft_core::family::{DimKind, DimRef, FamilyDimension, Val};
 use bimcraft_core::geom::P2;
 use bimcraft_core::ids::Guid;
 use bimcraft_core::model::Lock;
+use bimcraft_core::sketch::SketchLine;
 use egui::Pos2;
 use std::collections::BTreeSet;
 
@@ -197,14 +198,15 @@ impl FamilyEditor {
         form.plane_lines().filter(|l| !l.guid.is_nil()).filter_map(|l| Some((l.guid, l.curve(&mut num).ok()?.curve))).collect()
     }
 
-    /// Whether the sketch's labels, locks and EQ leave its lines where they are, for the type previewed.
-    pub(super) fn sketch_stands(&self) -> bool {
-        let Ok(f) = self.sketch_family() else { return false };
+    /// Whether the sketch's labels, locks and EQ leave its lines where they are, for the type previewed; or why it doesn't solve.
+    pub(super) fn sketch_stands(&self) -> Result<bool, String> {
+        let f = self.sketch_family()?;
         let values = self.sketch_values(&f);
-        let Ok(flexed) = f.flexed(&values) else { return false };
+        let flexed = f.flexed(&values).map_err(dims::said)?;
         let to = self.flexed_lines(&flexed, &values);
-        let Some(s) = self.sketch.as_ref() else { return true };
-        s.sketch.lines.iter().all(|l| to.iter().find(|(g, _)| *g == l.guid).is_none_or(|(_, c)| same_within(&l.curve, c, 1e-3)))
+        let Some(s) = self.sketch.as_ref() else { return Ok(true) };
+        let stays = |l: &SketchLine| to.iter().find(|(g, _)| *g == l.guid).is_none_or(|(_, c)| same_within(&l.curve, c, 1e-3));
+        Ok(s.sketch.lines.iter().all(stays))
     }
 
     /// The sketch's lines put where `flexed` (the sketch's family solved for `values`) has them: what a label, a lock or EQ

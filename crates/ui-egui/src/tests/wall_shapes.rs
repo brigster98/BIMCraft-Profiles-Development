@@ -93,7 +93,7 @@ fn edit_profile_in_a_section_sketches_on_the_walls_face_and_a_hole_drawn_there_i
     assert_eq!(sk.lines.len(), 4, "the wall's rectangle");
     assert!(h.state().go_to_view.is_none(), "no Go To View: it's sketched where it is");
     // The Line tool, on the wall's face: a 1 m square hole, its points clicked in the section.
-    h.run();
+    press(&mut h, "Line");
     for q in [P2(1000.0, 1000.0), P2(2000.0, 1000.0), P2(2000.0, 2000.0), P2(1000.0, 2000.0), P2(1000.0, 1000.0)] {
         let at = on_face(&h, view, id, q);
         click_at(&mut h, at);

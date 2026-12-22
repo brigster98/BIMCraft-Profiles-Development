@@ -236,7 +236,7 @@ fn enter_takes_the_category_typed_in_new_family_whose_sizes_are_round_in_feet() 
     h.run();
     assert!(h.state().new_family_dialog.is_none());
     let types: Vec<String> = h.state().active_family().expect("open").draft_family().unwrap().types.keys().cloned().collect();
-    assert_eq!(types, ["3'-0\""]);
+    assert_eq!(types, ["3'-0\" x 4'-0\""]);
 }
 
 /// The ribbon's buttons stay where they are when something is selected.
@@ -249,4 +249,21 @@ fn selecting_moves_no_button_of_the_ribbon() {
     h.state_mut().selection = vec![wall];
     h.run();
     assert_eq!(at(&h), before);
+}
+
+/// Escape closes Family Types as Cancel does, and Ctrl+N asks for a new project from a family's view.
+#[test]
+fn escape_closes_family_types_and_ctrl_n_works_from_a_family() {
+    let mut h = app("");
+    h.state_mut().new_family_dialog = Some(bimcraft_core::family::Category::Generic);
+    h.run();
+    press(&mut h, "OK");
+    press(&mut h, "Family Types");
+    assert!(h.state().active_family().unwrap().modal());
+    h.key_press(Key::Escape);
+    h.run();
+    assert!(!h.state().active_family().unwrap().modal(), "closed");
+    h.key_press_modifiers(Modifiers::COMMAND, Key::N);
+    h.run();
+    assert!(h.state().new_project_popup);
 }

@@ -748,4 +748,5 @@ fn unsaved_projects_are_told_apart() {
     let mut once = names.clone();
     once.dedup();
     assert!(names.len() > 1 && once.len() == names.len(), "{names:?}");
+    assert!(h.state().window_title("Level 1").starts_with(&format!("{}*", names.last().unwrap())), "{}", h.state().window_title("Level 1"));
 }

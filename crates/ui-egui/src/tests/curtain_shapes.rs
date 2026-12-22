@@ -199,6 +199,7 @@ fn in_the_3d_view_a_curtain_walls_profile_snaps_to_its_grid_lines() {
     let sk = h.state().sketch.clone().unwrap_or_else(|| panic!("sketching: {}", h.state().status.text));
     assert_eq!((sk.of, sk.plan), (crate::sketch::Of::Profile(id), Sheet::View3D));
     h.run_steps(4);
+    press(&mut h, "Line");
     let face = h.state().sketch_surface().unwrap_or_else(|| panic!("no face"));
     let on_face = |h: &Harness<BimApp>, q: P2| h.state().screen3(face.world(q));
     // A few millimetres off where the grid lines cross, clicked: on the crossing.

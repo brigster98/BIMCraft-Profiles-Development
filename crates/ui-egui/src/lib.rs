@@ -3179,11 +3179,17 @@ impl BimApp {
         Some(name.to_string_lossy().into_owned())
     }
 
+    /// The project's name in the titles: one never saved is numbered as the lists of projects number it, where two have a name.
+    fn project_title(&self) -> String {
+        let shown = self.session.path.is_none().then(|| self.open_project_list().into_iter().find(|p| p.3).map(|p| p.2));
+        shown.flatten().unwrap_or_else(|| self.session.model.name.clone())
+    }
+
     /// The whole window, as the system's title bar and the task switcher say it.
     pub(crate) fn window_title(&self, view: &str) -> String {
         let file = self.project_file_stem().map(|f| format!("{f} · ")).unwrap_or_default();
         let star = if self.dirty() { "*" } else { "" };
-        format!("{file}{}{star} · {view} · {}BIMCraft", self.session.model.name, self.cowork_title())
+        format!("{file}{}{star} · {view} · {}BIMCraft", self.project_title(), self.cowork_title())
     }
 
     /// What the window's own title bar says: the file, the project and the view, or the project and the view when the file's name
@@ -3191,7 +3197,7 @@ impl BimApp {
     pub(crate) fn bar_title(&self, view: &str, room: f32, ctx: &Context) -> String {
         let with_file = match self.project_file_stem() {
             Some(file) => format!("{file} · {} · {view}", self.session.model.name),
-            None => return format!("{} · {view}", self.session.model.name),
+            None => return format!("{} · {view}", self.project_title()),
         };
         let width = ctx.fonts_mut(|f| f.layout_no_wrap(with_file.clone(), FontId::proportional(12.5), Color32::WHITE)).size().x;
         if width <= room { with_file } else { format!("{} · {view}", self.session.model.name) }

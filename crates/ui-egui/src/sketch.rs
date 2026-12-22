@@ -797,6 +797,8 @@ impl BimApp {
         self.sketch_line_chain = None;
         self.outline_pending = false;
         self.outline_walls.clear();
+        // One with lines already is there to be edited: a click picks a line. A new one starts drawing.
+        self.tool = if lines.is_empty() { Tool::SketchLine(Vec::new()) } else { Tool::Modify };
         self.sketch = Some(Sketch {
             of,
             lines,
@@ -821,7 +823,6 @@ impl BimApp {
         self.forget_picks();
         self.selection.clear();
         self.status = Status::default();
-        self.tool = Tool::SketchLine(Vec::new());
         self.raise_context();
     }
 

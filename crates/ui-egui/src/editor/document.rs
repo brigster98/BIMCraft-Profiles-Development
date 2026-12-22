@@ -2616,6 +2616,8 @@ impl BimApp {
     /// The chords a family tab takes from the registry: its own Save, Save As, Find, Undo and Redo, and the window's palettes
     /// and dialogs, which act the same there. A project tool's chord is the project's, and a family tab leaves it.
     const FAMILY_CHORDS: &'static [&'static str] = &[
+        "cmd.new",
+        "cmd.open",
         "cmd.save",
         "ui.file.save_as",
         "ui.find",
@@ -2911,14 +2913,16 @@ impl BimApp {
             ed.document.options_refused = Some((Draft::of(ed), why));
             (ok, apply) = (false, false);
         }
-        let closing = cancel || r.should_close() || ok;
+        // Asked once: the Escape it reads is spent.
+        let cancel = cancel || r.should_close();
+        let closing = cancel || ok;
         if closing {
             ed.types_closed();
             ed.document.options_refused = None;
             ed.document.category_filter.clear();
             ed.document.category_shown = false;
         }
-        if cancel || r.should_close() {
+        if cancel {
             if let Some(saved) = ed.document.dialog_saved.take() {
                 saved.restore(ed);
             }

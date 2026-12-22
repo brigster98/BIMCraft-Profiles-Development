@@ -22,8 +22,9 @@ pub(crate) struct Typed {
     pub(crate) texts: [String; 2],
     pub(crate) field: usize,
     aim: Option<P2>,
-    /// The ends the picked line's Length would move, for their arrows.
-    moves: Option<Ends>,
+    /// The ends the picked line's Length would move, for their arrows, or why it can't change; and the sketch it was worked out
+    /// for ([`FamilyEditor::length_key`]).
+    answer: Option<(u64, Result<Ends, String>)>,
 }
 
 impl FormSketch {
@@ -79,7 +80,7 @@ impl FormSketch {
     pub(super) fn type_numbers(&mut self, ctx: &Context, units: Units) -> Option<String> {
         let names = self.numbers();
         if names.is_empty() {
-            self.typing = Typed { moves: self.typing.moves, ..Typed::default() };
+            self.typing = Typed { answer: self.typing.answer.take(), ..Typed::default() };
             return None;
         }
         let field = self.typing.field.min(names.len() - 1);
@@ -319,15 +320,15 @@ impl FormSketch {
 
     /// Where the picked line's length moves it, and which way, for the arrows at its ends.
     pub(crate) fn length_arrows(&self) -> Vec<(P2, P2)> {
-        let (Some((i, _)), Some(ends)) = (self.picked_length(), self.typing.moves) else { return Vec::new() };
+        let (Some((i, _)), Some((_, Ok(ends)))) = (self.picked_length(), &self.typing.answer) else { return Vec::new() };
         let Some(l) = self.sketch.lines.get(i) else { return Vec::new() };
         let (a, b) = (l.start(), l.end());
         let out = (b - a).unit();
         let mut arrows = Vec::new();
-        if ends != Ends::Start {
+        if *ends != Ends::Start {
             arrows.push((b, out));
         }
-        if ends != Ends::End {
+        if *ends != Ends::End {
             arrows.push((a, out * -1.0));
         }
         arrows
@@ -349,7 +350,7 @@ impl FamilyEditor {
                 if let Some(s) = self.sketch.as_mut() {
                     s.set_curves(curves.clone());
                 }
-                let free = self.sketch_stands();
+                let free = self.sketch_stands().unwrap_or(false);
                 if let Some(s) = self.sketch.as_mut() {
                     s.set_curves(was.clone());
                 }
@@ -359,11 +360,40 @@ impl FamilyEditor {
                 return Ok((ends, curves));
             }
         }
-        Err(if fits {
+        Err(if let Err(why) = self.sketch_stands() {
+            // The sketch doesn't solve as it is: no length of this line's is to blame.
+            why
+        } else if fits {
             t("A dimension or a lock sets this length: unlock it, or change its parameter in Family Types.").to_string()
         } else {
             t("At that length a line next to this one would have none left.").to_string()
         })
+    }
+
+    /// What the answer for line `i` hangs on: the family with the sketch as it is, the type previewed and the line.
+    fn length_key(&self, i: usize) -> u64 {
+        let mut h = DefaultHasher::new();
+        i.hash(&mut h);
+        match self.sketch_family() {
+            Ok(f) => serde_json::to_string(&f).unwrap_or_default().hash(&mut h),
+            Err(e) => (e, format!("{:?}", self.sketch.as_ref().map(|s| s.curves()))).hash(&mut h),
+        }
+        (self.picked, serde_json::to_string(&self.preview_params).unwrap_or_default()).hash(&mut h);
+        h.finish()
+    }
+
+    /// Which ends a new length of the picked line `i`, `now` long, would move, or why it has none: worked out again only when
+    /// the sketch has changed, since each try solves the family.
+    fn length_answer(&mut self, i: usize, now: f64) -> Result<Ends, String> {
+        let key = self.length_key(i);
+        if let Some((_, known)) = self.sketch.as_ref().and_then(|s| s.typing.answer.as_ref()).filter(|(k, _)| *k == key) {
+            return known.clone();
+        }
+        let answer = self.length_way(i, now + 1.0).map(|(ends, _)| ends);
+        if let Some(s) = self.sketch.as_mut() {
+            s.typing.answer = Some((key, answer.clone()));
+        }
+        answer
     }
 
     /// The picked line `i` made `length` long.
@@ -387,14 +417,11 @@ impl FamilyEditor {
 pub(super) fn length_bar(ui: &mut Ui, ed: &mut FamilyEditor) -> Option<String> {
     let Some((i, now)) = ed.sketch.as_ref().and_then(|s| s.picked_length()) else {
         if let Some(s) = ed.sketch.as_mut() {
-            s.typing.moves = None;
+            s.typing.answer = None;
         }
         return None;
     };
-    let way = ed.length_way(i, now + 1.0);
-    if let Some(s) = ed.sketch.as_mut() {
-        s.typing.moves = way.as_ref().ok().map(|(ends, _)| *ends);
-    }
+    let way = ed.length_answer(i, now);
     ui.separator();
     let l = ui.label(t("Length"));
     let mut length = now;

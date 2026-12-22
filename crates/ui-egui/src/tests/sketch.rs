@@ -1116,3 +1116,17 @@ fn the_site_tabs_property_line_sketches_the_sites_boundary_and_finish_makes_it()
         .collect();
     assert_eq!(lines, [4], "one property line of four corners");
 }
+
+#[test]
+fn edit_boundary_opens_ready_to_pick_a_line_and_a_new_floor_ready_to_draw() {
+    let (mut h, _) = floored();
+    press(&mut h, "Edit Boundary");
+    assert_eq!(h.state().tool, Tool::Modify);
+    let south = lines(&h).iter().position(|l| l.middle().dist(P2(4000.0, 0.0)) < 1.0).unwrap();
+    click(&mut h, P2(4000.0, 0.0));
+    let sk = h.state().sketch.as_ref().unwrap();
+    assert_eq!((sk.picked.iter().copied().collect::<Vec<_>>(), sk.lines.len()), (vec![south], 4));
+    press(&mut h, "Cancel Edit Mode");
+    press(&mut h, "Floor");
+    assert!(matches!(h.state().tool, Tool::SketchLine(_)));
+}
