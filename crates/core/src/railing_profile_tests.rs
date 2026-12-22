@@ -192,6 +192,38 @@ fn a_profile_drawn_above_its_origin_stands_above_the_rails_height() {
 }
 
 #[test]
+fn a_rail_round_a_circular_or_curved_stair_is_a_fine_smooth_curve_at_its_own_radius() {
+    // A curved rail is one smooth sweep along its own true curve: each rail turns at most a couple of degrees a facet, keeps to its
+    // own radius from the stair's centre, and is one piece (no ends closed inside it, where the 3D view draws a line).
+    for stair in [
+        json!({"start": [0, 0], "angle": 90, "width": 1000, "spiral": {"radius": 1200}}),
+        json!({"start": [0, 0], "width": 1000, "path": [{"to": [0, 3000], "arc": 120}]}),
+    ] {
+        let (mut s, _) = session();
+        let st = run(&mut s, "stair", stair.clone())["id"].clone();
+        for side in ["left", "right"] {
+            let id = run(&mut s, "railing", json!({"host": st, "side": side, "type": "Shaped"}))["ids"][0].as_u64().unwrap();
+            let all = parts(&s, id);
+            let Some(Piece::Sweep { path, profile, .. }) = all.iter().find(|p| p.at.kind == RailingPartKind::Rail).map(|p| &p.piece) else {
+                panic!("a swept rail")
+            };
+            let ways: Vec<(f64, f64)> = path
+                .windows(2)
+                .map(|w| (w[1][0] - w[0][0], w[1][1] - w[0][1]))
+                .filter(|d| d.0.hypot(d.1) > 1e-6)
+                .map(|d| (d.0 / d.0.hypot(d.1), d.1 / d.0.hypot(d.1)))
+                .collect();
+            let worst =
+                ways.windows(2).map(|w| (w[0].0 * w[1].0 + w[0].1 * w[1].1).clamp(-1.0, 1.0).acos().to_degrees()).fold(0.0, f64::max);
+            assert!(worst <= 3.0, "{stair} {side}: a facet turns {worst:.1}°");
+            let (tris, caps) = railings::sweep(path, profile);
+            assert!(caps <= 2 * SHOE.len(), "{stair} {side}: its two ends only, {caps} triangles closing it");
+            assert!(!tris.is_empty());
+        }
+    }
+}
+
+#[test]
 fn a_rail_profile_is_refused_where_it_cant_be() {
     let (mut s, _) = session();
     run(&mut s, "family", json!({"name": "Box", "category": "generic", "types": {"Box": {}}}));
@@ -326,4 +358,143 @@ fn railing_profile_shots() {
     run(&mut s, "scale", json!({"view": section, "scale": 5}));
     run(&mut s, "render", json!({"view": section, "width": 1600, "height": 1600, "path": path("rail-section.png")}));
     run(&mut s, "render", json!({"view": "Level 1", "width": 1600, "height": 1200, "path": path("rail-plan.png")}));
+}
+
+/// A lopsided wall rail on U-shaped, circular and curved stairs: `BIMCRAFT_RAILING_STAIRS=<folder>` writes 3D views of
+/// each, close views of where the rail turns or changes slope, and `report.txt` (each rail's mesh: open edges, volume, the
+/// largest step between two sections at a bend).
+#[test]
+fn railing_profile_stairs_shots() {
+    use std::collections::HashMap;
+    use std::fmt::Write as _;
+    let Ok(folder) = std::env::var("BIMCRAFT_RAILING_STAIRS") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |name: &str| std::path::Path::new(&folder).join(name).to_string_lossy().to_string();
+    // A wall rail: a flat back on its right (x -30), a rounded front on its left, a groove in its back; its top on the origin.
+    let wall_rail = [
+        [-30.0, 0.0],
+        [-30.0, -15.0],
+        [-12.0, -15.0],
+        [-12.0, -35.0],
+        [-30.0, -35.0],
+        [-30.0, -50.0],
+        [10.0, -50.0],
+        [25.0, -42.0],
+        [32.0, -25.0],
+        [25.0, -8.0],
+        [10.0, 0.0],
+    ];
+    let mut report = String::new();
+    let stairs: [(&str, Value, f64); 6] = [
+        ("u-sharp", json!({"start": [0, 0], "angle": 90, "width": 1000, "landings": [{"at": 8, "turn": 180}]}), 0.0),
+        ("u-bend", json!({"start": [0, 0], "angle": 90, "width": 1000, "landings": [{"at": 8, "turn": 180}]}), 150.0),
+        ("l-sharp", json!({"start": [0, 0], "angle": 90, "width": 1000, "landings": [{"at": 8, "turn": 90}]}), 0.0),
+        ("spiral", json!({"start": [0, 0], "angle": 90, "width": 1000, "spiral": {"radius": 1200}}), 0.0),
+        ("spiral-tight", json!({"start": [0, 0], "angle": 90, "width": 900, "spiral": {"radius": 700}}), 0.0),
+        ("arc", json!({"start": [0, 0], "width": 1000, "path": [{"to": [0, 3000], "arc": 120}]}), 0.0),
+    ];
+    for (name, stair, bend) in stairs {
+        let mut s = Session::new();
+        let lines: Vec<Value> =
+            (0..wall_rail.len()).map(|i| json!({"start": wall_rail[i], "end": wall_rail[(i + 1) % wall_rail.len()]})).collect();
+        run(&mut s, "family", json!({"name": "Wall Rail", "category": "profile", "types": {"Std": {}}, "profile": lines}));
+        run(
+            &mut s,
+            "type",
+            json!({"category": "railing", "name": "Lopsided",
+                   "rails": [{"name": "Handrail", "profile": {"family": "Wall Rail", "type": "Std"}, "height": 900, "bend": bend},
+                             {"name": "Bar", "shape": "rectangle", "width": 60, "depth": 30, "height": 650, "bend": bend},
+                             {"name": "Tube", "shape": "circle", "width": 42, "height": 400, "bend": bend}],
+                   "posts": [{"name": "Baluster", "kind": "baluster", "width": 20, "spacing": 300, "top": "Handrail"}]}),
+        );
+        let id = run(&mut s, "stair", stair)["id"].clone();
+        let mut rails = Vec::new();
+        for side in ["left", "right"] {
+            let r = run(&mut s, "railing", json!({"host": id, "side": side, "type": "Lopsided"}));
+            rails.push((side, r["ids"][0].as_u64().unwrap()));
+        }
+        run(
+            &mut s,
+            "render",
+            json!({"view": "{3D}", "width": 1600, "height": 1200, "azimuth": 220, "elevation": 30, "path": path(&format!("{name}-3d.png"))}),
+        );
+        run(
+            &mut s,
+            "render",
+            json!({"view": "{3D}", "width": 1600, "height": 1200, "azimuth": 40, "elevation": 30, "path": path(&format!("{name}-3d-back.png"))}),
+        );
+        run(&mut s, "render", json!({"view": "Level 1", "width": 1600, "height": 1200, "path": path(&format!("{name}-plan.png"))}));
+        let mut closeups = 0;
+        for (side, rid) in &rails {
+            for part in parts(&s, *rid).into_iter().filter(|p| p.at.kind == RailingPartKind::Rail) {
+                let Piece::Sweep { path: line, profile, .. } = &part.piece else { continue };
+                let (tris, _) = railings::sweep(line, profile);
+                // Edges used other than twice: an open or folded mesh.
+                let mut edges: HashMap<[i64; 6], i32> = HashMap::new();
+                let key = |p: P3| [(p[0] * 1000.0).round() as i64, (p[1] * 1000.0).round() as i64, (p[2] * 1000.0).round() as i64];
+                for t in &tris {
+                    for k in 0..3 {
+                        let (a, b) = (key(t[k]), key(t[(k + 1) % 3]));
+                        let e = if a < b { [a[0], a[1], a[2], b[0], b[1], b[2]] } else { [b[0], b[1], b[2], a[0], a[1], a[2]] };
+                        *edges.entry(e).or_default() += 1;
+                    }
+                }
+                let open = edges.values().filter(|&&n| n != 2).count();
+                // Bends where the two sections differ: how far apart their points are.
+                let pieces = railings::path::stretches(line, profile);
+                let mut steps: Vec<(f64, P3)> = Vec::new();
+                for w in pieces.windows(2) {
+                    let gap = w[0]
+                        .1
+                        .iter()
+                        .zip(&w[1].0)
+                        .map(|(p, q)| ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt())
+                        .fold(0.0, f64::max);
+                    if gap > 1e-6 {
+                        steps.push((gap, w[0].1[0]));
+                    }
+                }
+                let worst = steps.iter().map(|s| s.0).fold(0.0, f64::max);
+                writeln!(
+                    report,
+                    "{name} {side} {}: {} points, {} triangles, open edges {open}, volume {:.0} (area x length {:.0}), bends with a step {} (largest {worst:.1} mm)",
+                    part.at.name,
+                    line.len(),
+                    tris.len(),
+                    volume(&tris),
+                    crate::geom::area(&profile.iter().map(|&(a, b)| crate::geom::P2(a, b)).collect::<Vec<_>>()).abs()
+                        * line.windows(2).map(|w| ((w[1][0] - w[0][0]).powi(2) + (w[1][1] - w[0][1]).powi(2) + (w[1][2] - w[0][2]).powi(2)).sqrt()).sum::<f64>(),
+                    steps.len()
+                )
+                .unwrap();
+                // A close view round the worst step, and round the first point where the slope changes.
+                let mut at: Vec<P3> = steps.iter().max_by(|a, b| a.0.total_cmp(&b.0)).map(|s| vec![s.1]).unwrap_or_default();
+                if let Some(w) = line.windows(3).find(|w| {
+                    let s0 = (w[1][2] - w[0][2]) / (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]).max(1e-9);
+                    let s1 = (w[2][2] - w[1][2]) / (w[2][0] - w[1][0]).hypot(w[2][1] - w[1][1]).max(1e-9);
+                    (s0 - s1).abs() > 0.05
+                }) {
+                    at.push(w[1]);
+                }
+                for c in at {
+                    closeups += 1;
+                    run(
+                        &mut s,
+                        "section_box",
+                        json!({"min": [c[0] - 350.0, c[1] - 350.0, c[2] - 250.0], "max": [c[0] + 350.0, c[1] + 350.0, c[2] + 150.0]}),
+                    );
+                    for (az, tag) in [(220, "a"), (40, "b")] {
+                        run(
+                            &mut s,
+                            "render",
+                            json!({"view": "{3D}", "width": 1200, "height": 1000, "azimuth": az, "elevation": 35,
+                            "path": path(&format!("{name}-{side}-close{closeups}{tag}.png"))}),
+                        );
+                    }
+                    run(&mut s, "section_box", json!({"on": false}));
+                }
+            }
+        }
+    }
+    std::fs::write(path("report.txt"), report).unwrap();
 }
