@@ -3,17 +3,17 @@
 
 Today BimCraft works out the joists, rafters and studs of a framed floor, roof or wall, but a plan can't say what they are. A framing plan an architect issues labels each field of joists ("2x10 JOISTS @ 16" O.C.") and tags single members, so the engineer and the framer read the same drawing.
 
-This PR adds both, as Revit does. A framing callout is a line drawn across the members, and its lettering says what it crosses. A framing tag is fixed to one member. Both are worked out from the model, so they change when the framing changes. Members can also carry marks, and framing lines are split by kind so each kind can be styled.
+This PR adds both. A framing callout is a line drawn across the members, and its lettering says what it crosses. A framing tag is fixed to one member. Both are worked out from the model, so they change when the framing changes. Members can also carry marks, and framing lines are split by kind so each kind can be styled.
 
-It also carries one separate fix that is worth reviewing on its own: when a floor was rotated or mirrored, upstream kept its `framing_angle`, so its joists kept running the old way. They now turn with the floor, as a Revit beam system's direction does (commit a0306a65).
+It also carries one separate fix that is worth reviewing on its own: when a floor was rotated or mirrored, upstream kept its `framing_angle`, so its joists kept running the old way. They now turn with the floor (commit a0306a65).
 
 First of a stack of five PRs: two for framing plans (this one and #968, species, grade and headers), then three roof improvements (#969 Rafter Cut, #970 Plate Offset From Base, #971 Rafter or Truss and roofs that follow their walls). Draft: review this one first.
 
 ## What it adds
 
-- **Framing callout** (`tag` with `span`), as Revit's beam system span tag: a line square to the members of a framed floor, roof or wall, lettered with the member it crosses and the framing type's spacing. The text is worked out each time and never stored. `span: true` lays it across the whole field, and `slope` picks a roof's slope. It follows its host through move, rotate, mirror, scale and copy. A line that crosses no member reads "?".
-- **Framing tag** (`tag` with `member`), as Revit's structural framing tag: it holds a member's lasting key, reads its section and follows it. It takes `attach` (start, middle or end) and `rotate` (lettering along the member).
-- **Tag many**: `tag {category: framing, roles?, ids?}` tags every member that isn't tagged in the plan yet, as Revit's Beam Annotations do (at most 4,096 at once).
+- **Framing callout** (`tag` with `span`): a line square to the members of a framed floor, roof or wall, lettered with the member it crosses and the framing type's spacing. The text is worked out each time and never stored. `span: true` lays it across the whole field, and `slope` picks a roof's slope. It follows its host through move, rotate, mirror, scale and copy. A line that crosses no member reads "?".
+- **Framing tag** (`tag` with `member`): it holds a member's lasting key, reads its section and follows it. It takes `attach` (start, middle or end) and `rotate` (lettering along the member).
+- **Tag many**: `tag {category: framing, roles?, ids?}` tags every member that isn't tagged in the plan yet (at most 4,096 at once).
 - **Marks**: `framing_member` takes a mark on any framed host. Floors and roofs keep mark-only edits in `framing_edits`, and `Model::check` refuses a size there. A Mark tag reads the mark. The same mark on members of another size is warned about, not refused.
 - **Framing lines by kind**: Floors > Framing Lines and Roofs > Framing Lines get rows by kind (joists or rafters, beams and headers, blocking).
 - Framing types gain `size`, the name a plan calls a member by.
