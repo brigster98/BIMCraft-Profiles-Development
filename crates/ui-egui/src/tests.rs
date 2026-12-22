@@ -7840,6 +7840,7 @@ mod steel;
 mod stormwater;
 mod surface_tools;
 mod tag_orientation;
+mod tag_types;
 mod templates;
 mod texttypes;
 mod themes;

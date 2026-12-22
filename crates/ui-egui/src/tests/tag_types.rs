@@ -1,0 +1,81 @@
+//! Tag types in the window: Edit Type on a tag starts one, Type Properties says what it says, the Type Selector changes it.
+
+use super::*;
+
+const WALL: &str = r#"
+wall {"points": [[0,0],[8000,0]]}
+door {"at": [2000, 0], "mark": "D1"}
+door {"at": [6000, 0], "mark": "D2"}
+tag {}
+"#;
+
+fn type_of(h: &Harness<BimApp>, id: Id) -> Option<String> {
+    match h.state().session.model.elements.get(id) {
+        Some(Element::Tag(t)) => t.type_name.clone(),
+        other => panic!("{id} is no tag: {other:?}"),
+    }
+}
+
+fn says(h: &Harness<BimApp>, id: Id) -> String {
+    let m = &h.state().session.model;
+    match m.elements.get(id) {
+        Some(Element::Tag(t)) => m.tag_text(t),
+        other => panic!("{id} is no tag: {other:?}"),
+    }
+}
+
+#[test]
+fn edit_type_on_a_tag_starts_a_type_and_the_type_selector_changes_it() {
+    let mut h = app(WALL);
+    let tags = ids(&h, "tag");
+    let (first, second) = (tags[0], tags[1]);
+    h.state_mut().selection = vec![first];
+    h.run();
+    press(&mut h, "Edit Type");
+    // A new type for doors that says the mark: its width added under it, with words of its own.
+    h.get_by_label("Break 1").click();
+    h.run();
+    press(&mut h, "Add Parameter");
+    h.get_by_label("Parameter 2").click();
+    h.run();
+    h.get_by_label("Width").click();
+    h.run();
+    h.get_by_label("Prefix 2").click();
+    h.run();
+    h.get_by_label("Prefix 2").type_text("W ");
+    h.run();
+    press(&mut h, "OK");
+    assert_eq!(type_of(&h, first).as_deref(), Some("Door Tag"));
+    assert_eq!(says(&h, first), "D1\nW 900");
+    assert_eq!(type_of(&h, second), None);
+    // The other tag takes it from the Type Selector, and lets it go there.
+    h.state_mut().selection = vec![second];
+    h.run();
+    press(&mut h, "Type Selector");
+    h.get_by_label("Door Tag").click();
+    h.run();
+    assert_eq!(says(&h, second), "D2\nW 900");
+    press(&mut h, "Type Selector");
+    h.get_by_label("No Type").click();
+    h.run();
+    assert_eq!((type_of(&h, second), says(&h, second)), (None, "D2".to_string()));
+}
+
+#[test]
+fn the_tag_tool_places_tags_of_the_type_picked_where_it_fits() {
+    let mut h = app(WALL);
+    let tags = ids(&h, "tag");
+    h.state_mut().run("delete", json!({"ids": tags}));
+    h.state_mut().run("tag_type", json!({"name": "Door Tag", "of": "door"}));
+    h.state_mut().set_tool(Tool::Tag);
+    h.run();
+    press(&mut h, "Type Selector");
+    h.get_by_label("Door Tag").click();
+    h.run();
+    click(&mut h, P2(2000.0, 0.0));
+    click(&mut h, P2(4500.0, 0.0));
+    let tags = ids(&h, "tag");
+    assert_eq!(tags.len(), 2);
+    assert_eq!(type_of(&h, tags[0]).as_deref(), Some("Door Tag"));
+    assert_eq!(type_of(&h, tags[1]), None, "a wall's tag isn't of a door's type");
+}

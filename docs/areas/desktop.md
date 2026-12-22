@@ -562,6 +562,14 @@ is drawn in plans only (a door's in a box, a window's in a hexagon, any other's 
 with it. The Tag tool picks whatever `anchor` finds a point for, and the Options Bar's Label field is the `label` the click passes on; Tag All (`tag` without `ids`)
 still takes doors and windows unless given a `category`.
 
+A tag may be of a tag type (`tag_types.rs`, `Model::tag_types`, the `tag_type` command), for one category: `parts`, the fields it
+says in order with words before and after each and line breaks between (one without a value is left out with its words), the text
+type it is lettered in, its shape (none, box, hexagon or circle) and a solid or clear background. A new type draws what a tag of
+no type draws. Edit Type on a tag opens Tag Type Properties (`tagtypes.rs`; on one of no type it starts one), the Type Selector
+lists No Type and the types for what the selected tags name, and picked while the Tag tool is on, a type goes on what it is for.
+Such a tag holds no `offset` until it is moved by hand: `Model::tag_head` says where any tag stands, and every reader goes through
+it. It writes nothing when it moves, turns or is copied with what it names (`place_tag`), and `modify {offset: null}` puts it back.
+
 A tag's `orientation` is Revit's (issue 873): `horizontal`, the default and what a file without one holds; `vertical`, a quarter turn
 counter-clockwise; or `model`, along what it names (`Model::tag_direction`: a door's or window's wall at the opening, a curved one's tangent, a
 wall's or a run's line, a column's or component's angle), turning as that turns. Horizontal and Vertical are the view's, so a plan turned to true
