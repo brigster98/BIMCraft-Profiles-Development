@@ -1213,7 +1213,7 @@ pub struct BimApp {
     railing_editor: Option<railingtype::RailingEditor>,
     /// The dialog that waits while a family is drawn for one of its rows, and the row a family file is being loaded for.
     picker_trip: Option<picker::Trip>,
-    picker_load: Option<picker::Row>,
+    picker_load: Option<picker::Slot>,
     /// Edit Hosts: the railing whose hosts are being picked, and whether a click adds one or takes one out.
     railing_hosts: Option<railingtype::HostEdit>,
     /// The one part of the selected railing Tab has gone to: what Properties and Delete then act on.

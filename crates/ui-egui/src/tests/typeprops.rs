@@ -86,7 +86,7 @@ fn rename_in_type_properties_renames_a_wall_type_and_a_family_type_and_what_is_o
 }
 
 impl BimApp {
-    fn select_and_edit_type(&mut self, id: Id) {
+    pub(super) fn select_and_edit_type(&mut self, id: Id) {
         self.selection = vec![id];
         self.edit_type();
     }
@@ -129,7 +129,7 @@ stair {"start": [0, 0], "angle": 0, "type": "Cut"}"#,
     h.get_by_label("Open (Cut to the Steps)").click();
     h.run();
     retype(&mut h, "Tread Return", 0, "32");
-    retype(&mut h, "Cove Under Nosing", 0, "20");
+    retype(&mut h, "Cove Size", 0, "20");
     press(&mut h, "OK");
     assert!(h.state().type_dialog.is_none(), "{}", h.state().status.text);
     let kind = &h.state().session.model.types.stair["Cut"];
@@ -151,7 +151,7 @@ fn open_type_of(h: &mut Harness<BimApp>, category: &'static str, name: &str) {
 }
 
 /// The `n`th text field named `label` given `text` in place of what it held, as a user selecting all and typing does.
-fn retype(h: &mut Harness<BimApp>, label: &str, n: usize, text: &str) {
+pub(super) fn retype(h: &mut Harness<BimApp>, label: &str, n: usize, text: &str) {
     h.get_all_by_role_and_label(Role::TextInput, label).nth(n).expect("the field").focus();
     h.run();
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);

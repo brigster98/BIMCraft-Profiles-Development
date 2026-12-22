@@ -49,6 +49,11 @@ impl Section {
         self.outlines.is_empty()
     }
 
+    /// Its closed outlines, counter-clockwise, and each one's area cut into triangles by its points' places: a side view.
+    pub fn outlines(&self) -> impl Iterator<Item = (&[(f64, f64)], &[[usize; 3]])> {
+        self.outlines.iter().map(|o| (o.ring.as_slice(), o.ears.as_slice()))
+    }
+
     /// How far out from the riser's face it reaches.
     pub fn reach(&self) -> f64 {
         self.points().map(|p| p.0).fold(0.0, f64::max)

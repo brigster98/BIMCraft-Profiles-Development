@@ -3,9 +3,9 @@
 //! the dialog comes back with the family picked, nothing in it applied meanwhile. Load reads a family file with the dialog open.
 
 use super::*;
-use crate::editor::FamilyEditor;
 use crate::editor::tabs::DocId;
 use crate::lang::{t, tf};
+use crate::properties::TypeDialog;
 use crate::railingtype::RailingEditor;
 use bimcraft_core::family::{Category, Family};
 use bimcraft_core::model::RailProfile;
@@ -22,23 +22,29 @@ pub(crate) enum Work {
 /// The dialogs with a picker, set aside while a family is drawn for one.
 pub(crate) enum Parked {
     Railing(RailingEditor),
+    Type(Box<TypeDialog>),
 }
 
 /// A row of a dialog a family is picked in, as that dialog tells its own rows apart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Row {
+pub(crate) enum Slot {
     /// Rail `0`'s profile.
     Rail(usize),
     /// What shapes post or baluster `0`, and its ones at the railing's start and end.
     Upright(usize),
     Start(usize),
     End(usize),
+    /// In Type Properties: a fascia's or a mullion's profile, a stair's nosing and its cove.
+    Fascia,
+    Mullion,
+    Nosing,
+    Cove,
 }
 
 /// What a dialog asks of the picker of one of its rows.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Ask {
-    pub(crate) row: Row,
+    pub(crate) row: Slot,
     pub(crate) work: Work,
     /// The family the row has, which Edit and Duplicate open.
     pub(crate) now: Option<RailProfile>,
@@ -49,7 +55,7 @@ pub(crate) struct Ask {
 /// A family being drawn for a row of a dialog that waits for it.
 pub(crate) struct Trip {
     doc: DocId,
-    row: Row,
+    row: Slot,
     dialog: Parked,
     /// The family once the project has it from its document, and the type shown there.
     drawn: Option<RailProfile>,
@@ -80,19 +86,28 @@ pub(crate) fn buttons(ui: &mut Ui, picked: bool, shared: usize) -> Option<Work> 
 
 impl Parked {
     /// The family picked in `row`.
-    fn set(&mut self, row: Row, p: RailProfile) {
+    fn set(&mut self, row: Slot, p: RailProfile) {
         match self {
             Parked::Railing(d) => d.set_family(row, p),
+            Parked::Type(d) => d.set_family(row, &p),
+        }
+    }
+
+    /// `text` said at its foot, as a refusal is.
+    fn say(&mut self, text: String) {
+        match self {
+            Parked::Railing(d) => d.say(text),
+            Parked::Type(d) => d.error = Some(text),
         }
     }
 }
 
-impl Row {
+impl Slot {
     /// The category of the families it lists.
     fn category(self) -> Category {
         match self {
-            Row::Rail(_) => Category::Profile,
-            Row::Upright(_) | Row::Start(_) | Row::End(_) => Category::Baluster,
+            Slot::Rail(_) | Slot::Fascia | Slot::Mullion | Slot::Nosing | Slot::Cove => Category::Profile,
+            Slot::Upright(_) | Slot::Start(_) | Slot::End(_) => Category::Baluster,
         }
     }
 }
@@ -104,9 +119,15 @@ impl BimApp {
         let of = ask.now.as_ref().and_then(|p| Some((p, self.session.model.families.get(&p.family)?.clone())));
         let doc = match (ask.work, of) {
             (Work::Load, _) => {
-                self.picker_load = Some(ask.row);
                 let filter = rfd::AsyncFileDialog::new().add_filter(t("BIMCraft family"), &bimcraft_core::files::FAMILIES);
-                self.ask_file(ctx, filter, false, |app, path| app.load_family_file(&path));
+                self.ask_file(ctx, filter, false, move |app, path| {
+                    app.picker_load = Some(ask.row);
+                    app.load_family_file(&path);
+                    // Refused, unless it waits on a question: not the next file's to pick.
+                    if app.family_loading.is_none() {
+                        app.picker_load = None;
+                    }
+                });
                 return Some(dialog);
             }
             (Work::New, _) => match ask.start {
@@ -137,14 +158,6 @@ impl BimApp {
         None
     }
 
-    /// `f` open in a document of its own as a new family called `name`, on its type `ty`.
-    fn open_new_family(&mut self, name: &str, f: &Family, ty: Option<&str>) -> DocId {
-        let mut editor = FamilyEditor::of(name, f);
-        editor.original = None;
-        editor.picked = ty.and_then(|ty| editor.types.iter().position(|(n, _)| n == ty)).unwrap_or(0);
-        self.open_family_document(editor, None)
-    }
-
     /// Document `doc` loaded its family into the project as `name`, showing type `ty`: picked, if a dialog waits for it.
     pub(crate) fn picker_drawn(&mut self, doc: DocId, name: &str, ty: Option<&str>) {
         if let Some(trip) = self.picker_trip.as_mut().filter(|t| t.doc == doc) {
@@ -155,17 +168,31 @@ impl BimApp {
     /// Family `name` loaded from a file: picked in the row that asked for it. Whether one did.
     pub(crate) fn picker_loaded(&mut self, name: &str) -> bool {
         let Some(row) = self.picker_load.take() else { return false };
-        let Some(mut d) = self.railing_editor.take() else { return false };
-        let family = self.session.model.families.get(name);
-        match family.filter(|f| f.category == row.category()) {
+        // Edit Railing may stand over the type's own dialog: the row is the one's on top.
+        let at_type = matches!(row, Slot::Fascia | Slot::Mullion | Slot::Nosing | Slot::Cove);
+        let open = if at_type {
+            self.type_dialog.take().map(|d| Parked::Type(Box::new(d)))
+        } else {
+            self.railing_editor.take().map(Parked::Railing)
+        };
+        let Some(mut d) = open else { return false };
+        match self.session.model.families.get(name).filter(|f| f.category == row.category()) {
             Some(f) => {
                 let type_name = f.types.keys().next().cloned().unwrap_or_default();
-                d.set_family(row, RailProfile { family: name.to_string(), type_name });
+                d.set(row, RailProfile { family: name.to_string(), type_name });
             }
             None => d.say(tf("{} isn't one of these: it is loaded, and not picked here", &[name])),
         }
-        self.railing_editor = Some(d);
+        self.reopen(d);
         true
+    }
+
+    /// Dialog `d` open again as it is.
+    fn reopen(&mut self, d: Parked) {
+        match d {
+            Parked::Railing(d) => self.railing_editor = Some(d),
+            Parked::Type(d) => self.type_dialog = Some(*d),
+        }
     }
 
     /// The dialog that waits for a family, back once its document is closed, or left with the family loaded; as it was, but
@@ -185,13 +212,14 @@ impl BimApp {
             }
             dialog.set(row, p);
         }
-        match dialog {
-            Parked::Railing(d) => {
-                // Another project's by now, or its type is gone: nothing to come back to.
-                if self.railing_editor.is_none() && self.session.model.types.railing.contains_key(d.name()) {
-                    self.railing_editor = Some(d);
-                }
-            }
+        // Another project's by now, its type gone, or another opened meanwhile: nothing to come back to.
+        let m = &self.session.model;
+        let still = match &dialog {
+            Parked::Railing(d) => self.railing_editor.is_none() && m.types.railing.contains_key(d.name()),
+            Parked::Type(d) => self.type_dialog.is_none() && d.still_of(m),
+        };
+        if still {
+            self.reopen(dialog);
         }
     }
 }

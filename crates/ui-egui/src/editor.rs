@@ -2093,6 +2093,14 @@ impl BimApp {
         self.open_family_document(editor, None);
     }
 
+    /// `f` open in a document of its own as a new family called `name`, on its type `ty`.
+    pub(crate) fn open_new_family(&mut self, name: &str, f: &Family, ty: Option<&str>) -> tabs::DocId {
+        let mut editor = FamilyEditor::of(name, f);
+        editor.original = None;
+        editor.picked = ty.and_then(|ty| editor.types.iter().position(|(n, _)| n == ty)).unwrap_or(0);
+        self.open_family_document(editor, None)
+    }
+
     /// The start page's New Family and Open Family: the document over the page, which comes back when it closes unless a
     /// project is behind it (the page brought up over one, or a family loaded into the blank one meanwhile).
     pub(crate) fn family_from_start_page(&mut self) {

@@ -301,7 +301,8 @@ fn a_rails_profile_is_drawn_from_edit_railing_which_waits_for_it() {
     assert_eq!(h.state().session.model.types.railing["Railing - 1000mm"], before, "nothing applied");
     press(&mut h, "OK");
     let t = h.state().session.model.types.railing["Railing - 1000mm"].clone();
-    assert_eq!(t.posts.len(), before.posts.len() + 1, "what was typed is kept");
+    // The baluster every type has until told otherwise, and the one added.
+    assert_eq!((before.posts.len(), t.posts.len()), (0, 2), "what was typed is kept");
     let top = t.rails.iter().find(|r| r.name == "Top Rail").unwrap();
     assert_eq!(top.profile.as_ref().map(|p| p.family.as_str()), Some("Family1"));
     // It starts at the rail's own shape and size, so the railing stands as high as it did.
@@ -349,14 +350,22 @@ fn a_balusters_family_is_loaded_from_edit_railing() {
         h.run();
         h.run();
     };
-    let (spindle, chair) =
-        (save("Spindle", bimcraft_core::family::Category::Baluster), save("Chair", bimcraft_core::family::Category::Furniture));
+    let (spindle, stool) =
+        (save("Spindle", bimcraft_core::family::Category::Baluster), save("Stool", bimcraft_core::family::Category::Furniture));
+    // One the project has, defined otherwise: loading it asks first.
+    let there = save("Chair", bimcraft_core::family::Category::Baluster);
     let mut h = app(BOX);
     edit_railing(&mut h);
     press(&mut h, "Baluster");
     press(&mut h, "Load…");
-    answer(&mut h, &chair);
-    assert!(h.query_by_label_contains("Chair isn't one of these").is_some());
+    answer(&mut h, &stool);
+    assert!(h.query_by_label_contains("Stool isn't one of these").is_some());
+    // A load given up at its question is not picked, nor is the next one that no row asked for.
+    press(&mut h, "Load…");
+    answer(&mut h, &there);
+    press(&mut h, "Cancel");
+    h.run();
+    assert!(h.state().family_loading.is_none() && h.state().picker_load.is_none());
     press(&mut h, "Load…");
     answer(&mut h, &spindle);
     assert!(h.query_by_label("Width (across)").is_none(), "its family sizes it");

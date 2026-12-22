@@ -506,6 +506,7 @@ impl BimApp {
             });
         });
         if cancel || (chosen.is_none() && r.should_close()) {
+            self.picker_load = None;
             return;
         }
         let Some(i) = chosen else {

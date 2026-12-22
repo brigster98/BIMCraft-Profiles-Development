@@ -371,6 +371,23 @@ impl Table<'_> {
         });
     }
 
+    /// A row of a family picked from `options`, "Family : Type", the first of them for none; and under it its New, Edit,
+    /// Duplicate and Load ([`crate::picker::buttons`]), what was pressed given back. `shared` other types use the one picked.
+    pub(crate) fn family(
+        &mut self,
+        label: &str,
+        current: &mut String,
+        none: Option<&str>,
+        options: &[String],
+        shared: usize,
+    ) -> Option<crate::picker::Work> {
+        let list: Vec<String> = none.map(str::to_string).into_iter().chain(options.iter().cloned()).collect();
+        let mut shown = if current.is_empty() { none.unwrap_or_default().to_string() } else { current.clone() };
+        self.pick(label, &mut shown, &list);
+        *current = if Some(shown.as_str()) == none { String::new() } else { shown };
+        self.row("", |ui, _| crate::picker::buttons(ui, !current.is_empty(), shared)).flatten()
+    }
+
     /// A row of a number dragged or typed.
     pub(crate) fn drag(&mut self, label: &str, value: DragValue) {
         self.row(label, |ui, l| ui.add_sized([ui.available_width(), ui.spacing().interact_size.y], value).labelled_by(l));

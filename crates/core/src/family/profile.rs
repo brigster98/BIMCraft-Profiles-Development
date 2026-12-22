@@ -491,11 +491,11 @@ pub fn template_notes(template: &str) -> Result<(&'static str, serde_json::Value
             note(2.0 * NOTE, -OUT / 2.0 - 4.8 * NOTE, "(Front/Back).", "left", "middle"),
         ],
         "Profile - Rail" => vec![note(gap, OUT, "Rail Centerline", "left", "middle"), note(OUT / 2.0, NOTE, "Rail Top", "left", "bottom")],
-        // The stair below the tread and behind the riser; the nosing in front of the riser, under the tread.
+        // The stair behind the riser, on the left; the nosing in front of it, under the tread, as `stairs::trim` reads it.
         "Profile - Stair Nosing" => vec![
-            note(OUT / 2.0, NOTE, "Tread Surface", "left", "bottom"),
-            note(gap, -OUT, "Riser Face", "left", "middle"),
-            note(-gap, -OUT / 2.0, "Draw the nosing in this quadrant", "right", "middle"),
+            note(-OUT / 2.0, NOTE, "Tread Surface", "right", "bottom"),
+            note(-gap, -OUT, "Riser Face", "right", "middle"),
+            note(gap, -OUT / 2.0, "Draw the nosing in this quadrant", "left", "middle"),
         ],
         _ => Vec::new(),
     };
@@ -512,24 +512,77 @@ pub fn template_family(template: &str) -> Result<Family, String> {
     Ok(f)
 }
 
-/// A rail's profile to start from: `Profile - Rail` with an outline drawn, `width` across and `height` down from the rail's
-/// top, round when `round`. Its sizes are parameters, `Width` and `Height` or `Diameter`, and its one type is `type_name`.
-pub fn rail_starter(type_name: &str, round: bool, width: f64, height: f64) -> Result<Family, String> {
+/// A profile to start drawing from: `template`'s notes, an outline of `lines` sized by `parameters`, and one type.
+fn starter(template: &str, type_name: &str, parameters: &[(&str, f64)], lines: serde_json::Value) -> Result<Family, String> {
     use serde_json::json;
-    let (_, notes) = template_notes("Profile - Rail")?;
-    let (parameters, profile) = if round {
-        (json!([{"name": "Diameter", "value": width}]), json!([{"centre": ["0", "-Diameter / 2"], "radius": "Diameter / 2"}]))
-    } else {
-        let corners = [["-Width / 2", "-Height"], ["Width / 2", "-Height"], ["Width / 2", "0"], ["-Width / 2", "0"]];
-        let lines: Vec<_> = corners.iter().zip(corners.iter().cycle().skip(1)).map(|(a, b)| json!({"start": a, "end": b})).collect();
-        (json!([{"name": "Width", "value": width}, {"name": "Height", "value": height}]), json!(lines))
-    };
+    if let Some((name, v)) = parameters.iter().find(|(_, v)| !v.is_finite() || *v <= 0.0 || *v > MAX_COORD) {
+        return Err(format!("`{name}` is {v}: a profile to start from needs a size over 0"));
+    }
+    let (_, notes) = template_notes(template)?;
+    let parameters: Vec<_> = parameters.iter().map(|(name, value)| json!({"name": name, "value": value})).collect();
     let mut types = serde_json::Map::new();
     types.insert(type_name.to_string(), json!({}));
     let f: Family = serde_json::from_value(
-        json!({"category": "profile", "symbols": notes, "parameters": parameters, "types": types, "profile": profile}),
+        json!({"category": "profile", "symbols": notes, "parameters": parameters, "types": types, "profile": lines}),
     )
     .map_err(|e| e.to_string())?;
     f.check(&|_| true)?;
     Ok(f)
+}
+
+/// The straight lines round `corners`, each a pair of formulas.
+fn round_of(corners: &[[&str; 2]]) -> serde_json::Value {
+    let next = corners.iter().cycle().skip(1);
+    corners.iter().zip(next).map(|(a, b)| serde_json::json!({"start": a, "end": b})).collect()
+}
+
+/// A rail to start from: `width` across and `height` down from the rail's top, round and `width` across when `round`.
+pub fn rail_starter(type_name: &str, round: bool, width: f64, height: f64) -> Result<Family, String> {
+    if round {
+        let circle = serde_json::json!([{"centre": ["0", "-Diameter / 2"], "radius": "Diameter / 2"}]);
+        return starter("Profile - Rail", type_name, &[("Diameter", width)], circle);
+    }
+    let corners = [["-Width / 2", "-Height"], ["Width / 2", "-Height"], ["Width / 2", "0"], ["-Width / 2", "0"]];
+    starter("Profile - Rail", type_name, &[("Width", width), ("Height", height)], round_of(&corners))
+}
+
+/// A fascia to start from: a board `thickness` thick on the outside of the roof's edge, `height` down from it.
+pub fn fascia_starter(type_name: &str, thickness: f64, height: f64) -> Result<Family, String> {
+    let corners = [["0", "-Height"], ["Thickness", "-Height"], ["Thickness", "0"], ["0", "0"]];
+    starter("Profile - Hosted", type_name, &[("Thickness", thickness), ("Height", height)], round_of(&corners))
+}
+
+/// A mullion to start from: the rectangle a mullion type's sizes make, about the grid line and the panels' plane.
+pub fn mullion_starter(type_name: &str, width: f64, depth: f64) -> Result<Family, String> {
+    let corners = [["-Width / 2", "-Depth / 2"], ["Width / 2", "-Depth / 2"], ["Width / 2", "Depth / 2"], ["-Width / 2", "Depth / 2"]];
+    starter("Profile - Mullion", type_name, &[("Width", width), ("Depth", depth)], round_of(&corners))
+}
+
+/// A stair's nosing to start from: `nosing` out from the riser's face, its front half round where it reaches far enough. The
+/// stair sets its `Thickness` to the tread's.
+pub fn nosing_starter(type_name: &str, nosing: f64, thickness: f64) -> Result<Family, String> {
+    let sizes = [("Nosing", nosing), ("Thickness", thickness)];
+    let lines = if nosing > thickness / 2.0 + 1.0 {
+        let (low, high) = (["Nosing - Thickness / 2", "-Thickness"], ["Nosing - Thickness / 2", "0"]);
+        serde_json::json!([
+            {"start": ["0", "0"], "end": ["0", "-Thickness"]},
+            {"start": ["0", "-Thickness"], "end": low},
+            {"start": low, "end": high, "turn": 180},
+            {"start": high, "end": ["0", "0"]}])
+    } else {
+        round_of(&[["0", "-Thickness"], ["Nosing", "-Thickness"], ["Nosing", "0"], ["0", "0"]])
+    };
+    starter("Profile - Stair Nosing", type_name, &sizes, lines)
+}
+
+/// The cove under a stair's nosing to start from: a hollow quarter round, `size` out from the riser and down from the tread,
+/// between two square edges, without which the hollow would run out to nothing along the tread and the riser.
+pub fn cove_starter(type_name: &str, size: f64) -> Result<Family, String> {
+    let lines = serde_json::json!([
+        {"start": ["0", "0"], "end": ["Size", "0"]},
+        {"start": ["Size", "0"], "end": ["Size", "-Size / 8"]},
+        {"start": ["Size", "-Size / 8"], "end": ["Size / 8", "-Size"], "turn": 90},
+        {"start": ["Size / 8", "-Size"], "end": ["0", "-Size"]},
+        {"start": ["0", "-Size"], "end": ["0", "0"]}]);
+    starter("Profile", type_name, &[("Size", size)], lines)
 }

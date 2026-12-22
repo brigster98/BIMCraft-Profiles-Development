@@ -16,14 +16,14 @@ use bimcraft_core::railings::{self, Piece, Which};
 use bimcraft_core::units::Units;
 use bimcraft_i18n::msg;
 use egui::{
-    Color32, Context, DragValue, Grid, Id as UiId, Layout, Rect, RichText, Role, ScrollArea, Sense, Stroke, TextEdit, Ui, WidgetInfo, pos2,
-    vec2,
+    Color32, Context, DragValue, Grid, Id as UiId, Layout, Rect, Response, RichText, Role, ScrollArea, Sense, Stroke, TextEdit, Ui,
+    WidgetInfo, pos2, vec2,
 };
 use serde_json::{Value, json};
 
 use crate::BimApp;
 use crate::lang::{t, tf};
-use crate::picker::{Ask, Parked, Row, Work};
+use crate::picker::{Ask, Parked, Slot, Work};
 use crate::popup::Modal;
 use crate::style::{canvas_pal, pal};
 use crate::typeprops;
@@ -57,26 +57,27 @@ fn sample_length(posts: &[PostPart]) -> f64 {
 }
 
 /// A length in a field of the project's units, dragged or typed.
-fn length(ui: &mut Ui, v: &mut f64, units: Units) {
+fn length(ui: &mut Ui, v: &mut f64, units: Units) -> Response {
     ui.add(
         DragValue::new(v)
             .speed(5.0)
             .custom_formatter(move |x, _| units.field(x))
             .custom_parser(move |s| units.parse(s))
             .update_while_editing(false),
-    );
+    )
 }
 
 /// A drop-down of `options`, by what each reads as.
-fn pick<T: Clone + PartialEq>(ui: &mut Ui, salt: &str, value: &mut T, options: &[(T, String)]) {
+fn pick<T: Clone + PartialEq>(ui: &mut Ui, salt: &str, value: &mut T, options: &[(T, String)]) -> Response {
     let now = options.iter().find(|(v, _)| v == value).map(|(_, l)| l.clone()).unwrap_or_default();
-    egui::ComboBox::from_id_salt(("railing-edit", salt)).selected_text(now).width(190.0).show_ui(ui, |ui| {
+    let list = egui::ComboBox::from_id_salt(("railing-edit", salt)).selected_text(now).width(190.0).show_ui(ui, |ui| {
         for (v, l) in options {
             if ui.selectable_label(v == value, l).clicked() {
                 *value = v.clone();
             }
         }
     });
+    list.response
 }
 
 /// A section of the parameters: its name over a grid of rows.
@@ -87,10 +88,10 @@ fn section(ui: &mut Ui, title: &str, rows: impl FnOnce(&mut Ui)) {
     Grid::new(("railing-section", title)).num_columns(2).min_col_width(150.0).spacing(vec2(10.0, 6.0)).show(ui, rows);
 }
 
-/// A row of a section: its label, and what it holds.
-fn row(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
-    ui.label(t(label));
-    add(ui);
+/// A row of a section: its label, and the field it names.
+fn row(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui) -> Response) {
+    let name = ui.label(t(label)).id;
+    add(ui).labelled_by(name);
     ui.end_row();
 }
 
@@ -197,22 +198,24 @@ impl RailingEditor {
     }
 
     /// Family `p` picked in `row`.
-    pub(crate) fn set_family(&mut self, row: Row, p: RailProfile) {
+    pub(crate) fn set_family(&mut self, row: Slot, p: RailProfile) {
         self.error = None;
         match row {
-            Row::Rail(i) => {
+            Slot::Rail(i) => {
                 if let Some(r) = self.rails.get_mut(i) {
                     r.profile = Some(p);
                 }
             }
-            Row::Upright(i) | Row::Start(i) | Row::End(i) => {
+            Slot::Upright(i) | Slot::Start(i) | Slot::End(i) => {
                 let Some(q) = self.posts.get_mut(i) else { return };
                 match row {
-                    Row::Start(_) => q.start_family = Some(p),
-                    Row::End(_) => q.end_family = Some(p),
+                    Slot::Start(_) => q.start_family = Some(p),
+                    Slot::End(_) => q.end_family = Some(p),
                     _ => q.family = Some(p),
                 }
             }
+            // Type Properties' own.
+            Slot::Fascia | Slot::Mullion | Slot::Nosing | Slot::Cove => {}
         }
     }
 
@@ -430,9 +433,11 @@ impl RailingEditor {
                 let was = r.name.clone();
                 section(ui, msg!("General"), |ui| {
                     row(ui, msg!("Name"), |ui| {
-                        if ui.add(TextEdit::singleline(&mut r.name).desired_width(190.0)).lost_focus() && r.name != was {
+                        let field = ui.add(TextEdit::singleline(&mut r.name).desired_width(190.0));
+                        if field.lost_focus() && r.name != was {
                             renamed = Some((was.clone(), r.name.clone()));
                         }
+                        field
                     });
                 });
                 hint(ui, msg!("Posts and balusters can go up to a rail by its name."));
@@ -442,7 +447,7 @@ impl RailingEditor {
                         let round = r.shape == PartShape::Circle;
                         let (w, h) = (r.width, if round { r.width } else { r.depth });
                         let start = bimcraft_core::family::profile::rail_starter(&size_name(units, round, w, h), round, w, h);
-                        ask = Some(Ask { row: Row::Rail(i), work, now: r.profile.clone(), start });
+                        ask = Some(Ask { row: Slot::Rail(i), work, now: r.profile.clone(), start });
                     }
                     if r.profile.is_none() {
                         row(ui, msg!("Shape"), |ui| pick(ui, "rail-shape", &mut r.shape, &shapes));
@@ -492,9 +497,7 @@ impl RailingEditor {
                 let post = q.kind == PostKind::Post;
                 ui.heading(if post { tf("Post: {}", &[&q.name]) } else { tf("Baluster: {}", &[&q.name]) });
                 section(ui, msg!("General"), |ui| {
-                    row(ui, msg!("Name"), |ui| {
-                        ui.add(TextEdit::singleline(&mut q.name).desired_width(190.0));
-                    });
+                    row(ui, msg!("Name"), |ui| ui.add(TextEdit::singleline(&mut q.name).desired_width(190.0)));
                     let kinds = [(PostKind::Post, t("Post").to_string()), (PostKind::Baluster, t("Baluster").to_string())];
                     if post || !another_post {
                         row(ui, msg!("Kind"), |ui| pick(ui, "post-kind", &mut q.kind, &kinds));
@@ -512,7 +515,7 @@ impl RailingEditor {
                         (q.shape, q.family) = now;
                     }
                     if let Some(work) = under(ui, m, &name, q.family.as_ref()) {
-                        ask = Some(Ask { row: Row::Upright(i), work, now: q.family.clone(), start: upright_starter(units, q.width) });
+                        ask = Some(Ask { row: Slot::Upright(i), work, now: q.family.clone(), start: upright_starter(units, q.width) });
                     }
                     if q.family.is_none() {
                         let round = q.shape == PartShape::Circle;
@@ -536,8 +539,8 @@ impl RailingEditor {
                         .collect();
                     section(ui, msg!("Newels"), |ui| {
                         for (label, salt, own, at) in [
-                            (msg!("Start newel"), "post-start", &mut q.start_family, Row::Start(i)),
-                            (msg!("End newel"), "post-end", &mut q.end_family, Row::End(i)),
+                            (msg!("Start newel"), "post-start", &mut q.start_family, Slot::Start(i)),
+                            (msg!("End newel"), "post-end", &mut q.end_family, Slot::End(i)),
                         ] {
                             row(ui, label, |ui| pick(ui, salt, own, &others));
                             if let Some(work) = under(ui, m, &name, own.as_ref()) {
@@ -551,9 +554,7 @@ impl RailingEditor {
                 section(ui, msg!("Bottom"), |ui| {
                     if q.kind == PostKind::Post {
                         q.bottom = None;
-                        row(ui, msg!("Stands on"), |ui| {
-                            ui.label(t("Floor or stair"));
-                        });
+                        row(ui, msg!("Stands on"), |ui| ui.label(t("Floor or stair")));
                     } else {
                         row(ui, msg!("Stands on"), |ui| pick(ui, "post-bottom", &mut q.bottom, &refs(msg!("Floor or stair"))));
                     }
@@ -576,7 +577,7 @@ impl RailingEditor {
                     let by = SpaceBy::of(q);
                     if !post && by == SpaceBy::PerTread {
                         row(ui, msg!("Balusters per tread"), |ui| {
-                            ui.add(DragValue::new(&mut q.per_tread).range(1..=bimcraft_core::railings::MAX_PER_TREAD));
+                            ui.add(DragValue::new(&mut q.per_tread).range(1..=bimcraft_core::railings::MAX_PER_TREAD))
                         });
                     } else if !post {
                         let places = [
@@ -602,29 +603,31 @@ impl RailingEditor {
                     if post {
                         let mut ends = !q.skip_ends;
                         row(ui, msg!("At the start and end"), |ui| {
-                            if ui.checkbox(&mut ends, "").changed() {
+                            let tick = ui.checkbox(&mut ends, "");
+                            if tick.changed() {
                                 q.skip_ends = !ends;
                             }
+                            tick
                         });
                         let mut landings = !q.skip_landings;
                         row(ui, msg!("Where landings start, turn and end"), |ui| {
-                            if ui.checkbox(&mut landings, "").changed() {
+                            let tick = ui.checkbox(&mut landings, "");
+                            if tick.changed() {
                                 q.skip_landings = !landings;
                             }
+                            tick
                         });
                         let mut on = q.steps > 0;
                         row(ui, msg!("Line up with steps"), |ui| {
-                            if ui.checkbox(&mut on, "").changed() {
+                            let tick = ui.checkbox(&mut on, "");
+                            if tick.changed() {
                                 q.steps = if on { 2 } else { 0 };
                             }
+                            tick
                         });
                         if on {
-                            row(ui, msg!("On every … step"), |ui| {
-                                ui.add(DragValue::new(&mut q.steps).range(1..=50));
-                            });
-                            row(ui, msg!("On the first and last step of each flight"), |ui| {
-                                ui.checkbox(&mut q.flight_ends, "");
-                            });
+                            row(ui, msg!("On every … step"), |ui| ui.add(DragValue::new(&mut q.steps).range(1..=50)));
+                            row(ui, msg!("On the first and last step of each flight"), |ui| ui.checkbox(&mut q.flight_ends, ""));
                         }
                     }
                     row(ui, msg!("Side offset"), |ui| length(ui, &mut q.offset, units));
@@ -898,7 +901,10 @@ impl BimApp {
         if !(ok || cancel || r.should_close()) {
             // A family to draw for one of its rows: it waits, whole, till that is done.
             self.railing_editor = match d.ask.take() {
-                Some(ask) => self.picker_asked(ctx, Parked::Railing(d), ask).map(|Parked::Railing(d)| d),
+                Some(ask) => match self.picker_asked(ctx, Parked::Railing(d), ask) {
+                    Some(Parked::Railing(d)) => Some(d),
+                    _ => None,
+                },
                 None => Some(d),
             };
         }
@@ -1028,32 +1034,39 @@ pub(crate) fn part_params(ui: &mut Ui, m: &Model, category: &str, scope: Scope, 
         for (name, p) in list {
             row(ui, name, |ui| {
                 let now = values.get(name.as_str()).cloned();
-                let next = match p.kind {
+                let (field, next) = match p.kind {
                     ParameterKind::YesNo => {
                         let mut on = now.as_ref().and_then(Value::as_bool).unwrap_or(false);
-                        ui.checkbox(&mut on, "").changed().then(|| json!(on))
+                        let r = ui.checkbox(&mut on, "");
+                        let next = r.changed().then(|| json!(on));
+                        (r, next)
                     }
                     ParameterKind::Text => {
                         let mut text = now.as_ref().and_then(Value::as_str).unwrap_or_default().to_string();
-                        ui.add(TextEdit::singleline(&mut text).desired_width(190.0)).changed().then(|| json!(text))
+                        let r = ui.add(TextEdit::singleline(&mut text).desired_width(190.0));
+                        let next = r.changed().then(|| json!(text));
+                        (r, next)
                     }
                     ParameterKind::Length => {
                         let mut x = now.as_ref().and_then(Value::as_f64).unwrap_or(0.0);
-                        length(ui, &mut x, m.units);
-                        (Some(x) != now.as_ref().and_then(Value::as_f64) && (now.is_some() || x != 0.0)).then(|| json!(x))
+                        let r = length(ui, &mut x, m.units);
+                        let new = Some(x) != now.as_ref().and_then(Value::as_f64) && (now.is_some() || x != 0.0);
+                        (r, new.then(|| json!(x)))
                     }
                     _ => {
                         let mut x = now.as_ref().and_then(Value::as_f64).unwrap_or(0.0);
                         let whole = p.kind == ParameterKind::Integer;
                         let r =
                             ui.add(DragValue::new(&mut x).speed(if whole { 1.0 } else { 0.1 }).fixed_decimals(if whole { 0 } else { 2 }));
-                        r.changed().then(|| json!(x))
+                        let next = r.changed().then(|| json!(x));
+                        (r, next)
                     }
                 };
                 if let Some(v) = next {
                     values.insert(name.clone(), v);
                     changed = true;
                 }
+                field
             });
         }
     });

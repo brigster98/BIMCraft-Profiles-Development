@@ -1542,9 +1542,9 @@ undo too, so a profile family opened there and loaded back keeps its outline; a 
   [levels, walls and roofs](levels-walls-roofs.md)); Edit Railing picks one from the project's profile families.
 
 A dialog's list of families has New, Edit, Duplicate and Load under it (`picker.rs` in the desktop; Edit Railing's rails, posts,
-balusters and newels so far). New starts from the row's own shape and size (`profile::rail_starter` for a rail). The first three open
+balusters and newels; the profiles of a fascia type, a mullion type, and a stair type's nosing and cove). New starts from the row's own shape and size (`profile::rail_starter` for a rail). The first three open
 the Family Editor and set the dialog aside with what was typed in it: Load into Project and Close brings it back with the family
-picked, Close Family as it was, and nothing goes to the type before OK or Apply. A new dialog's row joins by a `picker::Row` and a
+picked, Close Family as it was, and nothing goes to the type before OK or Apply. A new dialog's row joins by a `picker::Slot` and a
 `picker::Parked`.
 
 **Balusters and Newels** (category `baluster`) are what a railing type's posts and balusters are shaped by (`PostPart.family`,

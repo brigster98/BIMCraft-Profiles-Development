@@ -14,11 +14,11 @@ use std::sync::Arc;
 use bimcraft_core::curtain::MullionPosition;
 use bimcraft_core::dims::{self, Signs};
 use bimcraft_core::element_json_with;
-use bimcraft_core::family::{Kind as Holds, Under, Val};
+use bimcraft_core::family::{Kind as Holds, Under, Val, profile};
 use bimcraft_core::library::Kind as LibKind;
 use bimcraft_core::model::{
-    Element, Function, Guid, Id, Layer, Location, MAX_PAPER, MIN_PAPER, Model, PAPER_SIZES, ParameterKind, ProjectParameter, RoomArea,
-    Scope, WallArea, named_paper, paper as paper_mm,
+    Element, Function, Guid, Id, Layer, Location, MAX_PAPER, MIN_PAPER, Model, PAPER_SIZES, ParameterKind, ProjectParameter, RailProfile,
+    RoomArea, Scope, WallArea, named_paper, paper as paper_mm,
 };
 use bimcraft_core::rooms::Rooms;
 use bimcraft_core::schedule::{self, Field, Filter, Op, Sort};
@@ -38,6 +38,7 @@ pub(crate) struct RoofSlopeDialog {
 
 use crate::icons::{self, Icon};
 use crate::lang::{self, t, tf};
+use crate::picker::{Ask, Parked, Slot, Work};
 use crate::style::{GuideStyle, pal};
 use crate::typeprops::{self, Head, Naming};
 use crate::{BimApp, Sheet, Status, Tool};
@@ -887,14 +888,35 @@ fn type_rows(category: &str) -> &'static [(&'static str, &'static str, &'static 
     }
 }
 
-/// A profile family's type as a mullion type's Profile row shows it.
-fn profile_label(family: &str, type_name: &str) -> String {
+/// A profile family's type as a row that picks one shows it.
+pub(crate) fn profile_label(family: &str, type_name: &str) -> String {
     format!("{family} : {type_name}")
+}
+
+/// The family and the type [`profile_label`] shows; none for "".
+pub(crate) fn labelled(shown: &str) -> Option<RailProfile> {
+    let (family, type_name) = shown.split_once(" : ")?;
+    Some(RailProfile { family: family.to_string(), type_name: type_name.to_string() })
+}
+
+/// How many types of `category` besides `name` are shaped by family `family`.
+pub(crate) fn sharing(m: &Model, category: &str, name: &str, family: Option<RailProfile>) -> usize {
+    let Some(family) = family.map(|p| p.family) else { return 0 };
+    let is = |p: &Option<RailProfile>| p.as_ref().is_some_and(|p| p.family == family);
+    match category {
+        "fascia" => m.types.fascia.iter().filter(|(n, t)| *n != name && t.profile == family).count(),
+        "mullion" => {
+            let of = |p: &bimcraft_core::curtain::MullionProfile| matches!(p, bimcraft_core::curtain::MullionProfile::Family { family: f, .. } if *f == family);
+            m.types.mullion.iter().filter(|(n, t)| *n != name && of(&t.profile)).count()
+        }
+        "stair" => m.types.stair.iter().filter(|(n, t)| *n != name && (is(&t.nosing_profile) || is(&t.cove_profile))).count(),
+        _ => 0,
+    }
 }
 
 /// The profile families' types a mullion type may take, as its Profile row lists them. Revit lists those of Profile Usage
 /// Mullion only; BimCraft's profiles have no usage, so every profile family's types.
-fn mullion_profiles(m: &Model) -> Vec<String> {
+pub(crate) fn mullion_profiles(m: &Model) -> Vec<String> {
     m.families.iter().filter(|(_, f)| f.is_profile()).flat_map(|(name, f)| f.types.keys().map(move |t| profile_label(name, t))).collect()
 }
 
@@ -1589,7 +1611,7 @@ impl OriginalLength {
         Self { text: m.field(value), value, edited: false }
     }
 
-    fn parse(&self, units: Units, typed: &str) -> Option<f64> {
+    pub(crate) fn parse(&self, units: Units, typed: &str) -> Option<f64> {
         if !self.edited && typed == self.text { Some(self.value) } else { units.parse(typed) }
     }
 }
@@ -1791,6 +1813,8 @@ pub(crate) struct TypeDialog {
     shape: Option<(bool, String)>,
     /// A fascia type's profile, as `Family : Type` (Revit's Fascia type's Profile); its material is `shape`'s.
     pub(crate) fascia_profile: Option<String>,
+    /// What a family's New, Edit, Duplicate or Load asked for this frame.
+    ask: Option<Ask>,
     /// A room type's own: its rooms' floor and ceiling, and their colour on plans.
     pub(crate) room: Option<RoomRows>,
     /// A framing type's own: its spacing, plates, openings, joins, material and stock.
@@ -2375,6 +2399,9 @@ fn header_editor(ui: &mut Ui, rows: &mut Vec<HeaderRow>, units: Units) {
     }
 }
 
+/// The board a fascia's profile starts from, mm: a nominal 1x8, 3/4" by 7 1/4".
+const FASCIA_BOARD: (f64, f64) = (19.05, 184.15);
+
 /// The groups a room type's parameters are under.
 /// A curb's section shapes, as `type` names them and as Type Properties shows them, each with the sizes it has.
 const CURB_SHAPES: [(&str, &str, &[&str]); 4] = [
@@ -2452,6 +2479,7 @@ impl TypeDialog {
             layers,
             shape,
             fascia_profile,
+            ask: None,
             room: (category == "room").then(|| RoomRows::new(m, &name_of)),
             framing: (category == "framing").then(|| FramingRows::new(m, &name_of)),
             framing_for: None,
@@ -2473,6 +2501,33 @@ impl TypeDialog {
             railing_rows: railing.as_ref().map(|t| crate::railingtype::RailingRows::new(m, t)),
             railing,
         }
+    }
+
+    /// Family `p` picked in `row`.
+    pub(crate) fn set_family(&mut self, row: Slot, p: &RailProfile) {
+        self.error = None;
+        let shown = profile_label(&p.family, &p.type_name);
+        match (row, &mut self.stair) {
+            (Slot::Fascia, _) => self.fascia_profile = Some(shown),
+            (Slot::Mullion, _) => {
+                if let Some((now, _)) = &mut self.mullion_profile {
+                    *now = shown;
+                }
+            }
+            (Slot::Nosing, Some(st)) => st.nosing_profile = shown,
+            (Slot::Cove, Some(st)) => st.cove_profile = shown,
+            _ => {}
+        }
+    }
+
+    /// Whether `m` has the type it is of.
+    pub(crate) fn still_of(&self, m: &Model) -> bool {
+        m.type_names(self.category).iter().any(|n| *n == self.name)
+    }
+
+    /// The length in field `key`, as it opened or as typed since.
+    fn size(&self, key: &str, units: Units) -> Option<f64> {
+        self.fields.iter().find(|f| f.1 == key).and_then(|f| f.4.parse(units, &f.3))
     }
 
     /// What a stair type is built as, as the core names it (in tests, as the drop-down would set it).
@@ -5636,6 +5691,7 @@ impl BimApp {
         };
         let mut edit_railing = false;
         let mut contour_display = false;
+        let mut work: Option<(Slot, Work)> = None;
         let r = Modal::new(UiId::unique("type-properties"), title).width(crate::typeprops::WIDTH + side).show(ctx, |ui| {
             crate::popup::body(ui, |ui| {
                 let family = tf("System Family: {}", &[&lang::category(d.category, true)]);
@@ -5708,7 +5764,8 @@ impl BimApp {
                     }
                     // A stair type lays out its own table: the model, then the graphics.
                     if let Some(stair) = &mut d.stair {
-                        stair.show(tb, &model, &mut d.fields);
+                        stair.show(tb, &model, &d.name, &mut d.fields);
+                        d.ask = stair.ask.take();
                         return;
                     }
                     for g in groups {
@@ -5736,13 +5793,9 @@ impl BimApp {
                             && let Some((now, _)) = &mut d.mullion_profile
                         {
                             let default = t(msg!("Default (Rectangular)")).to_string();
-                            let options: Vec<String> = std::iter::once(default.clone()).chain(mullion_profiles(&model)).collect();
-                            let shown = if now.is_empty() { default.clone() } else { now.clone() };
-                            tb.row(t("Profile"), |ui, l| {
-                                if let Some(n) = combo(ui, (0, "mullion-profile"), l, &shown, &options) {
-                                    *now = if n == default { String::new() } else { n };
-                                }
-                            });
+                            let options = mullion_profiles(&model);
+                            let shared = sharing(&model, "mullion", &d.name, labelled(now));
+                            work = tb.family(t("Profile"), now, Some(&default), &options, shared).map(|w| (Slot::Mullion, w));
                         }
                         // Its Position, as Revit's: square to the face, or a horizontal one level on a sloped face.
                         if g == "Construction"
@@ -5799,7 +5852,8 @@ impl BimApp {
                                 .into_iter()
                                 .flat_map(|(f, types)| types.into_iter().map(move |ty| format!("{f} : {ty}")))
                                 .collect();
-                            tb.pick(t("Profile"), profile, &profiles);
+                            let shared = sharing(&model, "fascia", &d.name, labelled(profile));
+                            work = tb.family(t("Profile"), profile, None, &profiles, shared).map(|w| (Slot::Fascia, w));
                         }
                         if g == "Construction"
                             && let Some((_, thickness)) = &d.curtain
@@ -6083,6 +6137,29 @@ impl BimApp {
                 self.type_dialog = Some(rule);
                 return;
             }
+        }
+        if let Some((row, work)) = work {
+            let units = model.units;
+            let size = |key: &str, usual: f64| d.size(key, units).filter(|v| *v > 0.0).unwrap_or(usual);
+            let sized = |a: f64, b: f64| format!("{} x {}", units.length(a), units.length(b));
+            let (now, start) = match row {
+                Slot::Mullion => {
+                    let (w, h) = (size("width", 50.0), size("depth", 150.0));
+                    (d.mullion_profile.as_ref().map(|(now, _)| now.clone()), profile::mullion_starter(&sized(w, h), w, h))
+                }
+                _ => {
+                    let (w, h) = FASCIA_BOARD;
+                    (d.fascia_profile.clone(), profile::fascia_starter(&sized(w, h), w, h))
+                }
+            };
+            d.ask = Some(Ask { row, work, now: now.as_deref().and_then(labelled), start });
+        }
+        // A family to draw for one of its rows: it waits, whole, till that is done.
+        if let Some(ask) = d.ask.take().filter(|_| !(ok || cancel)) {
+            if let Some(Parked::Type(d)) = self.picker_asked(ctx, Parked::Type(Box::new(d)), ask) {
+                self.type_dialog = Some(*d);
+            }
+            return;
         }
         if let Some(name) = edit_framing_type {
             let mut framing = TypeDialog::new(&self.session.model, "framing", name, Vec::new(), self.show_units);
