@@ -176,6 +176,7 @@ fn a_leader_s_grips_end_it_bend_it_and_turn_it_to_another_side() {
     assert_eq!((of(&h).leader_bend, of(&h).leader_end), (None, None));
 }
 
+#[test]
 fn a_tag_s_leader_is_its_type_s_unless_it_says_yes_or_no() {
     let mut h = app(WALL);
     let first = ids(&h, "tag")[0];
