@@ -1,7 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 ## In short
 
-In BimCraft every eave of a roof sits at one height. Real houses often have eaves at different heights, for example a raised plate on one side or split-level plates. Revit gives each footprint line a Plate Offset From Base for this.
+In BimCraft every eave of a roof sits at one height. Real houses often have eaves at different heights, for example a raised plate on one side or split-level plates. This PR gives each footprint line a Plate Offset From Base.
 
 This PR adds `plate_offsets`, one value per edge, that raises or lowers that eave while its slope still rises from it. The hips and valleys still meet. `Model::eave_height(r, edge)` gives each eave's own height, for a fascia or gutter on that eave. The desktop also gets Properties rows for the framing type's Size, Species and Grade and the roof's Rafter Cut and Fascia Depth, from the two PRs below.
 
