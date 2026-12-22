@@ -17,7 +17,8 @@ First of a stack of five PRs: two for framing plans (this one and #968, species,
 - **Marks**: `framing_member` takes a mark on any framed host. Floors and roofs keep mark-only edits in `framing_edits`, and `Model::check` refuses a size there. A Mark tag reads the mark. The same mark on members of another size is warned about, not refused.
 - **Framing lines by kind**: Floors > Framing Lines and Roofs > Framing Lines get rows by kind (joists or rafters, beams and headers, blocking).
 - Framing types gain `size`, the name a plan calls a member by.
-- Desktop: Annotate > Tag > Framing Callout and Framing Tag.
+- In an imperial project, dressed lumber reads by its usual name where its framing type gives no size: 1 1/2" x 5 1/2" reads `2x6`.
+- Desktop: Annotate > Tag > Framing Callout and Framing Tag. Between its two clicks a callout shows its line and what it will read. A framing tag outlines the member under the cursor, with what it will read. Framing a type that has no structure layer says which box to tick in Edit Type.
 - Fixes found along the way: a callout reads the field's own size rather than a deeper hip rafter's; a callout across a hipped slope stays on the roof; a callout's line ends where its span does at any zoom.
 
 Format 22 notes are added for floor and roof `framing_edits` and for a tag's `attach`. No `FORMAT` bump, since 22 is unreleased.
