@@ -823,6 +823,15 @@ fn shortcuts() -> Vec<(&'static str, &'static str)> {
     out
 }
 
+/// Whether Space in the offset field `id`, which holds `text`, belongs to the length being typed (`1' 6"`, `6 1/2`) rather than
+/// flipping the offset's side: in feet and inches, after a number that has no inch mark yet. An empty field, a finished
+/// length and a value still selected whole leave Space to the flip.
+fn space_typed(ctx: &Context, id: &str, text: &str, units: Units) -> bool {
+    let selected =
+        || egui::TextEdit::load_state(ctx, egui::Id::unique(id)).and_then(|s| s.cursor.char_range()).is_some_and(|r| !r.is_empty());
+    units.imperial() && !text.trim().is_empty() && !text.trim_end().ends_with('"') && !selected()
+}
+
 /// What an IFC import brought in, and the first few things it left out (the core's reasons, in
 /// English).
 fn import_note(file: &str, reply: &Value) -> String {
@@ -3863,6 +3872,7 @@ impl BimApp {
         if self.outline_pending
             && self.outline_side == crate::sketch::OutlineSide::Axis
             && ctx.memory(|m| m.has_focus(egui::Id::unique("outline-offset")))
+            && !space_typed(ctx, "outline-offset", &self.outline_offset, self.session.model.units)
             && pressed(Modifiers::NONE, Key::Space)
         {
             self.outline_flip = !self.outline_flip;
@@ -3872,6 +3882,7 @@ impl BimApp {
         // Space in Pick Walls' Offset field flips the line to the other face of its wall.
         if matches!(self.tool, Tool::SketchPick)
             && ctx.memory(|m| m.has_focus(egui::Id::unique("pick-offset")))
+            && !space_typed(ctx, "pick-offset", &self.pick_offset, self.session.model.units)
             && pressed(Modifiers::NONE, Key::Space)
         {
             self.pick_flip = !self.pick_flip;
@@ -3883,6 +3894,7 @@ impl BimApp {
         if self.target().is_some()
             && self.shape().takes_offset()
             && ctx.memory(|m| m.has_focus(egui::Id::unique("draw-offset")))
+            && !space_typed(ctx, "draw-offset", &self.drawing.offset, self.session.model.units)
             && pressed(Modifiers::NONE, Key::Space)
         {
             self.drawing.offset_flip = !self.drawing.offset_flip;

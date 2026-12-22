@@ -237,7 +237,7 @@ fn placed(lines: &[SketchLine], carriers: Vec<Option<Curve>>) -> Vec<SketchLine>
 
 /// Picked straight lines `only` of the same Offset run on to each other at the corners they share, as Pick Walls joins a line
 /// it places to those already there: of each pair, the ends nearest each other, within the walls' thickness and twice the
-/// offset, meet where the lines cross. So a contour picked wall by wall closes instead of leaving gaps or crossing at its ends.
+/// offset (times √2 on different faces), meet where the lines cross. So a contour picked wall by wall closes instead of leaving gaps or crossing at its ends.
 pub fn join_corners(m: &Model, lines: &mut [SketchLine], only: &[usize]) {
     for (n, &ia) in only.iter().enumerate() {
         for &ib in &only[n + 1..] {
@@ -255,7 +255,10 @@ pub fn join_corners(m: &Model, lines: &mut [SketchLine], only: &[usize]) {
                     (ext - int).abs()
                 })
                 .fold(crate::model::TOL, f64::max);
-            let reach = thick + 2.0 * pa.offset.abs() + crate::model::TOL;
+            // A line on one wall's outside and one on the next wall's inside end on the corner's diagonal.
+            let inside = |f: Face| matches!(f, Face::InteriorFinish | Face::InteriorCore);
+            let diagonal = if inside(pa.face) == inside(pb.face) { 1.0 } else { std::f64::consts::SQRT_2 };
+            let reach = diagonal * (thick + 2.0 * pa.offset.abs()) + crate::model::TOL;
             let mut best: Option<(f64, bool, bool)> = None;
             for (a_start, b_start) in [(true, true), (true, false), (false, true), (false, false)] {
                 let ap = if a_start { as_ } else { ae };

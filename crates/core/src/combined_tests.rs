@@ -2,6 +2,7 @@
 use serde_json::{Value, json};
 
 use crate::engine::Session;
+use crate::geom::P2;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
     s.execute(id, &p).unwrap_or_else(|e| panic!("{id} {p}: {e}"))
@@ -201,4 +202,41 @@ fn a_file_of_format_24_keeps_what_its_sheets_said_and_its_title_blocks_letter_it
     // Main reads the same from the copy for it, which has nothing of its own.
     let (path, _, _) = written(&mut s, "sheets24main", json!({"for_main": true}));
     run(&mut Session::new(), "open", json!({"path": path}));
+}
+
+#[test]
+fn a_file_of_format_24_has_its_sheets_on_their_title_blocks_paper() {
+    let mut s = Session::new();
+    run(&mut s, "units", json!({"length": "ft"}));
+    run(&mut s, "sheet", json!({"number": "A1", "name": "Plans", "size": "A3"}));
+    run(&mut s, "sheet", json!({"number": "A2", "name": "Tall", "size": "A3"}));
+    let (path, mut v, _) = written(&mut s, "paper24", json!({}));
+    v["format"] = json!(24);
+    // The second sheet's title block is the office's own, on 11 x 17 stood up.
+    let mut office = serde_json::to_value(crate::family::title_block::starter(&s.model).unwrap()).unwrap();
+    office.as_object_mut().unwrap().remove("guid");
+    let (width, height) = ("Sheet Width", "Sheet Height");
+    office["types"] = json!({"11x17": {width: 279.4, height: 431.8}});
+    v["families"]["Office"] = office;
+    let mut second = Value::Null;
+    for e in v["elements"].as_object_mut().unwrap().values_mut().filter(|e| e["category"] == "sheet") {
+        // As build 2 wrote them: no size of their own.
+        e.as_object_mut().unwrap().remove("size");
+        if e["number"] == "A2" {
+            second = e["guid"].clone();
+        }
+    }
+    let on = v["elements"].as_object_mut().unwrap().values_mut().find(|e| e["category"] == "annotation" && e["view"] == second).unwrap();
+    on["family"] = json!("Office");
+    on["type"] = json!("11x17");
+    std::fs::write(&path, v.to_string()).unwrap();
+    let mut s = Session::new();
+    run(&mut s, "open", json!({"path": path}));
+    let own = |s: &Session| -> Vec<_> { s.model.sheets().into_iter().map(|id| s.model.sheet(id).unwrap().paper().unwrap()).collect() };
+    assert_eq!(own(&s), [P2(420.0, 297.0), P2(279.4, 431.8)], "not ARCH D");
+    // So a sheet printed is as big as its title block, here and in main.
+    let (path, _, _) = written(&mut s, "paper24main", json!({"for_main": true}));
+    let mut main = Session::new();
+    run(&mut main, "open", json!({"path": path}));
+    assert_eq!(own(&main), own(&s));
 }

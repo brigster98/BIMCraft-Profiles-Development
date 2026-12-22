@@ -632,7 +632,9 @@ pub fn lines_of_loops(m: &Model, loops: &[Vec<Pick>], id_of: &dyn Fn(&serde_json
 pub fn eave_offset(m: &Model, level: Guid, hosts: &[Lock]) -> Option<f64> {
     hosts.iter().find_map(|k| {
         let Some(Element::Roof(r)) = m.elements.id(k.host).and_then(|id| m.elements.get(id)) else { return None };
-        crate::fascia::not_an_eave(m, r, k.edge?).is_none().then(|| m.roof_eave_height(r) - m.elevation(level))
+        let edge = k.edge?;
+        let under = || crate::fascia::eave_origin(m, r, edge, crate::fascia::FasciaAt::Bottom).z - m.elevation(level);
+        crate::fascia::not_an_eave(m, r, edge).is_none().then(under)
     })
 }
 

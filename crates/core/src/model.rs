@@ -8472,8 +8472,8 @@ impl Model {
         let mut v: Value = crate::memory::json(text, budget)?;
         let format = v.get("format").map_or(Some(0), Value::as_u64).ok_or("`format` must be a whole number")?;
         // The combined build's own: a file of its earlier builds, brought back to this format (`combined.rs`).
-        let (format, mut left_out) =
-            if crate::combined::is_newer(format) { (22, crate::combined::from_24(&mut v)) } else { (format, Vec::new()) };
+        let combined = crate::combined::is_newer(format);
+        let (format, mut left_out) = if combined { (22, crate::combined::from_24(&mut v)) } else { (format, Vec::new()) };
         if format > u64::from(FORMAT) {
             return Err(format!(
                 "it was saved by a newer BIMCraft (file format {format}; this one reads up to {FORMAT}): update BIMCraft to open it"
@@ -8504,7 +8504,11 @@ impl Model {
             o.insert("elements".into(), elements);
         }
         let read = Model::read_rest(&mut v, left_out, budget)?;
-        Model::after_read(read, budget)
+        let mut read = Model::after_read(read, budget)?;
+        if combined {
+            crate::combined::papers(&mut read.0);
+        }
+        Ok(read)
     }
 
     /// A model of what file `v` holds but its elements, kept as they are (the whole read's, or none, the elements being read on

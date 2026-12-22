@@ -13,6 +13,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value, json};
 
+use crate::geom::P2;
+use crate::model::{Element, Model, SheetOrientation};
+
 /// Whether `format` is one of the earlier combined builds', which [`from_24`] brings back.
 pub(crate) fn is_newer(format: u64) -> bool {
     format == 24
@@ -242,7 +245,7 @@ pub(crate) fn from_24(v: &mut Value) -> Vec<String> {
     each_element(v, &mut |e| match category(e) {
         "sheet" => {
             if let Some(o) = e.as_object_mut() {
-                // Its paper is its title block's, as before; this is a sheet's that has none.
+                // This is a sheet's that has no title block; one that has takes its paper from it ([`papers`]).
                 o.remove("type");
                 o.entry("size").or_insert_with(|| json!(paper));
             }
@@ -284,6 +287,35 @@ pub(crate) fn from_24(v: &mut Value) -> Vec<String> {
         o.insert("format".into(), json!(22));
     }
     gone
+}
+
+/// Gives each sheet of a file of the earlier combined builds, whose paper was its title block's, that paper as its own size,
+/// which the desktop and export read here: a named one where it is one, else its width and height.
+pub(crate) fn papers(m: &mut Model) {
+    let sizes: Vec<_> = m
+        .sheets()
+        .into_iter()
+        .filter(|id| m.title_block_on(*id).is_some())
+        .filter_map(|id| {
+            let P2(w, h) = m.sheet_paper(id)?;
+            let is = |x: P2| (x.0 - w).abs() < 0.05 && (x.1 - h).abs() < 0.05;
+            let named = crate::model::PAPER_SIZES.iter().find(|n| crate::model::paper(n).is_some_and(is));
+            let size = named.map_or_else(|| format!("{}x{}", tidy(w), tidy(h)), |n| n.to_string());
+            crate::model::paper(&size)?;
+            Some((id, size))
+        })
+        .collect();
+    for (id, size) in sizes {
+        if let Some(Element::Sheet(sh)) = m.elements.get_mut(id) {
+            sh.size = size;
+            sh.orientation = SheetOrientation::Landscape;
+        }
+    }
+}
+
+/// `mm` to the thousandth: 279.4, not 279.40000000000003.
+fn tidy(mm: f64) -> f64 {
+    (mm * 1000.0).round() / 1000.0
 }
 
 /// The categories and subcategories this build has and upstream main has not, as graphics, filters and schedules name them.
