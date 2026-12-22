@@ -50,6 +50,19 @@ fn mode_stands_before_draw_with_cancel_over_finish() {
     assert!(h.state().sketch.is_none());
 }
 
+#[test]
+fn picking_pick_walls_moves_no_button_the_ribbon_already_had() {
+    for what in ["Floor", "Roof"] {
+        let mut h = wide(BOX);
+        tool(&mut h, what);
+        let at = |h: &Harness<BimApp>| ["Line", "Move", "Rotate"].map(|l| top_left(h, l));
+        let before = at(&h);
+        press(&mut h, "Pick Walls");
+        assert!(h.query_by_label("Extend Into Wall").is_some());
+        assert_eq!(at(&h), before, "{what}");
+    }
+}
+
 const HOUSE: &str = r#"wall {"points": [[0, 0], [8000, 0], [8000, 6000], [0, 6000], [0, 0]], "height": 3000}
 roof {"boundary": [[-600, -600], [8600, -600], [8600, 6600], [-600, 6600]], "slope": 30, "level": "Level 1", "offset": 3000}"#;
 

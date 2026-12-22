@@ -7742,16 +7742,16 @@ impl BimApp {
     fn modify_tab(&mut self, ui: &mut Ui) {
         self.select_panel(ui);
         if self.sketch.is_some() {
-            // As Revit's sketch tabs run: Mode, Draw, what the tool in hand adds, then the sketch's Modify tools. (In a
-            // panel's list and the Tools palette, Mode is still last, as its rows were.)
+            // Mode, Draw, the sketch's Modify tools, then what the tool in hand adds: last, so that no button moves from under
+            // the pointer when a tool is picked. (In a panel's list and the Tools palette, Mode is still last.)
             if !ribbon::listing() {
                 self.mode_panel(ui);
             }
             self.sketch_draw(ui);
             self.ramp_sketch_panel(ui);
             self.walls_outline_panel(ui);
-            self.pick_walls_panels(ui);
             self.sketch_modify_panel(ui);
+            self.pick_walls_panels(ui);
             if ribbon::listing() {
                 self.mode_panel(ui);
             }
