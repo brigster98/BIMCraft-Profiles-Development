@@ -157,7 +157,7 @@ pub const REPLACES: &[&str] = &["new", "open", "recover", "highrise", "tower"];
 /// What a refusal of a session that may only read says, after what the command would do and before what would let it edit.
 pub const READ_ONLY: &str = "which is read-only for agents";
 /// A place in the undo history, which [`Session::squash`] joins the steps after.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mark {
     steps: usize,
     dropped: usize,

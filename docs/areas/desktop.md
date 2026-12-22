@@ -1120,7 +1120,8 @@ bind, while creating a chain or editing one (`dimension_references`). Dragging a
 projects onto the line's normal); it never slides along itself.
 
 In the app bar beside Settings, the AI button (`BimApp::agents_toggle`) is Settings > Agents' Let agents work on this project, for a
-quick switch, and is lit while it is on. Finish and Cancel Edit Mode wear green and red, in any theme, through the palette's `context`
+quick switch, and is lit while it is on. A sketch with changes in it that Cancel drops comes back with Undo when nothing was done since
+(`BimApp::undo`, `dropped_sketch`). Finish and Cancel Edit Mode wear green and red, in any theme, through the palette's `context`
 and `error` (`inked_button`). On the ribbon a sketch's tab reads as Revit's does, left to right: Mode first, Cancel Edit Mode over Finish
 Edit Mode (`BimApp::mode_panel`, `sketch::mode_button`; in the Tools palette they keep their place at the list's end), then Draw, whose
 shapes stand in a gallery five across and three down in a darker well, the rest two scroll arrows away (`ribbon::gallery`,

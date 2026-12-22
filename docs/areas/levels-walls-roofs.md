@@ -555,8 +555,8 @@ lines are exactly those of a contour already in the sketch is refused with a mes
 asked for and a wall has no structural layer, the outline follows that wall's finish face and the status says so; the
 `floor {outline: "*core"}` command still refuses such a wall by name. A corner of
 the contour follows the lines of its two walls on to where they cross (a square corner, never a 45° cut) whatever the
-offset. Individual Pick Walls lines of the same Offset are joined the same way at the corners they share, including the
-closing corner of a loop. Walls' Outline takes the Modify arrow: a wall
+offset. Individual Pick Walls lines are joined the same way at the corners they share, their offsets the same or not (a roof whose
+eaves and rakes overhang differently), including the closing corner of a loop. Walls' Outline takes the Modify arrow: a wall
 clicked is picked or unpicked, and a box drawn round walls picks them as a box does in Modify (left to right what it
 encloses, right to left what it crosses). DRAW follows just the picked walls; with none picked it follows every wall of the
 level. The panel stays open after DRAW, so the line or the walls can be changed and drawn again; Esc clears the walls

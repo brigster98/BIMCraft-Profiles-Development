@@ -1470,6 +1470,8 @@ pub struct BimApp {
     fill_patterns_dialog: Option<fillpatterns::FillPatternsDialog>,
     /// Sketch mode: the lines of an outline being drawn, until Finish or Cancel.
     pub sketch: Option<sketch::Sketch>,
+    /// The sketch Cancel Edit Mode last dropped, for Undo: with the project it was in and where its history stood.
+    dropped_sketch: Option<(u64, bimcraft_core::engine::Mark, Box<sketch::Sketch>)>,
     /// The project the window is on (its `uid`, which a project keeps for life): one put in the session's place meanwhile is
     /// another, and everything held of the first (a sketch, a dialog's draft, the views open) is of nothing.
     project: u64,
@@ -2756,6 +2758,7 @@ impl BimApp {
             select_title_block: None,
             fill_patterns_dialog: None,
             sketch: None,
+            dropped_sketch: None,
             mode_width: 0.0,
             standards_dialog: None,
             codes_dialog: None,
@@ -6143,10 +6146,8 @@ impl BimApp {
                 if icon_button(ui, Icon::Undo, "Undo").clicked() {
                     if family {
                         self.family_undo();
-                    } else if self.sketch.is_some() {
-                        self.unsketch();
                     } else {
-                        self.run("undo", json!({}));
+                        self.undo();
                     }
                 }
                 if !family {

@@ -2860,11 +2860,7 @@ impl BimApp {
                 true
             }
             "undo" => {
-                if self.sketch.is_some() {
-                    self.unsketch();
-                } else {
-                    self.run("undo", json!({}));
-                }
+                self.undo();
                 true
             }
             "redo" => {

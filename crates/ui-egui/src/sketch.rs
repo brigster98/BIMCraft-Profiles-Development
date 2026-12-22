@@ -178,6 +178,8 @@ pub struct Sketch {
     pub(crate) chain_candidates: Vec<crate::chain::Candidate<usize>>,
     pub(crate) chain_index: usize,
     pub(crate) chain_active: bool,
+    /// Brought back by Undo after a Cancel and not changed since: a second Cancel means it, and Undo goes on to the model.
+    brought_back: bool,
 }
 
 /// How many changes of a sketch Ctrl+Z can take back.
@@ -248,6 +250,7 @@ impl Sketch {
             chain_candidates: Vec::new(),
             chain_index: 0,
             chain_active: false,
+            brought_back: false,
         }
     }
 
@@ -546,17 +549,14 @@ impl Sketch {
         true
     }
 
-    /// Picked lines of the same Offset are run on to their neighbours' lines at the corners they share, as the Draw
-    /// Line chain does: a picked contour closes instead of leaving gaps or crossing at its ends.
+    /// Picked lines are run on to their neighbours' lines at the corners they share, as the Draw Line chain does: a picked
+    /// contour closes instead of leaving gaps or crossing at its ends, a roof's whose eaves and rakes overhang differently too.
     pub(crate) fn join_picked_corners(&mut self, m: &Model) {
         let picks: Vec<(usize, Pick)> = self.picks.iter().map(|(&i, &p)| (i, p)).collect();
         for a in 0..picks.len() {
             for b in a + 1..picks.len() {
                 let (ia, pa) = picks[a];
                 let (ib, pb) = picks[b];
-                if (pa.offset - pb.offset).abs() > TOL {
-                    continue;
-                }
                 let Some(la) = self.lines.get(ia).cloned() else { continue };
                 let Some(lb) = self.lines.get(ib).cloned() else { continue };
                 if la.curve.kind() != "line" || lb.curve.kind() != "line" {
@@ -570,7 +570,7 @@ impl Sketch {
                         (ext - int).abs()
                     })
                     .fold(TOL, f64::max);
-                let reach = thick + 2.0 * pa.offset.abs() + TOL;
+                let reach = thick + pa.offset.abs() + pb.offset.abs() + TOL;
                 let (as_, ae, bs, be) = (la.curve.start(), la.curve.end(), lb.curve.start(), lb.curve.end());
                 let mut best: Option<(f64, bool, bool)> = None;
                 for (a_start, b_start) in [(true, true), (true, false), (false, true), (false, false)] {
@@ -648,6 +648,7 @@ impl Sketch {
         if self.history.len() > UNDO {
             self.history.remove(0);
         }
+        self.brought_back = false;
         true
     }
 
@@ -927,6 +928,7 @@ impl BimApp {
             chain_candidates: Vec::new(),
             chain_index: 0,
             chain_active: false,
+            brought_back: false,
         });
         self.forget_picks();
         self.selection.clear();
@@ -1245,8 +1247,14 @@ impl BimApp {
     }
 
     /// Cancel Edit Mode: the lines dropped, the model as it was. A contour from nothing made nothing, so nothing is deleted.
+    /// A sketch with changes in it is kept for Undo, so a slip of the pointer beside Finish costs nothing.
     pub(crate) fn cancel_sketch(&mut self) {
         self.leave_walls_outline();
+        let kept = self.sketch.as_mut().is_some_and(|sk| {
+            sk.track();
+            !sk.history.is_empty() && !sk.brought_back
+        });
+        self.dropped_sketch = self.sketch.as_ref().filter(|_| kept).map(|sk| (self.project, self.session.mark(), Box::new(sk.clone())));
         let revision =
             matches!(self.sketch.as_ref().map(|sk| sk.of), Some(Of::Contour(ContourDraft { target: ContourTarget::RevisionCloud { .. } })));
         let edited = match self.sketch.take() {
@@ -1260,8 +1268,34 @@ impl BimApp {
             self.drawing.insulation = None;
         }
         self.status = Status::default();
+        if kept {
+            self.status.text = t("Sketch dropped: Undo brings it back.").to_string();
+        }
         self.forget_picks();
         self.selection = edited.into_iter().collect();
+    }
+
+    /// Undo: while sketching, the sketch's last change; the sketch just cancelled, when nothing was done since; else the
+    /// model's last step.
+    pub(crate) fn undo(&mut self) {
+        if self.sketch.is_some() {
+            self.unsketch();
+            return;
+        }
+        let dropped = self.dropped_sketch.take();
+        if let Some((project, mark, sk)) = dropped
+            && project == self.project
+            && mark == self.session.mark()
+        {
+            self.sketch = Some(Sketch { picked: BTreeSet::new(), wrong: Vec::new(), drag: None, brought_back: true, ..*sk });
+            self.forget_picks();
+            self.selection.clear();
+            self.status = Status::default();
+            self.tool = Tool::Modify;
+            self.raise_context();
+            return;
+        }
+        self.run("undo", json!({}));
     }
 
     /// Once a frame while sketching: the changes made to the lines are steps for Ctrl+Z, and the places of lines picked for

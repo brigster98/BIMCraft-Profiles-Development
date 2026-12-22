@@ -226,3 +226,74 @@ fn a_roof_picked_with_overhangs_that_differ_keeps_its_lines_as_its_eaves_and_say
     assert_eq!(r.overhang, 0.0);
     assert!(h.state().status.text.contains("different overhangs"), "{}", h.state().status.text);
 }
+
+/// Eaves and rakes that overhang differently: the lines picked still meet at the corners, whatever order they are picked in,
+/// and one's overhang changed after keeps the loop closed.
+#[test]
+fn picked_lines_of_different_overhangs_meet_at_their_corners() {
+    let mut h = wide(BOX);
+    tool(&mut h, "Roof");
+    press(&mut h, "Pick Walls");
+    let closed = |h: &Harness<BimApp>| {
+        let ls = &h.state().sketch.as_ref().unwrap().lines;
+        let ends: Vec<P2> = ls.iter().flat_map(|l| [l.start(), l.end()]).collect();
+        ls.len() == 4 && ends.iter().enumerate().all(|(i, a)| ends.iter().enumerate().any(|(j, b)| i != j && a.dist(*b) < 1.0))
+    };
+    let m = h.state().session.model.clone();
+    let middles: Vec<P2> = m
+        .elements
+        .iter()
+        .filter(|(_, e)| e.category() == "wall")
+        .filter_map(|(id, _)| m.wall(*id))
+        .map(|w| (w.start + w.end) * 0.5)
+        .collect();
+    assert_eq!(middles.len(), 4);
+    for (i, at) in middles.iter().enumerate() {
+        type_into(&mut h, "Overhang:", if i % 2 == 0 { "400" } else { "700" });
+        click(&mut h, *at);
+    }
+    assert!(closed(&h), "{:?}", h.state().sketch.as_ref().unwrap().lines);
+    assert_eq!(h.state().sketch.as_ref().unwrap().picks.len(), 4, "each still its wall's");
+    let roofs = |h: &Harness<BimApp>| h.state().session.model.elements.iter().filter(|(_, e)| e.category() == "roof").count();
+    let before = roofs(&h);
+    press(&mut h, "Finish Edit Mode");
+    assert_eq!(roofs(&h), before + 1, "{}", h.state().status.text);
+    assert!(h.state().status.text.contains("different overhangs"), "{}", h.state().status.text);
+}
+
+/// Cancel Edit Mode stands by Finish: what it drops, Undo brings back, once; a second Cancel means it.
+#[test]
+fn undo_brings_back_a_sketch_cancelled_by_a_slip() {
+    let mut h = wide(BOX);
+    let steps = h.state().session.history().len();
+    tool(&mut h, "Floor");
+    press(&mut h, "Pick Walls");
+    click(&mut h, P2(4000.0, 0.0));
+    let lines = h.state().sketch.as_ref().unwrap().lines.clone();
+    assert_eq!(lines.len(), 1);
+    press(&mut h, "Cancel Edit Mode");
+    assert!(h.state().sketch.is_none());
+    assert!(h.state().status.text.contains("Undo brings it back"), "{}", h.state().status.text);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    assert_eq!(h.state().sketch.as_ref().expect("back").lines, lines);
+    assert_eq!(h.state().session.history().len(), steps, "the model is as it was");
+    press(&mut h, "Cancel Edit Mode");
+    assert_eq!(h.state().status.text, "");
+    press(&mut h, "Undo");
+    assert!(h.state().sketch.is_none(), "the second Cancel means it");
+    assert_eq!(h.state().session.history().len(), steps - 1, "and Undo is the model's again");
+    // One left as it began, or with something done since, is not brought back.
+    tool(&mut h, "Floor");
+    press(&mut h, "Cancel Edit Mode");
+    assert_eq!(h.state().status.text, "");
+    tool(&mut h, "Floor");
+    press(&mut h, "Pick Walls");
+    h.state_mut().sketch.as_mut().unwrap().lines.clone_from(&lines);
+    h.run();
+    press(&mut h, "Cancel Edit Mode");
+    h.state_mut().run("wall", json!({"points": [[0, 20000], [2000, 20000]]}));
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    assert!(h.state().sketch.is_none(), "the wall was the last thing done");
+}
