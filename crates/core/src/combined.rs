@@ -148,6 +148,81 @@ fn rings(lines: &Value) -> Option<Value> {
     (!out.is_empty()).then_some(Value::Array(out))
 }
 
+/// The parameters #939 gave every sheet, by the key a sheet held each under, which 22 has none of.
+const SHEET_FIELDS: &[(&str, &str)] = &[
+    ("Created By", "created_by"),
+    ("Approved By", "approved_by"),
+    ("Revision", "revision"),
+    ("Date", "date"),
+    ("Scale Override", "scale_override"),
+];
+
+/// Keeps what sheets said of [`SHEET_FIELDS`] as project parameters for sheets, which title blocks' labels letter as they did
+/// and a sheet list shows; a sheet list's columns 22 has no value for go, their paths in `gone`.
+fn sheet_fields(v: &mut Value, gone: &mut Vec<String>) {
+    let mut used = BTreeSet::new();
+    for e in object(v, "elements").into_iter().flat_map(|es| es.values_mut()).filter(|e| category(e) == "sheet") {
+        let Some(sheet) = e.as_object_mut() else { continue };
+        for (name, key) in SHEET_FIELDS {
+            let Some(said) = sheet.remove(*key).filter(|x| x.as_str().is_some_and(|t| !t.is_empty())) else { continue };
+            used.insert(*name);
+            if let Some(params) = sheet.entry("params").or_insert_with(|| json!({})).as_object_mut() {
+                params.entry(*name).or_insert(said);
+            }
+        }
+    }
+    for f in object(v, "families").into_iter().flat_map(|fs| fs.values_mut()) {
+        if f.get("category").and_then(Value::as_str) != Some("title_block") {
+            continue;
+        }
+        let symbols = f.get("symbols").map(Value::to_string).unwrap_or_default();
+        for (name, _) in SHEET_FIELDS {
+            // A label names it as a part, and as a field in its text.
+            if !symbols.contains(&format!("\"parameter\":\"{name}\"")) && !symbols.contains(&format!("{{{name}}}")) {
+                continue;
+            }
+            used.insert(*name);
+            let Some(o) = f.as_object_mut() else { continue };
+            let own = o.entry("parameters").or_insert_with(|| json!([]));
+            let Some(own) = own.as_array_mut() else { continue };
+            if !own.iter().any(|p| p.get("name").and_then(Value::as_str) == Some(*name)) {
+                own.push(json!({"name": name, "kind": "text", "value": ""}));
+            }
+        }
+    }
+    for (id, e) in object(v, "elements").into_iter().flatten() {
+        if category(e) != "schedule" || e.get("of").and_then(Value::as_str) != Some("sheet") {
+            continue;
+        }
+        for (key, by) in [("fields", "name"), ("filters", "field"), ("sort", "field")] {
+            let Some(list) = e.get_mut(key).and_then(Value::as_array_mut) else { continue };
+            let n = list.len();
+            list.retain(|f| !matches!(f.get(by).and_then(Value::as_str), Some("Type" | "Scale" | "Title Block")));
+            if list.len() < n {
+                gone.push(format!("/elements/{id}/{key}"));
+            }
+            for (name, _) in SHEET_FIELDS {
+                if list.iter().any(|f| f.get(by).and_then(Value::as_str) == Some(*name)) {
+                    used.insert(*name);
+                }
+            }
+        }
+    }
+    if used.is_empty() {
+        return;
+    }
+    let Some(o) = v.as_object_mut() else { return };
+    let Some(all) = o.entry("parameters").or_insert_with(|| json!({})).as_object_mut() else { return };
+    for name in used {
+        let p = all.entry(name).or_insert_with(|| json!({"kind": "text", "categories": []}));
+        if let Some(on) = p.get_mut("categories").and_then(Value::as_array_mut)
+            && !on.iter().any(|c| c == "sheet")
+        {
+            on.push(json!("sheet"));
+        }
+    }
+}
+
 /// A file of the earlier combined builds (format 24) as one of 22, and what was left out of it, by its path.
 pub(crate) fn from_24(v: &mut Value) -> Vec<String> {
     let mut gone = Vec::new();
@@ -185,6 +260,7 @@ pub(crate) fn from_24(v: &mut Value) -> Vec<String> {
     if let Some(types) = object(v, "types") {
         types.remove("sheet");
     }
+    sheet_fields(v, &mut gone);
     for (name, f) in object(v, "families").into_iter().flatten() {
         let path = format!("/families/{}", crate::lenient::escaped(name));
         if let Some(symbols) = f.get_mut("symbols").and_then(Value::as_array_mut)
