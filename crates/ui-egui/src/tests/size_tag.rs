@@ -48,6 +48,30 @@ fn sized() -> (Harness<'static, BimApp>, Id, Id) {
     (h, door, window)
 }
 
+/// The built-in mark's Label is a list of the fields of what the project has to tag; an element without the one picked is
+/// tagged as usual, and its preview says so before the click.
+#[test]
+fn the_tag_tools_label_is_a_list_of_fields() {
+    let (mut h, door, _) = sized();
+    let offered = h.state().session.model.tag_fields();
+    let cats: Vec<&str> = offered.iter().map(|(c, _)| *c).collect();
+    assert_eq!(cats, ["door", "wall", "window"], "what the project has to tag, and no more");
+    let of = |cat: &str| offered.iter().find(|(c, _)| *c == cat).unwrap().1.clone();
+    assert!(of("door").contains(&"Width".to_string()) && !of("wall").contains(&"Sill".to_string()));
+    h.get_by_label("Label:").click();
+    h.run();
+    assert!(h.query_by_label("Doors").is_some() && h.query_by_label("Walls").is_some());
+    h.key_press(Key::Escape);
+    h.state_mut().tag_label = "Mark".into();
+    h.run();
+    click(&mut h, P2(2400.0, 0.0));
+    let t = find(&h, |e| matches!(e, Element::Tag(t) if t.host == gid(&h, door)));
+    assert_eq!((tag(&h, t).label.as_deref(), says(&h, t).as_str()), (Some("Mark"), "D1"));
+    let wall = find(&h, |e| matches!(e, Element::Wall(_)));
+    h.state_mut().tag_label = "Sill".into();
+    assert_eq!(h.state().tag_label_for(wall), None, "a wall has no sill: its usual tag, no refusal");
+}
+
 #[test]
 fn the_tag_tool_places_size_tags_picked_in_its_options_bar() {
     let (mut h, door, window) = sized();
@@ -179,7 +203,8 @@ fn size_tag_shots() {
         let at = h.state().screen(P2(5000.0, 0.0));
         h.hover_at(at);
         save(&mut h, "placing");
-        h.state_mut().run("tag", json!({"ids": [door, window], "family": {"family": NAME, "params": {"Comments": "MAIN ENTRY"}}}));
+        h.state_mut().run("tag", json!({"ids": [door], "family": {"family": NAME, "params": {"Comments": "MAIN ENTRY"}}}));
+        h.state_mut().run("tag", json!({"ids": [window], "family": {"family": NAME}}));
         h.state_mut().set_tool(Tool::Modify);
         let t = find(&h, |e| matches!(e, Element::Tag(t) if t.host == gid(&h, door)));
         h.state_mut().selection = vec![t];
