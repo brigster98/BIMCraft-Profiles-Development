@@ -83,6 +83,8 @@ pub(crate) enum Action {
     /// The selected elements pinned where they are, or unpinned.
     Pin,
     Unpin,
+    /// The centre of the rings a fill pattern goes round in, worked out from the outline again.
+    ResetPatternCenter,
     /// Edit Dimension References: the selected dimension's references picked again.
     EditDimensionReferences,
     /// Of a curtain wall's mullion picked: every mullion along its grid.
@@ -130,6 +132,7 @@ impl Action {
             Action::RemoveContourLabels => msg!("Remove Contour Labels"),
             Action::Pin => msg!("Pin"),
             Action::Unpin => msg!("Unpin"),
+            Action::ResetPatternCenter => msg!("Reset Pattern Center"),
             Action::EditDimensionReferences => msg!("Edit Dimension References"),
             Action::SelectAlongGrid => msg!("Select Along Grid"),
             Action::Cut => msg!("Cut to Clipboard"),
@@ -325,6 +328,10 @@ impl BimApp {
                     Item::new(Action::AllowJoin, joins.iter().any(|j| !*j)),
                 ]);
             }
+            // A region or floor whose rings go round a centre someone set.
+            if !self.ring_centers_set().is_empty() {
+                groups.push(vec![Item::new(Action::ResetPatternCenter, true)]);
+            }
             // Toposolids with contour labels: all their label lines taken away at once.
             if !self.labelled_toposolids().is_empty() {
                 groups.push(vec![Item::new(Action::RemoveContourLabels, true)]);
@@ -388,6 +395,7 @@ impl BimApp {
             Action::RestoreExcluded => self.restore_excluded(),
             Action::Delete => self.delete(),
             Action::PickNewHost => self.start_rehost(),
+            Action::ResetPatternCenter => self.reset_ring_centers(),
             Action::WorkPlane => self.open_work_plane(),
             Action::SelectAlongGrid => self.select_along_grid(),
             Action::ReloadCad => {

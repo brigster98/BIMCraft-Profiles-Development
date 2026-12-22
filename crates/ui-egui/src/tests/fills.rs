@@ -578,6 +578,136 @@ fn a_shape_with_a_hole_is_painted_round_it() {
     assert!(!covers(at(P2(2450.0, 3100.0))), "past the region");
 }
 
+/// A round terrace's half as a filled region paved in rings, and a fountain's circle beside its centre.
+const TERRACE: &str = r#"fill_pattern {"name": "Setts", "target": "model", "tile": {"repeat": {"kind": "rings", "unit": 400, "depth": 200}, "marks": [{"kind": "line", "curve": {"start": [0, 0], "end": [400, 0]}}, {"kind": "line", "curve": {"start": [0, 0], "end": [0, 200]}}]}}
+filled_region_type {"name": "Setts", "foreground": "Setts"}
+filled_region {"sketch": [[[1500, 1500], [6500, 1500]], [[6500, 1500], [6500, 4500]], [[6500, 4500], [1500, 4500]], [[1500, 4500], [1500, 1500]]], "type": "Setts", "line_style": null}
+detail_line {"start": [2500, 2200], "end": [2500, 2600]}"#;
+
+#[test]
+fn the_centre_of_rings_is_dragged_by_its_grip_snaps_and_is_reset_from_the_menu() {
+    use crate::context::Action;
+    let mut h = wide(&format!("{BOX}\n{TERRACE}"));
+    let region = ids(&h, "region")[0];
+    let center = |h: &Harness<BimApp>| bimcraft_core::fills::rings::center_of(&h.state().session.model, region).unwrap();
+    let offered = |h: &Harness<BimApp>| h.state().context_items().iter().flatten().any(|i| i.action == Action::ResetPatternCenter);
+    assert_eq!((center(&h).at, center(&h).set), (P2(4000.0, 3000.0), false));
+    h.state_mut().selection = vec![region];
+    h.run();
+    assert!(!offered(&h), "worked out, there is nothing to reset");
+    // Dropped near the end of a line, it is on it; the region stays where it is.
+    let sketch = field(&h, region, "sketch");
+    drag(&mut h, P2(4000.0, 3000.0), P2(2530.0, 2630.0));
+    assert_eq!((center(&h).at, center(&h).set), (P2(2500.0, 2600.0), true), "{}", h.state().status.text);
+    assert_eq!(field(&h, region, "sketch"), sketch);
+    assert_eq!(h.state().selection, [region]);
+    assert!(offered(&h));
+    h.state_mut().act(Action::ResetPatternCenter);
+    h.run();
+    assert_eq!((center(&h).at, center(&h).set), (P2(4000.0, 3000.0), false));
+    // With a tool in hand, or nothing to go round, there is no grip.
+    h.state_mut().selection = ids(&h, "wall")[..1].to_vec();
+    h.run();
+    assert!(!offered(&h));
+}
+
+#[test]
+fn a_drawn_tile_is_laid_in_rings_in_its_preview_and_redefined_as_it_was() {
+    let mut h = app(BOX);
+    brick_lines(&mut h);
+    let make = |h: &mut Harness<BimApp>| {
+        click(h, P2(2000.0, 1000.0));
+        click_with(h, P2(1000.0, 2500.0), Modifiers::COMMAND);
+        key(h, Key::Enter);
+        click(h, P2(1000.0, 1000.0));
+        click(h, P2(3000.0, 2000.0));
+    };
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "New Pattern");
+    pick(&mut h, Role::Button, "Drawn Tile");
+    make(&mut h);
+    assert!(h.query_by_label_contains("marks, repeating a tile").is_some(), "{}", h.state().status.text);
+    pick(&mut h, Role::RadioButton, "In rings");
+    assert!(h.query_by_label_contains("in rings").is_some());
+    assert!(h.query_by_label("Copies in each ring").is_none(), "by size, there is no number to give");
+    choose(&mut h, "Copies", "Same in every ring (rays)");
+    assert!(h.query_by_label("Copies in each ring").is_some());
+    // A length that is none is said, and OK waits.
+    type_into(&mut h, "First ring starts", "far");
+    assert!(h.query_by_label_contains("is not a length").is_some());
+    type_into(&mut h, "First ring starts", "1500");
+    assert!(h.query_by_label_contains("is not a length").is_none());
+    press(&mut h, "OK");
+    assert!(h.query_by_label_contains("Drawn tile in rings").is_some());
+    choose(&mut h, "Pattern 1: Type", "Drafting");
+    press(&mut h, "OK");
+    let rings = |h: &Harness<BimApp>| *h.state().session.model.fill_patterns["Pattern 1"].tile.as_ref().unwrap().rings().unwrap();
+    let scale = h.state().session.model.fill_patterns["Pattern 1"].drawn.unwrap();
+    let made = rings(&h);
+    assert_eq!((made.count, made.shift, made.rings), (Some(12), None, None));
+    assert!((made.inner * scale - 1500.0).abs() < 1e-6 && (made.unit * scale - 2000.0).abs() < 1e-6, "{made:?}");
+    // Redefined, it goes round as it did, from the same radius.
+    annotation(&mut h, "Fill Patterns");
+    press(&mut h, "Pattern 1: Redefine");
+    make(&mut h);
+    assert!(h.query_by_label("Copies in each ring").is_some(), "the preview is of rings again");
+    press(&mut h, "OK");
+    press(&mut h, "OK");
+    let again = rings(&h);
+    assert!((again.inner - made.inner).abs() < 1e-3 && again.count == made.count, "{again:?}, not {made:?}");
+}
+
+#[test]
+fn find_opens_fill_patterns_by_what_people_call_them() {
+    let mut h = app(BOX);
+    for q in ["radial", "circular", "round pattern", "hatch", "fill patterns"] {
+        let found = h.state().find_matches(q);
+        assert!(found.iter().any(|(label, ..)| label == "Fill Patterns"), "{q}: {found:?}");
+    }
+    let ctx = h.ctx.clone();
+    assert!(h.state_mut().execute_action(&ctx, "ui.manage.fill_patterns"));
+    h.run();
+    assert!(h.query_by_label("New Pattern").is_some());
+}
+
+/// Screenshots for a look (not a check) of rings on the canvas, their centre's grip, and the dialog, light and dark:
+/// `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui ring_shots -- --ignored`.
+#[test]
+#[ignore]
+fn ring_shots() {
+    let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    for (name, dark) in [("light", false), ("dark", true)] {
+        let mut h = super::software::drawn(&format!("{BOX}\n{TERRACE}"), crate::style::Profile::Rev, dark, false);
+        let save = |h: &mut Harness<BimApp>, what: &str| {
+            h.run();
+            h.render().unwrap().save(std::path::Path::new(&folder).join(format!("rings-{what}-{name}.png"))).unwrap();
+        };
+        let region = ids(&h, "region")[0];
+        save(&mut h, "canvas");
+        h.state_mut().selection = vec![region];
+        save(&mut h, "selected");
+        h.state_mut().run("modify", json!({"id": region, "pattern_center": [2500, 2600]}));
+        save(&mut h, "set");
+        h.state_mut().selection.clear();
+        brick_lines(&mut h);
+        annotation(&mut h, "Fill Patterns");
+        save(&mut h, "list");
+        press(&mut h, "New Pattern");
+        pick(&mut h, Role::Button, "Drawn Tile");
+        click(&mut h, P2(2000.0, 1000.0));
+        click_with(&mut h, P2(1000.0, 2500.0), Modifiers::COMMAND);
+        key(&mut h, Key::Enter);
+        click(&mut h, P2(1000.0, 1000.0));
+        click(&mut h, P2(3000.0, 2000.0));
+        pick(&mut h, Role::RadioButton, "In rings");
+        save(&mut h, "dialog");
+        choose(&mut h, "Copies", "Same in every ring (rays)");
+        type_into(&mut h, "First ring starts", "12000");
+        save(&mut h, "dialog-rays");
+    }
+}
+
 /// Screenshots for a look (not a check) of drawn tiles on the canvas and in the Fill Patterns dialog, light and dark:
 /// `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui drawn_tile_shots -- --ignored`.
 #[test]

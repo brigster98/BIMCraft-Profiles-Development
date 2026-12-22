@@ -12,9 +12,11 @@
 //! The same lines, with filled regions among them, make a drawn tile instead ([`tile_from`]): each keeps its curve, its pen and
 //! its colour, so arcs stay arcs. And a tile of straight lines alone goes back to families, for a PAT file ([`families_of`]).
 
+use serde::Deserialize;
+
 use crate::curves::Curve;
 use crate::fills::tile::extent;
-use crate::fills::{FillPattern, FilledRegion, HatchLine, MAX_FAMILIES, MAX_SPACING, MIN_SPACING, Mark, Repeat, Target, Tile};
+use crate::fills::{FillPattern, FilledRegion, HatchLine, MAX_FAMILIES, MAX_SPACING, MIN_SPACING, Mark, Repeat, Rings, Target, Tile};
 use crate::geom::P2;
 use crate::ids::Guid;
 use crate::model::{Element, Id, Model};
@@ -190,7 +192,10 @@ const EXACT: f64 = 0.01;
 /// The families of lines that draw what `tile` does, its pens and colours aside, or why there are none: a curve, a solid shape,
 /// a line at a slope that never meets itself, too many.
 pub fn families_of(tile: &Tile) -> Result<Vec<HatchLine>, String> {
-    let sides = tile.vectors();
+    if tile.rings().is_some() {
+        return Err("it goes round in rings, and a PAT file holds straight lines only".into());
+    }
+    let sides = tile.sides();
     let tiny = 1e-6 * sides.0.length().max(sides.1.length());
     let mut runs: Vec<Run> = Vec::new();
     for m in &tile.marks {
@@ -226,6 +231,18 @@ pub struct Made {
     pub scale: f64,
     /// The tile's width and height, in the view's lengths.
     pub tile: P2,
+    /// How many of its marks run in past the centre of the rings it is laid in, and stop there.
+    pub trimmed: usize,
+}
+
+/// How a drawn tile is laid in rings: see the fields of [`Rings`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Laid {
+    pub inner: f64,
+    pub count: Option<u32>,
+    pub shift: Option<f64>,
+    pub rings: Option<u32>,
 }
 
 impl Made {
@@ -278,7 +295,7 @@ pub fn from_lines(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
     }
     let Some(view) = view else { return Err("pick the detail lines the pattern is made of".into()) };
     let tile = P2((a.0 - b.0).abs(), (a.1 - b.1).abs());
-    Ok(Made { pattern: from_segments(&segments, a, b)?, scale: scale_in(m, view), tile })
+    Ok(Made { pattern: from_segments(&segments, a, b)?, scale: scale_in(m, view), tile, trimmed: 0 })
 }
 
 /// The pattern detail lines and filled regions `ids`, all of one view, make as a drawn tile between corners `a` and `b` (in the
@@ -287,6 +304,12 @@ pub fn from_lines(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
 /// line is cut at the tile's edges; a closed one, and a region, that reaches over an edge stays whole and lies over the next
 /// tile. What is drawn at two edges, a whole tile apart, is kept once.
 pub fn tile_from(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
+    tile_laid(m, ids, a, b, None)
+}
+
+/// As [`tile_from`], the tile laid in rings where `laid` says how: its width goes round them, its height is their depth. What is
+/// drawn along both its foot and its head is kept at both, since the last ring has no next one.
+pub fn tile_laid(m: &Model, ids: &[Id], a: P2, b: P2, laid: Option<Laid>) -> Result<Made, String> {
     if !(a.is_finite() && b.is_finite()) {
         return Err("the corners are points".into());
     }
@@ -360,18 +383,23 @@ pub fn tile_from(m: &Model, ids: &[Id], a: P2, b: P2) -> Result<Made, String> {
         if from.0 > hi.0 - edge || to.0 < lo.0 + edge || from.1 > hi.1 - edge || to.1 < lo.1 + edge {
             continue;
         }
-        if !marks.iter().any(|(m, q)| copies(m, q, &mark, &pts, sides)) {
+        if !marks.iter().any(|(m, q)| copies(m, q, &mark, &pts, sides, laid.is_some())) {
             marks.push((mark, pts));
         }
     }
     if marks.is_empty() {
         return Err("nothing lies inside the tile: pick lines and regions in the rectangle between its corners".into());
     }
+    let centre = laid.map(|l| lo.1 - l.inner - 1e-6 * size.1);
+    let trimmed = marks.iter().filter(|(_, pts)| centre.is_some_and(|y| pts.iter().any(|q| q.1 < y))).count();
     let marks = marks.into_iter().map(|(m, _)| m.map(|c| c.map(|q| q - lo))).collect();
-    let tile = Tile { repeat: Repeat::Grid { across: sides.0, up: sides.1 }, marks };
-    let pattern = FillPattern { target: Target::Model, tile: Some(tile), ..Default::default() };
+    let repeat = match laid {
+        Some(l) => Repeat::Rings(Rings { unit: size.0, depth: size.1, inner: l.inner, count: l.count, shift: l.shift, rings: l.rings }),
+        None => Repeat::Grid { across: sides.0, up: sides.1 },
+    };
+    let pattern = FillPattern { target: Target::Model, tile: Some(Tile { repeat, marks }), ..Default::default() };
     pattern.check("made").map_err(|e| e.replace("fill pattern `made`", "the pattern"))?;
-    Ok(Made { pattern, scale: scale_in(m, view), tile: size })
+    Ok(Made { pattern, scale: scale_in(m, view), tile: size, trimmed })
 }
 
 /// The colour region `r` fills solid in: its type's foreground's, else, with none, its background's. None where that isn't solid.
@@ -384,8 +412,9 @@ fn solid_color(m: &Model, r: &FilledRegion) -> Option<[u8; 3]> {
     m.fill_patterns.get(name).filter(|p| p.is_solid()).map(|_| color)
 }
 
-/// Whether mark `b`, drawn through `q`, is mark `a`, through `p`, a whole number of tiles of `sides` away: drawn either way round.
-fn copies(a: &Mark, p: &[P2], b: &Mark, q: &[P2], sides: (P2, P2)) -> bool {
+/// Whether mark `b`, drawn through `q`, is mark `a`, through `p`, a whole number of tiles of `sides` away, and, `along`, only to
+/// its side, not over it: drawn either way round.
+fn copies(a: &Mark, p: &[P2], b: &Mark, q: &[P2], sides: (P2, P2), along: bool) -> bool {
     let alike = match (a, b) {
         (Mark::Line { pen: x, color: c, .. }, Mark::Line { pen: y, color: d, .. }) => x == y && c == d,
         (Mark::Fill { color: c, .. }, Mark::Fill { color: d, .. }) => c == d,
@@ -398,7 +427,7 @@ fn copies(a: &Mark, p: &[P2], b: &Mark, q: &[P2], sides: (P2, P2)) -> bool {
             let d = *q - *p;
             let o = *off.get_or_insert(d);
             o.dist(d) <= tiny
-        }) && off.is_some_and(|d| whole(d, sides))
+        }) && off.is_some_and(|d| whole(d, sides) && !(along && d.1.abs() > tiny))
     };
     alike && p.len() == q.len() && (same(&mut q.iter()) || same(&mut q.iter().rev()))
 }

@@ -25,8 +25,10 @@ use crate::pen::Pen;
 use crate::sketch::SketchLine;
 
 pub mod make;
+pub mod rings;
 pub mod tile;
 
+pub use rings::Rings;
 pub use tile::{Drawn, Mark, Ready, Repeat, Tile};
 
 /// What a pattern's lengths are measured in: mm on paper (drafting), or mm in the building (model).
@@ -198,6 +200,23 @@ impl FillPattern {
             }
         }
         Ok(())
+    }
+}
+
+/// Where a pattern lies on what it fills.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Placed {
+    /// Where its lines, or its grid, start.
+    pub origin: P2,
+    /// How far it is turned, degrees counter-clockwise.
+    pub angle: f64,
+    /// What a tile in rings goes round; none, the middle of what it fills ([`rings::middle`]).
+    pub center: Option<P2>,
+}
+
+impl From<(P2, f64)> for Placed {
+    fn from((origin, angle): (P2, f64)) -> Placed {
+        Placed { origin, angle, center: None }
     }
 }
 
@@ -429,6 +448,9 @@ pub struct FilledRegion {
     pub pattern_origin: P2,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub pattern_angle: f64,
+    /// What its patterns in rings go round, once someone has said; none, its middle ([`rings::middle`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern_center: Option<P2>,
 }
 
 pub fn at_origin(p: &P2) -> bool {

@@ -7,6 +7,7 @@
 use egui::{Align2, Area, Context, Frame, Id as UiId, Key, Order, RichText, Role, Sense, TextEdit, WidgetInfo, vec2};
 
 use bimcraft_core::model::Id;
+use bimcraft_i18n::msg;
 
 use crate::lang::t;
 use crate::style::pal;
@@ -36,6 +37,14 @@ pub(crate) fn matches(label: &str, query: &str) -> bool {
     let label = crate::lang::fold_case(label);
     let mut words = query.split_whitespace().peekable();
     words.peek().is_some() && words.all(|w| label.contains(&crate::lang::fold_case(w)))
+}
+
+/// What else people call an action, for Find: words its label hasn't.
+fn words(id: &str) -> &'static str {
+    match id {
+        "ui.manage.fill_patterns" => t(msg!("Hatch, drawn tile, rings: radial, circular, round")),
+        _ => "",
+    }
 }
 
 /// The Find button on BIMCraft's title bar: a search icon, its name, and Ctrl K.
@@ -97,7 +106,12 @@ impl BimApp {
                     }
                     _ => String::new(),
                 };
+                let more = match found {
+                    Found::Action(id) => words(id),
+                    _ => "",
+                };
                 matches(label, query)
+                    || (!more.is_empty() && matches(&format!("{label} {more}"), query))
                     || matches(keys.as_deref().unwrap_or(""), query)
                     || matches(&all_bindings, query)
                     || matches(

@@ -3525,7 +3525,8 @@ pub static ALL: &[Command] = &[
          them (Revit's Disallow Join). A wall given another `location` keeps that line where it is and moves across it; with \
          `keep: body` it stays where it is and its line moves across it instead. \
          A filled region's, a floor's or a toposolid's model pattern is set by `pattern_origin` [x, y], plan mm, where its lines start, and \
-         `pattern_angle`, degrees counter-clockwise (both shown by `elements`); to put a pattern line of one on a reference \
+         `pattern_angle`, degrees counter-clockwise (both shown by `elements`); a pattern in rings goes round `pattern_center` [x, y] in \
+         place of `pattern_origin`, or, where that is null, round its middle, or what its outline's arcs go round; to put a pattern line of one on a reference \
          line, Model::align_pattern gives the `pattern_origin` that does. A sheet's `orientation` is landscape or portrait: \
          portrait swaps its paper's width and height, and the views on it keep their paper coordinates. A floor's, a \
          ceiling's, a roof's or a shaft's outline it sets is held to what `floor` says of it. For a footprint roof with \
@@ -3941,11 +3942,15 @@ pub static ALL: &[Command] = &[
          `angle` degrees through `origin`, its lines `spacing` apart and each `shift` along from the last, whole or dashed \
          (`dashes`: a dash's length, a space's as a negative one, 0 a dot), in `pen` (0 to 16; none, thin); no lines, it fills \
          solid. Or, in place of lines, a drawn `tile`: `repeat` is `{kind: \"grid\", across: [x, y], up: [x, y]}`, the two \
-         vectors it repeats by, square to each other or not, and `marks`, drawn in order, are each `{kind: \"line\", curve, pen?, \
+         vectors it repeats by, square to each other or not, or `{kind: \"rings\", unit, depth, inner?, count?, shift?, rings?}`, and `marks`, drawn in order, are each `{kind: \"line\", curve, pen?, \
          color?}` or `{kind: \"fill\", outline: [curve, …], color?}`, a solid shape inside closed curves (one inside another is a \
          hole). A curve is a detail line's: `start` and `end` (with `arc` or `through`), `points` (with `arcs`, `closed`), \
          `centre` and `radius`, and so on; a mark with no `color` takes the one the pattern is shown in. At most 1024 marks, \
-         within 4 tiles of the first. Giving `lines` takes a tile away, and the other way round. A drafting pattern's \
+         within 4 tiles of the first. Rings go round a centre (`modify`'s `pattern_center`, else the middle of what is filled), the tile \
+         bent: x runs round the ring, clockwise from the top, y out from the centre. Each is `depth` deep, the first from radius `inner` (0), and \
+         holds as many copies as fit, each about `unit` long, or `count` in every one, so their edges are rays. Each starts `shift` of a \
+         copy on from the last (none given: scattered, so that no joints line up; with a `count`, none), and there are as many as reach, or `rings` of them, with only the \
+         background past the last. A mark in rings lies within one tile of the first. Giving `lines` takes a tile away, and the other way round. A drafting pattern's \
          lengths are mm on paper, the same at any scale; a model pattern's mm in the building. A project starts with Solid \
          fill, Diagonal Up and Down, Crosshatch, Diagonal Crosshatch, Horizontal, Vertical, Sand, Brick 225 x 75 and Tile 300. \
          `rename` renames it, the region types filling with it following; `delete` takes it away while no type uses it. \
@@ -3959,7 +3964,7 @@ pub static ALL: &[Command] = &[
         "make_fill_pattern",
         ui_msg!("Make Fill Pattern"),
         &[],
-        "{ids, from: [x, y], to: [x, y], name, target?: model|drafting, kind?: lines|tile} a fill pattern made of the detail lines `ids` (all of \
+        "{ids, from: [x, y], to: [x, y], name, target?: model|drafting, kind?: lines|tile, rings?: {inner?, count?, shift?, rings?}} a fill pattern made of the detail lines `ids` (all of \
          one view), as pyRevit's Make Pattern makes one: the rectangle between corners `from` and `to` (in the view's terms) \
          is the tile the pattern repeats, and what of the lines lies outside it is cut off. Each line becomes a family that \
          runs on into the next tiles' copies of itself; one at a slope that never meets itself again is turned to the \
@@ -3967,7 +3972,9 @@ pub static ALL: &[Command] = &[
          default) is as drawn; a drafting one is the drawing on paper, at the view's scale. The tile is 0.05 to 100000 \
          each way, and holds at most 256 lines. With `kind: \"tile\"` it is a drawn tile instead: curves stay curves, each line keeps \
          its style's pen, and its colour unless black, and `ids` may hold filled regions of types that fill solid, which are \
-         its shapes; a closed line or a region that reaches over the tile's edge stays whole. It returns the pattern's `name` and the `pattern`",
+         its shapes; a closed line or a region that reaches over the tile's edge stays whole. With `rings` too, the tile goes round a centre in rings \
+         in place of a grid, as `fill_pattern` says, its width round the ring and its height out. It returns the pattern's `name` and the \
+         `pattern`, and `trimmed`, how many marks run in past the centre and stop there, if any do",
         make_fill_pattern,
     ),
     edit(
@@ -6552,6 +6559,7 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             // Where its top's model pattern starts and how far it's turned: shown at their defaults too, to be set by modify.
             extra.insert("pattern_origin".into(), json!(t.pattern_origin));
             extra.insert("pattern_angle".into(), json!(t.pattern_angle));
+            extra.insert("pattern_center".into(), json!(t.pattern_center));
         }
         Element::RoomSeparator(rs) => {
             extra.insert("length".into(), json!(hundredth(rs.start.dist(rs.end))));
@@ -6859,6 +6867,7 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             // Where its top's model pattern starts and how far it's turned: shown at their defaults too, to be set by modify.
             extra.insert("pattern_origin".into(), json!(f.pattern_origin));
             extra.insert("pattern_angle".into(), json!(f.pattern_angle));
+            extra.insert("pattern_center".into(), json!(f.pattern_center));
             // The room it follows, when it is a room's own.
             if let Some((room, _)) = m.finish_of(id) {
                 extra.insert("room".into(), json!(room));
@@ -6954,6 +6963,7 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             extra.insert("level".into(), json!(m.level_of(e)));
             extra.insert("pattern_origin".into(), json!(r.pattern_origin));
             extra.insert("pattern_angle".into(), json!(r.pattern_angle));
+            extra.insert("pattern_center".into(), json!(r.pattern_center));
         }
         Element::DetailLine(l) => {
             let length = l.curve.length();
@@ -14715,6 +14725,7 @@ fn toposolid(s: &mut Session, p: &Value) -> R {
         interval,
         pattern_origin: P2(0.0, 0.0),
         pattern_angle: 0.0,
+        pattern_center: None,
         name: name.clone(),
         params: BTreeMap::new(),
         host: None,
@@ -16705,6 +16716,7 @@ fn floor(s: &mut Session, p: &Value) -> R {
         framing_angle: None,
         pattern_origin: P2(0.0, 0.0),
         pattern_angle: 0.0,
+        pattern_center: None,
         joined_by: Vec::new(),
         void_cuts: Vec::new(),
     }));
@@ -27659,6 +27671,7 @@ const PLACED_BY: &[&str] = &[
     "section_box",
     "pattern_origin",
     "pattern_angle",
+    "pattern_center",
     "join",
     "attach_top",
     "attach_base",
@@ -28332,7 +28345,10 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
         Element::NorthArrow(n) => n.at = f(n.at),
         Element::DetailLine(l) => l.curve = l.curve.map(|p| micron(f(p))),
         // Its sketch went with it, above; its pattern goes too.
-        Element::FilledRegion(r) => (r.pattern_origin, r.pattern_angle) = turned(f, r.pattern_origin, r.pattern_angle),
+        Element::FilledRegion(r) => {
+            (r.pattern_origin, r.pattern_angle) = turned(f, r.pattern_origin, r.pattern_angle);
+            r.pattern_center = r.pattern_center.map(f);
+        }
         // Its members go with it; a mirror image is its type's, flipped.
         Element::DetailGroup(g) => {
             (g.at, g.angle) = turned(f, g.at, g.angle);
@@ -28509,6 +28525,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
             }
             fl.arrow = fl.arrow.map(|a| a.map(f));
             (fl.pattern_origin, fl.pattern_angle) = turned(f, fl.pattern_origin, fl.pattern_angle);
+            fl.pattern_center = fl.pattern_center.map(f);
             // Its shape's points and lines go with it, each at its height.
             fl.shape.points.iter_mut().for_each(|x| x.at = f(x.at));
             fl.shape.lines.iter_mut().for_each(|l| (l.a, l.b) = (f(l.a), f(l.b)));
@@ -28532,6 +28549,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
             t.labels.iter_mut().for_each(|l| (l.a, l.b) = (f(l.a), f(l.b)));
             // Its top's pattern goes with it: turned as the element turns, moved as its origin moves.
             (t.pattern_origin, t.pattern_angle) = turned(f, t.pattern_origin, t.pattern_angle);
+            t.pattern_center = t.pattern_center.map(f);
         }
         Element::Shaft(Shaft { boundary, openings, .. }) => {
             for ring in std::iter::once(boundary).chain(openings.iter_mut()) {
@@ -34194,7 +34212,12 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         Some(v) => pattern.drawn = Some(v.as_f64().ok_or_else(|| bad(c, format!("`drawn` is a view's scale, a number, not {v}")))?),
     }
     let lines = shaped(c, p, "lines", "[{angle, spacing, origin?: [x, y], shift?, dashes?: [mm, -mm, …]}, …]")?;
-    let tile = shaped::<Tile>(c, p, "tile", "{repeat: {kind: \"grid\", across: [x, y], up: [x, y]}, marks: [{kind: line|fill, …}, …]}")?;
+    let tile = shaped::<Tile>(
+        c,
+        p,
+        "tile",
+        "{repeat: {kind: \"grid\", across: [x, y], up: [x, y]} | {kind: \"rings\", unit, depth, inner?, count?, shift?, rings?}, marks: [{kind: line|fill, …}, …]}",
+    )?;
     if let Some(t) = shaped::<Target>(c, p, "target", "drafting or model")? {
         pattern = if lines.is_none() && tile.is_none() { pattern.retargeted(t) } else { FillPattern { target: t, ..pattern } };
     }
@@ -34225,7 +34248,7 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
 
 fn make_fill_pattern(s: &mut Session, p: &Value) -> R {
     let c = "make_fill_pattern";
-    only(c, p, &["ids", "from", "to", "name", "target", "kind"])?;
+    only(c, p, &["ids", "from", "to", "name", "target", "kind", "rings"])?;
     let m = &s.model;
     let ids = ids_param(c, m, p)?;
     let (from, to) = (point_req(c, p, "from")?, point_req(c, p, "to")?);
@@ -34234,15 +34257,20 @@ fn make_fill_pattern(s: &mut Session, p: &Value) -> R {
         return Err(bad(c, format!("there's already a fill pattern `{name}`")));
     }
     let target = shaped::<Target>(c, p, "target", "drafting or model")?.unwrap_or(Target::Model);
-    let make = match string(c, p, "kind")?.as_deref() {
-        None | Some("lines") => crate::fills::make::from_lines,
-        Some("tile") => crate::fills::make::tile_from,
+    let laid = shaped::<crate::fills::make::Laid>(c, p, "rings", "{inner?, count?, shift?, rings?}")?;
+    let made = match string(c, p, "kind")?.as_deref() {
+        Some("tile") => crate::fills::make::tile_laid(m, &ids, from, to, laid),
+        None | Some("lines") if laid.is_some() => Err("only a drawn tile goes round in `rings`; give `kind: tile` with them".into()),
+        None | Some("lines") => crate::fills::make::from_lines(m, &ids, from, to),
         Some(k) => return Err(bad(c, format!("`kind` is lines or tile, not `{k}`"))),
-    };
-    let made = make(m, &ids, from, to).map_err(|e| bad(c, e))?;
+    }
+    .map_err(|e| bad(c, e))?;
     let pattern = made.as_target(target);
     pattern.check(&name).map_err(|e| bad(c, e))?;
     s.model_mut().fill_patterns.insert(name.clone(), pattern.clone());
+    if made.trimmed > 0 {
+        return Ok(json!({"name": name, "pattern": pattern, "trimmed": made.trimmed}));
+    }
     Ok(json!({"name": name, "pattern": pattern}))
 }
 
@@ -34370,6 +34398,7 @@ fn filled_region(s: &mut Session, p: &Value) -> R {
         sketch: lines,
         pattern_origin: P2(0.0, 0.0),
         pattern_angle: 0.0,
+        pattern_center: None,
     };
     let id = s.model_mut().insert(Element::FilledRegion(r));
     Ok(json!({"id": id, "area_m2": m2(profile.area())}))

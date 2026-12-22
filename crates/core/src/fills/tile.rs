@@ -13,7 +13,8 @@ use std::cell::OnceCell;
 
 use serde::{Deserialize, Serialize};
 
-use super::{FillPattern, MAX_SPACING, MAX_WORK, MIN_SPACING, families_placed, placing, reach, spans};
+use super::rings::{self, Rings};
+use super::{FillPattern, MAX_SPACING, MAX_WORK, MIN_SPACING, Placed, families_placed, placing, reach, spans};
 use crate::curves::Curve;
 use crate::geom::{self, P2};
 use crate::pen::Pen;
@@ -28,7 +29,7 @@ pub const MAX_REACH: f64 = 4.0;
 /// The most points looked at to thin a pattern's curves. Past it the rest of the points stay, which is only slower to draw.
 const MAX_THINNING: usize = 1_000_000;
 /// The most points a pattern draws over one area, all its lines and shapes together.
-const MAX_POINTS_DRAWN: usize = 400_000;
+pub(super) const MAX_POINTS_DRAWN: usize = 400_000;
 
 /// Marks drawn once, and how they repeat.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -45,6 +46,8 @@ pub struct Tile {
 pub enum Repeat {
     /// Moved by every whole number of `across` and of `up`: a rectangle's sides, or any two vectors not along one line.
     Grid { across: P2, up: P2 },
+    /// Bent into rings round a centre: see [`Rings`].
+    Rings(Rings),
 }
 
 /// One thing a tile draws.
@@ -123,42 +126,62 @@ pub(super) fn extent<'a>(pts: impl IntoIterator<Item = &'a P2>) -> (P2, P2) {
 }
 
 impl Tile {
-    pub fn vectors(&self) -> (P2, P2) {
-        let Repeat::Grid { across, up } = self.repeat;
-        (across, up)
+    /// A tile's two sides, straight: a grid's vectors; one in rings, its length round the ring and its height out.
+    pub fn sides(&self) -> (P2, P2) {
+        match self.repeat {
+            Repeat::Grid { across, up } => (across, up),
+            Repeat::Rings(r) => (P2(r.unit, 0.0), P2(0.0, r.depth)),
+        }
     }
 
-    /// How far apart its rows are: a tile's area over its longer side.
+    /// The rings it repeats in, if it does.
+    pub fn rings(&self) -> Option<&Rings> {
+        match &self.repeat {
+            Repeat::Rings(r) => Some(r),
+            Repeat::Grid { .. } => None,
+        }
+    }
+
+    /// How far apart its rows are: a tile's area over its longer side. With so many copies in every ring, its rings alone: the
+    /// copies are as narrow as one likes by the centre.
     pub fn row(&self) -> f64 {
-        let (a, b) = self.vectors();
-        a.cross(b).abs() / a.length().max(b.length())
+        let (a, b) = self.sides();
+        match self.rings() {
+            Some(r) if r.count.is_some() => r.depth,
+            _ => a.cross(b).abs() / a.length().max(b.length()),
+        }
     }
 
     /// The same tile `k` times as big. Its pens stay.
     pub fn scaled(&self, k: f64) -> Tile {
-        let (across, up) = self.vectors();
-        Tile {
-            repeat: Repeat::Grid { across: across * k, up: up * k },
-            marks: self.marks.iter().map(|m| m.map(|c| c.scaled(O, k))).collect(),
-        }
+        let repeat = match self.repeat {
+            Repeat::Grid { across, up } => Repeat::Grid { across: across * k, up: up * k },
+            Repeat::Rings(r) => Repeat::Rings(r.scaled(k)),
+        };
+        Tile { repeat, marks: self.marks.iter().map(|m| m.map(|c| c.scaled(O, k))).collect() }
     }
 
     /// How many times its size a tile is measured at: curves are held to lengths in mm of a drawing ([`crate::model::TOL`],
     /// [`crate::curves::FLAT`]), and a tile on paper may be a few mm. Its longer side is then a metre or more.
     fn measure(&self) -> f64 {
-        let (a, b) = self.vectors();
+        let (a, b) = self.sides();
         (1000.0 / a.length().max(b.length())).max(1.0)
     }
 
     /// An error saying what to fix, unless it repeats on two vectors apart and its marks are few, near and drawable.
     pub fn check(&self, who: &str) -> Result<(), String> {
-        let (a, b) = self.vectors();
+        let (a, b) = self.sides();
+        if let Some(r) = self.rings() {
+            r.check(who)?;
+        }
         for (v, what) in [(a, "across"), (b, "up")] {
             if !(v.is_finite() && (MIN_SPACING..=MAX_SPACING).contains(&v.length())) {
                 return Err(format!("{who}: the tile's `{what}` is a vector {MIN_SPACING} to {MAX_SPACING} long"));
             }
         }
-        if self.row() < MIN_SPACING {
+        // Bent, a mark further off than the next tile would turn inside out by the centre.
+        let most = if self.rings().is_some() { 1.0 } else { MAX_REACH };
+        if self.rings().is_none() && self.row() < MIN_SPACING {
             return Err(format!(
                 "{who}: the tile's `across` and `up` run along one line, or nearly: its rows would lie {} apart, and {MIN_SPACING} is the least",
                 self.row()
@@ -193,9 +216,9 @@ impl Tile {
                 }
                 let pts = c.points();
                 // Where it lies, in tiles across and up.
-                let far = |x: f64| !(-MAX_REACH..=MAX_REACH + 1.0).contains(&x);
+                let far = |x: f64| !(-most - 1e-9..=most + 1.0 + 1e-9).contains(&x);
                 if pts.iter().any(|q| far(q.cross(b) / (det * k)) || far(a.cross(*q) / (det * k))) {
-                    return Err(format!("{who}: it reaches more than {MAX_REACH} tiles from the first; draw it nearer the origin"));
+                    return Err(format!("{who}: it reaches more than {most} tiles from the first; draw it nearer the origin"));
                 }
                 if matches!(m, Mark::Fill { .. }) {
                     if !c.is_closed() {
@@ -234,7 +257,7 @@ impl Tile {
 }
 
 /// A closed curve's points as a ring, its first not repeated at its end.
-fn ring_of(mut pts: Vec<P2>) -> Vec<P2> {
+pub(super) fn ring_of(mut pts: Vec<P2>) -> Vec<P2> {
     pts.dedup_by(|b, a| a.dist(*b) < 1e-9);
     if pts.len() > 1 && pts.first().zip(pts.last()).is_some_and(|(a, b)| a.dist(*b) < 1e-9) {
         pts.pop();
@@ -331,7 +354,7 @@ pub enum Drawn {
 }
 
 impl Drawn {
-    fn map(self, f: impl Fn(P2) -> P2) -> Drawn {
+    pub(super) fn map(self, f: impl Fn(P2) -> P2) -> Drawn {
         match self {
             Drawn::Line { pts, closed, pen, color } => Drawn::Line { pts: pts.into_iter().map(&f).collect(), closed, pen, color },
             Drawn::Fill { rings, color } => {
@@ -340,7 +363,7 @@ impl Drawn {
         }
     }
 
-    fn points(&self) -> usize {
+    pub(super) fn points(&self) -> usize {
         match self {
             Drawn::Line { pts, .. } => pts.len(),
             Drawn::Fill { rings, .. } => rings.iter().map(Vec::len).sum(),
@@ -375,14 +398,22 @@ fn piecing(rings: &[Vec<P2>]) -> usize {
 }
 
 /// A mark's points at the size it is drawn, the box round them, and a solid shape's convex pieces once one is asked for.
-struct Flat {
-    what: Drawn,
-    lo: P2,
-    hi: P2,
+pub(super) struct Flat {
+    pub(super) what: Drawn,
+    pub(super) lo: P2,
+    pub(super) hi: P2,
     pieces: OnceCell<Vec<Piece>>,
 }
 
 impl Flat {
+    pub(super) fn new(what: Drawn) -> Flat {
+        let (lo, hi) = match &what {
+            Drawn::Line { pts, .. } => extent(pts),
+            Drawn::Fill { rings, .. } => extent(rings.iter().flatten()),
+        };
+        Flat { what, lo, hi, pieces: OnceCell::new() }
+    }
+
     fn pieces(&self) -> &[Piece] {
         self.pieces.get_or_init(|| if let Drawn::Fill { rings, .. } = &self.what { convex_pieces(rings) } else { Vec::new() })
     }
@@ -392,8 +423,10 @@ impl Flat {
 pub struct Ready<'a> {
     pattern: &'a FillPattern,
     k: f64,
-    /// A tile's grid and marks, at the size they are drawn.
-    tile: Option<(P2, P2, Vec<Flat>)>,
+    /// How far a curve drawn may stray from its own, model mm.
+    fine: f64,
+    /// How a tile repeats and its marks, straight, at the size they are drawn.
+    tile: Option<(Repeat, Vec<Flat>)>,
 }
 
 impl<'a> Ready<'a> {
@@ -403,7 +436,6 @@ impl<'a> Ready<'a> {
         let tile = pattern.tile.as_ref().filter(|_| k.is_finite() && k > 0.0).map(|t| {
             let outlined = outlines.then(|| t.outlined());
             let t = outlined.as_ref().unwrap_or(t);
-            let (across, up) = t.vectors();
             let up_to = t.measure();
             let budget = std::cell::Cell::new(MAX_THINNING);
             let points = |c: &Curve| {
@@ -425,23 +457,26 @@ impl<'a> Ready<'a> {
                         Drawn::Fill { rings: wound(&outline.iter().map(|c| ring_of(points(c))).collect::<Vec<_>>()), color: *color }
                     }
                 };
-                let (lo, hi) = match &what {
-                    Drawn::Line { pts, .. } => extent(pts),
-                    Drawn::Fill { rings, .. } => extent(rings.iter().flatten()),
-                };
-                Flat { what, lo, hi, pieces: OnceCell::new() }
+                Flat::new(what)
             };
-            (across * k, up * k, t.marks.iter().map(flat).collect())
+            let repeat = match t.repeat {
+                Repeat::Grid { across, up } => Repeat::Grid { across: across * k, up: up * k },
+                Repeat::Rings(r) => Repeat::Rings(r.scaled(k)),
+            };
+            (repeat, t.marks.iter().map(flat).collect())
         });
-        Ready { pattern, k, tile }
+        Ready { pattern, k, fine, tile }
     }
 
     /// What the pattern draws over the area inside `rings` (outlines and holes, either way round: inside is inside an odd
     /// number of them), within `window`, started at `placed`'s origin and turned its degrees counter-clockwise: at most `max`
     /// lines and shapes; none when it would take more, or more work than a drawing does for one pattern. Nothing for a solid one.
-    pub fn drawn(&self, rings: &[Vec<P2>], window: (P2, P2), max: usize, placed: (P2, f64)) -> Option<Vec<Drawn>> {
-        let Some((across, up, marks)) = &self.tile else {
-            let (strokes, ends) = families_placed(self.pattern, rings, self.k, window, max, placed)?;
+    /// Rings go round `placed`'s centre, or, none, the middle of the area ([`rings::middle`]).
+    pub fn drawn(&self, rings: &[Vec<P2>], window: (P2, P2), max: usize, placed: impl Into<Placed>) -> Option<Vec<Drawn>> {
+        let placed = placed.into();
+        let start = (placed.origin, placed.angle);
+        let Some((repeat, marks)) = &self.tile else {
+            let (strokes, ends) = families_placed(self.pattern, rings, self.k, window, max, start)?;
             let mut of = self.pattern.lines.iter().zip(ends).peekable();
             let line = |(i, s): (usize, [P2; 2])| {
                 while of.next_if(|(_, end)| *end <= i).is_some() {}
@@ -449,16 +484,25 @@ impl<'a> Ready<'a> {
             };
             return Some(strokes.into_iter().enumerate().map(line).collect());
         };
-        if super::at_origin(&placed.0) && placed.1 == 0.0 {
-            return tiled((*across, *up), marks, rings, window, max);
+        let (across, up) = match repeat {
+            Repeat::Grid { across, up } => (*across, *up),
+            Repeat::Rings(r) => {
+                let centre = placed.center.or_else(|| rings::middle(rings)).unwrap_or(O);
+                let (rings, window, back) = placing(rings, window, (centre, placed.angle));
+                let drawn = rings::ringed(r, marks, self.fine, &rings, window, max)?;
+                return Some(drawn.into_iter().map(|x| x.map(&back)).collect());
+            }
+        };
+        if super::at_origin(&start.0) && start.1 == 0.0 {
+            return tiled((across, up), marks, rings, window, max);
         }
-        let (rings, window, back) = placing(rings, window, placed);
-        Some(tiled((*across, *up), marks, &rings, window, max)?.into_iter().map(|x| x.map(&back)).collect())
+        let (rings, window, back) = placing(rings, window, start);
+        Some(tiled((across, up), marks, &rings, window, max)?.into_iter().map(|x| x.map(&back)).collect())
     }
 }
 
 /// Whether the piece from `a` to `b` has a point in the box from `lo` to `hi`.
-fn meets((a, b): (P2, P2), lo: P2, hi: P2) -> bool {
+pub(super) fn meets((a, b): (P2, P2), lo: P2, hi: P2) -> bool {
     let within = |q: P2| (lo.0..=hi.0).contains(&q.0) && (lo.1..=hi.1).contains(&q.1);
     if a.0.max(b.0) < lo.0 || a.0.min(b.0) > hi.0 || a.1.max(b.1) < lo.1 || a.1.min(b.1) > hi.1 {
         return false;
@@ -502,7 +546,7 @@ impl Reach {
 
 /// How a whole tile's box, all its marks', lies in the area.
 #[derive(Clone, Copy, PartialEq)]
-enum Lies {
+pub(super) enum Lies {
     Inside,
     Outside,
     /// An edge runs through it: each of its marks is tried by itself.
@@ -573,8 +617,99 @@ impl Tiles {
 }
 
 /// Whether `q` is inside an odd number of `rings`.
-fn inside(rings: &[Vec<P2>], q: P2) -> bool {
+pub(super) fn inside(rings: &[Vec<P2>], q: P2) -> bool {
     rings.iter().filter(|r| geom::contains(r, q)).count() % 2 == 1
+}
+
+/// Where a copy of a mark lies: turned about the origin, then moved.
+#[derive(Clone, Copy)]
+pub(super) struct Place {
+    /// The sine and the cosine of its turn, counter-clockwise; none, not turned.
+    pub(super) turn: Option<(f64, f64)>,
+    pub(super) off: P2,
+}
+
+impl Place {
+    pub(super) fn to(&self, q: P2) -> P2 {
+        match self.turn {
+            Some((sin, cos)) => P2(q.0 * cos - q.1 * sin, q.0 * sin + q.1 * cos) + self.off,
+            None => q + self.off,
+        }
+    }
+
+    fn back(&self, q: P2) -> P2 {
+        let q = q - self.off;
+        self.turn.map_or(q, |(sin, cos)| P2(q.0 * cos + q.1 * sin, q.1 * cos - q.0 * sin))
+    }
+}
+
+/// An area to cut copies of marks to, within the box from `lo` to `hi`.
+pub(super) struct Cutter<'a> {
+    rings: &'a [Vec<P2>],
+    within: (P2, P2),
+    edges: usize,
+    /// The area's convex pieces, each with the box round it, once a shape is cut.
+    area: OnceCell<Vec<(Piece, (P2, P2))>>,
+}
+
+impl<'a> Cutter<'a> {
+    pub(super) fn new(rings: &'a [Vec<P2>], within: (P2, P2)) -> Cutter<'a> {
+        Cutter { rings, within, edges: rings.iter().map(Vec::len).sum::<usize>().max(1), area: OnceCell::new() }
+    }
+
+    /// Puts in `out` what of the copy of `f` at `place`, in the box from `a` to `b`, is in the area, and adds what that takes to
+    /// `work`: none, with nothing more done, once it is more than a drawing does.
+    pub(super) fn cut(&self, f: &Flat, place: Place, (a, b): (P2, P2), work: &mut usize, out: &mut Vec<Drawn>) -> Option<()> {
+        // What cutting this copy takes, before it's done.
+        let cost = match &f.what {
+            Drawn::Line { pts, .. } => pts.len().saturating_mul(self.edges),
+            Drawn::Fill { rings: shape, .. } => {
+                // Taking the shape and the area apart, the first time.
+                let first = if f.pieces.get().is_none() { piecing(shape) } else { 0 };
+                let area = match self.area.get() {
+                    Some(pieces) => pieces.len(),
+                    None => piecing(self.rings).saturating_add(self.edges.saturating_mul(self.rings.len())),
+                };
+                first.saturating_add(area)
+            }
+        };
+        *work = work.saturating_add(cost);
+        if *work > MAX_WORK {
+            return None;
+        }
+        match &f.what {
+            Drawn::Line { pts, closed, pen, color } => {
+                for pts in line_inside(pts, *closed, place, self.rings, self.within) {
+                    out.push(Drawn::Line { pts, closed: false, pen: *pen, color: *color });
+                }
+            }
+            Drawn::Fill { color, .. } => {
+                let area = self.area.get_or_init(|| {
+                    convex_pieces(&wound(self.rings)).into_iter().map(|p| (extent(&p.0), p)).map(|(b, p)| (p, b)).collect()
+                });
+                // The area by this copy, moved to where the shape was drawn; then cut to each piece of the shape.
+                let near: Vec<Piece> = (area.iter())
+                    .filter(|(_, (lo, hi))| lo.0 < b.0 && hi.0 > a.0 && lo.1 < b.1 && hi.1 > a.1)
+                    .map(|((r, hole), _)| (boxed(r, a, b).into_iter().map(|q| place.back(q)).collect::<Vec<P2>>(), *hole))
+                    .filter(|(r, _)| r.len() >= 3)
+                    .collect();
+                let size: usize = near.iter().map(|(r, _)| r.len()).sum();
+                let sides: usize = f.pieces().iter().map(|(p, _)| p.len()).sum();
+                *work = work.saturating_add(size.saturating_mul(sides));
+                if *work > MAX_WORK {
+                    return None;
+                }
+                let rings: Vec<Vec<P2>> = (f.pieces().iter())
+                    .flat_map(|(piece, hole)| near.iter().filter_map(move |(r, out)| within(r, piece, hole != out)))
+                    .map(|r| r.into_iter().map(|q| place.to(q)).collect())
+                    .collect();
+                if !rings.is_empty() {
+                    out.push(Drawn::Fill { rings, color: *color });
+                }
+            }
+        }
+        Some(())
+    }
 }
 
 /// `marks` at every whole number of `across` and `up` over the area inside `rings`: see [`Ready::drawn`]. A tile clear of every
@@ -587,14 +722,14 @@ fn tiled((across, up): (P2, P2), marks: &[Flat], rings: &[Vec<P2>], window: (P2,
     if !(lo.0 < hi.0 && lo.1 < hi.1 && det.is_finite() && det != 0.0 && across.length() > 0.0) {
         return Some(out);
     }
+    #[cfg(test)]
     let edges = rings.iter().map(Vec::len).sum::<usize>().max(1);
     let grid = Reach { across, up, lo, hi };
     let corners: Vec<P2> = marks.iter().flat_map(|f| [f.lo, f.hi]).collect();
     let whole = extent(&corners);
     // Counted before any mark is drawn, so that too dense a pattern costs nothing.
     let (tiles, mut work) = Tiles::new(&grid, whole, rings, marks.len())?;
-    // The area's convex pieces, each with the box round it, once a shape is cut.
-    let area: OnceCell<Vec<(Piece, (P2, P2))>> = OnceCell::new();
+    let cutter = Cutter::new(rings, (lo, hi));
     let mut points = 0usize;
     for f in marks {
         let (first, last) = grid.rows((f.lo, f.hi));
@@ -620,54 +755,7 @@ fn tiled((across, up): (P2, P2), marks: &[Flat], rings: &[Vec<P2>], window: (P2,
                 if lies == Lies::Inside {
                     out.push(f.what.clone().map(|q| q + off));
                 } else if lies == Lies::Cut {
-                    // What cutting this copy takes, before it's done.
-                    let cost = match &f.what {
-                        Drawn::Line { pts, .. } => pts.len().saturating_mul(edges),
-                        Drawn::Fill { rings: shape, .. } => {
-                            // Taking the shape and the area apart, the first time.
-                            let first = if f.pieces.get().is_none() { piecing(shape) } else { 0 };
-                            let area = match area.get() {
-                                Some(pieces) => pieces.len(),
-                                None => piecing(rings).saturating_add(edges.saturating_mul(rings.len())),
-                            };
-                            first.saturating_add(area)
-                        }
-                    };
-                    work = work.saturating_add(cost);
-                    if work > MAX_WORK {
-                        return None;
-                    }
-                    match &f.what {
-                        Drawn::Line { pts, closed, pen, color } => {
-                            for pts in line_inside(pts, *closed, off, rings, (lo, hi)) {
-                                out.push(Drawn::Line { pts, closed: false, pen: *pen, color: *color });
-                            }
-                        }
-                        Drawn::Fill { color, .. } => {
-                            let area = area.get_or_init(|| {
-                                convex_pieces(&wound(rings)).into_iter().map(|p| (extent(&p.0), p)).map(|(b, p)| (p, b)).collect()
-                            });
-                            // The area by this copy, moved to where the shape was drawn; then cut to each piece of the shape.
-                            let near: Vec<Piece> = (area.iter())
-                                .filter(|(_, (lo, hi))| lo.0 < b.0 && hi.0 > a.0 && lo.1 < b.1 && hi.1 > a.1)
-                                .map(|((r, hole), _)| (boxed(r, a, b).into_iter().map(|q| q - off).collect::<Vec<P2>>(), *hole))
-                                .filter(|(r, _)| r.len() >= 3)
-                                .collect();
-                            let size: usize = near.iter().map(|(r, _)| r.len()).sum();
-                            let sides: usize = f.pieces().iter().map(|(p, _)| p.len()).sum();
-                            work = work.saturating_add(size.saturating_mul(sides));
-                            if work > MAX_WORK {
-                                return None;
-                            }
-                            let rings: Vec<Vec<P2>> = (f.pieces().iter())
-                                .flat_map(|(piece, hole)| near.iter().filter_map(move |(r, out)| within(r, piece, hole != out)))
-                                .map(|r| r.into_iter().map(|q| q + off).collect())
-                                .collect();
-                            if !rings.is_empty() {
-                                out.push(Drawn::Fill { rings, color: *color });
-                            }
-                        }
-                    }
+                    cutter.cut(f, Place { turn: None, off }, (a, b), &mut work, &mut out)?;
                 }
                 points = points.saturating_add(out.iter().skip(from).map(Drawn::points).sum());
                 if out.len() > max || points > MAX_POINTS_DRAWN {
@@ -705,15 +793,15 @@ fn within(ring: &[P2], piece: &[P2], away: bool) -> Option<Vec<P2>> {
     (r.len() >= 3 && geom::area(&r) != 0.0).then_some(r)
 }
 
-/// The stretches of the line through `pts` moved by `off` that lie inside `rings` and the box `lo` to `hi`, each through as many
+/// The stretches of the line through `pts` put at `place` that lie inside `rings` and the box `lo` to `hi`, each through as many
 /// of its points as it runs on by.
-fn line_inside(pts: &[P2], closed: bool, off: P2, rings: &[Vec<P2>], (lo, hi): (P2, P2)) -> Vec<Vec<P2>> {
+fn line_inside(pts: &[P2], closed: bool, place: Place, rings: &[Vec<P2>], (lo, hi): (P2, P2)) -> Vec<Vec<P2>> {
     let mut out: Vec<Vec<P2>> = Vec::new();
     // Whether the last stretch ends at the last point, and so runs on into the next piece.
     let mut on = false;
     let last = if closed { pts.first() } else { None };
     for (a, b) in pts.iter().zip(pts.iter().skip(1).chain(last)) {
-        let (a, b) = (*a + off, *b + off);
+        let (a, b) = (place.to(*a), place.to(*b));
         let (len, u) = (a.dist(b), (b - a).unit());
         if len <= 0.0 {
             continue;
@@ -731,7 +819,7 @@ fn line_inside(pts: &[P2], closed: bool, off: P2, rings: &[Vec<P2>], (lo, hi): (
         on = runs_on;
     }
     // A closed line's last stretch runs on into its first.
-    if closed && on && out.len() > 1 && out.first().and_then(|r| r.first()).zip(pts.first()).is_some_and(|(q, p)| *q == *p + off) {
+    if closed && on && out.len() > 1 && out.first().and_then(|r| r.first()).zip(pts.first()).is_some_and(|(q, p)| *q == place.to(*p)) {
         let first = out.remove(0);
         if let Some(run) = out.last_mut() {
             run.extend(first.into_iter().skip(1));

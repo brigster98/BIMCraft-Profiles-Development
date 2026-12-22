@@ -3100,6 +3100,7 @@ impl BimApp {
         self.spot_grip_drag(ui, &response, rect, &view, level);
         self.image_grip_drag(ui, &response, rect, &view);
         self.scope_box_grip_drag(ui, &response, rect, &view, level);
+        self.ring_grip_drag(ui, &response, rect, &view, level);
         let dragged = self.framing_grip_drag(ui, &response, rect, &view) || dragged;
         let dragged = self.shape_grip_drag(ui, &response, rect, &view, level) || dragged;
         // A drag from an element moves the selection; from empty floor, it draws a selection box. Walls' Outline's open
@@ -3124,6 +3125,7 @@ impl BimApp {
             && self.spot_grip.is_none()
             && self.image_grip.is_none()
             && self.scope_box_grip.is_none()
+            && self.ring_grip.is_none()
             && let Some(o) = ui.input(|i| i.pointer.press_origin())
         {
             let o = (o.x - rect.min.x, o.y - rect.min.y);
@@ -3650,6 +3652,7 @@ impl BimApp {
         self.image_frames(&ui.painter_at(rect), rect, &view, hovered);
         self.image_grip_overlay(ui, &ui.painter_at(rect), rect, &view);
         self.scope_box_grip_overlay(ui, &ui.painter_at(rect), rect, &view, level);
+        self.ring_grip_overlay(ui, &ui.painter_at(rect), rect, &view, level);
         self.shape_overlay(ui, &model, &view, rect, level);
         self.temporary_dimension(ui, &model, &view, rect);
         self.dimension_overlays(ui, &model, &view, rect, key);

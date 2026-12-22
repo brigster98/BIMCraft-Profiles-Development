@@ -226,7 +226,7 @@ fn a_tile_is_scaled_and_retargeted_whole() {
     let p = FillPattern { drawn: Some(50.0), ..grid(100.0, vec![circle(50.0, 50.0, 20.0)]) };
     let paper = p.retargeted(Target::Drafting);
     let Some(t) = &paper.tile else { panic!("still a tile") };
-    assert_eq!(t.vectors(), (P2(2.0, 0.0), P2(0.0, 2.0)));
+    assert_eq!(t.sides(), (P2(2.0, 0.0), P2(0.0, 2.0)));
     assert_eq!(t.marks, vec![circle(1.0, 1.0, 0.4)]);
     assert!(!paper.is_solid() && !p.is_solid() && FillPattern::default().is_solid());
     assert_eq!(paper.retargeted(Target::Model), p);
@@ -504,7 +504,7 @@ fn lines_and_regions_drawn_make_a_tile() {
     run(&mut s, "make_fill_pattern", make(&all, "Made"));
     let p = &s.model.fill_patterns["Made"];
     let Some(t) = &p.tile else { panic!("a tile: {p:?}") };
-    assert_eq!(t.vectors(), (P2(400.0, 0.0), P2(0.0, 200.0)));
+    assert_eq!(t.sides(), (P2(400.0, 0.0), P2(0.0, 200.0)));
     let [Mark::Fill { color, .. }, bed, arc, ring] = t.marks.as_slice() else { panic!("a shape and three lines: {:#?}", t.marks) };
     assert_eq!(*color, Some([180, 180, 180]));
     let Mark::Line { curve, pen, color } = bed else { panic!("the bed") };
@@ -536,7 +536,7 @@ fn a_drafting_tile_is_the_drawing_on_paper() {
     );
     let scale = made["pattern"]["drawn"].as_f64().unwrap();
     let Some(t) = &s.model.fill_patterns["D"].tile else { panic!("a tile") };
-    assert!((t.vectors().0.0 - 1000.0 / scale).abs() < 1e-9);
+    assert!((t.sides().0.0 - 1000.0 / scale).abs() < 1e-9);
 }
 
 #[test]

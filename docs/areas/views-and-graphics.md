@@ -841,6 +841,24 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
   of every edge of the area is in or out whole, and only the marks of one an edge runs through are tried by themselves
   (`Tiles`), so a tile of many marks draws on a large round floor. Where a pattern gives up, a bigger tile or fewer marks
   draws. Thinning a curve's points has a budget too, past which they all stay.
+- **In rings.** `Repeat::Rings` (`fills/rings.rs`) lays the tile round a centre instead: round paving, a rose window, an
+  arch's stones. The tile's x is bent round the ring, clockwise from the top, and its y runs out from the centre, so a ring is
+  as deep as the tile is high; `inner` is the radius the first starts at and `rings` how many there are (none, as many as reach
+  the area; past the last the pattern's background goes on). A ring holds a whole number of copies: by size, as many as fit,
+  each about `unit` long, or the same `count` in every ring, whose joints then run out as rays. `shift` starts each ring on
+  from the last by a part of a copy; by size, where none is given, each ring's own step is another (`Rings::phase`), since with one
+  step for all there is always a way out along which the joints line up. A mark
+  lies within a tile and a ring of its own, and what of it falls at the centre or past it is left out. Curves are drawn as
+  chords no further off than the drawing shows, bent once for each ring; which rings and copies reach the area is found by
+  arithmetic, and the work counted before anything is bent, so a centre 10 km away costs nothing.
+- **The rings' centre.** `Floor`, `Toposolid` and `FilledRegion` have a `pattern_center`; none, it is worked out
+  (`rings::middle`): what the arcs of the outline go round, if they all go round one point, else the middle of its box. It
+  follows the outline until it is set, and once set moves, turns, mirrors and scales with the element. It isn't
+  `pattern_origin`, which moving an element shifts whether anyone set it or not. A wall's face, a roof's or a cut has none of
+  its own: the middle of what is filled. On the desktop the element selected alone shows it as a grip
+  (`ring_grip.rs`), hollow while worked out and solid once set, that drags and snaps; right-click > Reset Pattern Center has it
+  worked out again. Align refuses such a pattern: it has no line to move by. A mirror turns `pattern_angle` as it does a grid's
+  and doesn't flip the tile's hand, so rings may stand turned about their centre after it.
 - **In lines only.** A section box's cap is one colour and lines, and a face in an elevation shows its pattern in lines, so solid
   shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,
   whatever their order in the tile.
@@ -849,8 +867,11 @@ A pattern with no lines and no tile is solid: ask `FillPattern::is_solid`, never
 - **Making one.** `make_fill_pattern` with `kind: "tile"` (`fills::make::tile_from`) keeps each detail line's curve, its style's
   pen, and its colour unless black. A line style's dashes are not kept. Open lines are cut at the tile's edges; closed ones, and
   filled regions of types that fill solid, stay whole and repeat over their neighbours. `fill_pattern` takes a `tile` as JSON.
+  With `rings` (`tile_laid`) the same tile goes round: its width along the ring, its height the ring's depth, and `trimmed` in
+  the answer counts marks that run in past the centre. The dialog's preview asks the same (`fillpatterns/rings.rs`): Repeats in
+  a grid or in rings, Copies by size (paving) or the same in every ring (rays), and Redefine starts from what the pattern has.
 - **PAT files.** A tile of straight lines is written as families of lines (`fills::make::families_of`), on a skewed grid too. One
-  with a curve or a solid shape is left out, and one with pens or colours written without them: `pat::losses` says which.
+  with a curve or a solid shape, or in rings, is left out, and one with pens or colours written without them: `pat::losses` says which.
 
 Manage > Annotation Settings > Text Types (`texttypes.rs`) is the project's text types in one dialog: the scrolling list
 pinned to 2.5mm, 3.5mm and 5mm first and then alphabetical, showing each type's actual font (Drawn with: where the font is

@@ -544,6 +544,9 @@ pub struct Toposolid {
     pub pattern_origin: P2,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub pattern_angle: f64,
+    /// What a pattern in rings on its top goes round, once someone has said; none, its middle ([`crate::fills::rings::middle`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern_center: Option<P2>,
     #[serde(default)]
     pub name: String,
     /// Its values of the project's parameters, by name.
@@ -1192,6 +1195,9 @@ pub struct Floor {
     pub pattern_origin: P2,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub pattern_angle: f64,
+    /// What a pattern in rings on its top goes round, once someone has said; none, its middle ([`crate::fills::rings::middle`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern_center: Option<P2>,
     /// The sketch it was drawn or last edited by: its lines, each a part with an id and a GUID of its own. Empty when it
     /// was made another way (over the walls, from a file); Edit Boundary then starts from its outline.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -8868,6 +8874,9 @@ impl Model {
             }
             None => return Err(format!("no element {id}")),
         };
+        if crate::fills::rings::center_of(self, id).is_some() {
+            return Err("align: this pattern goes round in rings, so it moves by its center (`pattern_center`), not by a line".into());
+        }
         if [reference, line].iter().any(|(a, b)| !(a.is_finite() && b.is_finite()) || a.dist(*b) < TOL) {
             return Err("align: a line of no length, or no number, can't be aligned to".into());
         }
@@ -10312,6 +10321,7 @@ impl Model {
             exterior: false,
             pattern_origin: P2::default(),
             pattern_angle: 0.0,
+            pattern_center: None,
             sketch: Vec::new(),
             shape: r.shape.clone(),
             framing: None,
@@ -10340,6 +10350,7 @@ impl Model {
             exterior: false,
             pattern_origin: P2::default(),
             pattern_angle: 0.0,
+            pattern_center: None,
             sketch: Vec::new(),
             shape: t.shape.clone(),
             framing: None,
@@ -13139,6 +13150,7 @@ impl Model {
             Element::FilledRegion(r) => {
                 point(&format!("{who} pattern origin"), r.pattern_origin)?;
                 coord(&format!("{who} pattern angle"), r.pattern_angle)?;
+                r.pattern_center.map_or(Ok(()), |c| point(&format!("{who} pattern centre"), c))?;
                 crate::sketch::check(who, &r.sketch)?;
                 if r.sketch.is_empty() {
                     return Err(format!("{who}: a region's sketch has no lines; it needs a loop of them (a circle is one)"));
@@ -14586,6 +14598,7 @@ impl Model {
             Element::Toposolid(t) => {
                 point(&format!("{who} pattern origin"), t.pattern_origin)?;
                 coord(&format!("{who} pattern angle"), t.pattern_angle)?;
+                t.pattern_center.map_or(Ok(()), |c| point(&format!("{who} pattern centre"), c))?;
                 level_ok(t.level)?;
                 known(&who, &t.type_name, &self.types.toposolid)?;
                 boundary(&who, &t.boundary)?;
@@ -14808,6 +14821,7 @@ impl Model {
             Element::Floor(f) => {
                 point(&format!("{who} pattern origin"), f.pattern_origin)?;
                 coord(&format!("{who} pattern angle"), f.pattern_angle)?;
+                f.pattern_center.map_or(Ok(()), |c| point(&format!("{who} pattern centre"), c))?;
                 let of = known(&who, &f.type_name, &self.types.floor)?;
                 // A hardscape is of a hardscape type, a floor of a floor type.
                 if of.hardscape != f.hardscape.is_some() {

@@ -558,6 +558,7 @@ const UI_ACTIONS: &[(&str, &str, Category, ActionKind, &str)] = &[
     ("ui.view.templates", "View Templates", Category::View, ActionKind::Dialog, "View Templates"),
     ("ui.manage.phasing", "Phasing", Category::Manage, ActionKind::Dialog, "Phasing"),
     ("ui.manage.design_options", "Design Options", Category::Manage, ActionKind::Dialog, "Design Options"),
+    ("ui.manage.fill_patterns", "Fill Patterns", Category::Manage, ActionKind::Dialog, "Fill Patterns"),
     ("ui.manage.run_script", msg!("Run Script"), Category::Manage, ActionKind::Dialog, "Run Script"),
     ("ui.pyaddins.run_script", msg!("Run PyAddin Script"), Category::Other, ActionKind::Immediate, "Run PyAddin Script"),
     // The Location window has no command of its own: the core's `location` needs its values, so the window is a row.
@@ -2805,6 +2806,10 @@ impl BimApp {
                 if let Some(key) = key {
                     self.open_sheet(crate::Sheet::Plan(key));
                 }
+                true
+            }
+            "ui.manage.fill_patterns" => {
+                self.open_fill_patterns();
                 true
             }
             "ui.manage.run_script" => {

@@ -120,6 +120,7 @@ mod renames;
 mod retained;
 pub mod revit;
 mod ribbon;
+mod ring_grip;
 mod roof_edges;
 mod scale;
 mod scope_box;
@@ -1205,6 +1206,8 @@ pub struct BimApp {
     pub(crate) image_grip: Option<(Id, usize)>,
     /// The selected scope box's grip being dragged (`scope_box.rs`).
     pub(crate) scope_box_grip: Option<(Id, crate::scope_box::Grip)>,
+    /// The element whose rings' centre is being dragged (`ring_grip.rs`).
+    pub(crate) ring_grip: Option<Id>,
     /// Insert > PDF's page picker, while a PDF of several pages waits for its page.
     pub(crate) pdf_page_box: Option<mesh::PdfPageBox>,
     curtain_editor: Option<curtain::CurtainEditor>,
@@ -2563,6 +2566,7 @@ impl BimApp {
             spot_grip: None,
             image_grip: None,
             scope_box_grip: None,
+            ring_grip: None,
             pdf_page_box: None,
             curtain_editor: None,
             railing_editor: None,
@@ -7519,7 +7523,7 @@ impl BimApp {
                 }
                 let tip = msg!("Fill Patterns: the patterns filled regions and materials fill with, simple or made from lines drawn");
                 if list_row(ui, Icon::FillPatterns, "Fill Patterns", false, tip).clicked() {
-                    self.fill_patterns_dialog = Some(fillpatterns::FillPatternsDialog::new(&self.session.model));
+                    self.open_fill_patterns();
                 }
                 let tip = msg!(
                     "Text Types: the project's fonts and text types — family, size, bold/italic/underline, width factor, colour and border; used by notes and annotation family labels"

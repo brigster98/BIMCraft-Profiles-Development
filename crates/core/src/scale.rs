@@ -28,6 +28,7 @@ pub fn scaled(e: &Element, about: P2, k: f64) -> Result<Element, &'static str> {
             r.sketch.iter_mut().for_each(|line| line.curve = line.curve.scaled(about, k).map(micron));
             // Its pattern is its type's, the same size; it starts where its origin goes.
             r.pattern_origin = f(r.pattern_origin);
+            r.pattern_center = r.pattern_center.map(f);
         }
         // Its outline about `about`; what is on it follows (`scope_box::keep`).
         Element::ScopeBox(b) => b.outline.iter_mut().for_each(|q| *q = micron(f(*q))),
