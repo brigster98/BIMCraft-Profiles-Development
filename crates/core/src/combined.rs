@@ -333,8 +333,11 @@ fn left_by_main(v: &mut Value, said: &mut Vec<String>) {
         }
     });
     said.extend(count.iter().map(|(what, n)| format!("{n} {what}")));
+    // The soffit type every project comes with is no loss.
     for (key, what) in [("gutter", "gutter types"), ("soffit", "soffit types")] {
-        if let Some(n) = v.get("types").and_then(|t| t.get(key)).and_then(Value::as_object).map(Map::len).filter(|n| *n > 0) {
+        let types = v.get("types").and_then(|t| t.get(key)).and_then(Value::as_object);
+        let n = types.map_or(0, |t| t.keys().filter(|name| *name != crate::soffit::DEFAULT_TYPE).count());
+        if n > 0 {
             said.push(format!("{n} {what}"));
         }
     }
