@@ -7,7 +7,7 @@ This PR lays that tab out more clearly. Mode comes first, with Cancel over Finis
 
 The payoff is that Finish, the shapes and the Pick Walls options are where users of the ribbon expect them, and a roof picked from walls with an overhang meets those walls at its base height, with its eaves hanging lower.
 
-Draft, stacked on the Roof: Soffit PR (which stacks on Roof: Fascia and Roof: Gutter). The diff here includes their commits until they merge, so please review it after those.
+Draft, stacked on #957 (Roof soffits, sketched in plan), which stacks on #945 (Roof: Gutter). The diff here includes their commits until they merge, so please review it after those.
 
 ## What it changes
 
