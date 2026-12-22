@@ -178,3 +178,14 @@ fn a_project_parameter_a_tag_type_shows_is_followed_and_kept_and_all_of_it_is_sa
     assert_eq!(again.model.tag_types, s.model.tag_types);
     assert_eq!(tag(&again, t), tag(&s, t));
 }
+
+#[test]
+fn a_part_names_the_type_mark_by_its_first_name_after_a_rename() {
+    let mut s = Session::new();
+    let wall = id(&run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0]]})));
+    let name = crate::element_json(&s.model, wall)["type"].clone();
+    run(&mut s, "type_parameter", json!({"category": "wall", "type": name, "values": {"Type Mark": "W1"}}));
+    run(&mut s, "parameter", json!({"name": "Type Mark", "rename": "Build up"}));
+    run(&mut s, "tag_type", json!({"name": "Walls", "of": "wall", "parts": [{"parameter": "Type Mark", "prefix": "("}]}));
+    assert_eq!(s.model.tag_types["Walls"].parts[0].parameter, "Build up");
+}
