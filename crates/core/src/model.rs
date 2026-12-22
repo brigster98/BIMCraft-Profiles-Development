@@ -12358,7 +12358,6 @@ impl Model {
         p.iter().all(|v| v.is_finite()).then_some(p)
     }
 
-
     /// Whether section or elevation `view` (or a detail of one) sees `host`'s [`Model::tag_point`]: along its line, between
     /// its near and far clips, inside its crop's heights, and shown by its graphics. What may be tagged there.
     pub fn tag_seen_in(&self, view: impl Key, host: impl Key) -> bool {

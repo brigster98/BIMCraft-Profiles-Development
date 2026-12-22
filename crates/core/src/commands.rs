@@ -19485,6 +19485,9 @@ fn tag(s: &mut Session, p: &Value) -> R {
         if flag(c, p, "ceiling")? {
             return Err(bad(c, "`ceiling`: only a level's plan or a plan view has a ceiling plan to put it in"));
         }
+        if let Some(key) = ["member", "span", "slope", "attach", "rotate", "roles"].into_iter().find(|key| !absent(p.get(*key))) {
+            return Err(bad(c, format!("`{key}` is a framing tag's, which goes in a plan: give `level`, not a section's `view`")));
+        }
         let name = m.view_name(v).unwrap_or_default().to_string();
         let hosts = if absent(p.get("ids")) && absent(p.get("id")) {
             // Tag All: what the view sees of its category (doors and windows by default) that has no tag in it.

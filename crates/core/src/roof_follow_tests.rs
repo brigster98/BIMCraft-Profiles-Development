@@ -142,3 +142,52 @@ fn a_roof_pasted_without_its_walls_lets_them_go_and_one_pasted_with_them_follows
     run(&mut s, "move", json!({"ids": [w[0]], "by": [0, -500]}));
     assert!(edge_at(&roof_of(&s, up), -700.0).is_some(), "the walls below don't move the copy");
 }
+
+#[test]
+fn fascias_and_gutters_stay_on_the_eaves_of_a_roof_that_follows_its_walls() {
+    let mut s = Session::new();
+    let w = house(&mut s);
+    let id = roof(&mut s, &w);
+    run(
+        &mut s,
+        "family",
+        json!({"name": "Board", "category": "profile", "types": {"Board": {}},
+               "profile": [{"start": [0, 0], "end": [0, -200]}, {"start": [0, -200], "end": [50, -200]},
+                           {"start": [50, -200], "end": [50, 0]}, {"start": [50, 0], "end": [0, 0]}]}),
+    );
+    for category in ["fascia", "gutter"] {
+        run(&mut s, "type", json!({"category": category, "name": "Board", "profile": "Board", "profile_type": "Board"}));
+    }
+    // A fascia along the south eave, a gutter along the east one: each known by the wall its eave was picked on.
+    let on = |r: &Roof, k: usize| {
+        let (a, b) = r.edges().nth(k).expect("the edge");
+        r.sketch
+            .iter()
+            .find(|l| {
+                let (p, q) = (l.curve.start(), l.curve.end());
+                [a, b].iter().all(|e| (*e - p).cross((q - p).unit()).abs() < 1e-6)
+            })
+            .and_then(|l| l.picked.as_ref())
+            .map(|p| p.wall)
+    };
+    let r = roof_of(&s, id);
+    let [south, east] = [w[0], w[1]].map(|w| s.model.elements.guid(w).expect("a wall"));
+    let edge = |r: &Roof, wall| (0..r.edges().count()).find(|k| on(r, *k) == Some(wall)).expect("its eave");
+    run(&mut s, "fascia", json!({"roof": id, "edges": [edge(&r, south)], "type": "Board"}));
+    run(&mut s, "gutter", json!({"roof": id, "edges": [edge(&r, east)], "type": "Board"}));
+    let kept = |s: &Session, said: &str| {
+        let r = roof_of(s, id);
+        let walls = |edges: &[usize]| edges.iter().map(|k| on(&r, *k)).collect::<Vec<_>>();
+        assert_eq!(r.fascias.iter().map(|f| walls(&f.edges)).collect::<Vec<_>>(), [vec![Some(south)]], "the fascia, {said}");
+        assert_eq!(r.gutters.iter().map(|g| walls(&g.edges)).collect::<Vec<_>>(), [vec![Some(east)]], "the gutter, {said}");
+    };
+    kept(&s, "placed");
+    for (k, by) in [(0, [0, -500]), (1, [900, 0]), (2, [0, 700]), (3, [-800, 0]), (0, [0, 300]), (3, [400, 0])] {
+        run(&mut s, "move", json!({"ids": [w[k]], "by": by}));
+        kept(&s, &format!("wall {k} moved {by:?}"));
+    }
+    run(&mut s, "modify", json!({"ids": [w[0]], "type": "Studs, thick siding"}));
+    kept(&s, "the south wall thicker");
+    run(&mut s, "rotate", json!({"ids": w, "angle": 90, "about": [0, 0]}));
+    kept(&s, "every wall turned");
+}

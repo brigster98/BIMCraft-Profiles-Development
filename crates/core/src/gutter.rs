@@ -139,7 +139,7 @@ fn origin(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>) ->
 /// [`origin`], with the corners of the fascia along eave `k` worked out already (`all`, [`crate::fascia::corners`]): what
 /// the Gutter tool's hover asks of every corner of an eave, which works the fascia's profile out once for them all.
 fn origin_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>, all: &[(f64, f64)]) -> (f64, f64) {
-    let eave = m.roof_eave_height(r);
+    let eave = m.eave_height(r, k);
     match on {
         GutterOn::Bottom => (0.0, eave),
         GutterOn::Top => {
