@@ -102,6 +102,7 @@ mod panelsched;
 mod paper;
 mod parameters;
 mod phasing;
+mod picker;
 mod plain;
 mod platform;
 mod plugins;
@@ -1212,6 +1213,9 @@ pub struct BimApp {
     curtain_editor: Option<curtain::CurtainEditor>,
     /// Edit Railing: a railing type's rails, posts, balusters and panel.
     railing_editor: Option<railingtype::RailingEditor>,
+    /// The dialog that waits while a family is drawn for one of its rows, and the row a family file is being loaded for.
+    picker_trip: Option<picker::Trip>,
+    picker_load: Option<picker::Slot>,
     /// Edit Hosts: the railing whose hosts are being picked, and whether a click adds one or takes one out.
     railing_hosts: Option<railingtype::HostEdit>,
     /// The one part of the selected railing Tab has gone to: what Properties and Delete then act on.
@@ -1399,6 +1403,8 @@ pub struct BimApp {
     after_documents: Option<Pending>,
     /// File > New > Family…'s dialog, while it is open: the category picked.
     pub(crate) new_family_dialog: Option<bimcraft_core::family::Category>,
+    /// The template New Family starts a profile from, while Profiles is picked (`editor::PROFILE_TEMPLATES`).
+    pub(crate) new_profile_template: &'static str,
     /// The family document was opened from the start page with no project behind it: closed, the start page comes back.
     pub(crate) family_from_home: bool,
     /// A family being loaded into the project, waiting on "Family Already Exists" (`editor::exists`).
@@ -2573,6 +2579,8 @@ impl BimApp {
             pdf_page_box: None,
             curtain_editor: None,
             railing_editor: None,
+            picker_trip: None,
+            picker_load: None,
             railing_hosts: None,
             go_to_view: None,
             curtain_part: None,
@@ -2681,6 +2689,7 @@ impl BimApp {
             doc_closing: None,
             after_documents: None,
             new_family_dialog: None,
+            new_profile_template: editor::PROFILE_TEMPLATES[0],
             family_from_home: false,
             family_loading: None,
             family_decided: None,
@@ -5944,6 +5953,7 @@ impl BimApp {
         fresh.doc_closing = self.doc_closing.take();
         fresh.after_documents = self.after_documents.take();
         fresh.new_family_dialog = self.new_family_dialog.take();
+        fresh.new_profile_template = self.new_profile_template;
         fresh.family_from_home = self.family_from_home;
         fresh.family_loading = self.family_loading.take();
         fresh.family_decided = self.family_decided.take();
@@ -9641,8 +9651,8 @@ impl BimApp {
         let m = &self.session.model;
         let fits = |f: &bimcraft_core::family::Family| match self.tool {
             Tool::Fixture(key) => mep::kinds(key).contains(&f.category),
-            // A profile is swept along a wall or a path, never placed on its own.
-            _ => !f.is_profile(),
+            // A profile is swept along a wall or a path, and a baluster stands in a railing: neither is placed on its own.
+            _ => !f.is_profile() && f.category != bimcraft_core::family::Category::Baluster,
         };
         self.component
             .clone()
@@ -10090,6 +10100,8 @@ impl BimApp {
         self.roof_slope_window(ctx);
         self.check_roof_edge_edit();
         self.site_windows(ctx);
+        // Before both windows it brings back, so Edit Railing comes up over Type Properties again.
+        self.picker_return(ctx);
         self.type_properties(ctx);
         self.curtain_location_window(ctx);
         self.delete_rooms_window(ctx);

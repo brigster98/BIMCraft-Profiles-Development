@@ -330,6 +330,10 @@ mod planting_tests;
 pub mod plants;
 pub mod plumbing;
 pub mod printset;
+#[cfg(test)]
+mod profile_cad_tests;
+#[cfg(test)]
+mod profile_template_tests;
 pub mod progress;
 pub mod project_info;
 #[cfg(test)]
@@ -342,6 +346,10 @@ mod publish_tests;
 pub mod quantities;
 #[cfg(test)]
 mod quantities_tests;
+#[cfg(test)]
+mod railing_family_tests;
+#[cfg(test)]
+mod railing_profile_tests;
 pub mod railings;
 #[cfg(test)]
 mod raised_wall_room_tests;
@@ -423,6 +431,10 @@ pub mod snap;
 #[cfg(test)]
 mod spot_coordinate_tests;
 pub mod spots;
+#[cfg(test)]
+mod stair_side_tests;
+#[cfg(test)]
+mod stair_trim_tests;
 pub mod stairs;
 pub mod standards;
 pub mod starting_view;

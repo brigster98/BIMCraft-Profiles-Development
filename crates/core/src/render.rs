@@ -4094,6 +4094,24 @@ fn section_base_cancellable(
             }
         }
     }
+    // A wall sweep's profile's symbolic lines, where the line cuts the sweep square to its run (Revit's lines a profile
+    // draws but never builds: a cornice's blocking): over its cut, in the projection pen.
+    if cut_at_line {
+        for (wall, _) in section_walls(m, &lookup, &v, first, last) {
+            if !look.shows(wall) {
+                continue;
+            }
+            let lines = walls::sweeps::symbolic(m, wall, v.start, u, None);
+            if lines.is_empty() {
+                continue;
+            }
+            d.owner = Some(wall);
+            for line in lines {
+                d.line(&line, Pen::PROJECTION, INK, false);
+            }
+        }
+        d.owner = None;
+    }
     // Each layer of a compound floor, roof or ceiling it cuts: its material's cut pattern, a thin
     // line between each two, parallel to its faces.
     let coarse = d.detail == Detail::Coarse;
@@ -8864,8 +8882,18 @@ fn flights(d: &mut Drawing, m: &Model, st: &Stair, l: &stairs::Layout, cut: f64,
     // inside each side.
     let nosing = kind.map_or(0.0, stairs::reach);
     let stringer = kind.and_then(|t| t.side_stringers()).map_or(0.0, |(w, _)| w);
+    // Where its treads run out over a side, that side's edge is theirs, and no stringer shows there.
+    let sides = kind.filter(|t| stairs::treads::made(t, st)).map(|t| (t, stairs::treads::sides(t, st)));
     for run in &l.runs {
         let half = run.width / 2.0;
+        // Each side's outer edge and, where a closed stringer runs, its inner one: the left's, then the right's.
+        let closed = (half, (stringer > 0.0 && stringer < half).then_some(half - stringer));
+        let [left, right] = sides.map_or([closed; 2], |(t, s)| {
+            stairs::treads::edges(t, s, run.width)
+                .map(|e| if matches!(e.stringer, Some((.., false))) { closed } else { (half + e.out, None) })
+        });
+        let outer = [-right.0, left.0];
+        let inner = [right.1.map(|y| -y), left.1];
         let at = |along: f64, across: f64| run.start + run.u * along + run.u.perp() * across;
         let each = if run.risers > 0 { (run.z.1 - run.z.0) / f64::from(run.risers) } else { 0.0 };
         // How deep its treads are: a flight drawn along a path has its own.
@@ -8885,20 +8913,23 @@ fn flights(d: &mut Drawing, m: &Model, st: &Stair, l: &stairs::Layout, cut: f64,
         for k in 0..run.risers {
             let k = f64::from(k);
             let edge = if k > 0.0 { (k * tread - nosing).max(0.0) } else { 0.0 };
-            line(d, at(edge, -half + stringer), at(edge, half - stringer), run.z.0 + k * each > cut + 1e-6, P::Runs);
+            let (from, to) = if sides.is_some() {
+                (inner[0].unwrap_or(outer[0]), inner[1].unwrap_or(outer[1]))
+            } else {
+                (-half + stringer, half - stringer)
+            };
+            line(d, at(edge, from), at(edge, to), run.z.0 + k * each > cut + 1e-6, P::Runs);
         }
-        if stringer > 0.0 && stringer < half {
-            for side in [-half + stringer, half - stringer] {
-                if split > 0.0 {
-                    line(d, at(0.0, side), at(split, side), false, P::Supports);
-                }
-                if split < run.length {
-                    line(d, at(split, side), at(run.length, side), true, P::Supports);
-                }
+        for side in inner.into_iter().flatten() {
+            if split > 0.0 {
+                line(d, at(0.0, side), at(split, side), false, P::Supports);
+            }
+            if split < run.length {
+                line(d, at(split, side), at(run.length, side), true, P::Supports);
             }
         }
-        for side in [-half, half] {
-            let part = if stringer > 0.0 { P::Supports } else { P::Runs };
+        for (side, inner) in outer.into_iter().zip(inner) {
+            let part = if inner.is_some() || (sides.is_none() && stringer > 0.0) { P::Supports } else { P::Runs };
             if split > 0.0 {
                 line(d, at(0.0, side), at(split, side), false, part);
             }
@@ -9230,13 +9261,14 @@ fn railing(d: &mut Drawing, m: &Model, rl: &Railing, on: Option<Guid>, level: Gu
                 }
             }
             crate::railings::Piece::Tube(g) if g.a[2].min(g.b[2]) < cut => draw(d, g.footprint(), true, false),
+            crate::railings::Piece::Upright(u) if u.bottom() < cut => draw(d, u.outline(), true, false),
             _ => {}
         }
     }
     // The rails over them, each stretch filled with the paper's white, hiding what is under it, and its two sides.
     for part in &parts {
         match &part.piece {
-            crate::railings::Piece::Prism(..) | crate::railings::Piece::Tube(_) => {}
+            crate::railings::Piece::Prism(..) | crate::railings::Piece::Tube(_) | crate::railings::Piece::Upright(_) => {}
             crate::railings::Piece::Sweep { path, width, .. } => {
                 // Each stretch's two sides, and its ends across.
                 let half = width / 2.0;

@@ -5083,6 +5083,7 @@ impl BimApp {
                 base_offset: 0.0,
                 top_offset: 0.0,
                 lock_going: self.stair_lock_going,
+                swap_stringers: false,
                 unsketched: None,
                 start,
                 angle,

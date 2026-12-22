@@ -2,7 +2,9 @@
 //! project's building code decides, and its number shows greyed); how its stairs show in plan on the level below, their
 //! own level and the level above; and the line patterns and the fill they are drawn with.
 
-use bimcraft_core::model::{Model, PlanPart, PlanShow};
+use bimcraft_core::family::profile::{self, STANDARD};
+use bimcraft_core::model::{Model, PlanPart, PlanShow, StairType};
+use bimcraft_core::stairs::trim;
 use bimcraft_core::units::Units;
 use egui::{Grid, RichText, TextEdit, Ui};
 use serde_json::{Value, json};
@@ -10,7 +12,8 @@ use serde_json::{Value, json};
 use bimcraft_i18n::msg;
 
 use crate::lang::{t, tf};
-use crate::properties::number;
+use crate::picker::{Ask, Slot};
+use crate::properties::{TypeField, labelled, mullion_profiles, number, profile_label, sharing};
 use crate::style::pal;
 use crate::typeprops::Table;
 
@@ -64,6 +67,16 @@ pub(crate) struct StairDraft {
     /// The structure's material and the finishes', "" for none.
     material: String,
     cover_material: String,
+    /// The profile families its nosing and its cove are drawn by, "Family : Type", "" for the shape its sizes give; and what
+    /// each is made of, "" for the tread's and the riser's.
+    pub(crate) nosing_profile: String,
+    nosing_material: String,
+    pub(crate) cove_profile: String,
+    cove_material: String,
+    /// What a family's New, Edit, Duplicate or Load asked for this frame.
+    pub(crate) ask: Option<Ask>,
+    /// Tread Return as ticked this frame, where a profile draws the nosing.
+    returned: Option<bool>,
     /// Whether its plans number its treads.
     numbers: bool,
     /// A monolithic stair's step profile, as it reads: square, or the riser slanted back by the nosing.
@@ -75,6 +88,8 @@ pub(crate) struct StairDraft {
     construction: &'static str,
     /// Whether a stringed stair's stringers go round its landings too.
     landing_stringers: bool,
+    /// Its left and its right stringer, as the core names them.
+    sides: [&'static str; 2],
     /// The front edge of its tread finish, the head and the foot of its walk line in plan, and its break mark, as the core
     /// names each.
     finish_profile: &'static str,
@@ -92,6 +107,9 @@ const CONSTRUCTIONS: [(&str, &str, &str); 4] = [
     ("carriage", "Centre Stringer", "Treads resting on a single stringer down the middle."),
     ("treads", "Treads Fixed in a Wall", "Each tread fixed into the wall beside it, with nothing underneath."),
 ];
+
+/// What a side of a stringed stair may be.
+const SIDES: [(&str, &str); 3] = [("closed", "Closed"), ("open", "Open (Cut to the Steps)"), ("none", "None")];
 
 /// The front edges a tread finish may have.
 const FINISH_PROFILES: [(&str, &str); 4] =
@@ -185,6 +203,12 @@ impl StairDraft {
             fill: kind.fill,
             material: kind.material,
             cover_material: kind.cover_material,
+            nosing_profile: kind.nosing_profile.map_or(String::new(), |p| profile_label(&p.family, &p.type_name)),
+            nosing_material: kind.nosing_material,
+            cove_profile: kind.cove_profile.map_or(String::new(), |p| profile_label(&p.family, &p.type_name)),
+            cove_material: kind.cove_material,
+            ask: None,
+            returned: None,
             numbers: kind.numbers,
             begin_riser: !kind.start_tread,
             end_riser: !kind.end_tread,
@@ -193,6 +217,7 @@ impl StairDraft {
                 CONSTRUCTIONS.iter().find(|(k, ..)| *k == w).map_or("monolithic", |(k, ..)| k)
             },
             landing_stringers: kind.landing_stringers,
+            sides: [kind.left_stringer, kind.right_stringer].map(|s| key_of(&SIDES, serde_json::to_value(s))),
             finish_profile: key_of(&FINISH_PROFILES, serde_json::to_value(kind.finish_profile)),
             arrow: key_of(&ARROWS, serde_json::to_value(kind.arrow)),
             walk_start: key_of(&WALK_STARTS, serde_json::to_value(kind.walk_start)),
@@ -246,6 +271,12 @@ impl StairDraft {
         p["fill"] = json!(self.fill);
         p["material"] = json!(self.material);
         p["cover_material"] = json!(self.cover_material);
+        // Neither is a monolithic stair's, which has no treads of its own.
+        let drawn = |shown: &str| labelled(shown).filter(|_| self.construction != "monolithic");
+        p["nosing_profile"] = json!(drawn(&self.nosing_profile));
+        p["cove_profile"] = json!(drawn(&self.cove_profile));
+        p["nosing_material"] = json!(self.nosing_material);
+        p["cove_material"] = json!(self.cove_material);
         p["numbers"] = json!(self.numbers);
         p["start_tread"] = json!(!self.begin_riser);
         p["end_tread"] = json!(!self.end_riser);
@@ -256,6 +287,8 @@ impl StairDraft {
         });
         p["construction"] = json!(self.construction);
         p["landing_stringers"] = json!(self.landing_stringers && matches!(self.construction, "stringers" | "carriage"));
+        p["left_stringer"] = json!(self.sides[0]);
+        p["right_stringer"] = json!(self.sides[1]);
         p["finish_profile"] = json!(self.finish_profile);
         p["arrow"] = json!(self.arrow);
         p["walk_start"] = json!(self.walk_start);
@@ -269,29 +302,78 @@ impl StairDraft {
     /// are, so switching back finds them again.
     pub(crate) fn used(&self, key: &str) -> bool {
         let c = self.construction;
+        // A profile sets how far its piece stands out.
+        if (key == "nosing_cove" && !self.cove_profile.is_empty())
+            || (matches!(key, "nosing" | "cover_nosing") && !self.nosing_profile.is_empty())
+        {
+            return c == "monolithic" && key == "nosing" && self.slanted();
+        }
         match key {
             "waist" => c == "monolithic",
             "tread_thickness" | "riser_thickness" => c != "monolithic",
             "nosing" => c != "monolithic" || self.slanted(),
             "stringer_width" | "stringer_depth" => c == "stringers",
             "carriage_width" | "carriage_depth" => matches!(c, "stringers" | "carriage"),
-            "cover_side" => c != "stringers",
+            "cover_side" | "nosing_return" => self.has_open_side(),
+            "nosing_cove" => c != "monolithic",
             _ => true,
+        }
+    }
+
+    /// Whether its treads run out to a side: past a stringer that isn't closed, or where none stands along the sides.
+    fn has_open_side(&self) -> bool {
+        self.construction != "stringers" || self.sides.iter().any(|s| *s != "closed")
+    }
+
+    /// The type as it is being made, for its picture; as the project has it while something typed can't be read.
+    fn draft(&self, m: &Model, name: &str, fields: &[TypeField]) -> StairType {
+        let kind = m.types.stair.get(name).cloned().unwrap_or_default();
+        let mut p = json!({});
+        if self.params(&mut p, m.units).is_err() {
+            return kind;
+        }
+        for f in fields.iter().filter(|f| self.used(f.1)) {
+            if let Some(v) = f.4.parse(m.units, &f.3) {
+                p[f.1] = json!(v);
+            }
+        }
+        let (Ok(Value::Object(mut whole)), Value::Object(p)) = (serde_json::to_value(&kind), p) else { return kind };
+        whole.extend(p);
+        serde_json::from_value(Value::Object(whole)).unwrap_or(kind)
+    }
+
+    /// The sizes the way it is built now needs and has none of, from the type a new project has built so: no size starts at 0.
+    fn sizes_to_start(&self, m: &Model, fields: &mut [TypeField]) {
+        let starter = |c: &str| {
+            let built = bimcraft_core::model::stair_types().into_values().find(|t| word(serde_json::to_value(t.built())) == c);
+            serde_json::to_value(built.unwrap_or_default()).unwrap_or_default()
+        };
+        let from = starter(self.construction);
+        for f in fields.iter_mut().filter(|f| self.used(f.1) && f.4.parse(m.units, &f.3) == Some(0.0)) {
+            if let Some(v) = from[f.1].as_f64().filter(|v| *v > 0.0) {
+                f.3 = m.field(v);
+                f.4.edited = true;
+            }
         }
     }
 
     /// The whole of the type table for a stair type, in two parts: the Model (what carries it, its sizes, its finishes, its
     /// rules) and the Graphics (how its plans draw it). Only the sizes that apply to what carries it are shown.
-    pub(crate) fn show(&mut self, tb: &mut Table, m: &Model, fields: &mut [crate::properties::TypeField]) {
+    pub(crate) fn show(&mut self, tb: &mut Table, m: &Model, name: &str, fields: &mut [TypeField]) {
         let hint = m.units.name();
+        let was = self.construction;
+        let kind = self.draft(m, name, fields);
+        tb.section(msg!("Model"), msg!("What the stair is built of, its sizes and the rules it is checked against."));
+        tb.group(msg!("Construction"));
+        choose_construction(tb, &mut self.construction);
+        if self.construction != was {
+            self.sizes_to_start(m, fields);
+        }
         let mut size = |tb: &mut Table, key: &str, label: &str, about: &str| {
             if let Some((_, _, _, typed, original)) = fields.iter_mut().find(|f| f.1 == key) {
                 original.edited |= tb.text_changed(t(label), typed, hint, t(about));
             }
         };
-        tb.section(msg!("Model"), msg!("What the stair is built of, its sizes and the rules it is checked against."));
-        tb.group(msg!("Construction"));
-        choose_construction(tb, &mut self.construction);
         let about = CONSTRUCTIONS.iter().find(|(k, ..)| *k == self.construction).map_or("", |(.., a)| a);
         tb.note(t(about));
         match self.construction {
@@ -311,8 +393,12 @@ impl StairDraft {
             c => {
                 size(tb, "tread_thickness", msg!("Tread Thickness"), msg!("How thick each tread is."));
                 size(tb, "riser_thickness", msg!("Riser Thickness"), msg!("How thick each riser board is. Leave it at 0 for open risers."));
-                size(tb, "nosing", msg!("Nosing"), msg!("How far each tread reaches out over the riser below it."));
                 if c == "stringers" {
+                    choose(tb, t("Left Side"), &mut self.sides[0], &SIDES);
+                    choose(tb, t("Right Side"), &mut self.sides[1], &SIDES);
+                    tb.note(t(
+                        "Left and right are as you walk up. An open side's stringer is cut under the treads, which run out over it. A stair can have the two the other way round: Swap Stringer Sides in its properties.",
+                    ));
                     size(tb, "stringer_width", msg!("Stringer Width"), msg!("How thick each side stringer is."));
                     size(
                         tb,
@@ -334,6 +420,10 @@ impl StairDraft {
             }
         }
         size(tb, "post", msg!("Centre Post Diameter"), msg!("For spiral stairs: the post at the centre. Leave it at 0 for none."));
+        let materials: Vec<String> = m.materials.keys().cloned().collect();
+        if self.construction != "monolithic" {
+            self.nosing_and_cove(tb, m, name, &kind, &materials, &mut size);
+        }
         tb.group(msg!("Steps"));
         tb.check_about(
             t("Begin with Riser"),
@@ -349,11 +439,17 @@ impl StairDraft {
         tb.note(t("A finish laid over the treads and risers, such as stone or timber. Risers are measured from finish to finish."));
         size(tb, "tread_cover", msg!("Tread Finish Thickness"), msg!("How thick the finish on each tread and landing is. 0 for none."));
         size(tb, "riser_cover", msg!("Riser Finish Thickness"), msg!("How thick the finish on the face of each riser is. 0 for none."));
-        size(tb, "cover_nosing", msg!("Finish Nosing"), msg!("How far the tread finish stands out past the riser finish below it."));
-        if self.construction != "stringers" {
+        // A nosing drawn by a profile stands out as far as that does.
+        if self.nosing_profile.is_empty() {
+            size(tb, "cover_nosing", msg!("Finish Nosing"), msg!("How far the tread finish stands out past the riser finish below it."));
+        }
+        if self.has_open_side() {
             size(tb, "cover_side", msg!("Finish Side Overhang"), msg!("How far the tread finish stands out past an open side."));
         }
-        choose(tb, t("Finish Edge Profile"), &mut self.finish_profile, &FINISH_PROFILES);
+        // With no profile of its own, the shape of the tread's front edge.
+        if self.construction == "monolithic" {
+            choose(tb, t("Finish Edge Profile"), &mut self.finish_profile, &FINISH_PROFILES);
+        }
         let materials: Vec<String> = std::iter::once(String::new()).chain(m.materials.keys().cloned()).collect();
         tb.pick(t("Finish Material"), &mut self.cover_material, &materials);
         tb.group(msg!("Materials"));
@@ -390,6 +486,146 @@ impl StairDraft {
         );
         choose(tb, t("Cut Mark"), &mut self.cut_mark, &CUT_MARKS);
         tb.check_about(t("Tread Numbers"), &mut self.numbers, t("Number each tread in plan, from the bottom up."));
+        // Tread Return ticked or not for a nosing a profile draws, whose length it then has.
+        if let Some(on) = self.returned.take()
+            && let Some((_, _, _, typed, original)) = fields.iter_mut().find(|f| f.1 == "nosing_return")
+        {
+            *typed = m.field(if on { trim::nosing(m, &kind).reach().max(1.0) } else { 0.0 });
+            original.edited = true;
+        }
+    }
+}
+
+impl StairDraft {
+    /// The Nosing and Cove group: a side view of a step, then each piece's profile, size and material. A piece drawn by a
+    /// profile family shows its size as that profile has it.
+    fn nosing_and_cove(
+        &mut self,
+        tb: &mut Table,
+        m: &Model,
+        name: &str,
+        kind: &StairType,
+        materials: &[String],
+        size: &mut dyn FnMut(&mut Table, &str, &str, &str),
+    ) {
+        tb.group(msg!("Nosing and Cove"));
+        tb.full(|ui| step_picture(ui, m, kind));
+        let profiles = mullion_profiles(m);
+        let out = m.length(trim::nosing(m, kind).reach());
+        let thick = trim::thickness(kind);
+        let usual = |v: f64, or: f64| if v > 0.0 { v } else { or };
+
+        let of_sizes = t("Shaped by Its Sizes");
+        let shared = sharing(m, "stair", name, labelled(&self.nosing_profile));
+        if let Some(work) = tb.family(t("Nosing Profile"), &mut self.nosing_profile, Some(of_sizes), &profiles, shared) {
+            let (n, thick) = (usual(kind.nosing, NOSING), usual(thick, TREAD));
+            let start = profile::nosing_starter(STANDARD, n, thick);
+            self.ask = Some(Ask { row: Slot::Nosing, work, now: labelled(&self.nosing_profile), start });
+        }
+        if self.nosing_profile.is_empty() {
+            choose(tb, t("Nosing Edge"), &mut self.finish_profile, &FINISH_PROFILES);
+            size(tb, "nosing", msg!("Nosing Length"), msg!("How far each tread reaches out over the riser below it."));
+            if self.has_open_side() {
+                size(
+                    tb,
+                    "nosing_return",
+                    msg!("Tread Return"),
+                    msg!("How far each tread stands out past an open side, its nosing carried round that end. 0 for flush."),
+                );
+            }
+        } else {
+            tb.shown(t("Nosing Length"), &out);
+            // The profile says how far; whether it goes round an open side is still the type's.
+            if self.has_open_side() {
+                let was = kind.nosing_return > 0.0;
+                let mut on = was;
+                tb.check_about(
+                    t("Tread Return"),
+                    &mut on,
+                    t("The nosing's profile is carried round the end of each tread at an open side."),
+                );
+                if on != was {
+                    self.returned = Some(on);
+                }
+            }
+        }
+        let same = t("Same as Tread").to_string();
+        or_same(tb, t("Nosing Material"), &mut self.nosing_material, &same, materials);
+
+        let shared = sharing(m, "stair", name, labelled(&self.cove_profile));
+        if let Some(work) = tb.family(t("Cove Profile"), &mut self.cove_profile, Some(of_sizes), &profiles, shared) {
+            let c = usual(kind.nosing_cove, COVE);
+            let start = profile::cove_starter(STANDARD, c);
+            self.ask = Some(Ask { row: Slot::Cove, work, now: labelled(&self.cove_profile), start });
+        }
+        if self.cove_profile.is_empty() {
+            size(
+                tb,
+                "nosing_cove",
+                msg!("Cove Size"),
+                msg!("How high and deep the cove under the nosing is, against the riser. It is returned with the nosing. 0 for none."),
+            );
+        } else {
+            tb.shown(t("Cove Size"), &m.length(trim::cove(m, kind).reach()));
+        }
+        let same = t("Same as Riser").to_string();
+        or_same(tb, t("Cove Material"), &mut self.cove_material, &same, materials);
+    }
+}
+
+/// What a nosing, a tread's thickness and a cove are drawn at where the type has none yet, mm.
+const NOSING: f64 = 25.4;
+const TREAD: f64 = 25.4;
+const COVE: f64 = 19.05;
+
+/// A material row whose first choice, `same`, is another piece's, kept as "".
+fn or_same(tb: &mut Table, label: &str, now: &mut String, same: &str, materials: &[String]) {
+    let options: Vec<String> = std::iter::once(same.to_string()).chain(materials.iter().cloned()).collect();
+    let mut shown = if now.is_empty() { same.to_string() } else { now.clone() };
+    tb.pick(label, &mut shown, &options);
+    *now = if shown == same { String::new() } else { shown };
+}
+
+/// Two treads and the riser between them from the side, at the sizes of `kind`, with its nosing and its cove lit: the front
+/// of the step on the right, as a profile is drawn.
+fn step_picture(ui: &mut Ui, m: &Model, kind: &StairType) {
+    let (r, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 150.0), egui::Sense::hover());
+    let p = ui.painter().with_clip_rect(r);
+    p.rect_filled(r, 4.0, pal().panel);
+    let (nosing, cove) = (trim::nosing(m, kind), trim::cove(m, kind));
+    let thick = trim::thickness(kind).max(3.0);
+    let riser = if kind.riser_cover > 0.0 { kind.riser_cover } else { kind.riser_thickness };
+    let reach = nosing.reach().max(cove.reach());
+    // A step's front, close enough to read the mouldings: some of the tread behind the riser, and of the riser under it.
+    let (back, down) = ((reach * 3.0).max(riser * 2.0).max(60.0), (thick * 2.5).max(cove.reach() * 3.0).max(80.0));
+    let scale = f64::from((r.width() - 24.0).min(420.0)) / (back + reach + 20.0);
+    let scale = scale.min(f64::from(r.height() - 24.0) / down);
+    let across = (back + reach) * scale;
+    let zero = egui::pos2(r.center().x + ((back - across / scale / 2.0) * scale) as f32, r.top() + 12.0);
+    let at = |x: f64, y: f64| zero + egui::vec2((x * scale) as f32, (-y * scale) as f32);
+    let line = egui::Stroke::new(1.0, pal().text);
+    let part = |x0: f64, y0: f64, x1: f64, y1: f64| {
+        let q = egui::Rect::from_two_pos(at(x0, y0), at(x1, y1));
+        p.rect(q, 0.0, pal().muted.gamma_multiply(0.35), line, egui::StrokeKind::Middle);
+    };
+    if riser > 0.0 {
+        part(-riser, -thick, 0.0, -down - 40.0);
+    }
+    part(-back - 200.0, -thick, 0.0, 0.0);
+    for section in [&cove, &nosing] {
+        for (ring, ears) in section.outlines() {
+            let points: Vec<egui::Pos2> =
+                ring.iter().map(|&(x, y)| at(x, if std::ptr::eq(section, &cove) { y - thick } else { y })).collect();
+            let mut fill = egui::Mesh::default();
+            for q in &points {
+                fill.colored_vertex(*q, pal().accent.gamma_multiply(0.45));
+            }
+            for e in ears {
+                fill.add_triangle(e[0] as u32, e[1] as u32, e[2] as u32);
+            }
+            p.add(fill);
+            p.add(egui::Shape::closed_line(points, egui::Stroke::new(1.4, pal().accent)));
+        }
     }
 }
 
@@ -559,7 +795,9 @@ fn rules(ui: &mut Ui, rows: &mut [Rule], units: Units, code: &str) {
                     Holds::Degrees => "°",
                     Holds::Number => "",
                 };
-                ui.add_enabled(rule.on[side], TextEdit::singleline(&mut rule.typed[side]).desired_width(64.0).hint_text(hint));
+                let on = rule.on[side];
+                let field = ui.add_enabled(on, TextEdit::singleline(&mut rule.typed[side]).desired_width(64.0).hint_text(hint));
+                field.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, on, name.clone()));
             }
             ui.end_row();
         }

@@ -346,6 +346,9 @@ impl BimApp {
         ed.name = loading.name.clone();
         ed.original = Some(loading.name.clone());
         self.reveal_family(&loading.name);
+        if let Some(doc) = loading.after.doc() {
+            self.picker_drawn(doc, &loading.name, ed.types.get(ed.picked).map(|(n, _)| n.as_str()));
+        }
         ed.document.refused = None;
         ed.saved_as(ed.draft());
         if let Some(d) = &ed.adaptive {
@@ -372,11 +375,17 @@ impl BimApp {
         self.family_decided = Some(std::mem::take(&mut loading.decided));
         if made {
             self.reveal_family(&loading.name);
+            // Loaded for a dialog's row, it is picked there and not taken by the Component tool.
+            if self.picker_loaded(&loading.name) {
+                return;
+            }
             if let Some(f) = self.session.model.families.get(&loading.name) {
                 let first = f.types.keys().next().cloned().unwrap_or_default();
                 self.component = Some((loading.name, first));
             }
         }
+        // Refused, it isn't the row's; nor is the next file loaded.
+        self.picker_load = None;
     }
 
     /// Several projects open: Load into Project asks which project takes the family, then loads it there. Cancel, the
@@ -499,6 +508,7 @@ impl BimApp {
             });
         });
         if cancel || (chosen.is_none() && r.should_close()) {
+            self.picker_load = None;
             return;
         }
         let Some(i) = chosen else {

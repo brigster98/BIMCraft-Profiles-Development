@@ -220,10 +220,15 @@ impl BimApp {
     /// The name a new blank family takes: "Family1", "Family2" and so on, the first that neither an open document nor the
     /// project has.
     pub(crate) fn next_family_name(&self) -> String {
+        self.free_family_name("Family", 1)
+    }
+
+    /// `base` with the first number from `from` that makes it a name neither an open document nor the project has.
+    pub(crate) fn free_family_name(&self, base: &str, from: usize) -> String {
         let taken = |n: &str| {
             self.session.model.families.contains_key(n) || self.families.iter().any(|d| d.ed.as_ref().is_some_and(|ed| ed.title() == n))
         };
-        (1..).map(|k| format!("Family{k}")).find(|n| !taken(n)).unwrap_or_else(|| "Family".into())
+        (from..).map(|k| format!("{base}{k}")).find(|n| !taken(n)).unwrap_or_else(|| base.into())
     }
 
     /// The view the active family tab shows, made the document's own, and the other way round: a view the document went to

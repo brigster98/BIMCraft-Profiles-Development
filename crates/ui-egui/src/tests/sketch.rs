@@ -1127,6 +1127,9 @@ fn edit_boundary_opens_ready_to_pick_a_line_and_a_new_floor_ready_to_draw() {
     let sk = h.state().sketch.as_ref().unwrap();
     assert_eq!((sk.picked.iter().copied().collect::<Vec<_>>(), sk.lines.len()), (vec![south], 4));
     press(&mut h, "Cancel Edit Mode");
+    h.state_mut().selection.clear();
+    h.state_mut().tab = Tab::Architecture;
+    h.run();
     press(&mut h, "Floor");
     assert!(matches!(h.state().tool, Tool::SketchLine(_)));
 }

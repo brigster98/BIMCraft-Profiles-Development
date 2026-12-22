@@ -3,6 +3,7 @@
 //! Every change to the project is a `family` command, so it's checked, and undone, like any other.
 
 mod association;
+pub(crate) mod cad_dialog;
 pub(crate) mod clipboard;
 pub(crate) mod code_window;
 pub(crate) mod connector_marks;
@@ -14,6 +15,7 @@ mod drag_move;
 pub(crate) mod edit_label;
 pub(crate) mod exists;
 mod extrusion;
+pub(crate) use extrusion::LinesOf;
 mod find_replace;
 pub(crate) mod handle_params;
 pub(crate) mod handles3d;
@@ -730,6 +732,11 @@ pub(crate) struct FamilyEditor {
     purging: Option<purge::Purging>,
     /// Annotate > Find/Replace, open.
     find_replace: Option<find_replace::FindReplace>,
+    /// Insert > Import CAD's dialog, open on a drawing: what each of its layers becomes.
+    pub(crate) cad_dialog: Option<cad_dialog::CadDialog>,
+    /// A profile's outline lines picked one by one (Modify | Lines takes those), with the selection they were picked into:
+    /// once the selection is another, the outline is taken whole again (`picked_outline_lines`).
+    outline_picks: Option<(Vec<select_box::Picked>, Vec<bimcraft_core::ids::Guid>)>,
     pub(crate) nested_instances: Vec<bimcraft_core::family::NestedInstance>,
     /// Create > Component, on: the nested family and type a click places.
     pub(crate) placing: Option<(String, String)>,
@@ -820,6 +827,8 @@ pub(crate) struct Asked {
     pub(crate) save_in_place: bool,
     pub(crate) favorite: bool,
     pub(crate) load: bool,
+    /// Insert > Import CAD: a DXF asked for and exploded into the draft, as its profile's lines (true) or symbolic lines.
+    pub(crate) import_cad: Option<bool>,
     /// The document's own Undo and Redo, done when the frame ends.
     pub(crate) undo: bool,
     pub(crate) redo: bool,
@@ -931,6 +940,8 @@ impl FamilyEditor {
             nested: f.nested.clone(),
             purging: None,
             find_replace: None,
+            cad_dialog: None,
+            outline_picks: None,
             nested_instances: f.nested_instances.clone(),
             placing: None,
             into_host: false,
@@ -1140,6 +1151,23 @@ impl FamilyEditor {
                    "forms": [block(["-Width / 2", "-Width / 2 + 50"], ["-Wall Thickness / 2", "Wall Thickness / 2"], ["0", "Height"]),
                              block(["Width / 2 - 50", "Width / 2"], ["-Wall Thickness / 2", "Wall Thickness / 2"], ["0", "Height"]),
                              block(["-Width / 2 + 50", "Width / 2 - 50"], ["-20", "20"], ["0", "Height - 50"])]})
+        } else if category == Category::Baluster {
+            // A square base, a turning of its own length, and a square top that takes up what is left of the Height a railing
+            // gives it.
+            let points = [
+                ["0", "Base"],
+                ["Width * 0.45", "Base"],
+                ["Width * 0.25", "Base + Turning / 2"],
+                ["Width * 0.45", "Base + Turning"],
+                ["0", "Base + Turning"],
+            ];
+            let ends = points.iter().zip(points.iter().cycle().skip(1));
+            let mut turning: Vec<Value> = ends.map(|(a, b)| json!({"start": a, "end": b})).collect();
+            turning.push(json!({"start": ["0", "Base"], "end": ["0", "Base + Turning"], "axis": true}));
+            let square = |from: &str, to: &str| block(["-Width / 2", "Width / 2"], ["-Width / 2", "Width / 2"], [from, to]);
+            json!({"category": category, "parameters": [length("Width", 45.0), length("Base", 200.0), length("Turning", 450.0), length("Height", 860.0)],
+                   "types": {"Standard": {}},
+                   "forms": [square("0", "Base"), {"plane": "xz", "sketch": turning, "from": 0, "to": 360}, square("Base + Turning", "Height")]})
         } else {
             let (width, depth) = (size(1000.0, 36.0), size(600.0, 24.0));
             let name = if feet { format!("{} x {}", units.with_unit(width), units.with_unit(depth)) } else { "1000 x 600".into() };
@@ -1161,7 +1189,7 @@ impl FamilyEditor {
     }
 
     /// The family as typed, or the first thing that isn't what it should be.
-    fn family(&self) -> Result<Family, String> {
+    pub(crate) fn family(&self) -> Result<Family, String> {
         let parameters: Vec<Parameter> = self.params.iter().filter(|p| !p.derived).map(ParamText::parameter).collect::<Result<_, _>>()?;
         let own: BTreeMap<&str, Holds> =
             parameters.iter().filter(|p| !p.instance && p.formula.is_none()).map(|p| (p.name.as_str(), p.kind)).collect();
@@ -1292,6 +1320,7 @@ impl FamilyEditor {
             }
             // A label's part that says nothing shows its Sample Value here, as Revit's Family Editor does.
             scratch.samples = true;
+            stand_alone(&mut scratch);
             m.families.insert(name.to_string(), scratch);
             // A material the project hasn't, a plain stand-in, so the family is still drawn and can be mended (#608).
             m.adopt_materials();
@@ -1343,6 +1372,14 @@ pub(super) fn missing_materials(base: &Model, f: &Family) -> Option<String> {
     })
 }
 
+/// A baluster or a newel, which a project stands only in a railing, as the generic model its document's scratch project places
+/// on its own; any other family as it is.
+pub(super) fn stand_alone(f: &mut Family) {
+    if f.category == Category::Baluster {
+        f.category = Category::Generic;
+    }
+}
+
 /// `place`, the `component` command's parameters putting family `f`'s axes' zero at its `at` and `offset` (none: its Default
 /// Elevation) in the document's scratch project, moved so the family's insertion point, its origin, is where its origin is
 /// drawn (O1): so its forms stand where its planes are.
@@ -1382,7 +1419,7 @@ pub(super) fn ghosted(f: &Family, values: &BTreeMap<String, bimcraft_core::famil
 }
 
 /// The categories a family may be of, in the order they're offered.
-pub(crate) const CATEGORIES: [Category; 24] = [
+pub(crate) const CATEGORIES: [Category; 26] = [
     Category::Furniture,
     Category::Casework,
     Category::Plumbing,
@@ -1403,8 +1440,10 @@ pub(crate) const CATEGORIES: [Category; 24] = [
     Category::Site,
     Category::Lighting,
     Category::Generic,
+    Category::Profile,
     Category::Door,
     Category::Window,
+    Category::Baluster,
     Category::Annotation,
     Category::TitleBlock,
 ];
@@ -1431,6 +1470,17 @@ fn category_typed(ctx: &Context, picked: Category) -> Option<Category> {
     ctx.data_mut(|d| d.insert_temp(id, (word, now)));
     CATEGORIES.into_iter().find(|c| crate::lang::fold_case(&category_label(*c)).starts_with(&sought))
 }
+
+/// The templates a new profile starts from, as Revit's New Family offers its profile templates: the core's
+/// [`bimcraft_core::family::PROFILE_TEMPLATES`], their names marked for translation. Profile alone is blank.
+pub(crate) const PROFILE_TEMPLATES: [&str; 6] = [
+    msg!("Profile"),
+    msg!("Profile - Hosted"),
+    msg!("Profile - Mullion"),
+    msg!("Profile - Rail"),
+    msg!("Profile - Reveal"),
+    msg!("Profile - Stair Nosing"),
+];
 
 /// What a paper family's one view (its plan) goes by in its tab, its title and the Project Browser.
 pub(crate) fn paper_view_name(c: Category) -> &'static str {
@@ -1464,6 +1514,7 @@ pub(crate) fn category_label(c: Category) -> String {
         Category::Annotation => msg!("Generic Annotation"),
         Category::TitleBlock => msg!("Title Blocks"),
         Category::Profile => msg!("Profiles"),
+        Category::Baluster => msg!("Balusters and Newels"),
     })
     .to_string()
 }
@@ -2036,6 +2087,10 @@ impl BimApp {
 
     /// Open the Family Editor on a new family of `category`: "Family1", "Family2" and so on.
     pub(crate) fn new_family(&mut self, category: Category) {
+        if category == Category::Profile {
+            self.new_profile(PROFILE_TEMPLATES[0]);
+            return;
+        }
         let mut editor = FamilyEditor::blank(category);
         // A title block starts on the open project's standard: its paper, border and title box.
         if category == Category::TitleBlock
@@ -2046,6 +2101,24 @@ impl BimApp {
         }
         editor.name = self.next_family_name();
         self.open_family_document(editor, None);
+    }
+
+    /// Open the Family Editor on a new profile family from `template` (one of [`PROFILE_TEMPLATES`]): its notes on the centre
+    /// planes and no outline, as the core's `template` makes it.
+    pub(crate) fn new_profile(&mut self, template: &str) {
+        let Ok(family) = bimcraft_core::family::profile::template_family(template) else { return };
+        let mut editor = FamilyEditor::of(t("New Family"), &family);
+        editor.original = None;
+        editor.name = self.next_family_name();
+        self.open_family_document(editor, None);
+    }
+
+    /// `f` open in a document of its own as a new family called `name`, on its type `ty`.
+    pub(crate) fn open_new_family(&mut self, name: &str, f: &Family, ty: Option<&str>) -> tabs::DocId {
+        let mut editor = FamilyEditor::of(name, f);
+        editor.original = None;
+        editor.picked = ty.and_then(|ty| editor.types.iter().position(|(n, _)| n == ty)).unwrap_or(0);
+        self.open_family_document(editor, None)
     }
 
     /// The start page's New Family and Open Family: the document over the page, which comes back when it closes unless a
@@ -2124,6 +2197,24 @@ impl BimApp {
                     if row.double_clicked() {
                         ok = true;
                     }
+                    // Profiles go on to their templates, under the category: Profile alone is blank.
+                    if c == Category::Profile && picked == c {
+                        for template in PROFILE_TEMPLATES {
+                            let row = ui
+                                .horizontal(|ui| {
+                                    ui.add_space(18.0);
+                                    ui.selectable_label(self.new_profile_template == template, t(template))
+                                })
+                                .inner;
+                            if row.clicked() {
+                                self.new_profile_template = template;
+                            }
+                            if row.double_clicked() {
+                                self.new_profile_template = template;
+                                ok = true;
+                            }
+                        }
+                    }
                 }
             });
             crate::popup::footer(ui, |ui| {
@@ -2136,7 +2227,11 @@ impl BimApp {
         if ok {
             self.new_family_dialog = None;
             let home = self.home.shown;
-            self.new_family(picked);
+            if picked == Category::Profile {
+                self.new_profile(self.new_profile_template);
+            } else {
+                self.new_family(picked);
+            }
             if home {
                 self.family_from_start_page();
             }
@@ -2259,6 +2354,10 @@ impl BimApp {
             self.family_manage(&mut ed, m);
         }
         let base = Arc::clone(&self.session.model);
+        if ask.import_cad.is_some() {
+            let dialog = rfd::AsyncFileDialog::new().add_filter(t("DXF drawing"), &["dxf"]);
+            self.ask_file(ctx, dialog, false, move |app, path| app.open_cad_dialog(doc, path));
+        }
         let Asked {
             capture: capture_context,
             place: place_adaptive,
@@ -2585,7 +2684,7 @@ mod tests {
     #[test]
     fn a_new_family_is_one_that_builds_and_the_commands_params_rename_and_drop_types() {
         let m = Model::new("x");
-        for category in [Category::Furniture, Category::Door, Category::Window] {
+        for category in [Category::Furniture, Category::Door, Category::Window, Category::Baluster] {
             let ed = FamilyEditor::blank(category);
             let family = ed.family().unwrap();
             assert!(family.check(&|name| m.materials.contains_key(name)).is_ok(), "{category:?}");
