@@ -3,9 +3,9 @@
 
 BIMCraft can now hang fascias and gutters on a roof's eaves, but nothing models the soffit, the board that closes the underside of the overhang between the fascia and the wall. Today it has to be faked with a floor or a ceiling, which doesn't follow the roof or the walls and doesn't schedule as a soffit.
 
-This PR adds roof soffits the way Revit has them. A soffit is its own element, sketched in a plan like a floor. Its boundary can be drawn, or picked from the roof's edges and the walls' faces. Picked lines lock to what they were picked on, and the lock is shown as a padlock in the sketch that a click opens or shuts. A soffit has a layered soffit type, a level and a Height Offset From Level that sets its underside, and it can slope along a slope arrow.
+This PR adds roof soffits. A soffit is its own element, sketched in a plan like a floor. Its boundary can be drawn, or picked from the roof's edges and the walls' faces. Picked lines lock to what they were picked on, and the lock is shown as a padlock in the sketch that a click opens or shuts. A soffit has a layered soffit type, a level and a Height Offset From Level that sets its underside, and it can slope along a slope arrow.
 
-The payoff is that an eave can be modelled the way Revit users do it: the fascia, the gutter, and the soffit run back from the fascia to the wall. When the roof or the walls move, the soffit follows them.
+The payoff is that an eave can be modelled as it's built: the fascia, the gutter, and the soffit run back from the fascia to the wall. When the roof or the walls move, the soffit follows them.
 
 Draft, stacked on #945 (Roof: Gutter, draft). The fascia it builds on is now in `main` (batch 19). The diff here includes #945's gutter commits until that merges, so please review it after #945.
 
@@ -14,14 +14,14 @@ Draft, stacked on #945 (Roof: Gutter, draft). The fascia it builds on is now in 
 - **The element** (`Element::Soffit`, `soffit.rs`): a slab with an outline, openings, a sketch, a level, an `offset`, a `slope` and an `arrow`, plus `locks`, which pair each locked line with its roof edge or wall face. It has an id and a GUID like every element.
 - **The command** `soffit {sketch | loops | boundary + openings, level?, type?, offset?, slope?, arrow?, picked?}`:
   - `sketch`: drawn lines, as for a floor.
-  - `loops`: Revit's Pick Roof Edges and Pick Walls, each loop a list of picks (`{roof, edge}`, `{wall, face?}` or a drawn line). Each pick becomes the line it lies on, trimmed to meet the next.
+  - `loops`: Pick Roof Edges and Pick Walls, each loop a list of picks (`{roof, edge}`, `{wall, face?}` or a drawn line). Each pick becomes the line it lies on, trimmed to meet the next.
   - `picked`: with `sketch`, the lines that lock, each by number or with what it was picked on (`{line, roof, edge}` or `{line, wall, face?}`).
-- **Locks, as Revit's.** Only picked lines lock, and only when they lie along a roof's edge or a wall's face. A line locks to the roof edge or wall face it was picked on, never to another roof whose edge only lines up with it (two wings with their eaves on one line). A line named by number only locks to the edge or face it lies on and overlaps most. After every command (`soffit::keep`, run by the engine) each locked line moves onto its host where the host is now, and its neighbours stretch to meet it, so the soffit follows the roof and walls it was picked on. Undo takes both back together.
+- **Locks.** Only picked lines lock, and only when they lie along a roof's edge or a wall's face. A line locks to the roof edge or wall face it was picked on, never to another roof whose edge only lines up with it (two wings with their eaves on one line). A line named by number only locks to the edge or face it lies on and overlaps most. After every command (`soffit::keep`, run by the engine) each locked line moves onto its host where the host is now, and its neighbours stretch to meet it, so the soffit follows the roof and walls it was picked on. Undo takes both back together.
   - A roof whose footprint is drawn again takes each lock to the edge its line still lies along, even when the outline starts from another corner, and otherwise to the edge's new number (`fascia::remap_edges`).
   - A copied or pasted soffit keeps a lock only while its line still lies along the host. Otherwise it locks to what it lies along now (the roof copied with it) or lets go. It is never pulled back to the original roof.
   - A deleted host leaves its line where it was, unlocked.
   - `modify {locks}` and `edit_boundary {picked, unlocked}` lock and unlock lines.
-- **Height Offset From Level sets the underside**, as Revit 2027 does (checked there: a 4" soffit at 10'-0" has its bottom face at 10'-0"). The top is the type's thickness above it, measured plumb across the slope.
+- **Height Offset From Level sets the underside** (a 4" soffit at 10'-0" has its bottom face at 10'-0"). The top is the type's thickness above it, measured plumb across the slope.
 - **Slope**: `slope` in degrees along a slope `arrow`, or a sketch line with `defines_slope`. The slope is capped at ±75°, as a roof's is.
 - **Soffit types** (`types.soffit`, `type {category: soffit}`): layered like floor types. A new project has `Soffit - 19mm`, a 3/4" board.
 - **Drawn**:
@@ -48,8 +48,6 @@ Draft, stacked on #945 (Roof: Gutter, draft). The fascia it builds on is now in 
   - There is an original Soffit icon at 16 and 32 px.
 - **The sketch ribbon** (Mode first, a Draw gallery, a Set Offset panel for Pick Walls, and no Overhang box for a sketched roof) is in its own PR, stacked on this one.
 - **Docs**: `docs/areas/levels-walls-roofs.md` (the soffit paragraph), ROADMAP and the module map.
-
-Clean-room: the behaviour comes from Autodesk's public help pages and from checks the author made in Revit 2027. No Autodesk content is copied, including the tooltips, which are our own wording.
 
 Left out: Room Bounding, Join Geometry with walls and roofs, locks on curved walls or curved lines, and picking in the 3D view.
 
