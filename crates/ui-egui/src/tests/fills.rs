@@ -541,6 +541,45 @@ fn a_shape_with_a_hole_is_painted_round_it() {
     assert!(!covers(at(P2(2450.0, 3100.0))), "past the region");
 }
 
+/// Screenshots for a look (not a check) of drawn tiles on the canvas and in the Fill Patterns dialog, light and dark:
+/// `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui drawn_tile_shots -- --ignored`.
+#[test]
+#[ignore]
+fn drawn_tile_shots() {
+    let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    let slate = |x: f64, y: f64| {
+        json!({"kind": "fill", "color": [205, 205, 205], "outline": [
+        {"points": [[x, y], [x + 560.0, y + 10.0], [x + 550.0, y + 360.0], [x + 10.0, y + 350.0]], "closed": true}]})
+    };
+    let edge = |x: f64, y: f64| {
+        json!({"kind": "line", "pen": 4, "curve": {
+        "points": [[x, y], [x + 560.0, y + 10.0], [x + 550.0, y + 360.0], [x + 10.0, y + 350.0]], "closed": true}})
+    };
+    let stones = json!({"repeat": {"kind": "grid", "across": [600, 0], "up": [200, 400]}, "marks": [slate(20.0, 20.0), edge(20.0, 20.0)]});
+    let scales = json!({"repeat": {"kind": "grid", "across": [400, 0], "up": [200, 200]}, "marks": [
+        {"kind": "line", "pen": 3, "curve": {"start": [0, 200], "end": [400, 200], "arc": 180}}]});
+    for (name, dark) in [("light", false), ("dark", true)] {
+        let mut h = super::software::drawn(BOX, crate::style::Profile::Rev, dark, false);
+        let s = &mut h.state_mut().session;
+        for (pattern, tile, x) in [("Stones", &stones, 300), ("Fish Scale", &scales, 2700)] {
+            s.execute("fill_pattern", &json!({"name": pattern, "target": "model", "tile": tile})).unwrap();
+            s.execute("filled_region_type", &json!({"name": pattern, "foreground": pattern})).unwrap();
+            let c = [[x, 300], [x + 2200, 300], [x + 2200, 2700], [x, 2700]];
+            let sketch: Vec<_> = (0..4).map(|i| json!([c[i], c[(i + 1) % 4]])).collect();
+            s.execute("filled_region", &json!({"sketch": sketch, "type": pattern})).unwrap();
+        }
+        let save = |h: &mut Harness<BimApp>, what: &str| {
+            h.run();
+            h.render().unwrap().save(std::path::Path::new(&folder).join(format!("{what}-{name}.png"))).unwrap();
+        };
+        save(&mut h, "canvas");
+        annotation(&mut h, "Fill Patterns");
+        press(&mut h, "New Pattern");
+        save(&mut h, "dialog");
+    }
+}
+
 #[test]
 fn escape_while_picking_brings_the_dialog_back_and_nothing_picked_says_so() {
     let mut h = app(BOX);
