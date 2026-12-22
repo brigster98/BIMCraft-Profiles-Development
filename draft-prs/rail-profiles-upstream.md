@@ -11,11 +11,11 @@ The payoff: one profile drawn once shapes every rail of that kind, and changing 
 
 ## What changes
 
-- `RailPart.profile: Option<RailProfile>` (`{family, type}`), Revit's rail Profile. Without it a rail is the rectangle or
+- `RailPart.profile: Option<RailProfile>` (`{family, type}`), the rail's Profile. Without it a rail is the rectangle or
   circle it always was.
-- Placement, as Revit's: the profile's origin sits at the rail's `height` on the rail's line (plus its `offset`), its x
-  across the railing to the left of its line, its y up. Revit's stock rail profiles are drawn hanging from their origin,
-  so their top lands on the height (checked in Revit 2027: a 2" circle on a 3'-0" rail has its top at 3'-0"). A profile
+- Placement: the profile's origin sits at the rail's `height` on the rail's line (plus its `offset`), its x
+  across the railing to the left of its line, its y up. Rail profiles are usually drawn hanging from their origin,
+  so their top lands on the height (a 2" circle on a 3'-0" rail has its top at 3'-0"). A profile
   drawn below or above its origin hangs below or stands above the height, and the railing type's `height` is then the
   top of its highest rail as placed.
 - The outline's box is the rail's width and depth (`railings::profiled`), so balusters and panels that go up to the rail
@@ -59,7 +59,7 @@ A railing whose top rail is a profile family.
 
 ![The rail in section](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/rails/rail-section.png)
 
-The profile hangs from the rail's Height at its origin, as Revit's stock rail profiles do.
+The profile hangs from the rail's Height at its origin.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
