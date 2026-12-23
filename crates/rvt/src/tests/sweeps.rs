@@ -161,6 +161,12 @@ fn a_sweep_off_its_face_short_of_its_ends_comes_in_so() {
     assert_eq!((s.height, s.offset, s.start_offset, s.end_offset), (2400.0, 25.0, 600.0, 1200.0), "{s:?}");
 }
 
+/// How many profile families the import made: those a new project hasn't, which starts with its fascias' and gutters'.
+fn brought(i: &bimcraft_core::import::Imported) -> usize {
+    let new = Model::new("");
+    i.model.families.iter().filter(|(name, f)| f.category == Category::Profile && !new.families.contains_key(*name)).count()
+}
+
 #[test]
 fn a_mirrored_sweep_of_a_profile_already_made_is_that_profile_flipped_and_an_unnamed_one_is_named_by_its_id() {
     let (mut p, m, wall) = project();
@@ -185,8 +191,7 @@ fn a_mirrored_sweep_of_a_profile_already_made_is_that_profile_flipped_and_an_unn
     assert_eq!((a.profile.as_str(), a.flip), ("Cornice", false));
     assert_eq!((b.profile.as_str(), b.flip, b.offset), ("Cornice", true, 150.0), "{b:?}");
     assert_eq!(c.profile, "Revit sweep profile 302");
-    let profiles = i.model.families.values().filter(|f| f.category == Category::Profile).count();
-    assert_eq!(profiles, 2);
+    assert_eq!(brought(&i), 2);
 }
 
 #[test]
@@ -209,7 +214,7 @@ fn a_sweep_whose_shape_its_rebuilt_sweep_isnt_comes_in_as_its_shape_with_the_rea
     assert!(notes.contains("isn't rebuilt as a wall sweep, its host wall isn't named"), "{notes}");
     assert!(notes.contains("comes in with its shape"), "{notes}");
     // No profile family is left over from the one that fell back.
-    assert!(i.model.families.values().all(|f| f.category != Category::Profile), "{:?}", i.model.families.keys().collect::<Vec<_>>());
+    assert_eq!(brought(&i), 0, "{:?}", i.model.families.keys().collect::<Vec<_>>());
 }
 
 #[test]
