@@ -15,7 +15,7 @@ So an occupant load, a finish schedule or a hardware set is a table, a pick and 
 - **Formulas know their units.** Each keeps the units it was written in. One from an older file keeps its old meaning, and the `schedule` command's reply warns where that would mislead. `calculate: shown` (the default for new schedules) adds up the numbers as printed; `exact` uses the unrounded ones.
 - **One schedule on many sheets**, once on each.
 - **Mark and Comments** on more kinds of elements (not yet in planting schedules), and **Level** and **Elevation from Level** for what is placed. A door or window put in on an upper floor of a two-story wall belongs to that floor.
-- **Sill Height is always above the door's or window's level**, whatever the wall's base is set to, and moving a wall's base leaves its doors and windows where they stand, where the wall still holds them.
+- **Sill Height is always above the door's or window's level**, whatever the wall's base is set to, and moving a wall's base leaves its doors and windows where they stand; one the wall no longer reaches goes onto its base, and comes down with it again. A sill typed under the wall's base is refused, with the lowest the wall takes. `door` and `window` reply with the level and the sill they got.
 - A level can be marked as not a story.
 - **Only what the plans show.** A schedule can list what the plans on its own sheet show, or what plans you choose show, crop included.
 - **Key Tables** (`key_table`, `key_table_import`, `key_table_export`; Manage > Key Tables): typing, Tab, Enter and arrows, copy and paste as tab-separated text, CSV and .xlsx in and out, "Used by" that selects what picks a row. Renaming a row, a column or a table is followed by what names it. Insert from File brings the table along.
@@ -40,10 +40,10 @@ So an occupant load, a finish schedule or a hardware set is a table, a pick and 
 
 On the newest commit:
 
-- Desktop, whole suite: all pass but `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too. One test that expected the old sill rule was corrected and passes run by itself.
-- Core integration tests, 391: all pass.
+- Core library tests: 4,912 passed, 18 ignored, none failed. The hostile sweep: all 8 parts passed.
+- Core integration tests: 392 passed.
+- Desktop, whole suite, on the commit before: 3,137 passed, 17 ignored, 2 failed. One was a dormer's window, which the newest commit fixes; that test and the roof and sill tests pass on it. The other is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too.
 - Clippy with Rust 1.100, `cargo fmt --check`, `cargo i18n check`: clean.
-- Core library tests and the hostile sweep are running on it. On the commit before it, 4,912 library tests passed and none failed.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
