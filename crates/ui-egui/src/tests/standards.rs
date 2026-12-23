@@ -97,3 +97,40 @@ fn ok_in_a_type_dialog_changes_the_type_and_the_elements_it_was_opened_for_as_on
     h.state_mut().run("undo", json!({}));
     assert_eq!((h.state().session.model.level_types.clone(), of(&h)), (types, own));
 }
+
+#[test]
+fn a_duplicate_edited_and_given_to_the_selection_is_one_undo_step_for_a_wall_and_for_a_component() {
+    // A wall's type, one of a category; a component's, one of a family.
+    let table = r#"family {"name": "Undo Box", "category": "furniture", "parameters": [{"name": "Width", "value": 1000}], "types": {"A": {}}, "forms": [{"profile": [[0, 0], ["Width", 0], ["Width", 500], [0, 500]], "to": 500}]}
+component {"family": "Undo Box", "type": "A", "at": [3000, 3000]}"#;
+    for (of, field_name, typed) in [("wall", "Thickness", "77"), ("component", "Width", "1234")] {
+        let mut h = app(&format!("{BOX}\n{table}"));
+        let id = ids(&h, of)[0];
+        h.state_mut().selection = vec![id];
+        h.run();
+        let was = field(&h, id, "type");
+        press(&mut h, "Edit Type");
+        press(&mut h, "Duplicate…");
+        type_into(&mut h, "New type", "Mine");
+        press(&mut h, "Create");
+        let made = std::sync::Arc::clone(&h.state().session.model);
+        let steps = h.state().session.history().len();
+        let node = h.query_all_by_role_and_label(Role::TextInput, field_name).next().unwrap();
+        node.scroll_to_me();
+        node.focus();
+        h.run();
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        h.query_all_by_role_and_label(Role::TextInput, field_name).next().unwrap().type_text(typed);
+        h.run();
+        press(&mut h, "OK");
+        assert!(h.state().type_dialog.is_none() && h.state().family_dialog.is_none(), "{of}: {}", h.state().status.text);
+        assert_eq!(field(&h, id, "type"), json!("Mine"), "{of}");
+        let now = std::sync::Arc::clone(&h.state().session.model);
+        assert!(now.types != made.types || now.families != made.families, "{of}: the type changed");
+        assert_eq!(h.state().session.history().len(), steps + 1, "{of}: one undo step");
+        h.state_mut().run("undo", json!({}));
+        assert_eq!(field(&h, id, "type"), was, "{of}");
+        let back = std::sync::Arc::clone(&h.state().session.model);
+        assert!(back.types == made.types && back.families == made.families, "{of}: undone together");
+    }
+}
