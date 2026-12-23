@@ -472,6 +472,8 @@ pub struct Canvas {
     level: Option<Id>,
     /// The model point under the cursor.
     pub cursor: Option<P2>,
+    /// What the view drawn last could not draw as asked (`Drawing::notes`) and the status line has said.
+    said: Vec<String>,
     /// Whether the pointer was over a view that takes Tab itself (the plan, a section or the 3D view) last frame.
     pub(crate) over_view: bool,
     /// The pointer this frame, in points on the screen, and the typed angle last seen with the base it was typed from
@@ -573,6 +575,7 @@ impl Default for Canvas {
             room: 0.0,
             level: None,
             cursor: None,
+            said: Vec::new(),
             over_view: false,
             pointer: Cell::new(None),
             typed_angle: RefCell::new(None),
@@ -2964,6 +2967,9 @@ impl BimApp {
             }
             self.drawing.armed = true;
             self.drawing.selected = true;
+        }
+        if !self.passive {
+            self.say_undrawn(&Arc::clone(&d.drawing).notes);
         }
         let c = &mut self.canvas;
         // How near the cursor a dimension's reference line must be, mm.
@@ -5654,6 +5660,24 @@ impl BimApp {
                 }
             }
             Err(e) => self.status = Status { text: t(&e).into(), error: true, folders: Vec::new() },
+        }
+    }
+
+    /// What a view could not draw as asked (a pattern of too many lines at this scale), in the status line: once, when the line has
+    /// nothing else to say, and gone from it when the view draws it, zoomed in or changed.
+    pub(crate) fn say_undrawn(&mut self, notes: &[String]) {
+        if self.canvas.said.is_empty() && notes.is_empty() {
+            return;
+        }
+        if self.canvas.said.contains(&self.status.text) && !notes.contains(&self.status.text) {
+            self.status = Status::default();
+        }
+        self.canvas.said.retain(|n| notes.contains(n));
+        if self.status.text.is_empty()
+            && let Some(note) = notes.iter().find(|n| !self.canvas.said.contains(n))
+        {
+            self.status = Status { text: note.clone(), error: false, folders: Vec::new() };
+            self.canvas.said.push(note.clone());
         }
     }
 

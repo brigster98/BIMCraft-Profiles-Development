@@ -196,8 +196,8 @@ impl Frame {
     /// Where a face's pattern starts, the one place that says it: across, from the project's zero, so walls in line share their
     /// joints; up, from the project's zero too, so courses are level round corners, but for a roof from the face's eave (its
     /// lowest point), so its first course starts there and faces with eaves at one height meet along their hips. A wall may say
-    /// where, `start`: a point in plan, the height of its base, and how far up from that.
-    fn of(tris: &[[P3; 3]], roof: bool, start: Option<(P2, f64, f64)>) -> Option<Frame> {
+    /// either itself, `told`: a point in plan, and a height.
+    fn of(tris: &[[P3; 3]], roof: bool, told: (Option<P2>, Option<f64>)) -> Option<Frame> {
         let tri = tris.first()?;
         let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
         let len = dot(n, n).sqrt();
@@ -209,8 +209,8 @@ impl Frame {
         let across = [-n[1] / level, n[0] / level, 0.0];
         let up = cross(normal, across);
         let zero = if roof { tris.iter().flatten().map(|p| p[2]).fold(f64::INFINITY, f64::min) } else { 0.0 };
-        let (at, zero, rise) = start.unwrap_or((P2(0.0, 0.0), zero, 0.0));
-        let from = dot(up, tri[0]) - (tri[0][2] - zero) / up[2] + rise;
+        let (at, zero) = (told.0.unwrap_or(P2(0.0, 0.0)), told.1.unwrap_or(zero));
+        let from = dot(up, tri[0]) - (tri[0][2] - zero) / up[2];
         let f = Frame { across, up, normal, from, side: across[0] * at.0 + across[1] * at.1, off: dot(normal, tri[0]) };
         [f.from, f.side, f.off].iter().all(|v| v.is_finite()).then_some(f)
     }
@@ -224,18 +224,15 @@ impl Frame {
     }
 }
 
-/// Where wall `w` says the pattern on its face of `tris` starts: the point in plan, its base, and how far up from that.
-fn told(m: &Model, w: &Wall, tris: &[[P3; 3]]) -> Option<(P2, f64, f64)> {
-    if w.pattern_start.is_none() {
-        return None;
-    }
-    let tri = tris.first()?;
+/// Where wall `w` says the pattern on its face of `tris` starts: at a point in plan, at a height, at both or at neither.
+fn told(m: &Model, w: &Wall, tris: &[[P3; 3]]) -> (Option<P2>, Option<f64>) {
+    let Some(tri) = tris.first().filter(|_| !w.pattern_start.is_none()) else { return (None, None) };
     let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
     let along = (w.end - w.start).unit();
     // Its exterior is to its left.
     let side = if along.cross(P2(n[0], n[1])) > 0.0 { Side::Exterior } else { Side::Interior };
-    let at = w.pattern_start.of(side)?;
-    Some((w.start + along * at.0, m.own_base(w), at.1))
+    let at = w.pattern_start.of(side).unwrap_or_default();
+    (at.0.map(|a| w.start + along * a), at.1.map(|up| m.own_base(w) + up))
 }
 
 /// The fill pattern of lines wall `id` shows on `side`, the one in front where there are two.
@@ -411,7 +408,7 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
         let of = m.elements.get(s.owner);
         let start = match of {
             Some(Element::Wall(w)) => told(m, w, &s.tris),
-            _ => None,
+            _ => (None, None),
         };
         let Some(frame) = Frame::of(&s.tris, matches!(of, Some(Element::Roof(_))), start) else { continue };
         let Some(window) = window(&frame, &cam) else { continue };

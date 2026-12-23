@@ -360,8 +360,8 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// would leave the line out and draw them straight. A file without one needs no step.
 /// 22 also: a drafting fill pattern may say which way it runs in a cut (`FillPattern::cut`); an earlier build of 22 would leave that
 /// out and run it on through corners, as every pattern ran.
-/// 22 also: a wall may say where the patterns on its sides start (`Wall::pattern_start`); an earlier build of 22 would leave that
-/// out and start them at the project's zero.
+/// 22 also: a wall may say where the patterns on its sides start (`Wall::pattern_start`), along it, up it or both; an earlier build of
+/// 22 would leave that out and start them at the project's zero.
 pub const FORMAT: u32 = 22;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;

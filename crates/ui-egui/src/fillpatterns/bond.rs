@@ -28,6 +28,12 @@ fn size(units: Units, x: f64) -> String {
     inches.strip_prefix("0 ").unwrap_or(inches).to_string()
 }
 
+/// [`size`] with its unit, for a sentence.
+fn told_size(units: Units, x: f64) -> String {
+    let shown = size(units, x);
+    if units.imperial() { shown } else { format!("{shown} {}", units.name()) }
+}
+
 /// The page: the bond as typed, and the pattern's name.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct BondForm {
@@ -36,6 +42,8 @@ pub(super) struct BondForm {
     pub name: String,
     /// The name offered last: while it is what `name` says, the numbers name it again.
     offered: String,
+    /// The last pattern the numbers made.
+    good: Option<FillPattern>,
     kind: Kind,
     length: String,
     height: String,
@@ -122,6 +130,7 @@ impl BondForm {
             row: None,
             name: String::new(),
             offered: String::new(),
+            good: None,
             kind: b.kind,
             length: exact[0].0.clone(),
             height: exact[1].0.clone(),
@@ -217,7 +226,11 @@ impl BondForm {
         // The room a refusal and its button take, kept always, so that nothing moves under the pointer as numbers are typed.
         let room = 2.0 * ui.text_style_height(&TextStyle::Body) + ui.spacing().interact_size.y + 2.0 * ui.spacing().item_spacing.y;
         ui.add_space((top + room - ui.cursor().top()).max(0.0) + 4.0);
-        preview(ui, made.as_ref().ok(), units);
+        if let Ok(p) = &made {
+            self.good = Some(p.clone());
+        }
+        // While what is typed makes no bond, the last that was one, faint, rather than an empty window.
+        preview(ui, self.good.as_ref(), made.is_err(), units);
         ui.label(
             RichText::new(t(if self.round && self.kind.coursed() {
                 msg!("The rings go round the center of what is filled, or one set on it.")
@@ -256,21 +269,21 @@ impl BondForm {
             });
             ui.end_row();
 
-            ui.label(t("Laid in:"));
+            ui.label(t("Bond:"));
             let was = self.kind;
             let c = ComboBox::from_id_salt("bond-kind").selected_text(called(self.kind)).width(190.0).height(260.0).show_ui(ui, |ui| {
                 for k in Kind::ALL {
                     ui.selectable_value(&mut self.kind, k, called(k)).on_hover_text(said(k));
                 }
             });
-            named(c.response.on_hover_text(said(self.kind)), Role::ComboBox, msg!("Laid in"));
+            named(c.response.on_hover_text(said(self.kind)), Role::ComboBox, msg!("Bond"));
             if self.kind != was {
                 // A herringbone's 45 and boards' 90 are each their own.
                 self.turned = 0.0;
             }
             match self.kind {
                 Kind::Running => {
-                    ui.label(t("Each starts on by:"));
+                    ui.label(t("Each course shifts by:"));
                     self.shifts(ui);
                 }
                 Kind::Common => {
@@ -333,11 +346,11 @@ impl BondForm {
                     .on_hover_text(t("Round a center, a course to each ring: a round patio, a well"));
                 ui.end_row();
                 if self.round {
-                    ui.label(t("First ring starts:"));
+                    ui.label(t("First ring at:"));
                     text(
                         ui,
                         &mut self.inner,
-                        msg!("First ring starts"),
+                        msg!("First ring at"),
                         t("How far from the center the first ring starts: 0, as near it as three units go round"),
                     );
                     ui.checkbox(&mut self.stop, t("Stop after:")).on_hover_text(t("How many rings; unchecked, as many as fill the area"));
@@ -374,7 +387,7 @@ impl BondForm {
                     self.other = true;
                 }
             });
-            c.response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, t("Each starts on by")));
+            c.response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, t("Each course shifts by")));
             if self.other {
                 let r = ui.add(DragValue::new(&mut self.shift).range(0.0..=99.0).speed(0.5).max_decimals(1).suffix("%"));
                 r.widget_info(|| WidgetInfo::labeled(Role::SpinButton, true, t("Percent of a unit")));
@@ -401,8 +414,8 @@ fn squares(b: Option<&Bond>) -> String {
 
 /// What the numbers make: a unit with its joint, and three courses, which brick is checked by.
 pub(super) fn coursing(b: &Bond, units: Units) -> String {
-    let (long, high) = (size(units, b.length + b.joint), size(units, b.height + b.joint));
-    let three = size(units, 3.0 * (b.height + b.joint));
+    let (long, high) = (told_size(units, b.length + b.joint), told_size(units, b.height + b.joint));
+    let three = told_size(units, 3.0 * (b.height + b.joint));
     match b.kind {
         Kind::Courses => tf("Repeats every {}; 3 courses = {}.", &[&high, &three]),
         Kind::Herringbone | Kind::Basketweave => tf("A unit and its joint are {} x {}.", &[&long, &high]),
@@ -413,8 +426,8 @@ pub(super) fn coursing(b: &Bond, units: Units) -> String {
 /// How tall the preview is.
 const HEIGHT: f32 = 230.0;
 
-/// The pattern on the canvas's paper, one unit outlined and measured; in rings, their first few.
-fn preview(ui: &mut Ui, p: Option<&FillPattern>, units: Units) {
+/// The pattern on the canvas's paper (`faint`, washed out: no longer what is asked), one unit outlined and measured; in rings, their first few.
+fn preview(ui: &mut Ui, p: Option<&FillPattern>, faint: bool, units: Units) {
     let (rect, r) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
     r.widget_info(|| WidgetInfo::labeled(Role::Image, true, t("Pattern preview")));
     let (paper, ink) = (crate::canvas::color(PAPER), crate::canvas::color(Rgb(0, 0, 0)));
@@ -445,7 +458,10 @@ fn preview(ui: &mut Ui, p: Option<&FillPattern>, units: Units) {
     let placed = Placed { center: Some(P2(0.0, 0.0)), ..Placed::default() };
     let drawn = Ready::new(&shown, 1.0, 0.1 / px, false).drawn(std::slice::from_ref(&ring), (lo, hi), 40_000, placed);
     super::paint_drawn(&painter, &drawn.unwrap_or_default(), at, ink);
-    if laid.is_some() {
+    if faint {
+        painter.rect_filled(rect, 0.0, paper.gamma_multiply(0.75));
+    }
+    if laid.is_some() || faint {
         return;
     }
     let accent = pal().accent;

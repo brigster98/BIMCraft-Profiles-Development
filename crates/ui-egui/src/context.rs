@@ -85,6 +85,8 @@ pub(crate) enum Action {
     Unpin,
     /// The centre of the rings a fill pattern goes round in, worked out from the outline again.
     ResetPatternCenter,
+    /// Where a wall's surface patterns start, set with Align, back to the project's zero.
+    ResetPatternStart,
     /// The fill pattern of the element selected to follow a line picked next; run the other way; or straight again.
     FollowLine,
     ReverseFollowed,
@@ -137,9 +139,10 @@ impl Action {
             Action::Pin => msg!("Pin"),
             Action::Unpin => msg!("Unpin"),
             Action::ResetPatternCenter => msg!("Reset Pattern Center"),
+            Action::ResetPatternStart => msg!("Reset Pattern Start"),
             Action::FollowLine => msg!("Pattern Follows a Line"),
             Action::ReverseFollowed => msg!("Reverse Pattern's Line"),
-            Action::LayStraight => msg!("Pattern Straight Again"),
+            Action::LayStraight => msg!("Pattern Stops Following"),
             Action::EditDimensionReferences => msg!("Edit Dimension References"),
             Action::SelectAlongGrid => msg!("Select Along Grid"),
             Action::Cut => msg!("Cut to Clipboard"),
@@ -339,6 +342,9 @@ impl BimApp {
             if !self.ring_centers_set().is_empty() {
                 groups.push(vec![Item::new(Action::ResetPatternCenter, true)]);
             }
+            if !self.pattern_starts_set().is_empty() {
+                groups.push(vec![Item::new(Action::ResetPatternStart, true)]);
+            }
             if self.follower().is_some() {
                 let mut items = vec![Item::new(Action::FollowLine, true)];
                 if self.followed().is_some() {
@@ -410,6 +416,7 @@ impl BimApp {
             Action::Delete => self.delete(),
             Action::PickNewHost => self.start_rehost(),
             Action::ResetPatternCenter => self.reset_ring_centers(),
+            Action::ResetPatternStart => self.reset_pattern_starts(),
             Action::FollowLine => self.set_tool(Tool::FollowLine),
             Action::ReverseFollowed => self.reverse_followed(),
             Action::LayStraight => self.lay_straight(),

@@ -353,10 +353,11 @@ impl BimApp {
             self.cut.drawn.as_ref().filter(|(g, m, v, f, _)| {
                 *g == self.cut.generation && *v == id && (self.cut.mode.0 || (Arc::ptr_eq(m, &model) && *f == view))
             });
-        let d = match kept {
-            Some((.., d)) => Arc::clone(d),
-            None => Arc::new(render::Drawing::new(view)),
-        };
+        let drawn = kept.map(|(.., d)| Arc::clone(d));
+        if let Some(d) = drawn.as_ref().filter(|_| !self.passive) {
+            self.say_undrawn(&d.notes);
+        }
+        let d = drawn.unwrap_or_else(|| Arc::new(render::Drawing::new(view)));
         let displayed = self.cut.shown.as_ref().filter(|(_, v, ..)| *v == id);
         let displaying = displayed.is_some();
         let (source, source_ppp) = displayed

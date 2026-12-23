@@ -100,4 +100,18 @@ impl BimApp {
             self.run("modify", json!({"ids": ids, "pattern_center": null}));
         }
     }
+
+    /// The walls selected whose surface patterns start where Align set them to.
+    pub(crate) fn pattern_starts_set(&self) -> Vec<Id> {
+        let m = &self.session.model;
+        self.selection.iter().copied().filter(|id| m.wall(*id).is_some_and(|w| !w.pattern_start.is_none())).collect()
+    }
+
+    /// Reset Pattern Start: those walls' patterns from the project's zero again.
+    pub(crate) fn reset_pattern_starts(&mut self) {
+        let ids = self.pattern_starts_set();
+        if !ids.is_empty() {
+            self.run("modify", json!({"ids": ids, "pattern_start": null}));
+        }
+    }
 }

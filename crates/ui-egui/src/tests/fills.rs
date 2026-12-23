@@ -647,14 +647,14 @@ fn a_drawn_tile_is_laid_in_rings_in_its_preview_and_redefined_as_it_was() {
     make(&mut h);
     assert!(h.query_by_label_contains("marks, repeating a tile").is_some(), "{}", h.state().status.text);
     pick(&mut h, Role::RadioButton, "In rings");
-    assert!(h.query_by_label_contains("in rings").is_some());
+    assert!(h.query_by_label_contains("in the first ring").is_some());
     assert!(h.query_by_label("Copies in each ring").is_none(), "by size, there is no number to give");
     choose(&mut h, "Copies", "Same in every ring (rays)");
     assert!(h.query_by_label("Copies in each ring").is_some());
     // A length that is none is said, and OK waits.
-    type_into(&mut h, "First ring starts", "far");
+    type_into(&mut h, "First ring at", "far");
     assert!(h.query_by_label_contains("is not a length").is_some());
-    type_into(&mut h, "First ring starts", "1500");
+    type_into(&mut h, "First ring at", "1500");
     assert!(h.query_by_label_contains("is not a length").is_none());
     press(&mut h, "OK");
     assert!(h.query_by_label_contains("Drawn tile in rings").is_some());
@@ -700,7 +700,7 @@ detail_line {"start": [2700, 1500], "end": [2800, 1200]}"#
     make(&mut h);
     assert!(h.query_by_label_contains("marks, repeating a tile").is_some(), "{}", h.state().status.text);
     pick(&mut h, Role::RadioButton, "Scattered");
-    assert!(h.query_by_label_contains("3 drawings found (each ringed), of 4 marks in all").is_some());
+    assert!(h.query_by_label_contains("Found 3 shapes, circled below, made of 4 lines").is_some());
     let scatter =
         |h: &Harness<BimApp>| h.state().session.model.fill_patterns["Pattern 1"].tile.as_ref().unwrap().scatter().unwrap().clone();
     // A length that is none is said, and OK waits; the old one back, it is worked out again.
@@ -711,7 +711,7 @@ detail_line {"start": [2700, 1500], "end": [2800, 1200]}"#
     press(&mut h, "Another Arrangement");
     pick(&mut h, Role::CheckBox, "Whole at the edges");
     press(&mut h, "OK");
-    assert_eq!(h.query_all_by_label_contains("Scattered, 3 drawings").count(), 2, "it and the starter Planting");
+    assert_eq!(h.query_all_by_label_contains("Scattered, 3 shapes").count(), 2, "it and the starter Planting");
     press(&mut h, "OK");
     let made = scatter(&h);
     assert_eq!(
@@ -722,7 +722,7 @@ detail_line {"start": [2700, 1500], "end": [2800, 1200]}"#
     annotation(&mut h, "Fill Patterns");
     press(&mut h, "Pattern 1: Redefine");
     make(&mut h);
-    assert!(h.query_by_label_contains("3 drawings found").is_some(), "{}", h.state().status.text);
+    assert!(h.query_by_label_contains("Found 3 shapes").is_some(), "{}", h.state().status.text);
     press(&mut h, "OK");
     press(&mut h, "OK");
     assert_eq!(scatter(&h), made);
@@ -755,7 +755,7 @@ fn a_bond_is_made_by_size_edited_and_undone() {
     type_into(&mut h, "Joint", "10");
     assert!(named(&h).starts_with("Running 215") && named(&h).contains("x 65"), "{}", named(&h));
     assert!(h.query_by_label_contains("3 courses = 225").is_some(), "the coursing those make");
-    choose(&mut h, "Laid in", "Flemish");
+    choose(&mut h, "Bond", "Flemish");
     assert!(named(&h).starts_with("Flemish 215"), "{}", named(&h));
     type_into(&mut h, "Bond name", "House Brick");
     type_into(&mut h, "Height", "50");
@@ -777,7 +777,7 @@ fn a_bond_is_made_by_size_edited_and_undone() {
     // Edited, by a bond that has a height that fits: its button types it. The name stays.
     annotation(&mut h, "Fill Patterns");
     press(&mut h, "House Brick: Edit Bond");
-    choose(&mut h, "Laid in", "Basketweave");
+    choose(&mut h, "Bond", "Basketweave");
     h.get_by_label_contains("Make the height").click();
     h.run();
     press(&mut h, "OK");
@@ -833,7 +833,7 @@ fn a_refusal_moves_nothing_on_the_bond_page_and_every_common_size_has_its_word()
     assert_eq!(at(&h), before);
     type_into(&mut h, "Joint", "10");
     type_into(&mut h, "Height", "50");
-    choose(&mut h, "Laid in", "Basketweave");
+    choose(&mut h, "Bond", "Basketweave");
     let before = at(&h);
     h.get_by_label_contains("Make the height").click();
     h.run();
@@ -892,15 +892,15 @@ fn bond_shots() {
         press(&mut h, "New Pattern");
         press(&mut h, "Bond");
         save(&mut h, "running");
-        choose(&mut h, "Laid in", "Herringbone");
+        choose(&mut h, "Bond", "Herringbone");
         press(&mut h, "Turned 45°");
         save(&mut h, "herringbone");
-        choose(&mut h, "Laid in", "Basketweave");
+        choose(&mut h, "Bond", "Basketweave");
         save(&mut h, "basketweave");
-        choose(&mut h, "Laid in", "English");
+        choose(&mut h, "Bond", "English");
         press(&mut h, "In rings");
         save(&mut h, "rings");
-        choose(&mut h, "Laid in", "Courses");
+        choose(&mut h, "Bond", "Courses");
         type_into(&mut h, "Exposure", "4\"");
         type_into(&mut h, "Joint", "0");
         save(&mut h, "courses");
@@ -941,7 +941,7 @@ fn ring_shots() {
         pick(&mut h, Role::RadioButton, "In rings");
         save(&mut h, "dialog");
         choose(&mut h, "Copies", "Same in every ring (rays)");
-        type_into(&mut h, "First ring starts", "12000");
+        type_into(&mut h, "First ring at", "12000");
         save(&mut h, "dialog-rays");
     }
 }
@@ -1319,14 +1319,15 @@ elevation {"facing": "south", "name": "South"}"#;
     let align = |h: &mut Harness<BimApp>, to: P2, line: P2| {
         h.state_mut().set_tool(Tool::Align(None));
         h.run();
-        for q in [to, line] {
+        for (q, asked) in [(to, "Pick what a wall's pattern lines up with"), (line, "Pick the line of a wall's pattern")] {
+            assert!(h.state().prompt().starts_with(asked), "{}", h.state().prompt());
             let q = at(h, q);
             click_at(h, q);
         }
     };
     let starts = |h: &Harness<BimApp>| {
         let m = &h.state().session.model;
-        walls.iter().filter_map(|w| m.wall(*w)?.pattern_start.exterior).map(|p| p.1.round()).collect::<Vec<f64>>()
+        walls.iter().filter_map(|w| m.wall(*w)?.pattern_start.exterior).filter_map(|p| Some(p.1?.round())).collect::<Vec<f64>>()
     };
     // The course at 2100 onto the detail line at 2050; the bar's tick starts on, so the whole house goes.
     align(&mut h, P2(1500.0, 2050.0), P2(3000.0, 2100.0));
@@ -1342,4 +1343,36 @@ elevation {"facing": "south", "name": "South"}"#;
     align(&mut h, P2(1500.0, 2050.0), P2(3500.0, 1900.0));
     assert!(h.state().status.error, "{}", h.state().status.text);
     assert!(matches!(h.state().tool, Tool::Align(Some(_))), "still picking");
+    // Put back from the wall's own menu, which offers it to no wall that has no start.
+    h.state_mut().set_tool(Tool::Modify);
+    h.state_mut().selection = walls.clone();
+    assert_eq!(h.state().pattern_starts_set().len(), 1);
+    h.state_mut().act(crate::context::Action::ResetPatternStart);
+    assert!(starts(&h).is_empty() && h.state().pattern_starts_set().is_empty(), "{}", h.state().status.text);
+}
+
+#[test]
+fn a_pattern_too_dense_to_draw_is_said_once_and_no_longer_when_it_draws() {
+    let mut h = app(r#"fill_pattern {"name": "Fine", "target": "model", "lines": [{"angle": 0, "spacing": 200, "dashes": [2, -2]}]}
+filled_region_type {"name": "Fine", "foreground": "Fine"}
+filled_region {"sketch": [[[0, 0], [30000, 0]], [[30000, 0], [30000, 30000]], [[30000, 30000], [0, 30000]], [[0, 30000], [0, 0]]], "type": "Fine"}"#);
+    let region = ids(&h, "region")[0];
+    let said = format!("the fill pattern of element {region} has more lines");
+    assert!(h.state().status.text.starts_with(&said) && !h.state().status.error, "{}", h.state().status.text);
+    // Said once: what comes after it isn't written over.
+    h.state_mut().status = crate::Status { text: "Saved".into(), error: false, folders: Vec::new() };
+    h.run();
+    h.state_mut().status = crate::Status::default();
+    h.run();
+    assert_eq!(h.state().status.text, "");
+    // Taken away and put back, it is said again, and goes when the pattern can be drawn.
+    h.state_mut().run("fill_pattern", json!({"name": "Fine", "lines": [{"angle": 0, "spacing": 5000}]}));
+    h.run();
+    h.state_mut().run("undo", json!({}));
+    h.state_mut().status = crate::Status::default();
+    h.run();
+    assert!(h.state().status.text.starts_with(&said), "{}", h.state().status.text);
+    h.state_mut().session.execute("fill_pattern", &json!({"name": "Fine", "lines": [{"angle": 0, "spacing": 5000}]})).unwrap();
+    h.run();
+    assert_eq!(h.state().status.text, "");
 }

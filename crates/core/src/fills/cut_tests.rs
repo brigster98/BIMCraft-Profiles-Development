@@ -150,3 +150,43 @@ fn only_a_drafting_pattern_says_which_way_it_runs_and_a_file_keeps_it() {
     }
     assert!(FillPattern { target: Target::Model, cut: Cut::View, ..Default::default() }.check("x").is_err());
 }
+
+#[test]
+fn along_runs_up_a_wall_in_a_section_from_its_face_so_two_walls_show_it_alike() {
+    // Two walls 733 mm apart, no whole number of the pattern's lines.
+    let two = |cut: &str| {
+        let (mut s, mut ids) = walls(cut, &[0.0]);
+        let w = json!({"points": [[0, 733], [3000, 733]], "type": "Lean 400"});
+        ids.push(run(&mut s, "wall", w)["ids"][0].as_u64().unwrap());
+        let section = run(&mut s, "section", json!({"start": [1500, -2000], "end": [1500, 2000]}))["id"].as_u64().unwrap();
+        (s, ids, section)
+    };
+    let view = View { angle: 0.0, scale: 0.2, cx: 2366.0, cy: 1500.0, width: 1000, height: 1000 };
+    let above = View { cx: 1500.0, cy: 366.0, ..view };
+    // The middles of the lines `d` draws of `id`, moved back by `by` px.
+    let middles = |d: &Drawing, id: u64, by: P2| {
+        let mut out: Vec<P2> = (d.prims.iter().zip(&d.owners))
+            .filter(|(_, o)| **o == Some(id))
+            .filter_map(|(p, _)| match p {
+                Prim::Line { pts, width, .. } if *width < d.width(Pen(4)) && pts.len() == 2 => {
+                    let mid = P2(f64::from(pts[0].0 + pts[1].0), f64::from(pts[0].1 + pts[1].1)) * 0.5 - by;
+                    let (x, y) = (pts[0].0 - pts[1].0, pts[0].1 - pts[1].1);
+                    (x.hypot(y) > 30.0).then_some(mid)
+                }
+                _ => None,
+            })
+            .collect();
+        out.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.total_cmp(&b.0)));
+        out
+    };
+    let alike = |a: &[P2], b: &[P2]| !a.is_empty() && a.len() == b.len() && a.iter().zip(b).all(|(p, q)| p.dist(*q) < 0.1);
+    for (cut, lean, same) in [("along", 120, true), ("readable", 120, true), ("through", 30, false)] {
+        let (s, ids, section) = two(cut);
+        let d = crate::render::section(&s.model, section, view);
+        assert_eq!((leans(&d, ids[0]), leans(&d, ids[1])), (vec![lean], vec![lean]), "{cut}");
+        let on = 733.0 * view.scale;
+        assert_eq!(alike(&middles(&d, ids[0], P2(0.0, 0.0)), &middles(&d, ids[1], P2(on, 0.0))), same, "{cut} in a section");
+        let d = crate::render::draw(&s.model, s.model.levels()[0].0, above);
+        assert_eq!(alike(&middles(&d, ids[0], P2(0.0, 0.0)), &middles(&d, ids[1], P2(0.0, -on))), same, "{cut} in a plan");
+    }
+}

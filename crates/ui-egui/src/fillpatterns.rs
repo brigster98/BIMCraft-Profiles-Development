@@ -697,10 +697,10 @@ fn on_canvas([r, g, b]: [u8; 3]) -> Color32 {
 fn cut_pick(ui: &mut Ui, i: usize, cut: &mut Cut, label: String) {
     let word = |c: Cut| {
         t(match c {
-            Cut::Through => msg!("On through corners"),
-            Cut::Along => msg!("Along the element"),
-            Cut::View => msg!("Square to the view"),
-            Cut::Readable => msg!("Along, kept upright"),
+            Cut::Through => msg!("Aligned to project"),
+            Cut::Along => msg!("Turns with each wall"),
+            Cut::View => msg!("Aligned to view"),
+            Cut::Readable => msg!("Turns, kept upright"),
         })
     };
     let tip = |c: Cut| {
@@ -727,7 +727,7 @@ fn cut_pick(ui: &mut Ui, i: usize, cut: &mut Cut, label: String) {
 fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<FileAsk> {
     ui.add(
         egui::Label::new(t(
-            "Families of parallel lines, drawn tiles, or bonds: drafting ones mm on paper, the same at any scale; model ones mm in the building.",
+            "Drafting patterns are sized on paper and look the same at any scale. Model patterns are sized on the building.",
         ))
         .wrap(),
     );
@@ -788,8 +788,8 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                         (Repeat::Grid { .. }, _) => msg!("Drawn tile, {} marks"),
                         (Repeat::Rings(_), 1) => msg!("Drawn tile in rings, {} mark"),
                         (Repeat::Rings(_), _) => msg!("Drawn tile in rings, {} marks"),
-                        (Repeat::Scatter(_), 1) => msg!("Scattered, {} drawing"),
-                        (Repeat::Scatter(_), _) => msg!("Scattered, {} drawings"),
+                        (Repeat::Scatter(_), 1) => msg!("Scattered, {} shape"),
+                        (Repeat::Scatter(_), _) => msg!("Scattered, {} shapes"),
                     };
                     tf(said, &[&n.to_string()])
                 } else {
@@ -1306,19 +1306,14 @@ fn made_preview(ui: &mut Ui, made: &Made, of: Option<&str>, units: Units, repeat
     };
     ui.label(RichText::new(head).strong());
     let families = made.pattern.lines.len().to_string();
-    let (w, h) = (units.length(made.tile.0), units.length(made.tile.1));
+    let (w, h) = (units.with_unit(made.tile.0), units.with_unit(made.tile.1));
     let laid = tile.and_then(Tile::rings);
     let strewn = tile.and_then(Tile::scatter);
     ui.label(match (tile, laid) {
-        (Some(x), None) if strewn.is_some() => scatter::said(made, x, units),
-        (Some(x), Some(r)) => {
-            let n = x.marks.len();
-            let said = if n == 1 {
-                msg!("{} mark in rings {} deep. A copy drawn {} long comes out {} in the first ring.")
-            } else {
-                msg!("{} marks in rings {} deep. A copy drawn {} long comes out {} in the first ring.")
-            };
-            tf(said, &[&n.to_string(), &h, &w, &units.length(r.length(0.0))])
+        (Some(x), None) if strewn.is_some() => scatter::said(made, x),
+        (Some(_), Some(r)) => {
+            let first = units.with_unit(r.length(0.0));
+            tf("Rings are {} deep. A tile {} long is stretched to {} in the first ring.", &[&h, &w, &first])
         }
         (Some(x), None) => {
             let n = x.marks.len();

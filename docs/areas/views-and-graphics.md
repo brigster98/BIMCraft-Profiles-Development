@@ -917,20 +917,22 @@ A pattern with no lines, no tile and no bond is solid: ask `FillPattern::is_soli
 - **The line left behind.** An outline edited afterwards doesn't take the line along. If it came from the outline and no longer lies on it,
   a warning says so (`along::stale`), in `info`, in the reply of the command that did it (`patterns_left`) and in the window's status line, and picking the edge again mends it. On the desktop (`follow_line.rs`) Follow a Line is on the
   Modify tab's Pattern panel, in the right-click menu and at Pattern Follows in Properties: the line under the cursor lights, and a click takes it, from the end nearer the
-  click; a click on nothing, or Esc, leaves the tool with the element still selected. Reverse and Straight Again stand beside it, and
+  click; a click on nothing, or Esc, leaves the tool with the element still selected. Reverse and Stop Following stand beside it, and
   the line followed shows dashed, an arrow at its start, while the element is selected.
 - **Which way it runs in a cut.** `FillPattern::cut` (`fill_pattern`'s `cut`, In a Cut in the dialog), a drafting pattern's: `through`, the
   default, lies on the project's axes in a wall in plan, so one hatch runs on round corners, and along the layer of a roof's slope
-  in a section; `along` turns with each wall in plan too (a curved one by its ends); `view` is square to the view; `readable` is `along`,
-  never upside down. A viewport turned on its sheet turns the view whole, patterns and all. An override's pattern lies as `through` does,
+  in a section; `along` runs with the element however it is cut, along a wall in plan (a curved one by its ends) and up it in a section,
+  its lines starting at the layer's face, so that every wall of a type shows them alike; `view` is square to the view; `readable` is
+  `along`, never upside down. A viewport turned on its sheet turns the view whole, patterns and all. An override's pattern lies as `through` does,
   or as `view`.
 - **Where a wall's pattern starts.** At the project's zero, or where `Wall::pattern_start` says for a side (`fills/start.rs`): mm along from the
-  wall's start end and up from its own base, as its doors and windows are measured, so it goes with the wall when it is moved, turned,
-  copied or raised. Flip, Mirror, Split and Scale carry it, and stretching the start end leaves the joints where they were on the building (`keep`).
-  `align_pattern` sets it from a section or an elevation, and in a plan does what Align does to a floor's pattern. With `joined` a level line
-  takes the walls that carry the pattern on round the corners, end to end at heights they share, so courses still meet; an upright one moves one wall's.
+  wall's start end and up from its own base, either null for the project's zero, as its doors and windows are measured, so it goes with the wall when it is moved, turned,
+  copied or raised. Flip changes the finishes' sides and their starts with them; Mirror, Split and Scale carry it; stretching the start end, or moving the base alone, leaves the joints where they were on the building (`keep`).
+  `align_pattern` sets it from a section or an elevation, and in a plan does what Align does to a floor's pattern. A level line sets
+  the height alone and an upright one the way along. With `joined` a level line sets the height on every face that shows the pattern, of every
+  wall that touches this one, itself or through others (end to end, butting, side by side, above or below), so courses still meet.
   On the desktop it is Align in a section or an elevation: an edge, a level, a grid or a pattern's line first (what the Dimension
-  tool measures to), then the line of the wall's pattern, with And the walls joined to it on the Options Bar. Curved and slanted walls
+  tool measures to), then the line of the wall's pattern, with And the walls joined to it on the Options Bar; Reset Pattern Start, on the right-click menu, puts a wall's back. Curved and slanted walls
   and roofs' faces have no start of their own yet.
 - **In lines only.** A section box's cap is one colour and lines, and a face in an elevation shows its pattern in lines, so solid
   shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,

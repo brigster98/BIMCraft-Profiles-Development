@@ -68,7 +68,7 @@ impl ScatterForm {
         if self.spacing.trim() == self.worked
             && let Some(s) = made.pattern.tile.as_ref().and_then(Tile::scatter)
         {
-            self.worked = units.length(s.spacing);
+            self.worked = units.with_unit(s.spacing);
             self.spacing.clone_from(&self.worked);
         }
     }
@@ -78,7 +78,7 @@ impl ScatterForm {
         Grid::new("pattern-scatter").num_columns(4).spacing(vec2(12.0, 6.0)).show(ui, |ui| {
             ui.label(t("Average spacing:"));
             let r = ui.add_sized(vec2(100.0, 20.0), TextEdit::singleline(&mut self.spacing));
-            let tip = t("How far apart the drawings stand on average. It starts as thick as you drew them");
+            let tip = t("How far apart the shapes stand on average. It starts as close as you drew them");
             named(r.on_hover_text(tip), Role::TextInput, msg!("Average spacing"));
             ui.label(t("Looseness:"));
             let r = ui.add(DragValue::new(&mut self.loose).range(0.0..=100.0).speed(0.5).max_decimals(0).suffix("%"));
@@ -96,9 +96,9 @@ impl ScatterForm {
             named(r.on_hover_text(t("Bigger or smaller than drawn, up to this much")), Role::SpinButton, msg!("Size varies by"));
             ui.end_row();
             ui.checkbox(&mut self.whole, t("Whole at the edges"))
-                .on_hover_text(t("For planting: a drawing the edge runs through is drawn whole or left out, not cut"));
+                .on_hover_text(t("For planting: a shape the edge runs through is drawn whole or left out, not cut"));
             ui.label("");
-            if ui.button(t("Another Arrangement")).on_hover_text(t("The same drawings, scattered another way")).clicked() {
+            if ui.button(t("Another Arrangement")).on_hover_text(t("The same shapes, scattered another way")).clicked() {
                 self.seed = self.seed.wrapping_add(1);
             }
             ui.end_row();
@@ -107,13 +107,13 @@ impl ScatterForm {
 }
 
 /// What the preview says of scattered `tile`, `made`.
-pub(super) fn said(made: &Made, tile: &Tile, units: Units) -> String {
-    let said = if made.drawings == 1 {
-        msg!("{} drawing found (ringed), of {} marks in all, scattered {} apart. Lines that touch are one drawing.")
-    } else {
-        msg!("{} drawings found (each ringed), of {} marks in all, scattered {} apart. Lines that touch are one drawing.")
-    };
-    tf(said, &[&made.drawings.to_string(), &tile.marks.len().to_string(), &units.length(tile.sides().0.0)])
+pub(super) fn said(made: &Made, tile: &Tile) -> String {
+    let (found, lines) = (made.drawings.to_string(), tile.marks.len().to_string());
+    match (made.drawings, tile.marks.len()) {
+        (1, 1) => t("Found 1 shape, circled below, made of 1 line.").to_string(),
+        (1, _) => tf("Found 1 shape, circled below, made of {} lines. Lines that touch count as one shape.", &[&lines]),
+        _ => tf("Found {} shapes, circled below, made of {} lines. Lines that touch count as one shape.", &[&found, &lines]),
+    }
 }
 
 /// Paints the drawings `made` was made of in the left of `rect`, as they were drawn, a ring round each; gives back the rest of

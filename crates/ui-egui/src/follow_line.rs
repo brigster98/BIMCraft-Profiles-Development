@@ -124,8 +124,8 @@ impl BimApp {
                 if big_button(ui, Icon::Flip, msg!("Reverse"), false, tip).clicked() {
                     self.reverse_followed();
                 }
-                let tip = msg!("Straight Again: the pattern no longer follows a line");
-                if big_button(ui, Icon::FillPatterns, msg!("Straight Again"), false, tip).clicked() {
+                let tip = msg!("Stop Following: the pattern runs straight again");
+                if big_button(ui, Icon::FillPatterns, msg!("Stop Following"), false, tip).clicked() {
                     self.lay_straight();
                 }
             }

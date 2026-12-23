@@ -3528,7 +3528,7 @@ pub static ALL: &[Command] = &[
          `pattern_angle`, degrees counter-clockwise (both shown by `elements`); a pattern in rings goes round `pattern_center` [x, y] in \
          place of `pattern_origin`, or, where that is null, round its middle, or what its outline's arcs go round; `pattern_along` has one follow a line instead; to put a pattern line of one on a reference \
          line, `align_pattern` finds the `pattern_origin` that does. A wall's surface patterns start at the project's zero, or where `pattern_start` \
-         {exterior?: [along, up], interior?: [along, up]} says, mm along the wall from its start end and up from its base (null, the project's again); `align_pattern` sets it from an elevation. A sheet's `orientation` is landscape or portrait: \
+         {exterior?: [along, up], interior?: [along, up]} says, mm along the wall from its start end and up from its base (either null, the project's zero there; null for all, the project's again); `align_pattern` sets it from an elevation. A sheet's `orientation` is landscape or portrait: \
          portrait swaps its paper's width and height, and the views on it keep their paper coordinates. A floor's, a \
          ceiling's, a roof's or a shaft's outline it sets is held to what `floor` says of it. For a footprint roof with \
          individual pitches, changing `slope` requires \
@@ -4010,8 +4010,9 @@ pub static ALL: &[Command] = &[
         &[],
         "{id, view?, line: [[x, y], [x, y]], to: [x, y], joined?: true} moves a pattern until its line `line` passes through `to`, across the \
          line only. In a section or an elevation `view`, `id` is a wall and points are along the view's line and up: the pattern on the side \
-         the view sees gets a start of its own (`modify`'s `pattern_start`), which goes with the wall; with `joined`, a level line (a bed \
-         joint) takes the walls that carry the pattern on round the corners with it, so their courses still meet. Else `id` is a filled \
+         the view sees gets a start of its own (`modify`'s `pattern_start`), which goes with the wall: a level line (a bed joint) sets its height, an \
+         upright one how far along; with `joined`, a level line sets the height on every face with this pattern of every wall \
+         touching this one, themselves or through others, beside, above or below, so courses run through. Else `id` is a filled \
          region, a floor or a toposolid, points are plan mm, and its `pattern_origin` moves. Returns `ids` and, of walls, `starts`",
         align_pattern,
     ),
@@ -16482,7 +16483,7 @@ fn flip(s: &mut Session, p: &Value) -> R {
             // Its sweeps stay where they were: on the same face, as far from the same end.
             let length = Axis::of(w).length();
             w.sweeps = w.sweeps.iter().map(|sw| sw.reversed(length, true)).collect();
-            w.pattern_start = w.pattern_start.reversed(length, true);
+            w.pattern_start = w.pattern_start.reversed(length);
         }
     }
     for (id, offset, h, f) in turned {
@@ -28529,7 +28530,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
             if mo.mirror {
                 let length = Axis::of(w).length();
                 w.sweeps = w.sweeps.iter().map(|sw| sw.reversed(length, false)).collect();
-                w.pattern_start = w.pattern_start.reversed(length, false);
+                w.pattern_start = w.pattern_start.reversed(length);
             }
         }
         Element::Grid(g) => (g.start, g.end) = (f(g.start), f(g.end)),
@@ -34333,7 +34334,7 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         (None, Some(tile)) => (pattern.lines, pattern.tile, pattern.bond) = (Vec::new(), Some(tile), None),
         (None, None) => {}
     }
-    match shaped::<crate::fills::Cut>(c, p, "cut", "along, view or readable")? {
+    match shaped::<crate::fills::Cut>(c, p, "cut", "through, along, view or readable")? {
         Some(cut) => pattern.cut = cut,
         // One made a model pattern runs along what is cut, as they all do.
         None if pattern.target == Target::Model => pattern.cut = crate::fills::Cut::Through,
@@ -34369,12 +34370,11 @@ fn align_pattern(s: &mut Session, p: &Value) -> R {
     let &[a, b] = line.as_slice() else { return Err(bad(c, "`line` is two points of a line of the pattern")) };
     let to = point_req(c, p, "to")?;
     let joined = flag(c, p, "joined")?;
-    let view = match p.get("view") {
-        v if absent(v) => None,
-        Some(v) => Some(element_id(c, m, v)?),
-        None => None,
-    };
+    let view = if absent(p.get("view")) { None } else { Some(view_param(c, m, p, false)?) };
     let Some(view) = view.filter(|v| m.plan_level(*v).is_none()) else {
+        if m.wall(id).is_some() {
+            return Err(bad(c, format!("{id} is a wall: give `view`, a section or an elevation that shows its pattern")));
+        }
         let at = m.align_pattern(id, (to, to + (b - a)), (a, b)).map_err(|e| bad(c, e))?;
         match s.model_mut().elements.get_mut(id) {
             Some(Element::FilledRegion(r)) => r.pattern_origin = at,
@@ -34385,13 +34385,15 @@ fn align_pattern(s: &mut Session, p: &Value) -> R {
         return Ok(json!({"ids": [id], "pattern_origin": at}));
     };
     let moved = start::align(m, view, id, (a, b), to, joined).map_err(|e| bad(c, e))?;
-    let ids: Vec<Id> = moved.iter().map(|(id, ..)| *id).collect();
+    // A wall whose two sides moved is one wall.
+    let mut ids: Vec<Id> = moved.iter().map(|(id, ..)| *id).collect();
+    ids.dedup();
     refuse_pinned(c, m, &ids, "align")?;
     let starts: Vec<Value> = moved.iter().map(|(id, side, at)| json!({"id": id, "side": side, "start": at})).collect();
     let m = s.model_mut();
     for (id, side, at) in moved {
         if let Some(Element::Wall(w)) = m.elements.get_mut(id) {
-            w.pattern_start.set(side, Some(at));
+            w.pattern_start.set(side, at);
         }
     }
     Ok(json!({"ids": ids, "starts": starts}))

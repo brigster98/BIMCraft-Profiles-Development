@@ -129,7 +129,7 @@ enum Kind {
     PaperOrientation,
     /// The scope box a grid, a level or a view follows: None or one of the project's, a drop-down.
     ScopeBox,
-    /// The line a fill pattern follows, or none, straight: a button that picks one.
+    /// The line a fill pattern follows, or none, straight; beside it, a button that picks one.
     Follows,
     /// A percent, 0 to 100, on a slider: set once it is let go, one undo step.
     Percent,
@@ -3877,6 +3877,10 @@ impl BimApp {
                     if ids.len() == 1 && first["category"] == "image" && val.is_null() && !flag {
                         continue;
                     }
+                    // A pattern that can follow no line (in rings, scattered) has no row that says it is straight.
+                    if ids.len() == 1 && matches!(kind, Follows) && self.follower().is_none() {
+                        continue;
+                    }
                     if ids.len() == 1 && !relevant(&first, key) || ids.len() > 1 && ON_LINE.contains(&key) {
                         continue;
                     }
@@ -4154,11 +4158,18 @@ impl BimApp {
                             });
                         }
                         Follows => {
-                            let said = if val.is_null() { t("Straight") } else { t("A line") };
-                            let tip = t("Pick the line for the pattern to follow");
-                            if ui.add_enabled(self.follower().is_some(), egui::Button::new(said)).on_hover_text(tip).clicked() {
-                                follow = true;
-                            }
+                            let (said, ask) =
+                                if val.is_null() { (t("Straight"), msg!("Pick Line...")) } else { (t("A line"), msg!("Change...")) };
+                            ui.horizontal(|ui| {
+                                ui.label(said);
+                                let tip = t("Pick the line for the pattern to follow");
+                                if self.follower().is_some() {
+                                    let r = ui.button(t(ask)).on_hover_text(tip);
+                                    // Said whole to screen readers, and whatever the button says.
+                                    r.widget_info(|| WidgetInfo::labeled(Role::Button, true, tip));
+                                    follow |= r.clicked();
+                                }
+                            });
                         }
                         Link => {
                             if let Some(other) = id_of(val)

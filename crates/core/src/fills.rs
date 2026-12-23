@@ -118,6 +118,11 @@ pub enum Cut {
 }
 
 impl Cut {
+    /// Whether it runs with each element.
+    pub fn follows(self) -> bool {
+        matches!(self, Cut::Along | Cut::Readable)
+    }
+
     /// How far a pattern is turned, degrees, in an element that runs at `run` in a view turned `view`, where one that says
     /// nothing is laid at `through`.
     pub fn angle(self, through: f64, run: f64, view: f64) -> f64 {
@@ -144,11 +149,11 @@ struct Stored {
     tile: Option<Tile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     bond: Option<Bond>,
-    #[serde(default, skip_serializing_if = "is_along")]
+    #[serde(default, skip_serializing_if = "runs_through")]
     cut: Cut,
 }
 
-fn is_along(c: &Cut) -> bool {
+fn runs_through(c: &Cut) -> bool {
     *c == Cut::Through
 }
 

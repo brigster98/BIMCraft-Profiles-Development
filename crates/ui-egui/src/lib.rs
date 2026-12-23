@@ -2890,7 +2890,7 @@ impl BimApp {
                 // An outline edited off the line its pattern follows: said now, since nothing on the canvas says why.
                 let left = v["patterns_left"].as_array().is_some_and(|ids| !ids.is_empty());
                 let text = if left {
-                    t("The pattern still follows the outline's old edge: pick the edge again with Follow a Line, or lay it Straight Again.")
+                    t("The pattern still follows the outline's old edge: pick the edge again with Follow a Line, or press Stop Following.")
                 } else {
                     ""
                 };
@@ -8767,7 +8767,7 @@ impl BimApp {
                 Tool::Offset => self.offset_options(ui),
                 Tool::Align(_) if matches!(self.sheet, Sheet::Section(_)) => {
                     ui.checkbox(&mut self.align_joined, t("And the walls joined to it")).on_hover_text(t(
-                        "A level line of the pattern takes the walls that carry it on round the corners with it, so their courses still meet. An upright one moves this wall's alone.",
+                        "A level line of the pattern takes every wall that touches this one with it, so their courses still meet. An upright one moves this wall's alone.",
                     ));
                 }
                 Tool::Component => self.component_options(ui),
@@ -9162,6 +9162,8 @@ impl BimApp {
             (Sheet::Section(_), Tool::SweepReturns { .. } | Tool::SweepWalls { .. } | Tool::FasciaSegments { .. }) => {
                 return msg!("This tool works in 3D views: open one from the Project Browser.");
             }
+            // Align moves a wall's pattern here: its own prompts, below.
+            (Sheet::Section(_), Tool::Align(_)) => {}
             (Sheet::View3D | Sheet::Section(_) | Sheet::Paper(_), _) => {
                 return msg!("This tool works in plan views: open one from the Project Browser.");
             }

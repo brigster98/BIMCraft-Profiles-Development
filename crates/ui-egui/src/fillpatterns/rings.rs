@@ -29,14 +29,14 @@ pub(super) struct RingForm {
 
 impl RingForm {
     pub(super) fn new(units: Units) -> RingForm {
-        RingForm { inner: units.length(0.0), rays: false, count: 12, shift: 0.0, by_size: None, stop: false, rings: 5 }
+        RingForm { inner: units.with_unit(0.0), rays: false, count: 12, shift: 0.0, by_size: None, stop: false, rings: 5 }
     }
 
     /// The form of a pattern that has rings already, its lengths `k` times as long in the view.
     pub(super) fn of(r: &Rings, k: f64, units: Units) -> RingForm {
         let new = RingForm::new(units);
         RingForm {
-            inner: units.length(r.inner * k),
+            inner: units.with_unit(r.inner * k),
             rays: r.count.is_some(),
             count: r.count.unwrap_or(new.count),
             shift: r.shift.filter(|_| r.count.is_some()).unwrap_or(0.0) * 100.0,
@@ -70,20 +70,20 @@ pub(super) fn ask(f: &mut RingForm, ui: &mut Ui) {
             named(r, Role::SpinButton, msg!("Copies in each ring"));
         }
         ui.end_row();
-        ui.label(t("First ring starts:"));
+        ui.label(t("First ring at:"));
         let r = ui.add_sized(vec2(100.0, 20.0), TextEdit::singleline(&mut f.inner));
         named(
             r.on_hover_text(t("How far from the center the first ring starts: 0 fills to the center")),
             Role::TextInput,
-            msg!("First ring starts"),
+            msg!("First ring at"),
         );
         if f.rays {
-            ui.label(t("Each starts on by:"));
+            ui.label(t("Each ring shifts by:"));
             let r = ui.add(DragValue::new(&mut f.shift).range(0.0..=99.0).speed(0.5).max_decimals(0).suffix("%"));
             named(
                 r.on_hover_text(t("How far on from the ring inside it each ring starts, as part of a copy: 50% is like brickwork")),
                 Role::SpinButton,
-                msg!("Each starts on by"),
+                msg!("Each ring shifts by"),
             );
         }
         ui.end_row();
