@@ -398,6 +398,7 @@ pub(crate) fn import(cx: &mut Import, f: &Facts, g: &Gathered) {
                 slant: 0.0,
                 profile: Vec::new(),
                 framing_edits: Vec::new(),
+                pattern_start: Default::default(),
                 imported: None,
                 sweeps: Vec::new(),
             };

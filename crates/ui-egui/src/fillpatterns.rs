@@ -19,7 +19,9 @@ use std::path::Path;
 use bimcraft_core::engine::Session;
 use bimcraft_core::fills::bond::Bond;
 use bimcraft_core::fills::make::{self, How, Made};
-use bimcraft_core::fills::{self, Drawn, FillPattern, FilledRegionType, HatchLine, MAX_SPACING, MIN_SPACING, Placed, Repeat, Target, Tile};
+use bimcraft_core::fills::{
+    self, Cut, Drawn, FillPattern, FilledRegionType, HatchLine, MAX_SPACING, MIN_SPACING, Placed, Repeat, Target, Tile,
+};
 use bimcraft_core::geom::P2;
 use bimcraft_core::model::{Element, Id, Model};
 use bimcraft_core::pen::Pen;
@@ -691,7 +693,33 @@ fn on_canvas([r, g, b]: [u8; 3]) -> Color32 {
     crate::canvas::color(Rgb(r, g, b))
 }
 
-/// The patterns: a row each, its name, drafting or model, a swatch (how many line families it has in its tip), Edit Lines for
+/// Row `i`'s way to run in a cut.
+fn cut_pick(ui: &mut Ui, i: usize, cut: &mut Cut, label: String) {
+    let word = |c: Cut| {
+        t(match c {
+            Cut::Through => msg!("On through corners"),
+            Cut::Along => msg!("Along the element"),
+            Cut::View => msg!("Square to the view"),
+            Cut::Readable => msg!("Along, kept upright"),
+        })
+    };
+    let tip = |c: Cut| {
+        t(match c {
+            Cut::Through => msg!("One hatch from wall to wall in a plan, on the project's axes; along a roof's slope in a section"),
+            Cut::Along => msg!("Turned with each wall it is cut in, in a plan too: insulation"),
+            Cut::View => msg!("Leaning alike in every wall, whichever way it runs: a diagonal hatch"),
+            Cut::Readable => msg!("Turned with what it is cut in, but never upside down"),
+        })
+    };
+    let c = ComboBox::from_id_salt(("fill-cut", i)).selected_text(word(*cut)).width(140.0).show_ui(ui, |ui| {
+        for c in [Cut::Through, Cut::Along, Cut::View, Cut::Readable] {
+            ui.selectable_value(cut, c, word(c)).on_hover_text(tip(c));
+        }
+    });
+    c.response.on_hover_text(tip(*cut)).widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, label.clone()));
+}
+
+/// The patterns: a row each, its name, drafting or model, which way it runs in a cut, a swatch (how many line families it has in its tip), Edit Lines for
 /// one of whole lines or Redefine for one made of lines drawn; Delete; New Pattern (Simple Lines or Custom), Import and Export (what's
 /// asked of the app). A pattern made of lines turned Drafting is the drawing on paper at its view's scale. The list
 /// scrolls in what the window has left over `below` (the dialog's notes and buttons) and the row of buttons under it; when a
@@ -717,7 +745,7 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
     let editor = if d.editing.is_some() { room / 2.0 } else { 0.0 };
     ScrollArea::vertical().max_height(room - editor).show(ui, |ui| {
         Grid::new("fill-patterns").striped(true).num_columns(8).show(ui, |ui| {
-            for h in ["Name", "Type", msg!("Sample"), "", ""] {
+            for h in ["Name", "Type", msg!("In a Cut"), msg!("Sample"), "", ""] {
                 ui.label(RichText::new(t(h)).strong());
             }
             ui.end_row();
@@ -742,6 +770,11 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                     let to = r.pattern.target;
                     r.pattern.target = target;
                     r.pattern = r.pattern.retargeted(to);
+                }
+                if r.pattern.target == Target::Drafting && !r.pattern.is_solid() {
+                    cut_pick(ui, i, &mut r.pattern.cut, tf("{}: In a Cut", &[&who]));
+                } else {
+                    ui.label("");
                 }
                 let tip = if r.pattern.is_solid() {
                     t("Solid Fill").to_string()
@@ -837,8 +870,14 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
         if simple {
             let taken: Vec<&str> = d.live().map(|(_, p)| p.name.as_str()).collect();
             let name = fresh(t("Pattern"), &taken);
-            let pattern =
-                FillPattern { target: Target::Drafting, lines: vec![HatchLine::simple(45.0, 2.0)], drawn: None, tile: None, bond: None };
+            let pattern = FillPattern {
+                target: Target::Drafting,
+                lines: vec![HatchLine::simple(45.0, 2.0)],
+                drawn: None,
+                tile: None,
+                bond: None,
+                cut: Cut::Through,
+            };
             d.patterns.push(PatternRow { was: None, name, pattern });
             d.gone.push(false);
         }
@@ -875,7 +914,7 @@ impl FillPatternsDialog {
                     (None, Some(tile)) => ("tile", json!(tile)),
                     (None, None) => ("lines", json!(p.lines)),
                 };
-                out.push(("fill_pattern", json!({"name": r.name, "target": p.target, key: of, "drawn": p.drawn})));
+                out.push(("fill_pattern", json!({"name": r.name, "target": p.target, "cut": p.cut, key: of, "drawn": p.drawn})));
             }
         }
         // A pattern renamed renames it in the types already: compare what the type holds read through the renames.
@@ -1247,7 +1286,7 @@ impl BimApp {
 }
 
 /// How wide the dialog is: its list's columns, and the row of buttons under them.
-const WIDTH: f32 = 560.0;
+const WIDTH: f32 = 700.0;
 
 /// How many rings the preview of a pattern that goes round in them shows.
 const PREVIEW_RINGS: u32 = 4;

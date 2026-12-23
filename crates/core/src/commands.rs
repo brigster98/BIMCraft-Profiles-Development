@@ -3527,7 +3527,8 @@ pub static ALL: &[Command] = &[
          A filled region's, a floor's or a toposolid's model pattern is set by `pattern_origin` [x, y], plan mm, where its lines start, and \
          `pattern_angle`, degrees counter-clockwise (both shown by `elements`); a pattern in rings goes round `pattern_center` [x, y] in \
          place of `pattern_origin`, or, where that is null, round its middle, or what its outline's arcs go round; `pattern_along` has one follow a line instead; to put a pattern line of one on a reference \
-         line, Model::align_pattern gives the `pattern_origin` that does. A sheet's `orientation` is landscape or portrait: \
+         line, `align_pattern` finds the `pattern_origin` that does. A wall's surface patterns start at the project's zero, or where `pattern_start` \
+         {exterior?: [along, up], interior?: [along, up]} says, mm along the wall from its start end and up from its base (null, the project's again); `align_pattern` sets it from an elevation. A sheet's `orientation` is landscape or portrait: \
          portrait swaps its paper's width and height, and the views on it keep their paper coordinates. A floor's, a \
          ceiling's, a roof's or a shaft's outline it sets is held to what `floor` says of it. For a footprint roof with \
          individual pitches, changing `slope` requires \
@@ -3959,7 +3960,8 @@ pub static ALL: &[Command] = &[
          alone, with no length: siding, shingles, boards); a unit is `length` by `height` with a `joint` (0) between, all mm without the joint; \
          a header is half a unit less half a joint; `turned` turns it, degrees; `joints` is scale (both edges where the joint is 0.5 mm or more on paper, else one line), \
          line or edges; `bed_pen` and `head_pen` (0 to 16) are the pens along the units and at their ends; `round: {inner?, rings?}` lays a course to a ring. One changed keeps what it isn't told. \
-         `lines`, a `tile` and a `bond` take each other's place. A drafting pattern's \
+         `lines`, a `tile` and a `bond` take each other's place. `cut` is which way a drafting pattern runs in what a view cuts: through (the default: on the \
+         project's axes in a wall in plan, so it runs on round corners, and along a slope's layer), along (each element, a wall in plan too: insulation), view (square to the view, so a diagonal leans alike in every wall) or readable (along it, never upside down). A drafting pattern's \
          lengths are mm on paper, the same at any scale; a model pattern's mm in the building. A project starts with Solid \
          fill, Diagonal Up and Down, Crosshatch, Diagonal Crosshatch, Horizontal, Vertical, Sand, Brick 225 x 75, Tile 300, Grass, Gravel and Planting. \
          `rename` renames it, the region types filling with it following; `delete` takes it away while no type uses it. \
@@ -4001,6 +4003,17 @@ pub static ALL: &[Command] = &[
          drawn tile. A pattern in rings goes round its own centre and follows none; cut patterns lie as they did. Changing the outline \
          doesn't change the line: a warning says when an edge it was taken from has gone",
         pattern_along,
+    ),
+    edit(
+        "align_pattern",
+        ui_msg!("Align Pattern"),
+        &[],
+        "{id, view?, line: [[x, y], [x, y]], to: [x, y], joined?: true} moves a pattern until its line `line` passes through `to`, across the \
+         line only. In a section or an elevation `view`, `id` is a wall and points are along the view's line and up: the pattern on the side \
+         the view sees gets a start of its own (`modify`'s `pattern_start`), which goes with the wall; with `joined`, a level line (a bed \
+         joint) takes the walls that carry the pattern on round the corners with it, so their courses still meet. Else `id` is a filled \
+         region, a floor or a toposolid, points are plan mm, and its `pattern_origin` moves. Returns `ids` and, of walls, `starts`",
+        align_pattern,
     ),
     edit(
         "make_line_pattern",
@@ -16276,6 +16289,7 @@ fn wall(s: &mut Session, p: &Value) -> R {
                 slant,
                 profile: Vec::new(),
                 framing_edits: Vec::new(),
+                pattern_start: Default::default(),
                 imported: None,
                 sweeps: Vec::new(),
             }))),
@@ -16468,6 +16482,7 @@ fn flip(s: &mut Session, p: &Value) -> R {
             // Its sweeps stay where they were: on the same face, as far from the same end.
             let length = Axis::of(w).length();
             w.sweeps = w.sweeps.iter().map(|sw| sw.reversed(length, true)).collect();
+            w.pattern_start = w.pattern_start.reversed(length, true);
         }
     }
     for (id, offset, h, f) in turned {
@@ -22128,6 +22143,7 @@ fn dormer(s: &mut Session, p: &Value) -> R {
             slant: 0.0,
             profile: Vec::new(),
             framing_edits: Vec::new(),
+            pattern_start: Default::default(),
             imported: None,
             sweeps: Vec::new(),
         })
@@ -27703,6 +27719,7 @@ const PLACED_BY: &[&str] = &[
     "pattern_angle",
     "pattern_center",
     "pattern_along",
+    "pattern_start",
     "join",
     "attach_top",
     "attach_base",
@@ -28512,6 +28529,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
             if mo.mirror {
                 let length = Axis::of(w).length();
                 w.sweeps = w.sweeps.iter().map(|sw| sw.reversed(length, false)).collect();
+                w.pattern_start = w.pattern_start.reversed(length, false);
             }
         }
         Element::Grid(g) => (g.start, g.end) = (f(g.start), f(g.end)),
@@ -31147,6 +31165,7 @@ fn scale_elements(s: &mut Session, p: &Value) -> R {
         match (&before, now) {
             (Element::Wall(old), Element::Wall(w)) => {
                 w.profile = old.profile.iter().map(|l| l.iter().map(|q| along(*q)).collect()).collect();
+                w.pattern_start = old.pattern_start.longer(k);
                 // Its sweeps as far along it, their profiles and heights as they were.
                 for (sw, was) in w.sweeps.iter_mut().zip(&old.sweeps) {
                     (sw.along, sw.start_offset, sw.end_offset) = (was.along * k, was.start_offset * k, was.end_offset * k);
@@ -31277,6 +31296,8 @@ fn split(s: &mut Session, p: &Value) -> R {
         .collect();
     first.sweeps = shared.iter().filter_map(|(a, _)| a.clone()).collect();
     second.sweeps = shared.into_iter().filter_map(|(_, b)| b).collect();
+    // Its pattern runs on through the cut.
+    second.pattern_start = second.pattern_start.from(along);
     // Neither piece is the mass's face now.
     massing::detach(&mut first.params);
     massing::detach(&mut second.params);
@@ -34248,7 +34269,7 @@ fn bond_told(c: &str, was: Option<&crate::fills::Bond>, told: &Value) -> Result<
 
 fn fill_pattern(s: &mut Session, p: &Value) -> R {
     let c = "fill_pattern";
-    only(c, p, &["name", "target", "lines", "tile", "bond", "drawn", "rename", "delete"])?;
+    only(c, p, &["name", "target", "lines", "tile", "bond", "cut", "drawn", "rename", "delete"])?;
     let Some(name) = name_param(c, p, "name")? else {
         return Ok(json!({"patterns": s.model.fill_patterns, "bond_sizes": crate::fills::bond::sizes()}));
     };
@@ -34312,6 +34333,12 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         (None, Some(tile)) => (pattern.lines, pattern.tile, pattern.bond) = (Vec::new(), Some(tile), None),
         (None, None) => {}
     }
+    match shaped::<crate::fills::Cut>(c, p, "cut", "along, view or readable")? {
+        Some(cut) => pattern.cut = cut,
+        // One made a model pattern runs along what is cut, as they all do.
+        None if pattern.target == Target::Model => pattern.cut = crate::fills::Cut::Through,
+        None => {}
+    }
     let name = match name_param(c, p, "rename")? {
         Some(to) if to != name => {
             if m.fill_patterns.contains_key(&to) {
@@ -34328,6 +34355,46 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
         m.fill_patterns.insert(name.clone(), pattern.clone());
     }
     Ok(json!({"name": name, "pattern": pattern}))
+}
+
+fn align_pattern(s: &mut Session, p: &Value) -> R {
+    use crate::fills::start;
+    let c = "align_pattern";
+    only(c, p, &["id", "view", "line", "to", "joined"])?;
+    let m = &s.model;
+    let id = p.get("id").filter(|v| !v.is_null()).ok_or_else(|| bad(c, "`id`, whose pattern it is, is required"))?;
+    let id = element_id(c, m, id)?;
+    refuse_pinned(c, m, &[id], "align")?;
+    let line = points(c, p, "line")?;
+    let &[a, b] = line.as_slice() else { return Err(bad(c, "`line` is two points of a line of the pattern")) };
+    let to = point_req(c, p, "to")?;
+    let joined = flag(c, p, "joined")?;
+    let view = match p.get("view") {
+        v if absent(v) => None,
+        Some(v) => Some(element_id(c, m, v)?),
+        None => None,
+    };
+    let Some(view) = view.filter(|v| m.plan_level(*v).is_none()) else {
+        let at = m.align_pattern(id, (to, to + (b - a)), (a, b)).map_err(|e| bad(c, e))?;
+        match s.model_mut().elements.get_mut(id) {
+            Some(Element::FilledRegion(r)) => r.pattern_origin = at,
+            Some(Element::Floor(f)) => f.pattern_origin = at,
+            Some(Element::Toposolid(t)) => t.pattern_origin = at,
+            _ => return Err(bad(c, format!("{id} has no pattern to align"))),
+        }
+        return Ok(json!({"ids": [id], "pattern_origin": at}));
+    };
+    let moved = start::align(m, view, id, (a, b), to, joined).map_err(|e| bad(c, e))?;
+    let ids: Vec<Id> = moved.iter().map(|(id, ..)| *id).collect();
+    refuse_pinned(c, m, &ids, "align")?;
+    let starts: Vec<Value> = moved.iter().map(|(id, side, at)| json!({"id": id, "side": side, "start": at})).collect();
+    let m = s.model_mut();
+    for (id, side, at) in moved {
+        if let Some(Element::Wall(w)) = m.elements.get_mut(id) {
+            w.pattern_start.set(side, Some(at));
+        }
+    }
+    Ok(json!({"ids": ids, "starts": starts}))
 }
 
 fn pattern_along(s: &mut Session, p: &Value) -> R {

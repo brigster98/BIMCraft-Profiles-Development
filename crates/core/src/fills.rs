@@ -29,9 +29,12 @@ use crate::sketch::SketchLine;
 
 pub mod along;
 pub mod bond;
+#[cfg(test)]
+mod cut_tests;
 pub mod make;
 pub mod rings;
 pub mod scatter;
+pub mod start;
 pub mod tile;
 
 pub use along::Along;
@@ -94,6 +97,37 @@ pub struct FillPattern {
     pub tile: Option<Tile>,
     /// Units laid in a bond, of which the lines or the tile are made: a file keeps the bond and not them.
     pub bond: Option<Bond>,
+    /// Which way it runs in what a view cuts; a drafting pattern's alone.
+    pub cut: Cut,
+}
+
+/// Which way a drafting pattern runs in what a view cuts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Cut {
+    /// On through corners: on the project's axes in a wall that a plan cuts, so walls of one material show one hatch, and along
+    /// the layer of a slope or a slab that a section does.
+    #[default]
+    Through,
+    /// Along each element, a wall in plan too: insulation, blockwork.
+    Along,
+    /// Square to the view, whichever way the element runs, so a diagonal hatch leans alike in every wall.
+    View,
+    /// Along it, turned half round where it would be upside down.
+    Readable,
+}
+
+impl Cut {
+    /// How far a pattern is turned, degrees, in an element that runs at `run` in a view turned `view`, where one that says
+    /// nothing is laid at `through`.
+    pub fn angle(self, through: f64, run: f64, view: f64) -> f64 {
+        match self {
+            Cut::Through => through,
+            Cut::Along => run,
+            Cut::View => -view,
+            Cut::Readable => crate::render::upright(run + view) - view,
+        }
+    }
 }
 
 /// A [`FillPattern`] as a file has it.
@@ -110,6 +144,12 @@ struct Stored {
     tile: Option<Tile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     bond: Option<Bond>,
+    #[serde(default, skip_serializing_if = "is_along")]
+    cut: Cut,
+}
+
+fn is_along(c: &Cut) -> bool {
+    *c == Cut::Through
 }
 
 impl TryFrom<Stored> for FillPattern {
@@ -117,11 +157,11 @@ impl TryFrom<Stored> for FillPattern {
 
     fn try_from(s: Stored) -> Result<FillPattern, String> {
         match s.bond {
-            None => Ok(FillPattern { target: s.target, lines: s.lines, drawn: s.drawn, tile: s.tile, bond: None }),
+            None => Ok(FillPattern { target: s.target, lines: s.lines, drawn: s.drawn, tile: s.tile, bond: None, cut: s.cut }),
             Some(_) if !s.lines.is_empty() || s.tile.is_some() => {
                 Err("a fill pattern is `lines`, a `tile` or a `bond`, one of them".into())
             }
-            Some(bond) => Ok(FillPattern { target: s.target, drawn: s.drawn, ..FillPattern::of_bond(bond) }),
+            Some(bond) => Ok(FillPattern { target: s.target, drawn: s.drawn, cut: s.cut, ..FillPattern::of_bond(bond) }),
         }
     }
 }
@@ -129,7 +169,7 @@ impl TryFrom<Stored> for FillPattern {
 impl From<FillPattern> for Stored {
     fn from(p: FillPattern) -> Stored {
         let (lines, tile) = if p.bond.is_some() { (Vec::new(), None) } else { (p.lines, p.tile) };
-        Stored { target: p.target, lines, drawn: p.drawn, tile, bond: p.bond }
+        Stored { target: p.target, lines, drawn: p.drawn, tile, bond: p.bond, cut: p.cut }
     }
 }
 
@@ -157,6 +197,9 @@ pub(crate) fn unread(patterns: &mut Value) -> Vec<String> {
         }
         if p.get("tile").is_some_and(|t| !reads::<Option<Tile>>(t)) && !gone.contains(&"tile") {
             gone.push("tile");
+        }
+        if p.get("cut").is_some_and(|c| Cut::deserialize(c).is_err()) {
+            gone.push("cut");
         }
         for key in gone {
             p.remove(key);
@@ -201,13 +244,15 @@ impl FillPattern {
             (Some(k), Target::Drafting, Target::Model) => k,
             _ => 1.0,
         };
-        FillPattern { target, ..self.scaled(k) }
+        // A model pattern's units are the building's, and run along it.
+        let cut = if target == Target::Model { Cut::Through } else { self.cut };
+        FillPattern { target, cut, ..self.scaled(k) }
     }
 
     /// The same pattern `k` times as big: its origins, shifts, spacings and dashes, or its tile. Pens stay.
     pub fn scaled(&self, k: f64) -> FillPattern {
         if let Some(b) = &self.bond {
-            return FillPattern { target: self.target, drawn: self.drawn, ..FillPattern::of_bond(b.scaled(k)) };
+            return FillPattern { target: self.target, drawn: self.drawn, cut: self.cut, ..FillPattern::of_bond(b.scaled(k)) };
         }
         let lines = (self.lines.iter())
             .map(|l| HatchLine {
@@ -219,7 +264,14 @@ impl FillPattern {
                 pen: l.pen,
             })
             .collect();
-        FillPattern { target: self.target, lines, drawn: self.drawn, tile: self.tile.as_ref().map(|t| t.scaled(k)), bond: None }
+        FillPattern {
+            target: self.target,
+            lines,
+            drawn: self.drawn,
+            tile: self.tile.as_ref().map(|t| t.scaled(k)),
+            bond: None,
+            cut: self.cut,
+        }
     }
 
     /// Whether it's one family or two square to each other, all whole and through the origin: what the Fill Patterns
@@ -240,6 +292,11 @@ impl FillPattern {
         let who = format!("fill pattern `{name}`");
         if self.drawn.is_some_and(|k| !(k.is_finite() && k > 0.0 && k <= MAX_SPACING)) {
             return Err(format!("{who}: the scale it was drawn at is a number above 0, at most {MAX_SPACING}"));
+        }
+        if self.cut != Cut::Through && self.target == Target::Model {
+            return Err(format!(
+                "{who}: `cut` says which way a drafting pattern runs in a cut; a model one lies as it does on the surface"
+            ));
         }
         if let Some(b) = &self.bond {
             if self.target != Target::Model {
@@ -564,8 +621,10 @@ pub const GRASS: &str = msg!("Grass");
 /// The fill patterns a project starts with, named in `language`: our own, drafting ones mm on paper and model ones mm in the
 /// building.
 pub fn patterns(language: Language) -> BTreeMap<String, FillPattern> {
-    let drafting = |lines: Vec<HatchLine>| FillPattern { target: Target::Drafting, lines, drawn: None, tile: None, bond: None };
-    let model = |lines: Vec<HatchLine>| FillPattern { target: Target::Model, lines, drawn: None, tile: None, bond: None };
+    let drafting =
+        |lines: Vec<HatchLine>| FillPattern { target: Target::Drafting, lines, drawn: None, tile: None, bond: None, cut: Cut::Through };
+    let model =
+        |lines: Vec<HatchLine>| FillPattern { target: Target::Model, lines, drawn: None, tile: None, bond: None, cut: Cut::Through };
     let s = HatchLine::simple;
     [
         (SOLID_FILL, drafting(Vec::new())),
@@ -656,7 +715,14 @@ mod tests {
 
     #[test]
     fn a_placed_pattern_turns_its_lines_by_its_angle() {
-        let p = FillPattern { target: Target::Model, lines: vec![HatchLine::simple(0.0, 1000.0)], drawn: None, tile: None, bond: None };
+        let p = FillPattern {
+            target: Target::Model,
+            lines: vec![HatchLine::simple(0.0, 1000.0)],
+            drawn: None,
+            tile: None,
+            bond: None,
+            cut: Cut::Through,
+        };
         let rings = vec![square(0.0, 0.0, 5000.0)];
         let flat = strokes_placed(&p, &rings, 1.0, ALL, 10_000, (P2(0.0, 0.0), 0.0)).unwrap();
         let turned = strokes_placed(&p, &rings, 1.0, ALL, 10_000, (P2(0.0, 0.0), 30.0)).unwrap();
@@ -670,7 +736,14 @@ mod tests {
 
     #[test]
     fn a_family_of_lines_fills_inside_the_outline_and_not_its_hole() {
-        let p = FillPattern { target: Target::Model, lines: vec![HatchLine::simple(0.0, 100.0)], drawn: None, tile: None, bond: None };
+        let p = FillPattern {
+            target: Target::Model,
+            lines: vec![HatchLine::simple(0.0, 100.0)],
+            drawn: None,
+            tile: None,
+            bond: None,
+            cut: Cut::Through,
+        };
         let rings = vec![square(0.0, 0.0, 1000.0), square(400.0, 400.0, 200.0)];
         let s = strokes(&p, &rings, 1.0, ALL, 10_000).unwrap();
         // Lines at y = 0 … 900 (an edge's lower side is inside, its upper side out, so 1000 is left out); those through the
@@ -690,6 +763,7 @@ mod tests {
             drawn: None,
             tile: None,
             bond: None,
+            cut: Cut::Through,
         };
         let ring = vec![square(0.0, 0.0, 400.0)];
         // At 1 : 100 a mm of paper is 100 mm: lines 100 apart, a 200 dash, a dot, every 400.
@@ -732,7 +806,14 @@ mod tests {
         for (n, p) in default_patterns() {
             assert_eq!(p.check(&n), Ok(()));
         }
-        let bad = FillPattern { target: Target::Drafting, lines: vec![HatchLine::simple(0.0, 0.0)], drawn: None, tile: None, bond: None };
+        let bad = FillPattern {
+            target: Target::Drafting,
+            lines: vec![HatchLine::simple(0.0, 0.0)],
+            drawn: None,
+            tile: None,
+            bond: None,
+            cut: Cut::Through,
+        };
         assert!(bad.check("x").unwrap_err().contains("apart"));
         let gapless =
             FillPattern { lines: vec![HatchLine { dashes: vec![1.0, 2.0], ..HatchLine::simple(0.0, 1.0) }], ..Default::default() };
@@ -1224,6 +1305,7 @@ mod tests {
             drawn: None,
             tile: None,
             bond: None,
+            cut: Cut::Through,
         };
         let ring: Vec<P2> = (0..10_000)
             .map(|i| {
@@ -1245,6 +1327,7 @@ mod tests {
             drawn: None,
             tile: None,
             bond: None,
+            cut: Cut::Through,
         };
         assert_eq!(p.check("dots"), Ok(()));
         let (r, steps) = counted(|| strokes(&p, &[square(0.0, 0.0, 100_000.0)], 1.0, (P2(-1.0, -1.0), P2(101_000.0, 101_000.0)), 50_000));

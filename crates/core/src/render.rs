@@ -50,6 +50,7 @@ mod regions;
 mod section_again;
 mod spots;
 mod surfaces;
+pub(crate) use surfaces::surface_pattern;
 
 pub use again::PlanKept;
 pub use spots::leader_end;
@@ -6179,6 +6180,8 @@ pub(crate) fn plan_raw(
         // The material's pattern lies on the project's axes from its origin, not along the wall: walls of one material
         // show one hatch, running on through their corners.
         let along = P2(1.0, 0.0);
+        // One that says it follows the wall does, a curved one by its ends.
+        let run = if w.start.dist(w.end) > 1.0 { (w.end - w.start).unit() } else { along };
         // A framed wall's structure layer is its members: those the cut plane passes through, and nothing between them.
         let framing = m.wall_framing(w).filter(|_| !look.unframed()).and_then(|_| crate::framing::wall(m, id).ok().flatten());
         let framed = framing.as_ref().and_then(|_| crate::framing::structure(m, w)).map(|(k, _)| k);
@@ -6198,7 +6201,7 @@ pub(crate) fn plan_raw(
                 continue;
             }
             for piece in outside_columns(rings, &columns) {
-                cut_layer(&mut d, m, layer, &piece, along, room);
+                cut_layer_along(&mut d, m, layer, &piece, along, run, room);
             }
         }
         // The lines between the layers are detail, as the hatching is: a cut's weight is its outline's.
@@ -7394,6 +7397,11 @@ fn leaning_layers(
 /// pattern over the paper, its courses along unit `u`; else, unless it's its element's structure
 /// (which stays poché), lighter.
 fn cut_layer(d: &mut Drawing, m: &Model, layer: &Layer, ring: &[P2], u: P2, room: f64) {
+    cut_layer_along(d, m, layer, ring, u, u, room);
+}
+
+/// [`cut_layer`] of an element that runs along `run` where its patterns are laid along `u`, unless they say they follow it.
+fn cut_layer_along(d: &mut Drawing, m: &Model, layer: &Layer, ring: &[P2], u: P2, run: P2, room: f64) {
     let over = pattern_style(d, true);
     // The paper's pixels: the layer as wide on it, and the pattern's lines as far apart, however near the view is.
     let paper = f64::from(d.paper);
@@ -7409,7 +7417,9 @@ fn cut_layer(d: &mut Drawing, m: &Model, layer: &Layer, ring: &[P2], u: P2, room
         .and_then(|x| x.cut_background.as_ref())
         .filter(|b| b.shows() && (gap >= 2.0 || b.fill.is_some() || b.pattern == Pattern::Solid));
     let ink = material.and_then(|x| x.cut_color).map_or(INK, |[r, g, b]| Rgb(r, g, b));
-    let along = (P2(0.0, 0.0), u.1.atan2(u.0).to_degrees());
+    let [through, run] = [u, run].map(|u| u.1.atan2(u.0).to_degrees());
+    let along = (P2(0.0, 0.0), through);
+    let laid = |p: &crate::fills::FillPattern, view: f64| (P2(0.0, 0.0), p.cut.angle(through, run, view)).into();
     let lines = pattern != Pattern::None && gap >= 2.0;
     // A picture in place of its patterns.
     let picture = material.and_then(|x| x.cut_image.as_ref()).and_then(|t| Sampler::new(t, [128; 3], &m.images));
@@ -7424,13 +7434,13 @@ fn cut_layer(d: &mut Drawing, m: &Model, layer: &Layer, ring: &[P2], u: P2, room
         if let Some(b) = back {
             let tint = b.color.map_or(INK, |[r, g, b]| Rgb(r, g, b));
             match b.fill.as_ref().and_then(|n| m.fill_patterns.get(n)) {
-                Some(p) => fill_pattern(d, p, &[ring.to_vec()], &[ring.to_vec()], tint, &along.into()),
+                Some(p) => fill_pattern(d, p, &[ring.to_vec()], &[ring.to_vec()], tint, &laid(p, d.view.angle)),
                 None => hatch(d, ring, b.pattern, u, tint, gap / d.view.scale, P2(0.0, 0.0)),
             }
         }
         // A fill pattern of the project's, its courses along the layer; else one drawn in code.
         if let Some(p) = fill {
-            fill_pattern(d, p, &[ring.to_vec()], &[ring.to_vec()], ink, &along.into());
+            fill_pattern(d, p, &[ring.to_vec()], &[ring.to_vec()], ink, &laid(p, d.view.angle));
         } else if lines {
             hatch(d, ring, pattern, u, ink, gap / d.view.scale, P2(0.0, 0.0));
         }
@@ -9412,7 +9422,12 @@ fn override_patterns(d: &mut Drawing, m: &Model, pieces: &[Vec<P2>], cut: bool, 
     for layer in [&s.background, &s.foreground].into_iter().flatten() {
         let Some(p) = layer.pattern.as_ref().and_then(|n| m.fill_patterns.get(n)) else { continue };
         let [r, g, b] = layer.color;
-        fill_pattern(d, p, pieces, pieces, Rgb(r, g, b), placed);
+        // In a cut an override lies square to the project, whichever way the element runs, but for one square to the view.
+        if cut && p.cut == crate::fills::Cut::View {
+            fill_pattern(d, p, pieces, pieces, Rgb(r, g, b), &(P2(0.0, 0.0), -d.view.angle).into());
+        } else {
+            fill_pattern(d, p, pieces, pieces, Rgb(r, g, b), placed);
+        }
     }
     s.foreground.is_some()
 }
@@ -9501,6 +9516,27 @@ pub fn edge_at(m: &Model, key: Id, id: Id, at: P2, reach: f64) -> Option<(P2, P2
 /// nearest first: an edge at the rim of the reach is still seen. What says which Linework is on an edge that is drawn.
 pub fn edges_at(m: &Model, key: Id, id: Id, at: P2, reach: f64) -> Vec<(P2, P2)> {
     lines_at(m, key, id, at, reach, false).into_iter().map(|(_, a, b)| (a, b)).collect()
+}
+
+impl Drawing {
+    /// The straight pattern line nearest `at`, within `tol` px, of those this drawing shows: whose pattern it is, and the line's
+    /// ends in the view's mm. What Align moves a wall's pattern by in a section or an elevation.
+    pub fn pattern_line(&self, at: (f32, f32), tol: f32) -> Option<(Id, (P2, P2))> {
+        let q = P2(f64::from(at.0), f64::from(at.1));
+        let mut best: Option<(f64, Id, (P2, P2))> = None;
+        for ((prim, part), owner) in self.prims.iter().zip(&self.parts).zip(&self.owners) {
+            let (Prim::Line { pts, .. }, Part::Pattern, Some(id)) = (prim, part, owner) else { continue };
+            for w in pts.windows(2) {
+                let [a, b] = [w[0], w[1]].map(|p| P2(f64::from(p.0), f64::from(p.1)));
+                let d = geom::dist_to_segment(q, a, b);
+                // A piece shorter than this is a curve's, or a dot.
+                if a.dist(b) >= 4.0 && d <= f64::from(tol) && best.as_ref().is_none_or(|(e, ..)| d < *e) {
+                    best = Some((d, *id, (self.view.mm(w[0]), self.view.mm(w[1]))));
+                }
+            }
+        }
+        best.map(|(_, id, line)| (id, line))
+    }
 }
 
 /// The line of element `id`'s fill pattern in plan `key` nearest `at`, within `reach` mm, its ends in plan mm: what Align
@@ -10127,7 +10163,7 @@ pub fn annotation_symbols(
 
 /// An annotation family's angle kept readable: its top points up, or left at exactly 90°, never
 /// down or right, whatever side an elevation looks from.
-fn upright(mut angle: f64) -> f64 {
+pub(crate) fn upright(mut angle: f64) -> f64 {
     angle %= 360.0;
     if angle > 180.0 {
         angle -= 360.0;

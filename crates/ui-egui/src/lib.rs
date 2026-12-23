@@ -1163,6 +1163,8 @@ pub struct BimApp {
     thin: bool,
     /// Move and Copy keep to horizontal and vertical.
     constrain: bool,
+    /// Align's Options Bar in an elevation: a bed joint takes the walls that carry its pattern on with it.
+    align_joined: bool,
     /// Copy places copy after copy from the same base point.
     multiple: bool,
     /// The Options Bar's Rotate angle, Copy for Rotate and for Mirror, and Offset distance and Copy.
@@ -2543,6 +2545,7 @@ impl BimApp {
             attach_base: false,
             thin: false,
             constrain: false,
+            align_joined: true,
             multiple: false,
             angle: String::new(),
             rotate_copy: false,
@@ -8762,6 +8765,11 @@ impl BimApp {
                 }
                 Tool::WallSweep => self.sweep_options(ui),
                 Tool::Offset => self.offset_options(ui),
+                Tool::Align(_) if matches!(self.sheet, Sheet::Section(_)) => {
+                    ui.checkbox(&mut self.align_joined, t("And the walls joined to it")).on_hover_text(t(
+                        "A level line of the pattern takes the walls that carry it on round the corners with it, so their courses still meet. An upright one moves this wall's alone.",
+                    ));
+                }
                 Tool::Component => self.component_options(ui),
                 _ => {}
             }
@@ -9256,6 +9264,10 @@ impl BimApp {
             Tool::Mirror { draw: false, .. } => msg!("Pick a wall or grid to mirror across."),
             Tool::Mirror { draw: true, start: None } => msg!("Click the start of the mirror axis."),
             Tool::Mirror { draw: true, start: Some(_) } => msg!("Click the end of the mirror axis."),
+            Tool::Align(None) if matches!(self.sheet, Sheet::Section(_)) => {
+                msg!("Pick what a wall's pattern lines up with: an edge, a level, a grid or a pattern's line.")
+            }
+            Tool::Align(Some(_)) if matches!(self.sheet, Sheet::Section(_)) => msg!("Pick the line of a wall's pattern to move onto it."),
             Tool::Align(None) => msg!("Pick a reference edge or centre line; the line under the cursor is highlighted."),
             Tool::Align(Some(_)) => msg!("Pick the element's highlighted edge to move and turn onto the reference."),
             Tool::Trim(None) => msg!("Pick the first wall or line, on the part to keep."),

@@ -291,6 +291,84 @@ impl BimApp {
         true
     }
 
+    /// Align in section or elevation `id`: a reference (an edge the Dimension tool measures to, or a pattern's line), then the
+    /// line of a wall's pattern, `line` under the cursor, that goes onto it. `align_pattern` moves it.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn section_align(
+        &mut self,
+        p: &egui::Painter,
+        rect: Rect,
+        view: View,
+        id: Id,
+        local: Option<(f32, f32)>,
+        clicked: Option<(f32, f32)>,
+        hovered: Option<Id>,
+        line: Option<(Id, (P2, P2))>,
+    ) {
+        let Tool::Align(reference) = self.tool else { return };
+        let model = Arc::clone(&self.session.model);
+        let m = &model;
+        let near = 2.0 * f64::from(PICK) / view.scale;
+        let screen = |q: P2| {
+            let (x, y) = view.px(q);
+            rect.min + egui::vec2(x, y)
+        };
+        let raw = local.map(|q| view.mm(q));
+        let found = match reference {
+            None => {
+                let guid = m.guid(id);
+                let edge = raw.zip(hovered).and_then(|(q, h)| {
+                    let r = drawing_plane::pick(m, guid, h, q, near, &[]).filter(|r| r.point.is_none())?;
+                    drawing_plane::reference(m, Some(guid), &r).ok()
+                });
+                edge.or(line.map(|(_, l)| l)).map(|l| (None, l))
+            }
+            Some((a, b)) => line.filter(|(_, l)| bimcraft_core::geom::parallel(a, b, l.0, l.1)).map(|(w, l)| (Some(w), l)),
+        };
+        if let Some((a, b)) = reference {
+            // The reference, drawn on past its ends.
+            let (a, b) = (screen(a), screen(b));
+            let u = (b - a).normalized() * 2000.0;
+            p.extend(egui::Shape::dashed_line(&[a - u, b + u], egui::Stroke::new(1.5, canvas_pal().accent), 8.0, 4.0));
+        }
+        if let Some((_, (a, b))) = found {
+            p.line_segment([screen(a), screen(b)], egui::Stroke::new(4.0, canvas_pal().hover));
+        }
+        if clicked.is_none() {
+            return;
+        }
+        match (reference, found) {
+            (None, Some((_, l))) => {
+                self.status = Status::default();
+                self.tool = Tool::Align(Some(l));
+            }
+            (Some((to, _)), Some((Some(wall), (a, b)))) => {
+                let at = |q: P2| json!([q.0, q.1]);
+                let params = json!({"view": id, "id": wall, "line": [at(a), at(b)], "to": at(to), "joined": self.align_joined});
+                if self.run("align_pattern", params).is_some() {
+                    self.tool = Tool::Align(None);
+                }
+            }
+            (None, None) => {
+                self.status = Status {
+                    text: crate::lang::t("Pick an edge, a level, a grid or a pattern's line to line a wall's pattern up with.").into(),
+                    error: true,
+                    folders: Vec::new(),
+                };
+            }
+            _ => {
+                self.status = Status {
+                    text: crate::lang::t(
+                        "Here Align moves a wall's pattern: pick one of its lines that runs the same way as the reference. Zoom in if the lines are too close to show.",
+                    )
+                    .into(),
+                    error: true,
+                    folders: Vec::new(),
+                };
+            }
+        }
+    }
+
     fn vertical_trim(&mut self, hovered: Option<Id>, at: P2) {
         let before = self.tool.clone();
         self.status = Status::default();

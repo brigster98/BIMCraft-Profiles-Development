@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 use super::rings::{Course, MAX_RINGS, Rings};
-use super::{FillPattern, HatchLine, MAX_SPACING, MIN_SPACING, Mark, Repeat, Target, Tile};
+use super::{Cut, FillPattern, HatchLine, MAX_SPACING, MIN_SPACING, Mark, Repeat, Target, Tile};
 use crate::curves::Curve;
 use crate::geom::P2;
 use crate::pen::Pen;
@@ -465,7 +465,7 @@ impl FillPattern {
     pub fn of_bond(bond: Bond) -> FillPattern {
         // What a check will refuse makes nothing: its numbers may be anything.
         let (lines, tile) = if bond.check("").is_ok() { bond.made(false) } else { (Vec::new(), None) };
-        FillPattern { target: Target::Model, lines, drawn: None, tile, bond: Some(bond) }
+        FillPattern { target: Target::Model, lines, drawn: None, tile, bond: Some(bond), cut: Cut::Through }
     }
 
     /// The pattern as it follows a line: a bond of whole units, a tile, so that one round a closed line can close.

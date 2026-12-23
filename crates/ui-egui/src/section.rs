@@ -378,6 +378,7 @@ impl BimApp {
             Tool::Modify
                 | Tool::Demolish
                 | Tool::Dimension(..)
+                | Tool::Align(_)
                 | Tool::Move(_)
                 | Tool::Copy(_)
                 | Tool::Level
@@ -812,6 +813,13 @@ impl BimApp {
         // lend a reference to geometry from a newer snapshot.
         let fresh = self.cut.shown.as_ref().is_some_and(|(m, v, ..)| *v == id && Arc::ptr_eq(m, &model));
         self.follow_overlay(&p, rect, &view, id, local);
+        if matches!(self.tool, Tool::Align(_)) {
+            let line = local.filter(|_| fresh).and_then(|q| d.pattern_line(unproject(q), PICK / k));
+            self.section_align(&p, rect, view, id, local, clicked.filter(|_| fresh), hovered, line);
+            self.context_menu(&response);
+            self.nav_bar(ui, rect, id);
+            return;
+        }
         if self.vertical_tools(ui, &p, rect, view, id, local, clicked.filter(|_| fresh), hovered) {
             self.context_menu(&response);
             self.nav_bar(ui, rect, id);

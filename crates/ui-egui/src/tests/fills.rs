@@ -843,6 +843,14 @@ fn a_refusal_moves_nothing_on_the_bond_page_and_every_common_size_has_its_word()
     }
 }
 
+/// The window's looks the screenshots below are taken in.
+const LOOKS: [(&str, crate::style::Profile, bool); 4] = [
+    ("rev-light", crate::style::Profile::Rev, false),
+    ("rev-dark", crate::style::Profile::Rev, true),
+    ("bimcraft-light", crate::style::Profile::BimCraft, false),
+    ("bimcraft-dark", crate::style::Profile::BimCraft, true),
+];
+
 /// Screenshots for a look (not a check) of bonds on the canvas and the Bond page, light and dark:
 /// `BIMCRAFT_SHOTS=/dir cargo test -p bimcraft-ui-egui bond_shots -- --ignored`.
 #[test]
@@ -851,8 +859,8 @@ fn bond_shots() {
     let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
     std::fs::create_dir_all(&folder).unwrap();
     let kinds = ["stack", "running", "common", "english", "flemish", "herringbone", "basketweave", "courses"];
-    for (name, dark) in [("light", false), ("dark", true)] {
-        let mut h = super::software::drawn(BOX, crate::style::Profile::Rev, dark, false);
+    for (name, profile, dark) in LOOKS {
+        let mut h = super::software::drawn(BOX, profile, dark, false);
         let s = &mut h.state_mut().session;
         s.execute("units", &json!({"length": "ft-in"})).unwrap();
         for (i, kind) in kinds.iter().chain(["round"].iter()).enumerate() {
@@ -878,7 +886,8 @@ fn bond_shots() {
             h.render().unwrap().save(std::path::Path::new(&folder).join(format!("bond-{what}-{name}.png"))).unwrap();
         };
         save(&mut h, "canvas");
-        annotation(&mut h, "Fill Patterns");
+        h.state_mut().open_fill_patterns();
+        h.run();
         save(&mut h, "list");
         press(&mut h, "New Pattern");
         press(&mut h, "Bond");
@@ -905,8 +914,8 @@ fn bond_shots() {
 fn ring_shots() {
     let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
     std::fs::create_dir_all(&folder).unwrap();
-    for (name, dark) in [("light", false), ("dark", true)] {
-        let mut h = super::software::drawn(&format!("{BOX}\n{TERRACE}"), crate::style::Profile::Rev, dark, false);
+    for (name, profile, dark) in LOOKS {
+        let mut h = super::software::drawn(&format!("{BOX}\n{TERRACE}"), profile, dark, false);
         let save = |h: &mut Harness<BimApp>, what: &str| {
             h.run();
             h.render().unwrap().save(std::path::Path::new(&folder).join(format!("rings-{what}-{name}.png"))).unwrap();
@@ -919,7 +928,8 @@ fn ring_shots() {
         save(&mut h, "set");
         h.state_mut().selection.clear();
         brick_lines(&mut h);
-        annotation(&mut h, "Fill Patterns");
+        h.state_mut().open_fill_patterns();
+        h.run();
         save(&mut h, "list");
         press(&mut h, "New Pattern");
         pick(&mut h, Role::Button, "Drawn Tile");
@@ -950,14 +960,15 @@ detail_line {"points": [[1900, 1500], [2200, 1400], [2300, 1600], [2150, 1800], 
 detail_line {"start": [2500, 1200], "end": [2650, 1550]}
 detail_line {"start": [2650, 1550], "end": [2700, 1200]}
 detail_line {"start": [2650, 1550], "end": [2850, 1250]}"#;
-    for (name, dark) in [("light", false), ("dark", true)] {
-        let mut h = super::software::drawn(&format!("{BOX}\n{scene}"), crate::style::Profile::Rev, dark, false);
+    for (name, profile, dark) in LOOKS {
+        let mut h = super::software::drawn(&format!("{BOX}\n{scene}"), profile, dark, false);
         let save = |h: &mut Harness<BimApp>, what: &str| {
             h.run();
             h.render().unwrap().save(std::path::Path::new(&folder).join(format!("scatter-{what}-{name}.png"))).unwrap();
         };
         save(&mut h, "canvas");
-        annotation(&mut h, "Fill Patterns");
+        h.state_mut().open_fill_patterns();
+        h.run();
         save(&mut h, "list");
         press(&mut h, "New Pattern");
         pick(&mut h, Role::Button, "Drawn Tile");
@@ -989,8 +1000,8 @@ fn drawn_tile_shots() {
     let stones = json!({"repeat": {"kind": "grid", "across": [600, 0], "up": [200, 400]}, "marks": [slate(20.0, 20.0), edge(20.0, 20.0)]});
     let scales = json!({"repeat": {"kind": "grid", "across": [400, 0], "up": [200, 200]}, "marks": [
         {"kind": "line", "pen": 3, "curve": {"start": [0, 200], "end": [400, 200], "arc": 180}}]});
-    for (name, dark) in [("light", false), ("dark", true)] {
-        let mut h = super::software::drawn(BOX, crate::style::Profile::Rev, dark, false);
+    for (name, profile, dark) in LOOKS {
+        let mut h = super::software::drawn(BOX, profile, dark, false);
         let s = &mut h.state_mut().session;
         for (pattern, tile, x) in [("Stones", &stones, 300), ("Fish Scale", &scales, 2700)] {
             s.execute("fill_pattern", &json!({"name": pattern, "target": "model", "tile": tile})).unwrap();
@@ -1004,7 +1015,8 @@ fn drawn_tile_shots() {
             h.render().unwrap().save(std::path::Path::new(&folder).join(format!("{what}-{name}.png"))).unwrap();
         };
         save(&mut h, "canvas");
-        annotation(&mut h, "Fill Patterns");
+        h.state_mut().open_fill_patterns();
+        h.run();
         press(&mut h, "New Pattern");
         save(&mut h, "dialog");
     }
@@ -1028,8 +1040,8 @@ roof {"boundary": [[0, 0], [9000, 0], [9000, 6000], [0, 6000]], "type": "Shingle
 window {"at": [2500, 0]}
 window {"at": [6500, 0]}
 elevation {"facing": "south", "name": "South"}"#;
-    for (name, dark) in [("light", false), ("dark", true)] {
-        let mut h = super::software::drawn(house, crate::style::Profile::Rev, dark, false);
+    for (name, profile, dark) in LOOKS {
+        let mut h = super::software::drawn(house, profile, dark, false);
         let elevation = ids(&h, "elevation")[0];
         let wall =
             ids(&h, "wall").into_iter().find(|w| h.state().session.model.wall(*w).is_some_and(|w| w.start.1 == 0.0 && w.end.1 == 0.0));
@@ -1263,8 +1275,8 @@ floor {"boundary": [[500, 500], [7500, 500], [7500, 5500], [500, 5500]], "type":
 fn follow_shots() {
     let Ok(folder) = std::env::var("BIMCRAFT_SHOTS") else { return };
     std::fs::create_dir_all(&folder).unwrap();
-    for (name, dark) in [("light", false), ("dark", true)] {
-        let mut h = super::software::drawn(&format!("{BOX}\n{PATH}"), crate::style::Profile::Rev, dark, false);
+    for (name, profile, dark) in LOOKS {
+        let mut h = super::software::drawn(&format!("{BOX}\n{PATH}"), profile, dark, false);
         let save = |h: &mut Harness<BimApp>, what: &str| {
             h.run();
             h.render().unwrap().save(std::path::Path::new(&folder).join(format!("follow-{what}-{name}.png"))).unwrap();
@@ -1282,4 +1294,52 @@ fn follow_shots() {
         click(&mut h, P2(1500.0, 500.0));
         save(&mut h, "after");
     }
+}
+
+#[test]
+fn align_in_an_elevation_puts_a_brick_course_on_a_window_head_all_round_the_house() {
+    let house = r#"fill_pattern {"name": "Grid", "target": "model", "lines": [{"angle": 0, "spacing": 300}, {"angle": 90, "spacing": 700}]}
+material {"name": "Gridded", "surface": "Grid"}
+type {"category": "wall", "name": "Gridded", "layers": [{"function": "structure", "material": "Gridded", "thickness": 200}]}
+wall {"points": [[6000, 0], [0, 0], [0, 5000], [6000, 5000]], "closed": true, "type": "Gridded", "height": 3000}
+elevation {"facing": "south", "name": "South"}"#;
+    let mut h = app(house);
+    let walls = ids(&h, "wall");
+    let view = ids(&h, "elevation")[0];
+    h.state_mut().session.execute("detail_line", &json!({"view": view, "start": [1000, 2050], "end": [2000, 2050]})).unwrap();
+    h.state_mut().open_sheet(Sheet::Section(view));
+    for _ in 0..4 {
+        h.step();
+    }
+    let at = |h: &Harness<BimApp>, q: P2| {
+        let shown = h.state().canvas.view(view).unwrap_or_else(|| panic!("the elevation isn't drawn"));
+        let (x, y) = shown.px(q);
+        h.state().canvas.rect.min + egui::vec2(x, y)
+    };
+    let align = |h: &mut Harness<BimApp>, to: P2, line: P2| {
+        h.state_mut().set_tool(Tool::Align(None));
+        h.run();
+        for q in [to, line] {
+            let q = at(h, q);
+            click_at(h, q);
+        }
+    };
+    let starts = |h: &Harness<BimApp>| {
+        let m = &h.state().session.model;
+        walls.iter().filter_map(|w| m.wall(*w)?.pattern_start.exterior).map(|p| p.1.round()).collect::<Vec<f64>>()
+    };
+    // The course at 2100 onto the detail line at 2050; the bar's tick starts on, so the whole house goes.
+    align(&mut h, P2(1500.0, 2050.0), P2(3000.0, 2100.0));
+    assert_eq!(starts(&h), vec![-50.0; 4], "{}", h.state().status.text);
+    assert_eq!(h.state().tool, Tool::Align(None), "on for the next");
+    h.state_mut().run("undo", json!({}));
+    h.run();
+    assert!(starts(&h).is_empty(), "one step");
+    press(&mut h, "And the walls joined to it");
+    align(&mut h, P2(1500.0, 2050.0), P2(3000.0, 2100.0));
+    assert_eq!(starts(&h), [-50.0], "this wall alone");
+    // An upright line doesn't go onto a level one, and that is said.
+    align(&mut h, P2(1500.0, 2050.0), P2(3500.0, 1900.0));
+    assert!(h.state().status.error, "{}", h.state().status.text);
+    assert!(matches!(h.state().tool, Tool::Align(Some(_))), "still picking");
 }

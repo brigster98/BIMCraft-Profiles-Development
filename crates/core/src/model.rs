@@ -358,6 +358,10 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// reads it as a pattern of no lines, and so fills solid.
 /// 22 also: a floor's, a toposolid's and a filled region's patterns may follow a line (`pattern_along`); an earlier build of 22
 /// would leave the line out and draw them straight. A file without one needs no step.
+/// 22 also: a drafting fill pattern may say which way it runs in a cut (`FillPattern::cut`); an earlier build of 22 would leave that
+/// out and run it on through corners, as every pattern ran.
+/// 22 also: a wall may say where the patterns on its sides start (`Wall::pattern_start`); an earlier build of 22 would leave that
+/// out and start them at the project's zero.
 pub const FORMAT: u32 = 22;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
@@ -768,6 +772,9 @@ pub struct Wall {
     /// Its framing members edited by hand ([`crate::framing::edit`]): each by its key, given another size or left out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub framing_edits: Vec<crate::framing::edit::MemberEdit>,
+    /// Where the surface pattern on each of its sides starts, for one that says so.
+    #[serde(default, deserialize_with = "crate::fills::start::or_none", skip_serializing_if = "crate::fills::start::Starts::is_none")]
+    pub pattern_start: crate::fills::start::Starts,
     /// Its values of the project's parameters, by name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub params: BTreeMap<String, serde_json::Value>,
@@ -14782,6 +14789,7 @@ impl Model {
                 }
                 coord(&format!("{who} top offset"), w.top_offset)?;
                 walls::sweeps::check(self, w, &who)?;
+                w.pattern_start.check(&who)?;
                 if !(w.slant.is_finite() && w.slant.abs() <= walls::MAX_SLANT) {
                     return Err(format!("{who}: slant {}° isn't between -{max}° and {max}° from upright", w.slant, max = walls::MAX_SLANT));
                 }
@@ -17279,6 +17287,7 @@ mod tests {
             slant: 0.0,
             profile: Vec::new(),
             framing_edits: Vec::new(),
+            pattern_start: Default::default(),
             imported: None,
             sweeps: Vec::new(),
         })

@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use super::*;
+use crate::fills::start::Side;
 use crate::view3d::{P3, PatternedFace, Surfaces, add, cross, dot, mul, sub};
 
 /// How square to the view a face must be to show its pattern, as the cosine of the angle between: past about 80° its lines run
@@ -186,14 +187,17 @@ struct Frame {
     up: P3,
     normal: P3,
     from: f64,
+    /// Where across is measured from.
+    side: f64,
     off: f64,
 }
 
 impl Frame {
     /// Where a face's pattern starts, the one place that says it: across, from the project's zero, so walls in line share their
     /// joints; up, from the project's zero too, so courses are level round corners, but for a roof from the face's eave (its
-    /// lowest point), so its first course starts there and faces with eaves at one height meet along their hips.
-    fn of(tris: &[[P3; 3]], roof: bool) -> Option<Frame> {
+    /// lowest point), so its first course starts there and faces with eaves at one height meet along their hips. A wall may say
+    /// where, `start`: a point in plan, the height of its base, and how far up from that.
+    fn of(tris: &[[P3; 3]], roof: bool, start: Option<(P2, f64, f64)>) -> Option<Frame> {
         let tri = tris.first()?;
         let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
         let len = dot(n, n).sqrt();
@@ -205,18 +209,41 @@ impl Frame {
         let across = [-n[1] / level, n[0] / level, 0.0];
         let up = cross(normal, across);
         let zero = if roof { tris.iter().flatten().map(|p| p[2]).fold(f64::INFINITY, f64::min) } else { 0.0 };
-        let from = dot(up, tri[0]) - (tri[0][2] - zero) / up[2];
-        let f = Frame { across, up, normal, from, off: dot(normal, tri[0]) };
-        [f.from, f.off].iter().all(|v| v.is_finite()).then_some(f)
+        let (at, zero, rise) = start.unwrap_or((P2(0.0, 0.0), zero, 0.0));
+        let from = dot(up, tri[0]) - (tri[0][2] - zero) / up[2] + rise;
+        let f = Frame { across, up, normal, from, side: across[0] * at.0 + across[1] * at.1, off: dot(normal, tri[0]) };
+        [f.from, f.side, f.off].iter().all(|v| v.is_finite()).then_some(f)
     }
 
     fn flat(&self, p: P3) -> P2 {
-        P2(dot(self.across, p), dot(self.up, p) - self.from)
+        P2(dot(self.across, p) - self.side, dot(self.up, p) - self.from)
     }
 
     fn at(&self, q: P2) -> P3 {
-        add(add(mul(self.across, q.0), mul(self.up, q.1 + self.from)), mul(self.normal, self.off))
+        add(add(mul(self.across, q.0 + self.side), mul(self.up, q.1 + self.from)), mul(self.normal, self.off))
     }
+}
+
+/// Where wall `w` says the pattern on its face of `tris` starts: the point in plan, its base, and how far up from that.
+fn told(m: &Model, w: &Wall, tris: &[[P3; 3]]) -> Option<(P2, f64, f64)> {
+    if w.pattern_start.is_none() {
+        return None;
+    }
+    let tri = tris.first()?;
+    let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
+    let along = (w.end - w.start).unit();
+    // Its exterior is to its left.
+    let side = if along.cross(P2(n[0], n[1])) > 0.0 { Side::Exterior } else { Side::Interior };
+    let at = w.pattern_start.of(side)?;
+    Some((w.start + along * at.0, m.own_base(w), at.1))
+}
+
+/// The fill pattern of lines wall `id` shows on `side`, the one in front where there are two.
+pub(crate) fn surface_pattern(m: &Model, id: Id, side: Side) -> Option<&str> {
+    let x = m.materials.get(material_of(m, id, m.elements.get(id)?, side.name())??)?;
+    let back = x.surface_background.as_ref().and_then(|b| b.fill.as_ref());
+    let lines = |n: &&String| m.fill_patterns.get(*n).is_some_and(|p| !p.is_solid());
+    x.surface_pattern.iter().chain(back).find(lines).filter(|_| x.surface_image.is_none()).map(String::as_str)
 }
 
 /// The part of the face's plane that `cam` shows, as a box of it.
@@ -381,7 +408,12 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
     (under.k, under.paper, under.detail, under.weights) = (d.k, d.paper, d.detail, d.weights);
     let materials: Vec<&Material> = m.materials.values().collect();
     for (at, s) in surfaces.list.iter().enumerate() {
-        let Some(frame) = Frame::of(&s.tris, matches!(m.elements.get(s.owner), Some(Element::Roof(_)))) else { continue };
+        let of = m.elements.get(s.owner);
+        let start = match of {
+            Some(Element::Wall(w)) => told(m, w, &s.tris),
+            _ => None,
+        };
+        let Some(frame) = Frame::of(&s.tris, matches!(of, Some(Element::Roof(_))), start) else { continue };
         let Some(window) = window(&frame, &cam) else { continue };
         let x = materials.get(s.material as usize);
         let style = d.pattern_styles.get(&s.owner).map(|[projection, _]| projection);
