@@ -91,7 +91,7 @@ msgstr "Kategoria"
 msgid "Ceiling Luminaire"
 msgstr "Oprawa sufitowa"
 
-#: crates/core/src/render.rs:6754
+#: crates/core/src/render.rs:6745
 msgid "Ceiling Plan"
 msgstr "Rzut sufitów"
 
@@ -194,8 +194,8 @@ msgstr ""
 msgid "Cut to Clipboard"
 msgstr "Wytnij do schowka"
 
-#: crates/core/src/render.rs:8752
-#: crates/core/src/render.rs:9268
+#: crates/core/src/render.rs:8762
+#: crates/core/src/render.rs:9278
 msgid "DN"
 msgstr "W DÓŁ"
 
@@ -1294,8 +1294,8 @@ msgstr "Prąd wyzwalania"
 msgid "Type"
 msgstr "Typ"
 
-#: crates/core/src/render.rs:8752
-#: crates/core/src/render.rs:9268
+#: crates/core/src/render.rs:8762
+#: crates/core/src/render.rs:9278
 msgid "UP"
 msgstr "W GÓRĘ"
 

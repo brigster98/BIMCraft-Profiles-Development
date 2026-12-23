@@ -4711,6 +4711,8 @@ impl BimApp {
             return;
         }
         if self.tool == Tool::Soffit && self.sketch.is_none() {
+            // Nothing is under way: Properties stays the view's.
+            self.tool = Tool::Modify;
             self.status = Status { text: t(SOFFIT_IN_PLAN).into(), error: true, folders: Vec::new() };
         }
         // In the 3D view the tools that sketch an outline sketch it on the work plane at once.

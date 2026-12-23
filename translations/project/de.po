@@ -90,7 +90,7 @@ msgstr ""
 msgid "Ceiling Luminaire"
 msgstr "Deckenleuchte"
 
-#: crates/core/src/render.rs:6754
+#: crates/core/src/render.rs:6745
 msgid "Ceiling Plan"
 msgstr "Deckenspiegel"
 
@@ -193,8 +193,8 @@ msgstr ""
 msgid "Cut to Clipboard"
 msgstr ""
 
-#: crates/core/src/render.rs:8752
-#: crates/core/src/render.rs:9268
+#: crates/core/src/render.rs:8762
+#: crates/core/src/render.rs:9278
 msgid "DN"
 msgstr "AB"
 
@@ -1293,8 +1293,8 @@ msgstr ""
 msgid "Type"
 msgstr "Typ"
 
-#: crates/core/src/render.rs:8752
-#: crates/core/src/render.rs:9268
+#: crates/core/src/render.rs:8762
+#: crates/core/src/render.rs:9278
 msgid "UP"
 msgstr "AUF"
 

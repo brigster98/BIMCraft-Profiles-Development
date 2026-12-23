@@ -91,7 +91,7 @@ msgstr ""
 msgid "Ceiling Luminaire"
 msgstr "Luminária de teto"
 
-#: crates/core/src/render.rs:6754
+#: crates/core/src/render.rs:6745
 msgid "Ceiling Plan"
 msgstr "Planta de forro"
 
@@ -194,8 +194,8 @@ msgstr ""
 msgid "Cut to Clipboard"
 msgstr "Recortar para a área de transferência"
 
-#: crates/core/src/render.rs:8752
-#: crates/core/src/render.rs:9268
+#: crates/core/src/render.rs:8762
+#: crates/core/src/render.rs:9278
 msgid "DN"
 msgstr "DESCE"
 
@@ -1294,8 +1294,8 @@ msgstr "Disjuntor"
 msgid "Type"
 msgstr "Tipo"
 
-#: crates/core/src/render.rs:8752
-#: crates/core/src/render.rs:9268
+#: crates/core/src/render.rs:8762
+#: crates/core/src/render.rs:9278
 msgid "UP"
 msgstr "SOBE"
 

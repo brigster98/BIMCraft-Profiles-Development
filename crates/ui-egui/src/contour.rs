@@ -15,7 +15,7 @@ use bimcraft_core::walls::Plane;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-use crate::lang::tf;
+use crate::lang::{t, tf};
 use crate::properties::number;
 use crate::sketch::{Of, friendly, sent};
 use crate::{BimApp, Status, Tool};
@@ -98,6 +98,30 @@ impl BimApp {
             self.soffit_offset = self.session.model.units.length(0.0);
         }
         self.start_sketch(Of::Contour(ContourDraft::new(target)), Vec::new());
+        // A soffit goes round a roof's edges first: with a roof there, picking them is what it starts with.
+        let m = &self.session.model;
+        let roof = |id| matches!(m.elements.get(id), Some(Element::Roof(r)) if r.edges().next().is_some());
+        if matches!(target, ContourTarget::Soffit { .. }) && self.sketch.is_some() && m.rare("roof").into_iter().any(roof) {
+            self.tool = Tool::SketchPickRoof;
+        }
+    }
+
+    /// Says where to look for the soffits just made, when the plan they were sketched in shows none of them.
+    fn say_soffit_unseen(&mut self) {
+        let m = &self.session.model;
+        let (Some(key), up) = (self.plan_key(), matches!(self.sheet, crate::Sheet::Ceiling(_))) else { return };
+        let mut made = self
+            .selection
+            .iter()
+            .filter_map(|id| match m.elements.get(*id) {
+                Some(Element::Soffit(so)) => Some(bimcraft_core::render::soffit_in_range(m, m.guid(key), so, up)),
+                _ => None,
+            })
+            .peekable();
+        if made.peek().is_some() && made.all(|seen| !seen) {
+            let text = t("The soffit is made, but outside this plan's view range: look at it in the 3D view.").into();
+            self.status = Status { text, error: false, folders: Vec::new() };
+        }
     }
 
     /// Finish Edit Mode on a contour: one common check of the lines, then only the command and parameters its target keeps.
@@ -163,6 +187,7 @@ impl BimApp {
                 }
                 if let Some(made) = self.run("soffit", p) {
                     self.contour_made(made["id"].as_u64(), None);
+                    self.say_soffit_unseen();
                 }
             }
             (ContourTarget::Shaft { level }, Contour::Many(regions)) => {
@@ -294,6 +319,7 @@ impl BimApp {
             self.tool = Tool::Modify;
             self.forget_picks();
             self.selection = made.iter().filter_map(|made| made["id"].as_u64()).collect();
+            self.say_soffit_unseen();
         }
     }
 
