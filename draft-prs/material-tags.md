@@ -8,6 +8,8 @@ A wall section is mostly notes that say what each layer is. Typed by hand, they 
 
 A Material Tag points at one layer of a wall, floor, roof or ceiling, or at the face of a trim piece, and reads its material. Change the material and the tag changes.
 
+![A Material Tag names the layer under the pointer](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/tags/material-tag.png)
+
 ## What it does
 
 - Material Tag beside Tag, in plans and sections: the layer under the pointer lights up before the click.
