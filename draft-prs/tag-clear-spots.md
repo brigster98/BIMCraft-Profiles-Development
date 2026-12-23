@@ -8,6 +8,8 @@ Tag a whole plan and the tags land on dimensions, notes and each other, and you 
 
 Now a new tag whose place is taken steps to the first clear spot beside what it names. A wall's tag slides along its wall and makes way for a door's. A tag someone placed by hand is never moved unless you select it and ask. Check Tags lists, before you print, what still needs a look.
 
+![Check Tags lists what needs a look](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/tags/check-tags.png)
+
 ## What it does
 
 - `tag_arrange` (Arrange Tags) gives tags of a type clear spots: all of a plan, or those selected.
