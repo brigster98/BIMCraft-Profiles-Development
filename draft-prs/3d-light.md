@@ -32,10 +32,12 @@ Six turns of the 20 storey sample tower, drawn by the command line: 3.69 s with 
 
 ## Tests
 
-- New, all passing: `view3d_light_tests.rs` (7, engine: the viewer's light bit for bit, a fixed light still while the camera turns, shaded faces told apart, the sun in Paris and São Paulo and with the site turned, the sun down, no place, file, undo and refusals); `the_card_lights_a_view_from_a_light_in_the_model_as_the_processor_does` (card against processor, lit and shaded sides, parallel and perspective); three dialog tests in `tests/display.rs`.
+- New, all passing: `view3d_light_tests.rs` (7, engine: the viewer's light bit for bit, a fixed light still while the camera turns, shaded faces told apart, the sun in Paris and São Paulo, with the site turned and at the 180th meridian, the sun down, no place, file, undo and refusals); `the_card_lights_a_view_from_a_light_in_the_model_as_the_processor_does` (card against processor, lit and shaded sides, parallel and perspective); three dialog tests in `tests/display.rs`.
 - Three payloads added to the hostile sweep.
-- `cargo fmt --check` and `cargo i18n check`: clean.
-- Still running as this draft opens: the whole engine and window suites, the hostile sweep and clippy on 1.100. Their results will be added here.
+- Engine: 4,889 passed, 0 failed (without the hostile sweep and the two random-edit oracles). Separate test files: 322 passed.
+- Window: 3,113 passed, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does…`, on a software graphics driver in a box with no card; it fails there on main's code too.
+- `cargo fmt --check`, clippy on 1.100 with `-D warnings`, `cargo i18n check`: clean.
+- The hostile sweep is still running as this is written; its result will be added.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
