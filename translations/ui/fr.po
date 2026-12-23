@@ -3150,7 +3150,7 @@ msgstr "Poutre"
 msgid "Beam (BM): click its start and its end; a chain of clicks makes a beam for each step"
 msgstr "Poutre (BM): cliquer sur son début et sa fin; une chaîne de clics crée une poutre par segment"
 
-#: crates/core/src/tag_types.rs:654
+#: crates/core/src/tag_types.rs:678
 msgid "Beam Tag"
 msgstr ""
 
@@ -4224,7 +4224,7 @@ msgstr "Plan de plafond: {}"
 msgid "Ceiling Plans"
 msgstr "Plans de plafond"
 
-#: crates/core/src/tag_types.rs:650
+#: crates/core/src/tag_types.rs:674
 msgid "Ceiling Tag"
 msgstr ""
 
@@ -6243,7 +6243,7 @@ msgstr "Composant (CM): un type de famille, à l'endroit du clic; Espace le tour
 msgid "Component (CM): an instance of a family loaded into this one, placed by a click in a plan or an elevation"
 msgstr "Composant (CM): une instance d'une famille chargée dans celle-ci, placée par un clic dans un plan ou une élévation"
 
-#: crates/core/src/tag_types.rs:652
+#: crates/core/src/tag_types.rs:676
 msgid "Component Tag"
 msgstr ""
 
@@ -8084,7 +8084,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr ""
 
-#: crates/core/src/commands.rs:23381
+#: crates/core/src/commands.rs:23384
 msgid "Dependent"
 msgstr "Dépendante"
 
@@ -8190,7 +8190,7 @@ msgstr "Détacher haut/base"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr ""
 
-#: crates/core/src/commands.rs:23174
+#: crates/core/src/commands.rs:23177
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -8693,7 +8693,7 @@ msgstr ""
 msgid "Door Schedule"
 msgstr "Nomenclature des portes"
 
-#: crates/core/src/tag_types.rs:645
+#: crates/core/src/tag_types.rs:669
 msgid "Door Tag"
 msgstr ""
 
@@ -11278,7 +11278,7 @@ msgstr "Plans d'étage"
 msgid "Floor Schedule"
 msgstr "Nomenclature des sols"
 
-#: crates/core/src/tag_types.rs:649
+#: crates/core/src/tag_types.rs:673
 msgid "Floor Tag"
 msgstr ""
 
@@ -17170,7 +17170,7 @@ msgstr ""
 msgid "Next Unclassified"
 msgstr ""
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 #: crates/ui-egui/src/properties.rs:1634
 #: crates/ui-egui/src/properties.rs:3991
 #: crates/ui-rune/src/props/panel.rs:460
@@ -22988,7 +22988,7 @@ msgstr "Toit (la forme que donnent les balises OpenStreetMap, sinon plat)"
 msgid "Roof Profile"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:651
+#: crates/core/src/tag_types.rs:675
 msgid "Roof Tag"
 msgstr ""
 
@@ -23126,7 +23126,7 @@ msgstr ""
 msgid "Room Separator: lines that bound rooms as walls do, to split an open space; click from point to point"
 msgstr "Séparateur de pièces: lignes qui délimitent les pièces comme le font les murs, pour diviser un espace ouvert; cliquer de point en point"
 
-#: crates/core/src/tag_types.rs:647
+#: crates/core/src/tag_types.rs:671
 msgid "Room Tag"
 msgstr ""
 
@@ -26261,7 +26261,7 @@ msgstr "Poteau structurel"
 msgid "Structural Column (CL): click where it stands"
 msgstr "Poteau structurel (CL): cliquer à l'endroit où il se dresse"
 
-#: crates/core/src/tag_types.rs:653
+#: crates/core/src/tag_types.rs:677
 msgid "Structural Column Tag"
 msgstr ""
 
@@ -30287,7 +30287,7 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr "Déverrouiller l'alignement"
 
-#: crates/core/src/commands.rs:23754
+#: crates/core/src/commands.rs:23757
 msgid "Unnamed"
 msgstr "Sans nom"
 
@@ -31140,7 +31140,7 @@ msgstr ""
 msgid "Wall Sweeps ({})"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:648
+#: crates/core/src/tag_types.rs:672
 msgid "Wall Tag"
 msgstr ""
 
@@ -31663,7 +31663,7 @@ msgstr ""
 msgid "Window Schedule"
 msgstr "Nomenclature des fenêtres"
 
-#: crates/core/src/tag_types.rs:646
+#: crates/core/src/tag_types.rs:670
 msgid "Window Tag"
 msgstr ""
 
@@ -31937,7 +31937,7 @@ msgstr ""
 msgid "Years to Maturity"
 msgstr ""
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 #: crates/ui-egui/src/properties.rs:1633
 #: crates/ui-egui/src/properties.rs:3991
 #: crates/ui-rune/src/discipline/codecheck.rs:520
@@ -33482,9 +33482,9 @@ msgstr ""
 msgid "{} (primary)"
 msgstr "{} (principale)"
 
-#: crates/core/src/schedule.rs:2925
-#: crates/core/src/schedule.rs:2926
-#: crates/core/src/schedule.rs:2965
+#: crates/core/src/schedule.rs:2938
+#: crates/core/src/schedule.rs:2939
+#: crates/core/src/schedule.rs:2978
 #: crates/ui-egui/src/chain.rs:73
 #: crates/ui-egui/src/steel.rs:338
 #: crates/ui-rune/src/discipline/quantities.rs:282

@@ -66,7 +66,7 @@ msgstr "Wanna"
 msgid "Beam"
 msgstr "Belka"
 
-#: crates/core/src/tag_types.rs:654
+#: crates/core/src/tag_types.rs:678
 msgid "Beam Tag"
 msgstr ""
 
@@ -123,7 +123,7 @@ msgstr "Oprawa sufitowa"
 msgid "Ceiling Plan"
 msgstr "Rzut sufitów"
 
-#: crates/core/src/tag_types.rs:650
+#: crates/core/src/tag_types.rs:674
 msgid "Ceiling Tag"
 msgstr ""
 
@@ -181,7 +181,7 @@ msgstr ""
 msgid "Comparative"
 msgstr "Porównawcze"
 
-#: crates/core/src/tag_types.rs:652
+#: crates/core/src/tag_types.rs:676
 msgid "Component Tag"
 msgstr ""
 
@@ -278,7 +278,7 @@ msgstr "Współczynnik zapotrzebowania"
 msgid "Density"
 msgstr ""
 
-#: crates/core/src/commands.rs:23381
+#: crates/core/src/commands.rs:23384
 msgid "Dependent"
 msgstr "Zależny"
 
@@ -296,7 +296,7 @@ msgid "Desk"
 msgstr "Biurko"
 
 #: crates/core/src/commands/rebar_detail.rs:163
-#: crates/core/src/commands.rs:23174
+#: crates/core/src/commands.rs:23177
 msgid "Detail"
 msgstr "Szczegół"
 
@@ -328,7 +328,7 @@ msgstr "System dystrybucyjny"
 msgid "Door Schedule"
 msgstr "Zestawienie drzwi"
 
-#: crates/core/src/tag_types.rs:645
+#: crates/core/src/tag_types.rs:669
 msgid "Door Tag"
 msgstr ""
 
@@ -377,9 +377,9 @@ msgstr "Instalacja oświetleniowa"
 msgid "Electrical Power"
 msgstr "Instalacja elektryczna – zasilanie"
 
-#: crates/core/src/commands.rs:23013
-#: crates/core/src/commands.rs:23041
-#: crates/core/src/commands.rs:29607
+#: crates/core/src/commands.rs:23016
+#: crates/core/src/commands.rs:23044
+#: crates/core/src/commands.rs:29612
 #: crates/core/src/site/colours.rs:51
 msgid "Elevation"
 msgstr "Widok elewacji"
@@ -429,7 +429,7 @@ msgstr "Wpust podłogowy"
 msgid "Floor Schedule"
 msgstr "Zestawienie podłóg"
 
-#: crates/core/src/tag_types.rs:649
+#: crates/core/src/tag_types.rs:673
 msgid "Floor Tag"
 msgstr ""
 
@@ -764,7 +764,7 @@ msgid "Membrane"
 msgstr "Membrana"
 
 #: crates/core/src/commands.rs:6693
-#: crates/core/src/commands.rs:27645
+#: crates/core/src/commands.rs:27650
 #: crates/core/src/curtain.rs:319
 #: crates/core/src/family.rs:4636
 #: crates/core/src/model.rs:9885
@@ -812,7 +812,7 @@ msgstr ""
 msgid "New Construction"
 msgstr "Nowy obiekt"
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 msgid "No"
 msgstr "Nie"
 
@@ -1041,7 +1041,7 @@ msgstr "Rola"
 msgid "Roller"
 msgstr "Roleta"
 
-#: crates/core/src/tag_types.rs:651
+#: crates/core/src/tag_types.rs:675
 msgid "Roof Tag"
 msgstr ""
 
@@ -1069,7 +1069,7 @@ msgstr "Numer pomieszczenia"
 msgid "Room Schedule"
 msgstr "Zestawienie pomieszczeń"
 
-#: crates/core/src/tag_types.rs:647
+#: crates/core/src/tag_types.rs:671
 msgid "Room Tag"
 msgstr ""
 
@@ -1095,8 +1095,8 @@ msgstr "Jastrych"
 msgid "Seat Height"
 msgstr "Wysokość siedziska"
 
-#: crates/core/src/commands.rs:22901
-#: crates/core/src/commands.rs:29606
+#: crates/core/src/commands.rs:22904
+#: crates/core/src/commands.rs:29611
 #: crates/core/src/schedule.rs:1489
 #: crates/core/src/schedule.rs:1508
 msgid "Section"
@@ -1280,7 +1280,7 @@ msgstr "Podsumowanie stali"
 msgid "Stock Length"
 msgstr "Długość handlowa"
 
-#: crates/core/src/tag_types.rs:653
+#: crates/core/src/tag_types.rs:677
 msgid "Structural Column Tag"
 msgstr ""
 
@@ -1389,7 +1389,7 @@ msgstr "Wysokość nieograniczona"
 msgid "Unclassified"
 msgstr "Niesklasyfikowany"
 
-#: crates/core/src/commands.rs:23754
+#: crates/core/src/commands.rs:23757
 msgid "Unnamed"
 msgstr "Bez nazwy"
 
@@ -1447,7 +1447,7 @@ msgstr ""
 msgid "Wall Sweep Properties"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:648
+#: crates/core/src/tag_types.rs:672
 msgid "Wall Tag"
 msgstr ""
 
@@ -1508,7 +1508,7 @@ msgstr "Szerokość"
 msgid "Window Schedule"
 msgstr "Zestawienie okien"
 
-#: crates/core/src/tag_types.rs:646
+#: crates/core/src/tag_types.rs:670
 msgid "Window Tag"
 msgstr ""
 
@@ -1524,7 +1524,7 @@ msgstr "Blat roboczy"
 msgid "Years to Maturity"
 msgstr ""
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 msgid "Yes"
 msgstr "Tak"
 

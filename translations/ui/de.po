@@ -3149,7 +3149,7 @@ msgstr "Träger"
 msgid "Beam (BM): click its start and its end; a chain of clicks makes a beam for each step"
 msgstr "Träger (BM): Anfang und Ende anklicken; eine Klickkette erzeugt je Schritt einen Träger"
 
-#: crates/core/src/tag_types.rs:654
+#: crates/core/src/tag_types.rs:678
 msgid "Beam Tag"
 msgstr ""
 
@@ -4223,7 +4223,7 @@ msgstr "Deckengrundriss: {}"
 msgid "Ceiling Plans"
 msgstr "Deckengrundrisse"
 
-#: crates/core/src/tag_types.rs:650
+#: crates/core/src/tag_types.rs:674
 msgid "Ceiling Tag"
 msgstr ""
 
@@ -6242,7 +6242,7 @@ msgstr "Bauteil (CM): der Typ einer Familie, wo geklickt wird; Leertaste dreht e
 msgid "Component (CM): an instance of a family loaded into this one, placed by a click in a plan or an elevation"
 msgstr "Bauteil (CM): ein Exemplar einer in diese Familie geladenen Familie, per Klick in einem Grundriss oder einer Ansicht platziert"
 
-#: crates/core/src/tag_types.rs:652
+#: crates/core/src/tag_types.rs:676
 msgid "Component Tag"
 msgstr ""
 
@@ -8083,7 +8083,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr ""
 
-#: crates/core/src/commands.rs:23381
+#: crates/core/src/commands.rs:23384
 msgid "Dependent"
 msgstr "Abhängig"
 
@@ -8189,7 +8189,7 @@ msgstr "Oberkante/Unterkante lösen"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr ""
 
-#: crates/core/src/commands.rs:23174
+#: crates/core/src/commands.rs:23177
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -8692,7 +8692,7 @@ msgstr ""
 msgid "Door Schedule"
 msgstr "Türtabelle"
 
-#: crates/core/src/tag_types.rs:645
+#: crates/core/src/tag_types.rs:669
 msgid "Door Tag"
 msgstr ""
 
@@ -11277,7 +11277,7 @@ msgstr "Grundrisse"
 msgid "Floor Schedule"
 msgstr "Bodentabelle"
 
-#: crates/core/src/tag_types.rs:649
+#: crates/core/src/tag_types.rs:673
 msgid "Floor Tag"
 msgstr ""
 
@@ -17169,7 +17169,7 @@ msgstr ""
 msgid "Next Unclassified"
 msgstr ""
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 #: crates/ui-egui/src/properties.rs:1634
 #: crates/ui-egui/src/properties.rs:3991
 #: crates/ui-rune/src/props/panel.rs:460
@@ -22987,7 +22987,7 @@ msgstr ""
 msgid "Roof Profile"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:651
+#: crates/core/src/tag_types.rs:675
 msgid "Roof Tag"
 msgstr ""
 
@@ -23125,7 +23125,7 @@ msgstr ""
 msgid "Room Separator: lines that bound rooms as walls do, to split an open space; click from point to point"
 msgstr "Raumtrennlinie: Linien, die Räume wie Wände begrenzen, um einen offenen Raum zu teilen; von Punkt zu Punkt klicken"
 
-#: crates/core/src/tag_types.rs:647
+#: crates/core/src/tag_types.rs:671
 msgid "Room Tag"
 msgstr ""
 
@@ -26260,7 +26260,7 @@ msgstr "Tragende Stütze"
 msgid "Structural Column (CL): click where it stands"
 msgstr "Tragende Stütze (CL): Standort anklicken"
 
-#: crates/core/src/tag_types.rs:653
+#: crates/core/src/tag_types.rs:677
 msgid "Structural Column Tag"
 msgstr ""
 
@@ -30286,7 +30286,7 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr "Ausrichtung entsperren"
 
-#: crates/core/src/commands.rs:23754
+#: crates/core/src/commands.rs:23757
 msgid "Unnamed"
 msgstr "Unbenannt"
 
@@ -31139,7 +31139,7 @@ msgstr ""
 msgid "Wall Sweeps ({})"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:648
+#: crates/core/src/tag_types.rs:672
 msgid "Wall Tag"
 msgstr ""
 
@@ -31662,7 +31662,7 @@ msgstr ""
 msgid "Window Schedule"
 msgstr "Fenstertabelle"
 
-#: crates/core/src/tag_types.rs:646
+#: crates/core/src/tag_types.rs:670
 msgid "Window Tag"
 msgstr ""
 
@@ -31936,7 +31936,7 @@ msgstr ""
 msgid "Years to Maturity"
 msgstr ""
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 #: crates/ui-egui/src/properties.rs:1633
 #: crates/ui-egui/src/properties.rs:3991
 #: crates/ui-rune/src/discipline/codecheck.rs:520
@@ -33481,9 +33481,9 @@ msgstr ""
 msgid "{} (primary)"
 msgstr "{} (primär)"
 
-#: crates/core/src/schedule.rs:2925
-#: crates/core/src/schedule.rs:2926
-#: crates/core/src/schedule.rs:2965
+#: crates/core/src/schedule.rs:2938
+#: crates/core/src/schedule.rs:2939
+#: crates/core/src/schedule.rs:2978
 #: crates/ui-egui/src/chain.rs:73
 #: crates/ui-egui/src/steel.rs:338
 #: crates/ui-rune/src/discipline/quantities.rs:282
