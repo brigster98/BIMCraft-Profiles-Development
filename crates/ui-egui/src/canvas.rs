@@ -3697,7 +3697,8 @@ impl BimApp {
         ui.painter_at(rect).rect(bar, 6.0, pal().surface, Stroke::new(1.0, pal().border), StrokeKind::Inside);
         // The bar is its own: a press on it, on a button or between two, is never the view's under it. A button alone takes
         // the click and leaves the press to the view, which then reads a quick one as a pick.
-        ui.interact(bar, ui.scope_id().with("nav-bar"), Sense::click_and_drag());
+        // For the pointer alone: no stop for the keyboard, whose stops are the buttons.
+        ui.interact(bar, ui.scope_id().with("nav-bar"), Sense::CLICK | Sense::DRAG);
         ui.scope_builder(UiBuilder::new().max_rect(bar.shrink(3.0)).layout(Layout::top_down(Align::Center)), |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             if icon_button(ui, Icon::Fit, "Zoom to Fit").clicked() {

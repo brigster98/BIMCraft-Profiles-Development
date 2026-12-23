@@ -189,6 +189,12 @@ fn a_stairs_railing_says_whether_it_stands_over_the_stringer_and_a_tick_moves_it
     h.run();
     pick(&mut h, Role::CheckBox, "Over Stringer");
     assert!(!over(&h), "unticked, it stands in from the stair's edge");
+    // A railing along a drawn line has no stringer to stand over, and no such row.
+    assert!(h.state_mut().run("railing", json!({"path": [[1000, 500], [1000, 5500]]})).is_some());
+    let drawn = *ids(&h, "railing").iter().find(|id| **id != railing).unwrap();
+    h.state_mut().selection = vec![drawn];
+    h.run();
+    assert!(h.query_by_role_and_label(Role::CheckBox, "Over Stringer").is_none());
 }
 
 #[test]

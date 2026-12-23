@@ -3182,6 +3182,16 @@ impl BimApp {
                 // of none.
                 let titled = ids.iter().all(|id| model.title_block_on(*id).is_some());
                 let rows: Vec<Row> = rows.iter().copied().filter(|r| !(titled && matches!(r.3, PaperSize | PaperOrientation))).collect();
+                // Over Stringer is a stair's railing's: one on a ramp or along a drawn path has no stringer to stand over.
+                let on_stairs = ids.iter().all(|id| match model.elements.get(*id) {
+                    Some(Element::Railing(r)) => r
+                        .host
+                        .and_then(|h| model.elements.id(h))
+                        .and_then(|h| model.elements.get(h))
+                        .is_some_and(|e| matches!(e, Element::Stair(_))),
+                    _ => true,
+                });
+                let rows: Vec<Row> = rows.into_iter().filter(|r| on_stairs || r.1 != "over_stringer").collect();
                 self.parameters(ui, &model, &ids, &rows);
                 if let Subject::Element(id) = subject {
                     self.stair_turns(ui, &model, id);
