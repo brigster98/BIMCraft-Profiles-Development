@@ -27,13 +27,13 @@ Dimensions and stair arrows keep their own lists.
 
 ## Tests
 
-Run on this branch, on top of tag leaders e558d50e:
+Run on this branch, on top of tag leaders 51ccc668, except the core tests:
 
-- Core library tests: 4,927 passed.
-- Desktop: 3,120 passed, 1 failed. The failure is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too.
+- Core library tests: 4,927 passed, on top of tag leaders e558d50e. Since then only three lines of core code have changed, and they come from #1045.
+- Desktop: 3,122 passed, 1 failed. The failure is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too.
 - Clippy with Rust 1.100, `cargo fmt --check` and the translation catalogs' check.
 
-Run one commit lower, before a one-line change to how tag types are written: the hostile sweep (`hostile_params_never_panic_or_break_the_model`, in 4 parts), the long random-edit tests and every other test binary in the workspace. All passed but `landscape_is_the_default_and_portrait_swaps_the_paper`, which that one line fixed and which passes here.
+Run on an earlier commit, before a one-line change to how tag types are written: the hostile sweep (`hostile_params_never_panic_or_break_the_model`, in 4 parts), the long random-edit tests and every other test binary in the workspace. All passed but `landscape_is_the_default_and_portrait_swaps_the_paper`, which that one line fixed and which passes here.
 
 40 notes, in a plan at two scales and on a sheet, were drawn before and after: no pixel differs.
 
