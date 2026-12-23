@@ -15,6 +15,8 @@ The payoff is that trim follows the wall you see. A band meets an arch where the
 - `walls/sweeps/voids.rs` follows the sweep's origin line, 1 mm inside the wall's face, through each void's solid. The sweep is cut where the line is inside one. A niche in the other face never reaches that line, so it leaves the sweep whole.
 - The origin rule and its edge tolerance are the same as for plain doors and windows.
 - A door or window whose family has its own void uses the void in place of its rectangle, as the wall's solid already does. A door still always stops a baseboard, even when its void starts at a raised sill or above a threshold.
+- A finish floor's level just above the subfloor no longer lets a baseboard through a door. The subfloor may be a level of its own or just the wall's base. A baseboard that stands on it and reaches over the finish floor stops at that floor's doors, even with a raised sill, as long as the subfloor lies less than the baseboard's own height below the finish floor. A band whose origin is lower still runs on, even where it crosses the floor line.
+- One rare case is left: with two levels below a raised sill, a baseboard on the lower level that doesn't reach the upper one runs through the door.
 - Vertical sweeps follow the same rule up the wall. Curved walls work too.
 - The voids are worked out once per wall, not once per sweep. On a 40 m wall with 20 arched windows and 5 sweeps, the sweeps take 1.6 ms of a 116 ms scene in a test build. Walls without voids take the same time as before.
 
@@ -35,9 +37,12 @@ After: the upper band meets the arch, and the lower band returns at each side of
 - `a_void_cut_into_the_wall_with_cut_geometry_cuts_its_sweep`
 - `a_door_with_its_own_void_still_stops_a_baseboard_under_a_raised_sill_or_a_raised_void`
 - `a_windows_own_void_cuts_the_sweep_of_a_curved_wall`
+- `a_baseboard_on_the_subfloor_level_stops_at_a_door_over_the_finish_floor_level`: a plain door and one with its own void, with the baseboard at four heights. A strip wholly under the finish floor runs on.
+- `a_band_under_an_upper_door_runs_on_even_where_it_reaches_over_that_floor`: bands at six heights with one floor level, then with a subfloor's level added.
+- `a_baseboard_at_a_walls_foot_under_the_finish_floor_level_stops_at_its_doors`: the wall's base 20 mm under the only level, with a flush door and one with a raised sill.
 - Unit tests in `voids.rs` for following a line through a solid.
 
-The core's unit tests: 4,902 passed, 0 failed. The core's integration tests (322) passed one commit earlier. `cargo fmt --check` and `cargo i18n check` are clean, and Clippy (Rust 1.97) shows nothing new in the core.
+The core's unit tests: 4,905 passed, 0 failed. The core's other test programs: 322 passed, 0 failed. The 58 desktop tests that touch sweeps, fascias, profile alignment and the 3D tools pass; the rest of the desktop suite wasn't run on this branch. `cargo fmt --check`, `cargo i18n check` and Clippy (Rust 1.100, whole workspace) are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
