@@ -103,7 +103,11 @@ fn framing_in(m: &Model, work: &Work, view: impl Key, scale: f64) -> Option<Fram
             datums = Some(bare);
             all.to_vec()
         }
-        Element::DetailView(_) => render::detail_extent(m, view)?.into_iter().map(|p| turn(p, angle)).collect(),
+        Element::DetailView(v) => {
+            // A detail of a section or an elevation is seen along its own line, which starts where its region does.
+            let from = if m.section_geometry(view).is_some() { P2(v.region[0].0, 0.0) } else { P2(0.0, 0.0) };
+            render::detail_extent(m, view)?.into_iter().map(|p| turn(p - from, angle)).collect()
+        }
         Element::Schedule(sc) => {
             let (width, height) = table_size(&table_of(m, m.elements.id(view), sc));
             return Some(Framed::whole(View { angle: 0.0, scale: 1.0, cx: 0.0, cy: 0.0, width, height }));
