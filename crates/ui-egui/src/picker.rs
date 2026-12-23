@@ -186,6 +186,11 @@ impl BimApp {
         None
     }
 
+    /// Whether a dialog waits for the family drawn in document `doc`.
+    pub(crate) fn picker_waits_on(&self, doc: DocId) -> bool {
+        self.picker_trip.as_ref().is_some_and(|t| t.doc == doc)
+    }
+
     /// Document `doc` loaded its family into the project as `name`, showing type `ty`: picked, if a dialog waits for it.
     pub(crate) fn picker_drawn(&mut self, doc: DocId, name: &str, ty: Option<&str>) {
         if let Some(trip) = self.picker_trip.as_mut().filter(|t| t.doc == doc) {

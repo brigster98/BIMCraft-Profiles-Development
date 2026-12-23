@@ -1827,6 +1827,7 @@ fn the_type_selector_and_edit_type_change_types_as_in_revit() {
     press(&mut h, "Type Selector");
     press(&mut h, "Exterior - 300mm");
     assert_eq!(field(&h, wall, "type"), json!("Exterior - 300mm"));
+    assert_eq!(h.state().types.get("wall").map(String::as_str), Some("Exterior - 300mm"), "the Wall tool starts with it next");
     // Edit Type changes the type, so every wall of it.
     press(&mut h, "Edit Type");
     type_into(&mut h, "Width", "350");
@@ -2737,6 +2738,36 @@ fn in_3d_a_primary_drag_boxes_shift_and_the_middle_button_orbit_the_middle_butto
     // Zoom to Fit: the whole model again, from where the camera is now.
     press(&mut h, "Zoom to Fit");
     assert!(cam(&h).scale < zoomed.scale && cam(&h).azimuth == zoomed.azimuth);
+}
+
+#[test]
+fn a_press_on_a_zoom_button_is_never_the_view_s_under_it() {
+    // A button takes the click and leaves the press to what lies under it: the view read a quick one there as a pick of the
+    // wall under the button. A hand's click is a press in one frame and the release in a later one.
+    let slow = |h: &mut Harness<BimApp>, at: Pos2| {
+        let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+        deliver(h, vec![Event::PointerMoved(at)]);
+        deliver(h, vec![button(true)]);
+        deliver(h, vec![button(false)]);
+        let taken = h.state().canvas.quick_press();
+        h.run();
+        taken
+    };
+    for view in ["", "Default 3D View"] {
+        let mut h = app_at(BOX, 0.05);
+        if !view.is_empty() {
+            press(&mut h, view);
+            h.run();
+        }
+        let button = h.get_by_label("Zoom In").rect();
+        assert_eq!(slow(&mut h, button.center()), None, "{view}: on a button");
+        // The gap between two buttons is the bar's too.
+        assert_eq!(slow(&mut h, button.center_bottom() + vec2(0.0, 1.0)), None, "{view}: between two");
+        assert!(h.state().selection.is_empty());
+        // And a press on the view beside the bar is the view's still.
+        let off = if view.is_empty() { h.state().screen(P2(4000.0, 3000.0)) } else { h.state().orbit.rect.center() };
+        assert!(slow(&mut h, off).is_some(), "{view}: off the bar");
+    }
 }
 
 #[test]
@@ -3890,13 +3921,16 @@ fn project_units_offer_the_decimals_their_units_allow_and_the_project_keeps_the_
     press(&mut h, "OK");
     press(&mut h, "OK");
     assert_eq!(h.state().session.model.units.name(), "ft-in");
+    // New units start at what drawings show in them, sixteenths of an inch, never at whole inches: 11 1/2" stays 11 1/2".
+    assert!(h.state().session.model.decimals.is_none_or(|d| d == 4), "sixteenths, said or left to the units");
+    assert_eq!(h.state().session.model.length(292.1), "0'-11 1/2\"");
     press(&mut h, "Manage");
     press(&mut h, "Project Units");
-    press(&mut h, "4'-1\"");
-    h.get_all_by_role(Role::ComboBox).find(|n| n.value().as_deref() == Some("1\"")).expect("the rounding list").click_accesskit();
+    press(&mut h, "4'-0 5/8\"");
+    h.get_all_by_role(Role::ComboBox).find(|n| n.value().as_deref() == Some("1/16\"")).expect("the rounding list").click_accesskit();
     h.run();
-    press(&mut h, "1/16\"");
-    assert!(h.get_all_by_role(Role::ComboBox).any(|n| n.value().as_deref() == Some("1/16\"")), "sixteenths picked");
+    press(&mut h, "1/8\"");
+    assert!(h.get_all_by_role(Role::ComboBox).any(|n| n.value().as_deref() == Some("1/8\"")), "eighths picked");
     press(&mut h, "Cancel");
 }
 

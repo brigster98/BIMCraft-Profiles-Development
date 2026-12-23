@@ -3308,6 +3308,12 @@ impl BimApp {
         self.family_keys(&ctx);
         self.os_requests(&ctx);
         length::follow(self.session.model.units);
+        // The Family Editor's readings too, in whichever view: its 3D view kept the units of the last plan or elevation drawn,
+        // millimetres when none had been.
+        let units = self.session.model.units;
+        if let Some(ed) = self.active_family_mut() {
+            ed.views.modify_options.units = units;
+        }
         self.dialog_answered(&ctx);
         self.watch_window(&ctx);
         let view = self.view_title(self.sheet);
@@ -3903,6 +3909,14 @@ impl BimApp {
                 if action.as_ref() == "cmd.redo" && self.chain_active() {
                     continue;
                 }
+                // Points clicked for a stair, a ramp, a railing's path or a mass are no step of the model yet: undo takes the
+                // last of them back, never a finished change behind them, and there is nothing to redo.
+                if action.as_ref() == "cmd.undo" && self.unclick() {
+                    continue;
+                }
+                if action.as_ref() == "cmd.redo" && self.points_in_hand() {
+                    continue;
+                }
                 // A whole-selected field in hand takes Delete first: the number goes, not the selection
                 // behind it. The field is cleared here, as the contextual keys would, and the event is
                 // consumed so no second handler deletes an element.
@@ -4043,6 +4057,10 @@ impl BimApp {
         // the chain stay one drawing.
         if backspace && self.typed_length.is_empty() && self.drawing.other.is_empty() && self.chain_active() {
             self.undo_chain_point();
+            backspace = false;
+        }
+        // And the last point of a stair, a ramp, a railing's path or a mass being clicked.
+        if backspace && self.typed_length.is_empty() && self.unclick() {
             backspace = false;
         }
         // Backspace while a dimension is being picked takes its last reference out.
@@ -5124,6 +5142,19 @@ impl BimApp {
     }
 
     /// A wall or detail line chain with a point already placed.
+    /// Whether a tool that makes its element only at its last click holds points now.
+    fn points_in_hand(&self) -> bool {
+        matches!(&self.tool, Tool::Stair(p) | Tool::Ramp(p) | Tool::Railing(p) | Tool::Mass(p) if !p.is_empty())
+    }
+
+    /// Takes back the last point clicked of such a tool; whether there was one.
+    fn unclick(&mut self) -> bool {
+        match &mut self.tool {
+            Tool::Stair(p) | Tool::Ramp(p) | Tool::Railing(p) | Tool::Mass(p) => p.pop().is_some(),
+            _ => false,
+        }
+    }
+
     fn chain_active(&self) -> bool {
         matches!(self.tool, Tool::Wall(_) | Tool::DetailLine(_)) && self.base().is_some()
     }

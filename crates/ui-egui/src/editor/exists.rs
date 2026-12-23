@@ -135,14 +135,21 @@ impl BimApp {
         {
             questions.push_front(Question::InvalidDimensions(said));
         }
-        Loading {
-            name: name.to_string(),
-            command,
-            questions,
-            decided: Decided { name: name.to_string(), ..Decided::default() },
-            after,
-            nest: None,
+        let mut decided = Decided { name: name.to_string(), ..Decided::default() };
+        let mut command = command;
+        // Edit in a dialog's picker opened this family to change it, and the dialog waits for the changed one: that it is in
+        // the project already is no question. What was drawn and typed in its document is what comes back, values too.
+        if let After::Document { doc, .. } = after
+            && self.picker_waits_on(doc)
+            && let Some(i) = questions.iter().position(|q| matches!(q, Question::Exists(_)))
+        {
+            questions.remove(i);
+            decided.overwrite = Some(Overwrite::VersionAndValues);
+            if let Some(p) = command.as_mut() {
+                p["overwrite"] = json!(Overwrite::VersionAndValues.name());
+            }
         }
+        Loading { name: name.to_string(), command, questions, decided, after, nest: None }
     }
 
     /// The shared families nested in what `command` loads that the project has otherwise: the core's dry run says them, as a

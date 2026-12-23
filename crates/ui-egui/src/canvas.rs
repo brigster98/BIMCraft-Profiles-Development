@@ -3695,6 +3695,9 @@ impl BimApp {
     pub(crate) fn nav_bar(&mut self, ui: &mut Ui, rect: Rect, id: Id) {
         let bar = Rect::from_min_size(self.nav_corner(rect), vec2(32.0, 80.0));
         ui.painter_at(rect).rect(bar, 6.0, pal().surface, Stroke::new(1.0, pal().border), StrokeKind::Inside);
+        // The bar is its own: a press on it, on a button or between two, is never the view's under it. A button alone takes
+        // the click and leaves the press to the view, which then reads a quick one as a pick.
+        ui.interact(bar, ui.id().with("nav-bar"), Sense::click_and_drag());
         ui.scope_builder(UiBuilder::new().max_rect(bar.shrink(3.0)).layout(Layout::top_down(Align::Center)), |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             if icon_button(ui, Icon::Fit, "Zoom to Fit").clicked() {
@@ -4746,6 +4749,8 @@ impl BimApp {
                     if !pts.is_empty() {
                         let k = self.slope_unit.read(&self.ramp_slope).unwrap_or(8.33);
                         self.ramp_kinds.push((self.ramp_landing, self.ramp_shape == crate::RampShape::Arc, k));
+                        // A landing is one stretch: the next click is a flight again, with no button to press between.
+                        self.ramp_landing = false;
                     }
                 }
                 if !ramp {
@@ -4753,6 +4758,7 @@ impl BimApp {
                     if !pts.is_empty() {
                         let wide = m.units.parse(&self.stair_width);
                         self.stair_kinds.push((self.stair_landing, self.stair_shape == crate::StairShape::Arc, wide));
+                        self.stair_landing = false;
                     }
                 }
                 pts.push(p);

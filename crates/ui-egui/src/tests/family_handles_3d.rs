@@ -189,6 +189,16 @@ fn an_elevations_extrusion_end_drags_up() {
 }
 
 #[test]
+fn in_3d_lengths_read_in_the_project_s_units_with_no_plan_drawn_since_they_changed() {
+    let mut h = in_3d("Extrusion");
+    assert_eq!(editor(&h).views.modify_options.units, bimcraft_core::units::Units::Millimetres);
+    h.state_mut().run("units", json!({"length": "ft-in"})).unwrap();
+    h.run();
+    assert_eq!(h.state().session.model.units.name(), "ft-in");
+    assert_eq!(editor(&h).views.modify_options.units, bimcraft_core::units::Units::FeetInches, "a picked line's length reads in feet");
+}
+
+#[test]
 fn in_3d_a_selected_extrusion_shows_its_sides_and_ends_and_the_top_arrow_drags_its_end() {
     let mut h = in_3d("Extrusion");
     let (_, (_, to)) = extent(&h);

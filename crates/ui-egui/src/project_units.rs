@@ -364,9 +364,14 @@ impl BimApp {
                                     }
                                 }
                             });
-                            // The places of one unit are not another's: a new unit starts whole.
+                            // The places of one unit are not another's: a new unit starts at the places drawings show in it,
+                            // a sixteenth of an inch, a hundredth of a metre or a foot, a whole millimetre. Started whole,
+                            // feet and inches showed 11 1/2" as 1'-0" in every field.
                             if *units != before {
-                                *precision = Precision::Whole;
+                                *precision = match units.fewest() {
+                                    Some(0) | None => Precision::Whole,
+                                    Some(places) => Precision::After(places),
+                                };
                             }
                         });
                         ui.horizontal(|ui| {

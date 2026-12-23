@@ -339,7 +339,7 @@ then its angle, both degrees counter-clockwise from east (`line_angle_field`), a
 typed angle stands as typed until the pointer is swept, then mirrors into the quadrant the pointer is in (60, -60, 120
 and -120 for 60), so a line is flipped without retyping it; while a length or angle is in hand, `Ctrl+A` selects that
 field for overwrite, its whole number replaced by the next digit or emptied by Backspace or Delete; Enter or a click places
-the point they show. Backspace goes, in this order, to a whole-selected field, a digit typed, a chain's last point and a dimension's last reference; with none of them it deletes the selection as Delete does, since a Mac's keyboard has no Delete key (`backspace_deletes_the_selection_as_delete_does_for_a_mac_keyboard`); an alignment
+the point they show. Backspace goes, in this order, to a whole-selected field, a digit typed, a chain's last point, the last point clicked of a stair, a ramp, a railing's path or a mass (`BimApp::unclick`; Ctrl+Z takes that point back too, never a step of the model behind it) and a dimension's last reference; with none of them it deletes the selection as Delete does, since a Mac's keyboard has no Delete key (`backspace_deletes_the_selection_as_delete_does_for_a_mac_keyboard`); an alignment
 guide says what the point lines up by — "Horizontal", "Vertical", "Parallel" — or both at a crossing, "Intersection: Horizontal, Parallel"), and a point that moves with the cursor goes through them. A guide along an axis is anchored at a reference point of what's drawn; a
 borrowed one is anchored at the point being drawn from and runs parallel or square to a straight run near it
 (`AlignmentAxis::Inferred`, `AlignmentGuideService::inferred`), so a line drawn beside a slanted wall comes out
@@ -1434,3 +1434,17 @@ whose file is gone marked "(not found)", and Add… (at the end), Remove (the en
 File > Save As is a submenu, as Revit's: **Project…** (Ctrl+Shift+S, as before) and **Template…**, which asks for a `.bimt` and
 lists it. A `.bimt` typed in the project's dialog saves a template the same way, and what waited on the save (closing, New)
 waits on, the project still being unsaved.
+
+## Small rules of the tools
+
+- A view's navigation bar is its own: a press on it, on a button or between two, is never the view's under it (`nav_bar`,
+  `nav_bar3d`; a button alone takes the click and leaves the press to the view, which read a quick one as a pick).
+- The Stair and Ramp tools' Landing is one stretch: the click that draws it puts the tool back on steps.
+- A type given to a selected element in the Type Selector is the type its tool starts with next (`BimApp::types`), as a type
+  made by Duplicate is; a door's or a window's goes with a family, which the tool's own selector picks.
+- Project Units: new units start at the places drawings show in them (`Units::fewest`: a sixteenth of an inch, a hundredth of
+  a metre or a foot, a whole millimetre), never at whole inches.
+- A family opened by Edit in a dialog's picker (`picker.rs`) loads back with no "Family Already Exists": the dialog waits
+  for the changed family, values and all (`plan_family_load`).
+- The Family Editor's readings are in the project's units in every view, the 3D view too (`modify_options.units`, set each
+  frame).

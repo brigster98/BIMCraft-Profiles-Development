@@ -310,7 +310,8 @@ fn the_stair_tool_draws_a_stair_along_the_line_clicked_flights_and_landings() {
     assert!(ids(&h, "stair").is_empty(), "short of its top, it goes on");
     press(&mut h, "Landing");
     click(&mut h, P2(3500.0, 2400.0));
-    press(&mut h, "Steps");
+    // The landing drawn, the tool is back on steps by itself: the next click is a flight.
+    assert!(!h.state().stair_landing);
     click(&mut h, P2(3500.0, 400.0));
     assert!(ids(&h, "stair").is_empty(), "still short of its top");
     // Enter finishes it as drawn: what was clicked stays, and its top is under Level 2 by the risers not drawn.
@@ -330,6 +331,39 @@ fn the_stair_tool_draws_a_stair_along_the_line_clicked_flights_and_landings() {
     let l = bimcraft_core::stairs::stair(m, made);
     assert_eq!((l.runs.len(), l.pads.len(), l.runs.iter().map(|r| r.risers).sum::<u32>()), (2, 1, 10));
     assert_eq!(h.state().tool, Tool::Stair(Vec::new()), "ready for the next one");
+}
+
+#[test]
+fn ctrl_z_while_a_stair_is_drawn_takes_back_its_last_point_and_never_a_step_of_the_model() {
+    let mut h = app(BOX);
+    let walls = h.state().session.model.elements.len();
+    // A change of the model before the stair: the one Ctrl+Z must not reach.
+    tool(&mut h, "Stair");
+    click(&mut h, P2(1000.0, 1000.0));
+    click(&mut h, P2(1000.0, 2400.0));
+    h.key_press(Key::Enter);
+    h.run();
+    assert_eq!(ids(&h, "stair").len(), 1);
+    // A second stair, two points in.
+    click(&mut h, P2(3000.0, 1000.0));
+    click(&mut h, P2(3000.0, 1600.0));
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    assert_eq!(ids(&h, "stair").len(), 1, "the stair made before stays");
+    assert_eq!(h.state().tool, Tool::Stair(vec![P2(3000.0, 1000.0)]), "the last point is taken back");
+    // Redo has nothing of the model to bring back, and leaves the points alone.
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Y);
+    h.run();
+    assert_eq!(h.state().tool, Tool::Stair(vec![P2(3000.0, 1000.0)]));
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    assert_eq!(h.state().tool, Tool::Stair(Vec::new()), "and the first");
+    assert_eq!(ids(&h, "stair").len(), 1);
+    // With no point in hand, Ctrl+Z is the model's again.
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    assert!(ids(&h, "stair").is_empty());
+    assert_eq!(h.state().session.model.elements.len(), walls);
 }
 
 #[test]

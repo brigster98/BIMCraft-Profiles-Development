@@ -3818,6 +3818,11 @@ impl BimApp {
                     p["family"] = Value::Null;
                 }
                 self.modify_type(p);
+                // The type just given is the one in hand: the category's tool starts with it next, as it does with a type made by
+                // Duplicate. A door's or a window's goes with a family, which the tool's own selector picks.
+                if hosted.is_none() {
+                    self.types.insert(category, n);
+                }
             }
             (Some(n), Subject::New("region")) => {
                 if let Some(sk) = &mut self.sketch {

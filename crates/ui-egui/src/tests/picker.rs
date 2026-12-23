@@ -64,6 +64,29 @@ fn a_stairs_nosing_and_cove_are_drawn_from_its_type_which_waits_for_them() {
 }
 
 #[test]
+fn a_nosing_edited_from_the_stairs_type_comes_back_changed_with_no_question_asked() {
+    let mut h = stair_type(CUT);
+    work(&mut h, "Nosing Profile", "New");
+    press(&mut h, "Load into Project and Close");
+    h.run();
+    assert!(h.state().type_dialog.is_some());
+    // Edit opens the family the project has; changed, it is that family still.
+    work(&mut h, "Nosing Profile", "Edit");
+    assert!(h.state().type_dialog.is_none(), "the dialog waits");
+    press(&mut h, "Family Types");
+    press(&mut h, "New Parameter");
+    type_into(&mut h, "Name:", "Parameter 1");
+    press_near(&mut h, "OK", "Name:");
+    press(&mut h, "OK");
+    press(&mut h, "Load into Project and Close");
+    h.run();
+    assert!(h.query_by_label("Family Already Exists").is_none(), "Edit was the answer");
+    assert!(h.state().type_dialog.is_some(), "and the dialog is back");
+    let f = &h.state().session.model.families["Nosing 1"];
+    assert!(f.parameters.iter().any(|p| p.name == "Parameter 1"), "the project has the changed nosing");
+}
+
+#[test]
 fn a_stair_switched_to_stringers_starts_with_sizes_and_keeps_those_it_had() {
     let mut h = stair_type(
         r#"type {"category": "stair", "name": "Slab", "construction": "monolithic", "waist": 150, "tread_thickness": 33}
