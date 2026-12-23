@@ -31,6 +31,7 @@ pub mod along;
 pub mod bond;
 #[cfg(test)]
 mod cut_tests;
+pub mod lock;
 pub mod make;
 pub mod rings;
 pub mod scatter;
@@ -609,6 +610,9 @@ pub struct FilledRegion {
     /// The line its patterns follow, in place of lying straight by their origin and angle ([`along`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern_along: Option<Box<crate::fills::Along>>,
+    /// What its patterns are locked to, and follow ([`lock`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern_lock: Option<lock::PatternLock>,
 }
 
 pub fn at_origin(p: &P2) -> bool {

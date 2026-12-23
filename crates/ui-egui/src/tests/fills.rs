@@ -1327,7 +1327,7 @@ elevation {"facing": "south", "name": "South"}"#;
     };
     let starts = |h: &Harness<BimApp>| {
         let m = &h.state().session.model;
-        walls.iter().filter_map(|w| m.wall(*w)?.pattern_start.exterior).filter_map(|p| Some(p.1?.round())).collect::<Vec<f64>>()
+        walls.iter().filter_map(|w| m.wall(*w)?.surface_patterns.exterior.start.1).map(f64::round).collect::<Vec<f64>>()
     };
     // The course at 2100 onto the detail line at 2050; the bar's tick starts on, so the whole house goes.
     align(&mut h, P2(1500.0, 2050.0), P2(3000.0, 2100.0));

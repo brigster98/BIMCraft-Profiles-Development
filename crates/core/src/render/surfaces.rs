@@ -208,14 +208,16 @@ struct Frame {
     /// Where across is measured from.
     side: f64,
     off: f64,
+    /// How far its pattern is turned about where it starts, degrees.
+    angle: f64,
 }
 
 impl Frame {
     /// Where a face's pattern starts, the one place that says it: across, from the project's zero, so walls in line share their
     /// joints; up, from the project's zero too, so courses are level round corners, but for a roof from the face's eave (its
     /// lowest point), so its first course starts there and faces with eaves at one height meet along their hips. A wall may say
-    /// either itself, `told`: a point in plan, and a height.
-    fn of(tris: &[[P3; 3]], roof: bool, told: (Option<P2>, Option<f64>)) -> Option<Frame> {
+    /// either itself, and turn it, `told`.
+    fn of(tris: &[[P3; 3]], roof: bool, told: Told) -> Option<Frame> {
         let tri = tris.first()?;
         let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
         let len = dot(n, n).sqrt();
@@ -227,9 +229,9 @@ impl Frame {
         let across = [-n[1] / level, n[0] / level, 0.0];
         let up = cross(normal, across);
         let zero = if roof { tris.iter().flatten().map(|p| p[2]).fold(f64::INFINITY, f64::min) } else { 0.0 };
-        let (at, zero) = (told.0.unwrap_or(P2(0.0, 0.0)), told.1.unwrap_or(zero));
+        let (at, zero) = (told.at.unwrap_or(P2(0.0, 0.0)), told.up.unwrap_or(zero));
         let from = dot(up, tri[0]) - (tri[0][2] - zero) / up[2];
-        let f = Frame { across, up, normal, from, side: across[0] * at.0 + across[1] * at.1, off: dot(normal, tri[0]) };
+        let f = Frame { across, up, normal, from, side: across[0] * at.0 + across[1] * at.1, off: dot(normal, tri[0]), angle: told.angle };
         [f.from, f.side, f.off].iter().all(|v| v.is_finite()).then_some(f)
     }
 
@@ -254,6 +256,8 @@ struct Round {
     way: f64,
     /// Where up is measured from.
     base: f64,
+    /// How far its pattern is turned, degrees.
+    angle: f64,
 }
 
 impl Round {
@@ -267,14 +271,15 @@ impl Round {
         let way = if P2(n[0], n[1]).dot(from) > 0.0 { 1.0 } else { -1.0 };
         // Its exterior is to its left, which is in toward the centre of one that turns left.
         let side = if way * sweep < 0.0 { Side::Exterior } else { Side::Interior };
-        let told = w.pattern_start.of(side).unwrap_or_default();
+        let told = w.surface_patterns.of(side);
         let round = Round {
             centre,
             radius: from.dist(P2(0.0, 0.0)),
-            from: a0 + sweep.signum() * told.0.unwrap_or(0.0) / r,
+            from: a0 + sweep.signum() * told.start.0.unwrap_or(0.0) / r,
             mid: a0 + sweep / 2.0,
             way,
-            base: told.1.map_or(0.0, |up| m.own_base(w) + up),
+            base: told.start.1.map_or(0.0, |up| m.own_base(w) + up),
+            angle: told.angle,
         };
         (round.radius > 1.0 && round.from.is_finite() && round.base.is_finite()).then_some(round)
     }
@@ -357,17 +362,33 @@ impl Laid {
             Laid::Round(r) => r.flat(p),
         }
     }
+
+    fn angle(&self) -> f64 {
+        match self {
+            Laid::Flat(f) => f.angle,
+            Laid::Round(r) => r.angle,
+        }
+    }
 }
 
-/// Where wall `w` says the pattern on its face of `tris` starts: at a point in plan, at a height, at both or at neither.
-fn told(m: &Model, w: &Wall, tris: &[[P3; 3]]) -> (Option<P2>, Option<f64>) {
-    let Some(tri) = tris.first().filter(|_| !w.pattern_start.is_none()) else { return (None, None) };
+/// What a wall says of the pattern on a face of it: the point in plan and the height it starts at, either or neither, and how far
+/// it is turned, degrees.
+#[derive(Default)]
+struct Told {
+    at: Option<P2>,
+    up: Option<f64>,
+    angle: f64,
+}
+
+/// What wall `w` says of the pattern on its face of `tris`.
+fn told(m: &Model, w: &Wall, tris: &[[P3; 3]]) -> Told {
+    let Some(tri) = tris.first().filter(|_| !w.surface_patterns.is_none()) else { return Told::default() };
     let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
     let along = (w.end - w.start).unit();
     // Its exterior is to its left.
     let side = if along.cross(P2(n[0], n[1])) > 0.0 { Side::Exterior } else { Side::Interior };
-    let at = w.pattern_start.of(side).unwrap_or_default();
-    (at.0.map(|a| w.start + along * a), at.1.map(|up| m.own_base(w) + up))
+    let is = w.surface_patterns.of(side);
+    Told { at: is.start.0.map(|a| w.start + along * a), up: is.start.1.map(|up| m.own_base(w) + up), angle: is.angle }
 }
 
 /// The fill pattern of lines wall `id` shows on `side`, the one in front where there are two.
@@ -558,7 +579,7 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
                 (Laid::Round(r), window)
             }
             _ => {
-                let start = if let Some(Element::Wall(w)) = of { told(m, w, &s.tris) } else { (None, None) };
+                let start = if let Some(Element::Wall(w)) = of { told(m, w, &s.tris) } else { Told::default() };
                 let Some(f) = Frame::of(&s.tris, matches!(of, Some(Element::Roof(_))), start) else { continue };
                 let window = window(&f, &cam);
                 (Laid::Flat(f), window)
@@ -612,7 +633,7 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
             let shown = p.at_scale(on_paper);
             let ready = crate::fills::Ready::new(&shown, k, CURVE_STRAY / d.view.scale, true);
             let left = MAX_LINES.saturating_sub(under.prims.len());
-            let Some(drawn) = ready.drawn(&rings, window, left, (P2(0.0, 0.0), 0.0)) else {
+            let Some(drawn) = ready.drawn(&rings, window, left, (P2(0.0, 0.0), laid.angle())) else {
                 let scattered = p.tile.as_ref().is_some_and(|t| t.scatter().is_some());
                 let note = format!(
                     "{} {}'s surface pattern {pattern} {} for this view at this scale and is left out: zoom in, or space {} wider",

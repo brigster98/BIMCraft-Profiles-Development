@@ -3527,8 +3527,9 @@ pub static ALL: &[Command] = &[
          A filled region's, a floor's or a toposolid's model pattern is set by `pattern_origin` [x, y], plan mm, where its lines start, and \
          `pattern_angle`, degrees counter-clockwise (both shown by `elements`); a pattern in rings goes round `pattern_center` [x, y] in \
          place of `pattern_origin`, or, where that is null, round its middle, or what its outline's arcs go round; `pattern_along` has one follow a line instead; to put a pattern line of one on a reference \
-         line, `align_pattern` finds the `pattern_origin` that does. A wall's surface patterns start at the project's zero, or where `pattern_start` \
-         {exterior?: [along, up], interior?: [along, up]} says, mm along the wall from its start end and up from its base (either null, the project's zero there; null for all, the project's again); `align_pattern` sets it from an elevation. A sheet's `orientation` is landscape or portrait: \
+         line, `align_pattern` finds the `pattern_origin` that does. A wall's surface patterns start at the project's zero and run level, or as `surface_patterns` \
+         {exterior?: {start?: [along, up], angle?}, interior?: {…}} says: `start` mm along the wall from its start end and up from its base (either null, the project's zero there), `angle` \
+         degrees counter-clockwise about that point as whoever looks at that side sees it; null for all, as they were. `align_pattern` sets both from an elevation. A sheet's `orientation` is landscape or portrait: \
          portrait swaps its paper's width and height, and the views on it keep their paper coordinates. A floor's, a \
          ceiling's, a roof's or a shaft's outline it sets is held to what `floor` says of it. For a footprint roof with \
          individual pitches, changing `slope` requires \
@@ -4008,12 +4009,17 @@ pub static ALL: &[Command] = &[
         "align_pattern",
         ui_msg!("Align Pattern"),
         &[],
-        "{id, view?, line: [[x, y], [x, y]], to: [x, y], joined?: true} moves a pattern until its line `line` passes through `to`, across the \
-         line only. In a section or an elevation `view`, `id` is a wall and points are along the view's line and up: the pattern on the side \
-         the view sees gets a start of its own (`modify`'s `pattern_start`), which goes with the wall: a level line (a bed joint) sets its height, an \
-         upright one how far along; with `joined`, a level line sets the height on every face with this pattern of every wall \
-         touching this one, themselves or through others, beside, above or below, so courses run through; a curved wall takes a level line alone. Else `id` is a filled \
-         region, a floor or a toposolid, points are plan mm, and its `pattern_origin` moves. Returns `ids` and, of walls, `starts`",
+        "{id, view?, line: [[x, y], [x, y]], to: [x, y] | [[x, y], [x, y]], joined?: true} moves a pattern until its line `line` passes through \
+         the point `to`, across the line only, or lies on the line `to`: where that isn't as steep, the whole pattern turns the short way first. In a \
+         section or an elevation `view`, `id` is a wall and points are along the view's line and up: the pattern on the side \
+         the view sees gets a start and an angle of its own (`modify`'s `surface_patterns`), which go with the wall and leave other walls' alone: a level line (a bed joint) sets its height, an \
+         upright one how far along; with `joined`, a level line sets the height on every face with this pattern, turned as much, of every wall \
+         touching this one, themselves or through others, beside, above or below, so courses run through, and `skipped` counts the faces turned otherwise; a curved wall takes a level line alone. Else `id` is a filled \
+         region, a floor or a toposolid, points are plan mm, and its `pattern_origin` and `pattern_angle` change. With `reference` {id, face?} and `lock: true` the \
+         pattern is then locked to that line and follows it (`pattern_lock`, a wall's in its side's `surface_patterns`): a level, a grid, a wall's or an opening's edge, or of a roof \
+         {id, face: {edge: n}}, the slope that rises from that edge of its footprint; without `line` and `to` it is locked as it lies, a wall's on the \
+         `side` named or the one `view` sees. Moved or turned by hand, or its reference gone, it is unlocked, which the reply of any command says as \
+         `unlocked`; `modify` with the lock null unlocks it too. Returns `ids` and, of walls, `starts` [{id, side, start, angle}]",
         align_pattern,
     ),
     edit(
@@ -6634,6 +6640,15 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             extra.insert("curtain_wall".into(), json!(m.types.wall.get(&w.type_name).is_some_and(|t| t.curtain.is_some())));
             if let Some(r) = axis.radius() {
                 extra.insert("radius".into(), json!(hundredth(r)));
+            }
+            // The pattern of lines each of its sides shows, which `surface_patterns` starts and turns.
+            use crate::fills::start::Side;
+            let shows: Map<String, Value> = [Side::Exterior, Side::Interior]
+                .into_iter()
+                .filter_map(|side| Some((side.name().to_string(), json!(crate::render::surface_pattern(m, id, side)?))))
+                .collect();
+            if !shows.is_empty() {
+                extra.insert("shows_patterns".into(), Value::Object(shows));
             }
             planar_quantities(m, id, &mut extra);
         }
@@ -14769,6 +14784,7 @@ fn toposolid(s: &mut Session, p: &Value) -> R {
         pattern_angle: 0.0,
         pattern_center: None,
         pattern_along: None,
+        pattern_lock: None,
         name: name.clone(),
         params: BTreeMap::new(),
         host: None,
@@ -16290,7 +16306,7 @@ fn wall(s: &mut Session, p: &Value) -> R {
                 slant,
                 profile: Vec::new(),
                 framing_edits: Vec::new(),
-                pattern_start: Default::default(),
+                surface_patterns: Default::default(),
                 imported: None,
                 sweeps: Vec::new(),
             }))),
@@ -16483,7 +16499,7 @@ fn flip(s: &mut Session, p: &Value) -> R {
             // Its sweeps stay where they were: on the same face, as far from the same end.
             let length = Axis::of(w).length();
             w.sweeps = w.sweeps.iter().map(|sw| sw.reversed(length, true)).collect();
-            w.pattern_start = w.pattern_start.reversed(length);
+            w.surface_patterns = w.surface_patterns.reversed(length);
         }
     }
     for (id, offset, h, f) in turned {
@@ -16763,6 +16779,7 @@ fn floor(s: &mut Session, p: &Value) -> R {
         pattern_angle: 0.0,
         pattern_center: None,
         pattern_along: None,
+        pattern_lock: None,
         joined_by: Vec::new(),
         void_cuts: Vec::new(),
     }));
@@ -22144,7 +22161,7 @@ fn dormer(s: &mut Session, p: &Value) -> R {
             slant: 0.0,
             profile: Vec::new(),
             framing_edits: Vec::new(),
-            pattern_start: Default::default(),
+            surface_patterns: Default::default(),
             imported: None,
             sweeps: Vec::new(),
         })
@@ -27720,7 +27737,8 @@ const PLACED_BY: &[&str] = &[
     "pattern_angle",
     "pattern_center",
     "pattern_along",
-    "pattern_start",
+    "pattern_lock",
+    "surface_patterns",
     "join",
     "attach_top",
     "attach_base",
@@ -28530,7 +28548,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
             if mo.mirror {
                 let length = Axis::of(w).length();
                 w.sweeps = w.sweeps.iter().map(|sw| sw.reversed(length, false)).collect();
-                w.pattern_start = w.pattern_start.reversed(length);
+                w.surface_patterns = w.surface_patterns.reversed(length);
             }
         }
         Element::Grid(g) => (g.start, g.end) = (f(g.start), f(g.end)),
@@ -29534,6 +29552,10 @@ fn duplicate(c: &str, s: &mut Session, ids: &[Id], mo: &Motion) -> R {
         // Copied with what cuts it, a copy is cut by that one's copy; copied alone, by nothing.
         if let Some(list) = m.elements.get_mut(id).and_then(Element::joined_by_mut) {
             list.retain_mut(|g| hosts.get(g).map(|to| *g = *to).is_some());
+        }
+        // Its pattern keeps to the copy of what it is locked to, and lets go of what wasn't copied with it.
+        if let Some(e) = m.elements.get_mut(id) {
+            crate::fills::lock::copied(e, |g| hosts.get(g).copied());
         }
         let ties = match m.elements.get_mut(id) {
             Some(Element::Wall(w)) => vec![&mut w.attach_top, &mut w.attach_base],
@@ -31166,7 +31188,7 @@ fn scale_elements(s: &mut Session, p: &Value) -> R {
         match (&before, now) {
             (Element::Wall(old), Element::Wall(w)) => {
                 w.profile = old.profile.iter().map(|l| l.iter().map(|q| along(*q)).collect()).collect();
-                w.pattern_start = old.pattern_start.longer(k);
+                w.surface_patterns = old.surface_patterns.longer(k);
                 // Its sweeps as far along it, their profiles and heights as they were.
                 for (sw, was) in w.sweeps.iter_mut().zip(&old.sweeps) {
                     (sw.along, sw.start_offset, sw.end_offset) = (was.along * k, was.start_offset * k, was.end_offset * k);
@@ -31298,7 +31320,7 @@ fn split(s: &mut Session, p: &Value) -> R {
     first.sweeps = shared.iter().filter_map(|(a, _)| a.clone()).collect();
     second.sweeps = shared.into_iter().filter_map(|(_, b)| b).collect();
     // Its pattern runs on through the cut.
-    second.pattern_start = second.pattern_start.from(along);
+    second.surface_patterns = second.surface_patterns.from(along);
     // Neither piece is the mass's face now.
     massing::detach(&mut first.params);
     massing::detach(&mut second.params);
@@ -34358,45 +34380,111 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
     Ok(json!({"name": name, "pattern": pattern}))
 }
 
-fn align_pattern(s: &mut Session, p: &Value) -> R {
+/// Which side of wall `id` is meant: `side`, else the one that section or elevation `view` sees.
+fn pattern_place(c: &str, m: &Model, p: &Value, id: Id) -> Result<crate::fills::lock::Place, String> {
+    use crate::fills::lock::Place;
     use crate::fills::start;
+    if m.wall(id).is_none() {
+        return Ok(Place::Plan);
+    }
+    if let Some(side) = shaped::<start::Side>(c, p, "side", "exterior or interior")? {
+        return Ok(Place::Side(side));
+    }
+    let view = if absent(p.get("view")) { None } else { Some(view_param(c, m, p, false)?) };
+    let view = view.ok_or_else(|| bad(c, format!("{id} is a wall: say which side's pattern, `side`, or give the `view` that shows it")))?;
+    start::side_seen(m, view, id).map(Place::Side).map_err(|e| bad(c, e))
+}
+
+fn align_pattern(s: &mut Session, p: &Value) -> R {
+    use crate::fills::{lock, start};
     let c = "align_pattern";
-    only(c, p, &["id", "view", "line", "to", "joined"])?;
+    only(c, p, &["id", "view", "side", "line", "to", "joined", "reference", "lock"])?;
     let m = &s.model;
     let id = p.get("id").filter(|v| !v.is_null()).ok_or_else(|| bad(c, "`id`, whose pattern it is, is required"))?;
     let id = element_id(c, m, id)?;
     refuse_pinned(c, m, &[id], "align")?;
-    let line = points(c, p, "line")?;
-    let &[a, b] = line.as_slice() else { return Err(bad(c, "`line` is two points of a line of the pattern")) };
-    let to = point_req(c, p, "to")?;
-    let joined = flag(c, p, "joined")?;
-    let view = if absent(p.get("view")) { None } else { Some(view_param(c, m, p, false)?) };
-    let Some(view) = view.filter(|v| m.plan_level(*v).is_none()) else {
-        if m.wall(id).is_some() {
-            return Err(bad(c, format!("{id} is a wall: give `view`, a section or an elevation that shows its pattern")));
+    let locking = flag(c, p, "lock")?;
+    let reference =
+        shaped::<Reference>(c, p, "reference", "{id, face?}, as a dimension's; of a roof, face {edge}: the slope from that edge")?
+            .map(|r| resolved_reference(m, r));
+    if locking != reference.is_some() {
+        return Err(bad(c, "`lock: true` locks the pattern to a `reference`: give both"));
+    }
+    let mut out = json!({"ids": [id]});
+    let mut done = Vec::new();
+    if absent(p.get("line")) && absent(p.get("to")) {
+        if !locking {
+            return Err(bad(c, "give the `line` to move and what it goes `to`, or a `reference` to `lock` the pattern to as it lies"));
         }
-        let at = m.align_pattern(id, (to, to + (b - a)), (a, b)).map_err(|e| bad(c, e))?;
-        match s.model_mut().elements.get_mut(id) {
-            Some(Element::FilledRegion(r)) => r.pattern_origin = at,
-            Some(Element::Floor(f)) => f.pattern_origin = at,
-            Some(Element::Toposolid(t)) => t.pattern_origin = at,
-            _ => return Err(bad(c, format!("{id} has no pattern to align"))),
-        }
-        return Ok(json!({"ids": [id], "pattern_origin": at}));
-    };
-    let moved = start::align(m, view, id, (a, b), to, joined).map_err(|e| bad(c, e))?;
-    // A wall whose two sides moved is one wall.
-    let mut ids: Vec<Id> = moved.iter().map(|(id, ..)| *id).collect();
-    ids.dedup();
-    refuse_pinned(c, m, &ids, "align")?;
-    let starts: Vec<Value> = moved.iter().map(|(id, side, at)| json!({"id": id, "side": side, "start": at})).collect();
-    let m = s.model_mut();
-    for (id, side, at) in moved {
-        if let Some(Element::Wall(w)) = m.elements.get_mut(id) {
-            w.pattern_start.set(side, at);
+        done.push((id, pattern_place(c, m, p, id)?));
+    } else {
+        let line = points(c, p, "line")?;
+        let &[a, b] = line.as_slice() else { return Err(bad(c, "`line` is two points of a line of the pattern")) };
+        // A point the line goes through, or a line it goes onto, turning the pattern.
+        let to = match p.get("to").and_then(Value::as_array).and_then(|a| a.first()) {
+            Some(Value::Array(_)) => match points(c, p, "to")?.as_slice() {
+                &[a, b] if a.dist(b) >= TOL => (a, b),
+                _ => return Err(bad(c, "`to` is a point [x, y], or two points of the line to lie on")),
+            },
+            _ => {
+                let to = point_req(c, p, "to")?;
+                (to, to)
+            }
+        };
+        let joined = flag(c, p, "joined")?;
+        let view = if absent(p.get("view")) { None } else { Some(view_param(c, m, p, false)?) };
+        match view.filter(|v| m.plan_level(*v).is_none()) {
+            Some(view) => {
+                let (moved, skipped) = start::align(m, view, id, (a, b), to, joined).map_err(|e| bad(c, e))?;
+                // A wall whose two sides moved is one wall.
+                let mut ids: Vec<Id> = moved.iter().map(|(id, ..)| *id).collect();
+                ids.dedup();
+                refuse_pinned(c, m, &ids, "align")?;
+                let starts: Vec<Value> =
+                    moved.iter().map(|(id, side, is)| json!({"id": id, "side": side, "start": is.start, "angle": is.angle})).collect();
+                out = json!({"ids": ids, "starts": starts});
+                if skipped > 0 {
+                    out["skipped"] = json!(skipped);
+                }
+                let m = s.model_mut();
+                for (id, side, is) in moved {
+                    if let Some(Element::Wall(w)) = m.elements.get_mut(id) {
+                        w.surface_patterns.set(side, is);
+                        done.push((id, lock::Place::Side(side)));
+                    }
+                }
+            }
+            None if m.wall(id).is_some() => {
+                return Err(bad(c, format!("{id} is a wall: give `view`, a section or an elevation that shows its pattern")));
+            }
+            None => {
+                let to = if to.0 == to.1 { (to.0, to.0 + (b - a)) } else { to };
+                let (at, angle) = m.align_pattern(id, to, (a, b)).map_err(|e| bad(c, e))?;
+                match s.model_mut().elements.get_mut(id) {
+                    Some(Element::FilledRegion(r)) => (r.pattern_origin, r.pattern_angle) = (at, angle),
+                    Some(Element::Floor(f)) => (f.pattern_origin, f.pattern_angle) = (at, angle),
+                    Some(Element::Toposolid(t)) => (t.pattern_origin, t.pattern_angle) = (at, angle),
+                    _ => return Err(bad(c, format!("{id} has no pattern to align"))),
+                }
+                (out["pattern_origin"], out["pattern_angle"]) = (json!(at), json!(angle));
+                done.push((id, lock::Place::Plan));
+            }
         }
     }
-    Ok(json!({"ids": ids, "starts": starts}))
+    if let Some(to) = reference {
+        for (at_id, at) in done {
+            // The one picked must hold; a wall joined to it whose side the reference never meets is only lined up.
+            let made = match lock::lock(&s.model, at_id, at, to) {
+                Err(e) if at_id == id => return Err(bad(c, e)),
+                made => made.ok(),
+            };
+            if let Some(l) = s.model_mut().elements.get_mut(at_id).and_then(|e| lock::of_mut(e, at)) {
+                *l = made;
+            }
+        }
+        out["locked"] = json!(to);
+    }
+    Ok(out)
 }
 
 fn pattern_along(s: &mut Session, p: &Value) -> R {
@@ -34639,6 +34727,7 @@ fn filled_region(s: &mut Session, p: &Value) -> R {
         pattern_angle: 0.0,
         pattern_center: None,
         pattern_along: None,
+        pattern_lock: None,
     };
     let id = s.model_mut().insert(Element::FilledRegion(r));
     Ok(json!({"id": id, "area_m2": m2(profile.area())}))

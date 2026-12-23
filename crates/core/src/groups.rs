@@ -780,8 +780,9 @@ fn retain_relations(e: &mut Element, keep: impl Fn(&Guid) -> bool) {
         cuts.retain(&keep);
     }
     if let Some(joins) = e.joined_by_mut() {
-        joins.retain(keep);
+        joins.retain(&keep);
     }
+    crate::fills::lock::copied(e, |g| keep(g).then_some(*g));
 }
 
 /// A dimension of a detail group, as its type holds it: in the group's view (`view_token`), at its level.
@@ -870,7 +871,9 @@ pub(crate) fn outside(m: &Model, ids: &[Id], kind: Kind, view: Option<Guid>) -> 
     let inside: BTreeSet<Guid> = ids.iter().map(|id| m.guid(*id)).collect();
     let view_level = view.map(|v| view_level(m, v));
     for &id in ids {
-        let Some(e) = m.elements.get(id) else { continue };
+        let Some(mut e) = m.elements.get(id).cloned() else { continue };
+        // A member's pattern lets go of what isn't in the group.
+        crate::fills::lock::copied(&mut e, |g| inside.contains(g).then_some(*g));
         for g in e.refs() {
             if inside.contains(&g) {
                 continue;

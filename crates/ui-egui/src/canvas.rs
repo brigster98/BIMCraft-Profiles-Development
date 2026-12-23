@@ -5649,12 +5649,12 @@ impl BimApp {
         }
     }
 
-    /// Align on a pattern: element `id`'s pattern moved across so its `line` lies on `reference`. The core says where the
-    /// pattern then starts (`Model::align_pattern`); the window only sends that through `modify`.
+    /// Align on a pattern: element `id`'s pattern turned and moved across so its `line` lies on `reference`. The core says where
+    /// the pattern then starts (`Model::align_pattern`); the window only sends that through `modify`.
     fn align_pattern(&mut self, m: &Model, reference: (P2, P2), id: Id, line: (P2, P2)) {
         match m.align_pattern(id, reference, line) {
-            Ok(to) => {
-                if self.run("modify", json!({"id": id, "pattern_origin": point(to)})).is_some() {
+            Ok((to, angle)) => {
+                if self.run("modify", json!({"id": id, "pattern_origin": point(to), "pattern_angle": angle})).is_some() {
                     self.tool = Tool::Align(None);
                     self.drawing.align_reference = None;
                 }

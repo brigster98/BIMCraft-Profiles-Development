@@ -3019,7 +3019,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
             slant: 0.0,
             profile: Vec::new(),
             framing_edits: Vec::new(),
-            pattern_start: Default::default(),
+            surface_patterns: Default::default(),
             imported: None,
             sweeps: Vec::new(),
         };
@@ -3272,6 +3272,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                 pattern_angle: 0.0,
                 pattern_center: None,
                 pattern_along: None,
+                pattern_lock: None,
                 joined_by: Vec::new(),
                 void_cuts: Vec::new(),
             };
@@ -3349,6 +3350,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
             pattern_angle: 0.0,
             pattern_center: None,
             pattern_along: None,
+            pattern_lock: None,
             joined_by: Vec::new(),
             void_cuts: Vec::new(),
         };

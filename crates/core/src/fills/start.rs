@@ -1,4 +1,4 @@
-//! Where a wall's surface patterns start, when it says so itself (`pattern_start`), and lining one up in an elevation
+//! Where a wall's surface patterns start, and how far they are turned, when it says so itself (`surface_patterns`), and lining one up in an elevation
 //! ([`align`]). A face without a start of its own has its pattern start at the project's zero, so that walls in line share
 //! their joints and courses run level round a building.
 //!
@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
+use super::lock::PatternLock;
 use crate::commands::micron;
 use crate::drawing_plane::DrawingPlane;
 use crate::engine::Session;
@@ -39,86 +40,111 @@ impl Side {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Start(pub Option<f64>, pub Option<f64>);
 
-impl Start {
-    fn told(self) -> Option<Start> {
-        (self != Start::default()).then_some(self)
-    }
-}
-
-/// Where the pattern on each side of a wall starts.
+/// How the pattern on a side of a wall lies there: where it starts, and how far it is turned about that point, degrees
+/// counter-clockwise as whoever looks at that side sees it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Starts {
+pub struct SidePattern {
+    #[serde(skip_serializing_if = "is_default")]
+    pub start: Start,
+    #[serde(skip_serializing_if = "is_default")]
+    pub angle: f64,
+    /// What it is locked to, and follows.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub exterior: Option<Start>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub interior: Option<Start>,
+    pub lock: Option<PatternLock>,
 }
 
-impl Starts {
+/// How the pattern on each side of a wall lies.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SidePatterns {
+    #[serde(deserialize_with = "or_none", skip_serializing_if = "is_default")]
+    pub exterior: SidePattern,
+    #[serde(deserialize_with = "or_none", skip_serializing_if = "is_default")]
+    pub interior: SidePattern,
+}
+
+fn is_default<T: Default + PartialEq>(x: &T) -> bool {
+    *x == T::default()
+}
+
+impl SidePatterns {
     pub fn is_none(&self) -> bool {
-        self.exterior.is_none() && self.interior.is_none()
+        is_default(self)
     }
 
-    pub fn of(&self, side: Side) -> Option<Start> {
+    pub fn of(&self, side: Side) -> SidePattern {
         match side {
             Side::Exterior => self.exterior,
             Side::Interior => self.interior,
         }
     }
 
-    pub fn set(&mut self, side: Side, at: Start) {
-        let at = at.told();
+    pub fn set(&mut self, side: Side, to: SidePattern) {
         match side {
-            Side::Exterior => self.exterior = at,
-            Side::Interior => self.interior = at,
+            Side::Exterior => self.exterior = to,
+            Side::Interior => self.interior = to,
         }
     }
 
+    fn each(self, f: impl Fn(SidePattern) -> SidePattern) -> SidePatterns {
+        SidePatterns { exterior: f(self.exterior), interior: f(self.interior) }
+    }
+
     /// Its ways along, `f` of what they were.
-    fn along(self, f: impl Fn(f64) -> f64) -> Starts {
-        let of = |s: Option<Start>| s.map(|Start(along, up)| Start(along.map(|a| micron(P2(f(a), 0.0)).0), up));
-        Starts { exterior: of(self.exterior), interior: of(self.interior) }
+    fn along(self, f: impl Fn(f64) -> f64) -> SidePatterns {
+        self.each(|s| SidePattern { start: Start(s.start.0.map(|a| micron(P2(f(a), 0.0)).0), s.start.1), ..s })
     }
 
     /// Of the wall run back the other way, `length` long: flipped, its finishes changing places and their patterns with them, or
-    /// its mirror image.
-    pub fn reversed(self, length: f64) -> Starts {
-        self.along(|a| length - a)
+    /// its mirror image. Either way a side is then seen from behind where it was, so what climbed to the right climbs to the left,
+    /// and siding laid along a roof's slope still lies along it.
+    pub fn reversed(self, length: f64) -> SidePatterns {
+        self.along(|a| length - a).each(|s| SidePattern {
+            angle: 0.0 - s.angle,
+            lock: s.lock.map(|l| PatternLock { turned: 0.0 - l.turned, ..l }),
+            ..s
+        })
     }
 
     /// Of a wall that starts `by` further along the same line.
-    pub fn from(self, by: f64) -> Starts {
+    pub fn from(self, by: f64) -> SidePatterns {
         self.along(|a| a - by)
     }
 
     /// Of the wall `k` times as long.
-    pub fn longer(self, k: f64) -> Starts {
+    pub fn longer(self, k: f64) -> SidePatterns {
         self.along(|a| a * k)
     }
 
     /// Of a wall whose base came up `by` under courses that stay.
-    fn over(self, by: f64) -> Starts {
-        let of = |s: Option<Start>| s.map(|Start(along, up)| Start(along, up.map(|u| micron(P2(0.0, u - by)).1)));
-        Starts { exterior: of(self.exterior), interior: of(self.interior) }
+    fn over(self, by: f64) -> SidePatterns {
+        self.each(|s| SidePattern { start: Start(s.start.0, s.start.1.map(|u| micron(P2(0.0, u - by)).1)), ..s })
     }
 
     pub fn check(&self, who: &str) -> Result<(), String> {
-        let told = [self.exterior, self.interior].into_iter().flatten().flat_map(|s| [s.0, s.1]).flatten();
-        if told.into_iter().all(|x| x.is_finite() && x.abs() <= MAX_COORD) {
-            return Ok(());
+        for s in [self.exterior, self.interior] {
+            if ![s.start.0, s.start.1].into_iter().flatten().all(|x| x.is_finite() && x.abs() <= MAX_COORD) {
+                return Err(format!(
+                    "{who}: a side's `start` in `surface_patterns` is [along the wall, up from its base], numbers within {MAX_COORD} mm"
+                ));
+            }
+            if !(s.angle.is_finite() && s.angle.abs() <= 360.0) {
+                return Err(format!("{who}: a side's `angle` in `surface_patterns` is degrees between -360 and 360"));
+            }
+            s.lock.map_or(Ok(()), |l| l.check(who))?;
         }
-        Err(format!("{who}: `pattern_start` is [along the wall, up from its base] for a side, numbers within {MAX_COORD} mm"))
+        Ok(())
     }
 }
 
-/// Starts read, null being none.
-pub(crate) fn or_none<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Starts, D::Error> {
+/// What may be null read, null being none of it.
+pub(crate) fn or_none<'de, D: serde::Deserializer<'de>, T: Default + Deserialize<'de>>(d: D) -> Result<T, D::Error> {
     Ok(Option::deserialize(d)?.unwrap_or_default())
 }
 
-/// Where the project's zero, which a pattern starts at unless told, is on wall `w` as [`Starts`] measures it.
-fn unset(m: &Model, w: &Wall) -> P2 {
+/// Where the project's zero, which a pattern starts at unless told, is on wall `w` as a [`Start`] measures it.
+pub(super) fn unset(m: &Model, w: &Wall) -> P2 {
     P2(-(w.end - w.start).unit().dot(w.start), -m.own_base(w))
 }
 
@@ -127,12 +153,12 @@ fn unset(m: &Model, w: &Wall) -> P2 {
 /// stay where they are on it.)
 pub(crate) fn keep(s: &mut Session, before: &Model) {
     let Changed::Ids(ids) = s.model.elements.changed_since(&before.elements) else { return };
-    let kept: Vec<(Id, Starts)> = ids
+    let kept: Vec<(Id, SidePatterns)> = ids
         .into_iter()
         .filter_map(|id| {
             let (old, now) = (before.wall(id)?, s.model.wall(id)?);
-            let mut starts = now.pattern_start;
-            if starts.is_none() || old.pattern_start != starts {
+            let mut starts = now.surface_patterns;
+            if starts.is_none() || old.surface_patterns != starts {
                 return None;
             }
             if old.arc == 0.0 && now.arc == 0.0 && old.end == now.end && old.start != now.start {
@@ -142,12 +168,12 @@ pub(crate) fn keep(s: &mut Session, before: &Model) {
             if (was - is).abs() > 1e-6 && (before.top_z(old) - s.model.top_z(now)).abs() < 1e-6 {
                 starts = starts.over(is - was);
             }
-            (starts != now.pattern_start).then_some((id, starts))
+            (starts != now.surface_patterns).then_some((id, starts))
         })
         .collect();
     for (id, starts) in kept {
         if let Some(Element::Wall(w)) = s.model_mut().elements.get_mut(id) {
-            w.pattern_start = starts;
+            w.surface_patterns = starts;
         }
     }
 }
@@ -191,7 +217,7 @@ fn nearer(a: &[P2], b: &[P2], reach: f64) -> bool {
 fn seen(m: &Model, view: Id, id: Id, at: f64) -> Result<(Side, f64), String> {
     let w = m.wall(id).ok_or_else(|| format!("{} is no wall; in an elevation a wall's pattern is lined up", m.shown(id)))?;
     if w.slant != 0.0 {
-        return Err(format!("wall {id} is slanted: its pattern starts where `pattern_start` says"));
+        return Err(format!("wall {id} is slanted: its pattern starts where `surface_patterns` says"));
     }
     let plane = DrawingPlane::of(m, view).filter(|p| p.up[2] == 1.0).ok_or("`view` is a section or an elevation")?;
     let right = P2(plane.right[0], plane.right[1]);
@@ -215,14 +241,24 @@ fn seen(m: &Model, view: Id, id: Id, at: f64) -> Result<(Side, f64), String> {
     Ok((if across < 0.0 { Side::Exterior } else { Side::Interior }, across))
 }
 
-/// What lining a pattern up did: each wall, its side and where its pattern now starts.
-pub type Aligned = Vec<(Id, Side, Start)>;
+/// The side of straight upright wall `id` that section or elevation `view` sees.
+pub fn side_seen(m: &Model, view: Id, id: Id) -> Result<Side, String> {
+    if m.wall(id).is_some_and(|w| w.arc != 0.0) {
+        return Err(format!("wall {id} is curved: say which side"));
+    }
+    seen(m, view, id, 0.0).map(|(side, _)| side)
+}
 
-/// Where the pattern that section or elevation `view` shows of wall `id` starts once its line `line` passes through `to`, all in
-/// the view's terms (along its line, and up). A level line moves the pattern up or down alone, and an upright one along. With
-/// `joined` a level line sets the height on every face that shows this pattern of every wall touching this one ([`touching`]), as a
-/// mason runs the courses through.
-pub fn align(m: &Model, view: Id, id: Id, line: (P2, P2), to: P2, joined: bool) -> Result<Aligned, String> {
+/// What lining a pattern up did: each wall, its side and how its pattern now lies.
+pub type Aligned = Vec<(Id, Side, SidePattern)>;
+
+/// How the pattern that section or elevation `view` shows of wall `id` lies once its line `line` lies on the line `to`, all in the
+/// view's terms (along its line, and up); `to` of one point twice, once it passes through that point as steep as it was. A line that
+/// isn't as steep as `to` turns the whole pattern the short way, about the line's middle. A level line moves the pattern up or down
+/// alone, and an upright one along. With `joined` a level line sets the height on every face that shows this pattern, turned as much,
+/// of every wall touching this one ([`touching`]), as a mason runs the courses through; the
+/// count is of the faces that show it turned otherwise, which stay.
+pub fn align(m: &Model, view: Id, id: Id, line: (P2, P2), to: (P2, P2), joined: bool) -> Result<(Aligned, usize), String> {
     let (side, across) = seen(m, view, id, (line.0.0 + line.1.0) / 2.0)?;
     let (Some(w), Some(plane)) = (m.wall(id), DrawingPlane::of(m, view)) else { return Err(format!("no wall {id}")) };
     let pattern =
@@ -230,39 +266,81 @@ pub fn align(m: &Model, view: Id, id: Id, line: (P2, P2), to: P2, joined: bool) 
     if m.fill_patterns.get(pattern).and_then(|p| p.tile.as_ref()).is_some_and(|t| t.rings().is_some()) {
         return Err("this pattern goes round in rings, which start at the middle of what they fill".into());
     }
-    if ![line.0, line.1, to].iter().all(|p| p.is_finite()) || line.0.dist(line.1) < TOL {
+    if ![line.0, line.1, to.0, to.1].iter().all(|p| p.is_finite()) || line.0.dist(line.1) < TOL {
         return Err("a line of no length, or no number, can't be lined up".into());
     }
     let from = plane.project([w.start.0, w.start.1, m.own_base(w)]);
     let on_wall = |p: P2| P2((p.0 - from.0) / across, p.1 - from.1);
-    let (a, b, to) = (on_wall(line.0), on_wall(line.1), on_wall(to));
-    let out = (b - a).unit().perp();
-    let was = w.pattern_start.of(side).unwrap_or_default();
+    let (a, b, to) = (on_wall(line.0), on_wall(line.1), (on_wall(to.0), on_wall(to.1)));
+    let was = w.surface_patterns.of(side);
     let zero = unset(m, w);
-    let now = micron(P2(was.0.unwrap_or(zero.0), was.1.unwrap_or(zero.1)) + out * (to - a).dot(out));
-    let across = |q: P2, r: P2| geom::parallel(a, b, q, r);
-    let (level, upright) = (across(P2(0.0, 0.0), P2(1.0, 0.0)), across(P2(0.0, 0.0), P2(0.0, 1.0)));
-    if !level && w.arc != 0.0 {
-        return Err(format!("wall {id} is curved: a level line of its pattern can be lined up here, and `pattern_start` moves the rest"));
+    let at = P2(was.start.0.unwrap_or(zero.0), was.start.1.unwrap_or(zero.1));
+    let level = |a: P2, b: P2| geom::parallel(a, b, P2(0.0, 0.0), P2(1.0, 0.0));
+    let curved = || {
+        format!("wall {id} is curved: a level line of its pattern can be lined up here, and `surface_patterns` moves and turns the rest")
+    };
+    let (now, turn) = onto(at, (a, b), to);
+    if turn != 0.0 {
+        if w.arc != 0.0 {
+            return Err(curved());
+        }
+        // Along the wall is to the left on its exterior.
+        let turn = if side == Side::Exterior { -turn } else { turn };
+        let is = SidePattern { start: Start(Some(now.0), Some(now.1)), angle: half_turn(was.angle + turn), ..was };
+        return Ok((vec![(id, side, is)], 0));
     }
-    if !level {
-        return Ok(vec![(id, side, Start(Some(now.0), if upright { was.1 } else { Some(now.1) }))]);
+    if !level(a, b) {
+        if w.arc != 0.0 {
+            return Err(curved());
+        }
+        let upright = geom::parallel(a, b, P2(0.0, 0.0), P2(0.0, 1.0));
+        let start = Start(Some(now.0), if upright { was.start.1 } else { Some(now.1) });
+        return Ok((vec![(id, side, SidePattern { start, ..was })], 0));
     }
     if !joined {
-        return Ok(vec![(id, side, Start(was.0, Some(now.1)))]);
+        return Ok((vec![(id, side, SidePattern { start: Start(was.start.0, Some(now.1)), ..was })], 0));
     }
     let height = m.own_base(w) + now.1;
-    let mut set = Vec::new();
+    let (mut set, mut skipped) = (Vec::new(), 0);
     for id in touching(m, id) {
         let Some(w) = m.wall(id) else { continue };
         for side in [Side::Exterior, Side::Interior] {
-            if crate::render::surface_pattern(m, id, side) == Some(pattern) {
-                let along = w.pattern_start.of(side).and_then(|s| s.0);
-                set.push((id, side, Start(along, Some(micron(P2(0.0, height - m.own_base(w))).1))));
+            let is = w.surface_patterns.of(side);
+            if crate::render::surface_pattern(m, id, side) != Some(pattern) {
+                continue;
+            }
+            if is.angle != was.angle {
+                skipped += 1;
+            } else {
+                set.push((id, side, SidePattern { start: Start(is.start.0, Some(micron(P2(0.0, height - m.own_base(w))).1)), ..is }));
             }
         }
     }
-    Ok(set)
+    Ok((set, skipped))
+}
+
+/// Where a pattern that starts at `at` starts once its line `line` lies on the line `to`, and how far it is turned for that, degrees:
+/// the short way, about the middle of `line`, then across `to` alone. Not turned where they run the same way, or where `to` is one
+/// point twice.
+pub(crate) fn onto(at: P2, line: (P2, P2), to: (P2, P2)) -> (P2, f64) {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    let way = line.1 - line.0;
+    if to.0.dist(to.1) < TOL || geom::parallel(line.0, line.1, to.0, to.1) {
+        let out = way.unit().perp();
+        return (micron(at + out * (to.0 - line.0).dot(out)), 0.0);
+    }
+    let onto = to.1 - to.0;
+    let turn = (way.cross(onto).atan2(way.dot(onto)) + FRAC_PI_2).rem_euclid(PI) - FRAC_PI_2;
+    let (about, (sin, cos)) = ((line.0 + line.1) * 0.5, turn.sin_cos());
+    let (v, out) = (at - about, onto.unit().perp());
+    let turned = about + P2(v.0 * cos - v.1 * sin, v.0 * sin + v.1 * cos);
+    (micron(turned + out * (to.0 - about).dot(out)), turn.to_degrees())
+}
+
+/// `angle` degrees between half a turn either way, without float noise.
+pub(crate) fn half_turn(angle: f64) -> f64 {
+    let a = (angle + 180.0).rem_euclid(360.0) - 180.0;
+    (a * 1e6).round() / 1e6 + 0.0
 }
 
 #[cfg(test)]

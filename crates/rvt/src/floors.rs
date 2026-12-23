@@ -377,6 +377,7 @@ pub(crate) fn import(cx: &mut Import, f: &Facts, g: &Gathered) {
                         pattern_angle: 0.0,
                         pattern_center: None,
                         pattern_along: None,
+                        pattern_lock: None,
                         joined_by: Vec::new(),
                         void_cuts: Vec::new(),
                     };

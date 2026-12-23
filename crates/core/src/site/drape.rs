@@ -172,6 +172,7 @@ fn thinned(m: &Model, boundary: &[P2], openings: &[Vec<P2>], shape: Shape, most:
         pattern_angle: 0.0,
         pattern_center: None,
         pattern_along: None,
+        pattern_lock: None,
         name: String::new(),
         params: BTreeMap::new(),
         host: None,

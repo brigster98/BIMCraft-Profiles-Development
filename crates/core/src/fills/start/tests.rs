@@ -73,7 +73,7 @@ fn a_wall_told_where_its_pattern_starts_moves_its_own_lines_and_no_others() {
     let (mut s, w, view) = house();
     is(&s, view, w[0], 0, 0, "from the project's zero");
     // The south wall runs from its east end to its west: 120 along is 5880.
-    run(&mut s, "modify", json!({"id": w[0], "pattern_start": {"exterior": [120, 30]}}));
+    run(&mut s, "modify", json!({"id": w[0], "surface_patterns": {"exterior": {"start": [120, 30]}}}));
     is(&s, view, w[0], 5880 % 250, 30, "told");
     let north = id(&run(&mut s, "section", json!({"start": [6000, 6000], "end": [0, 6000]})));
     is(&s, north, w[2], 6000 % 250, 0, "another wall");
@@ -82,11 +82,18 @@ fn a_wall_told_where_its_pattern_starts_moves_its_own_lines_and_no_others() {
     run(&mut s, "undo", json!({}));
     run(&mut s, "undo", json!({}));
     is(&s, view, w[0], 0, 0, "undone");
-    run(&mut s, "modify", json!({"id": w[0], "pattern_start": {"exterior": [120, 30]}}));
-    run(&mut s, "modify", json!({"id": w[0], "pattern_start": null}));
-    assert!(s.model.wall(w[0]).unwrap().pattern_start.is_none());
-    for bad in [json!({"exterior": [1e300, 0]}), json!({"exterior": [1, 2, 3]}), json!({"top": [0, 0]}), json!([1, 2]), json!("x")] {
-        assert!(s.execute("modify", &json!({"id": w[0], "pattern_start": bad})).is_err(), "{bad}");
+    run(&mut s, "modify", json!({"id": w[0], "surface_patterns": {"exterior": {"start": [120, 30]}}}));
+    run(&mut s, "modify", json!({"id": w[0], "surface_patterns": null}));
+    assert!(s.model.wall(w[0]).unwrap().surface_patterns.is_none());
+    for bad in [
+        json!({"exterior": {"start": [1e300, 0]}}),
+        json!({"exterior": {"start": [1, 2, 3]}}),
+        json!({"top": {}}),
+        json!({"exterior": {"angle": 1e9}}),
+        json!([1, 2]),
+        json!("x"),
+    ] {
+        assert!(s.execute("modify", &json!({"id": w[0], "surface_patterns": bad})).is_err(), "{bad}");
     }
 }
 
@@ -95,9 +102,9 @@ fn a_start_goes_with_the_wall_however_it_is_edited() {
     let mut s = gridded();
     let view = id(&run(&mut s, "section", json!({"start": [0, -2000], "end": [6000, -2000]})));
     let w = id(&run(&mut s, "wall", json!({"points": [[5000, 0], [1000, 0]], "type": "Gridded", "height": 3000})));
-    let start = json!({"exterior": [110, 40], "interior": [60, 70]});
+    let start = json!({"exterior": {"start": [110, 40]}, "interior": {"start": [60, 70]}});
     let other = id(&run(&mut s, "section", json!({"start": [6000, 2000], "end": [0, 2000]})));
-    run(&mut s, "modify", json!({"id": w, "pattern_start": start}));
+    run(&mut s, "modify", json!({"id": w, "surface_patterns": start}));
     is(&s, view, w, 4890 % 250, 40, "as told");
     // Moved, lines and all; up with its base.
     run(&mut s, "move", json!({"ids": [w], "by": [30, 0]}));
@@ -168,7 +175,7 @@ fn a_bed_joint_takes_the_walls_round_the_corners_with_it_when_asked() {
     is(&s, north, w[2], 0, 33, "the one across the house, its head joints where they were");
     run(&mut s, "undo", json!({}));
     run(&mut s, "undo", json!({}));
-    assert!(w.iter().all(|w| s.model.wall(*w).unwrap().pattern_start.is_none()), "one step");
+    assert!(w.iter().all(|w| s.model.wall(*w).unwrap().surface_patterns.is_none()), "one step");
     // Not asked, or a head joint: that wall alone.
     for (line, joined) in [(line, false), (json!([[250, 0], [250, 900]]), true)] {
         let r = run(&mut s, "align_pattern", json!({"view": view, "id": w[0], "line": line, "to": [33, 233], "joined": joined}));
@@ -191,7 +198,7 @@ fn the_courses_run_on_to_every_wall_that_touches_and_to_no_other() {
     let view = id(&run(&mut s, "section", json!({"start": [0, -2000], "end": [6000, -2000]})));
     let line = json!([[0, 200], [900, 200]]);
     run(&mut s, "align_pattern", json!({"view": view, "id": picked, "line": line, "to": [0, 233], "joined": true}));
-    let up = |w: u64| s.model.wall(w).unwrap().pattern_start.exterior.and_then(|x| x.1);
+    let up = |w: u64| s.model.wall(w).unwrap().surface_patterns.exterior.start.1;
     assert_eq!([picked, butting, stacked, past].map(up), [Some(33.0), Some(33.0), Some(-2967.0), Some(33.0)]);
     assert_eq!([apart, over].map(up), [None; 2]);
     is(&s, view, stacked, 0, 33, "above, in line with those below");
@@ -200,7 +207,7 @@ fn the_courses_run_on_to_every_wall_that_touches_and_to_no_other() {
 #[test]
 fn a_wall_whose_base_alone_goes_down_keeps_its_courses() {
     let (mut s, w, view) = house();
-    run(&mut s, "modify", json!({"id": w[0], "pattern_start": {"exterior": [null, 30]}}));
+    run(&mut s, "modify", json!({"id": w[0], "surface_patterns": {"exterior": {"start": [null, 30]}}}));
     is(&s, view, w[0], 0, 30, "told its height alone");
     run(&mut s, "modify", json!({"id": w[0], "base_offset": -140, "height": 3140}));
     is(&s, view, w[0], 0, 30, "its base down, its top where it was");
