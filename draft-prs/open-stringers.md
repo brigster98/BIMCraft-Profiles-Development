@@ -35,9 +35,12 @@ An oak nosing and a painted cove, each drawn by a profile and mitred round the t
 
 ## Tests
 
-**Draft: the tool works, and the long test runs on this tip are still going.** I'll put the counts here and mark this ready when they pass.
+At this branch's tip, on Linux:
 
-Done so far at this tip, on Linux: the 148 stair, railing and trim tests in the core pass, and `cargo fmt --check` and clippy (Rust 1.97, less two lints that `main` has too) are clean. Still running: the full core, command-line and desktop suites and the hostile-parameters sweep.
+- `cargo test -p bimcraft-core --lib`: 4,949 passed, 18 ignored, none failed. The hostile-parameters sweep, run on its own in four shards, passed.
+- `cargo test -p bimcraft-core -p bimcraft-cli --test "*"`: 328 passed, 1 ignored.
+- `cargo test -p bimcraft-ui-egui --lib`: 3,116 passed, 17 ignored, 1 failed: `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software graphics adapter. It fails the same way on `main`.
+- `cargo fmt --check`, clippy (core, desktop and CLI, `-D warnings`, Rust 1.97, less two lints that `main` has too on that toolchain) and `cargo i18n check`: clean.
 
 ## Left for later
 
