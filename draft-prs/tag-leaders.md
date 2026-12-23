@@ -27,6 +27,8 @@ Run on the top of the stack (the leaders branch), which holds all of these slice
 
 - Desktop: 3,119 passed, 1 failed. The failure is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too.
 - Core (library tests, but the hostile sweep): 4,929 passed, 1 failed, for missing Ukrainian words. The words are in and that test passes since; only catalogs changed after that run.
+- Core (the test files in `crates/core/tests`): 322 passed. One of them, `sheet_orientation`, failed at first, because the starter tag types wrote `"orientation": "horizontal"` into every new project; a type that starts level now leaves it out.
+- `cargo clippy --workspace --all-targets` on Rust 1.100: clean.
 - The hostile sweep (`hostile_params_never_panic_or_break_the_model`), run in 16 parts on the same stack: all 16 passed.
 - On this branch by itself: clippy with Rust 1.100, `cargo fmt --check`.
 
