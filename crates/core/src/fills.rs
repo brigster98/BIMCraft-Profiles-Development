@@ -711,8 +711,10 @@ mod tests {
             x
         };
         let (first, second) = (joints(40.0), joints(115.0));
-        assert!(first.iter().all(|x| (x / 225.0).fract().abs() < 1e-9 || (x / 225.0).fract() > 1.0 - 1e-9), "{first:?}");
-        assert!(second.iter().all(|x| ((x - 112.5) / 225.0).fract().abs() < 1e-9), "{second:?}");
+        // Bricks of 215 and joints of 10, each joint one line along its middle.
+        let at = |x: &[f64], first: f64| x.len() == 4 && x.iter().enumerate().all(|(i, x)| (x - first - 225.0 * i as f64).abs() < 1e-6);
+        assert!(at(&first, 220.0), "{first:?}");
+        assert!(at(&second, 107.5), "{second:?}");
     }
 
     #[test]
