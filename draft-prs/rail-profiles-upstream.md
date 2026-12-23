@@ -26,10 +26,13 @@ The payoff: one profile drawn once shapes every rail of that kind, and changing 
 - Checked in `railings::check_type`: the family must be the project's, a profile family, and have that type, or the
   type is refused, saying which types there are. A family rename and a type rename follow into the rail, Purge keeps
   the family, and `delete_type` refuses a type a rail names.
-- Desktop: Edit Railing has a Profile drop-down on a rail (None, then each profile family's `Family : Type`). Picking one
-  hides Shape, Width and Height of the bar, and the cut-across preview draws the outline.
+- Desktop: a rail's Shape in Edit Railing is one list: Rectangle and Circle as before, then each profile family's
+  `Family : Type`. With a profile picked, Width and Height of the bar are hidden, the height row reads Height of its origin,
+  and the profile is drawn large beside the preview with a cross at its origin.
 - `railings::built_height` is a railing's height as built (a profiled rail's top as its profile places it), read by
   the `type` command, `elements`, IFC and Edit Railing, so it follows an edit of the profile family.
+- What is kept: a profile's outline is worked out once and kept until the families change, and the 3D scene holds the swept
+  rails, so turning the camera or editing something else makes none again.
 - FORMAT stays 22 (unreleased). A note in `model.rs` says what an older build does with the field.
 
 ## Tests
@@ -39,7 +42,7 @@ The payoff: one profile drawn once shapes every rail of that kind, and changing 
   their origin; a section whose ears don't cover it closes its ends by the fan; a family edit that would break a rail is
   refused; a flipped railing mirrors it; an offset
   moves the origin; refusals; rename, rename_type, Purge and delete_type; a file round trip; hostile input.
-- `ui-egui` `tests/railing.rs`: Edit Railing picks a profile and puts it on the type.
+- `ui-egui` `tests/railing.rs`: Edit Railing picks a profile from the Shape list and puts it on the type.
 - Pictures: `BIMCRAFT_RAILING_SHOTS=dir cargo test -p bimcraft-core railing_profile_shots` (3D, section, plan), and
   `BIMCRAFT_RAILING_DUMP=dir` for Edit Railing in light and dark.
 
@@ -47,8 +50,6 @@ The payoff: one profile drawn once shapes every rail of that kind, and changing 
 
 - IFC writes a profiled rail as boxes along it, as it writes every rail today. An `IfcExtrudedAreaSolid` or
   `IfcSweptDiskSolid` per stretch is its own change.
-- A rail's profile outline is read from its family each time the railing is built; caching it per rail is a speed
-  change for its own PR.
 - Posts and balusters shaped by families (turned balusters, newels) are the next step.
 
 ## Pictures
