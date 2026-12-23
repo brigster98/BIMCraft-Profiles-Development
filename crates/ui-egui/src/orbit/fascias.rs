@@ -72,11 +72,14 @@ impl BimApp {
     }
 
     /// The loaded profiles no fascia type carries yet, each `Family : Type`: picked where a fascia type is, one makes its type.
+    /// A gutter type's profile is left out: Fascia would start with a gutter's shape once the starter gutters are in.
     pub(crate) fn fascia_profiles(&self) -> Vec<String> {
         let m = &self.session.model;
         let carried = |f: &str, ty: &str| m.types.fascia.values().any(|t| t.profile == f && t.profile_type == ty);
+        let gutter = |f: &str| m.types.gutter.values().any(|t| t.profile == f);
         bimcraft_core::walls::sweeps::profiles(m)
             .into_iter()
+            .filter(|(f, _)| !gutter(f))
             .flat_map(|(f, types)| types.into_iter().map(move |ty| (f.clone(), ty)))
             // One with no outline drawn yet has nothing to carry.
             .filter(|(f, ty)| !carried(f, ty) && m.families.get(f).is_some_and(|x| !x.profile.is_empty()))

@@ -416,6 +416,10 @@ fn long_names_are_shown_whole_and_the_status_line_says_what_is_left() {
     assert!(h.state().family_prompt().unwrap().contains("Edit Profile for the profile"));
     drop_down(&mut h, RIBBON);
     let closed = h.get_by_role_and_label(Role::ComboBox, RIBBON).rect().width();
+    // Past the starter fascias and gutters, whose profiles the list has before it.
+    h.event(egui::Event::Text("backband".into()));
+    h.run();
+    h.run();
     let second = format!("{long} : 5 1/2 by 1 3/16");
     let row = h.get_by_role_and_label(Role::Button, &second);
     assert!(row.rect().width() > closed + 100.0, "the list is as wide as its longest name");

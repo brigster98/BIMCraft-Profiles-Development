@@ -83,7 +83,9 @@ fn edit_railing_shapes_a_rail_by_a_profile_family() {
         .expect("the Profile drop-down, reading None")
         .click_accesskit();
     h.run();
-    press(&mut h, "Shoe : Std");
+    // Under the starter fascias' and gutters' profiles, where the list has to be scrolled to it.
+    h.get_all_by_label("Shoe : Std").last().expect("the profile's type").click_accesskit();
+    h.run();
     assert!(h.query_by_label("Width").is_none() && h.query_by_label("Diameter").is_none(), "the profile takes the shape's place");
     press(&mut h, "OK");
     let t = h.state().session.model.types.railing.get("Railing - 1000mm").cloned().unwrap();
