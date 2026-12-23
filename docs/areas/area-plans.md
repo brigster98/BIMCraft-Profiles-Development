@@ -59,6 +59,10 @@ lines taken from walls to their walls' other faces, over the same stretch, and w
 
 ## Checks and what a window asks
 
+A command that leaves area lines off their walls, a wall moved or its type changed, says so in its reply's `warnings`
+(`areas::warn_of_left`), once: until those walls are taken again their areas keep the number they had (`areas::out_of_date`,
+`Look::out_of_date`).
+
 `area_check` says what is wrong on a level: areas no loop closes round and where each loop is broken (`gaps`), second areas
 in a loop, loops inside the building with no area, and lines off their walls. It changes nothing.
 

@@ -139,6 +139,45 @@ mod tests {
     }
 
     #[test]
+    fn a_wall_that_leaves_its_area_line_says_so_and_which_areas_are_out_of_date() {
+        let mut s = Session::new();
+        let walls = house(&mut s);
+        run(&mut s, "area_line", json!({"walls": "exterior"}));
+        draw(&mut s, json!([[6_000, -40.5], [6_000, 8_040.5]]));
+        let main = area(&mut s, 2_000, 2_000, "MAIN");
+        let garage = area(&mut s, 8_000, 2_000, "GARAGE");
+        assert!(areas::out_of_date(&s.model, SET).is_empty());
+        // Something else moved, or changed, says nothing of areas.
+        let other = ids(&run(&mut s, "wall", json!({"points": [[20_000, 0], [25_000, 0]], "type": "Framed"}))["ids"])[0];
+        assert_eq!(run(&mut s, "move", json!({"ids": [other], "by": [0, 500]}))["warnings"], Value::Null);
+        // The east wall is the garage's alone; the two it meets go with it, longer on the lines they had.
+        let told = run(&mut s, "move", json!({"ids": [walls[1]], "by": [600, 0]}));
+        let said = told["warnings"].as_array().unwrap();
+        assert!(said.len() == 1 && said[0].as_str().unwrap().contains("1 area line(s) of `Gross Building` are off the walls"), "{told}");
+        assert_eq!((look(&s).out_of_date(), areas::out_of_date(&s.model, SET)), (vec![garage], vec![garage]));
+        let check = run(&mut s, "area_check", json!({"level": "Level 1"}));
+        assert_eq!((&check["off_walls"], &check["out_of_date"]), (&json!(look(&s).off_walls()), &json!([garage])));
+        assert_eq!(look(&s).off_walls().len(), 1);
+        // Said once, not after every command that follows.
+        assert_eq!(run(&mut s, "move", json!({"ids": [other], "by": [0, 500]}))["warnings"], Value::Null);
+        // A wall of both.
+        let told = run(&mut s, "move", json!({"ids": [walls[0]], "by": [0, -300]}));
+        assert!(told["warnings"][0].as_str().unwrap().starts_with("1 area line(s)"), "{told}");
+        assert_eq!(look(&s).out_of_date(), [main, garage]);
+        run(&mut s, "area_line", json!({"walls": "exterior"}));
+        assert!(look(&s).out_of_date().is_empty() && look(&s).off_walls().is_empty());
+        // A type that is thicker outside the studs' line moves none; one with thicker studs does.
+        let told = run(
+            &mut s,
+            "type",
+            json!({"category": "wall", "name": "Framed", "layers": [
+            {"function": "finish", "thickness": 10}, {"function": "substrate", "thickness": 12},
+            {"function": "structure", "thickness": 140}, {"function": "finish", "thickness": 13}]}),
+        );
+        assert!(told["warnings"][0].as_str().unwrap().contains("off the walls"), "{told}");
+    }
+
+    #[test]
     fn a_loop_with_no_area_is_empty_only_inside_the_building() {
         let mut s = Session::new();
         house(&mut s);

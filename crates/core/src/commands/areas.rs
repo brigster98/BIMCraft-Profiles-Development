@@ -174,7 +174,8 @@ pub(super) fn area_check(s: &mut Session, p: &Value) -> R {
         "gaps": look.gaps(),
         "shared": look.shared(),
         "empty": empty,
-        "off_walls": areas::off_wall_ids(m, Some(level), &set),
+        "off_walls": look.off_walls(),
+        "out_of_date": look.out_of_date(),
     }))
 }
 

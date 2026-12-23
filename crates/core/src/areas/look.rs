@@ -13,6 +13,8 @@ pub struct Look {
     /// The closed rings round the outside of the building.
     building: Vec<Vec<P2>>,
     lines: Vec<(P2, P2, usize)>,
+    /// The lines off the walls they were taken from.
+    off: Vec<(Id, Vec<(P2, P2)>)>,
     open: Vec<(Id, P2)>,
     shared: Vec<(Id, Id)>,
     empty: OnceCell<Vec<LoopAt>>,
@@ -39,9 +41,10 @@ impl Look {
                 Some(_) => {}
             }
         }
+        let off = lines(m, level, set).filter(|(_, l)| on_wall(m, l) == Some(false)).map(|(id, l)| (id, segments(&l.curve))).collect();
         let lines = lines(m, level, set).enumerate().flat_map(|(k, (_, l))| segments(&l.curve).into_iter().map(move |(a, b)| (a, b, k)));
         let lines = lines.collect();
-        Look { loops, building: footprint(m, level).rings, lines, open, shared, empty: OnceCell::new(), gaps: OnceCell::new() }
+        Look { loops, building: footprint(m, level).rings, lines, off, open, shared, empty: OnceCell::new(), gaps: OnceCell::new() }
     }
 
     /// The loop round `p`: what an area placed there would cover, or the area there does. None where no loop closes round it.
@@ -59,6 +62,30 @@ impl Look {
     /// The areas in a loop that has one already, each with the one it counts for.
     pub fn shared(&self) -> &[(Id, Id)] {
         &self.shared
+    }
+
+    /// The lines no longer on the walls they were taken from, which moved or changed type since.
+    pub fn off_walls(&self) -> Vec<Id> {
+        self.off.iter().map(|(id, _)| *id).collect()
+    }
+
+    /// The areas with a line round them that is off its wall: their number is what it was before the wall moved.
+    pub fn out_of_date(&self) -> Vec<Id> {
+        if self.off.is_empty() {
+            return Vec::new();
+        }
+        let off: Vec<(P2, P2)> = self.off.iter().flat_map(|(_, segs)| segs.iter().copied()).collect();
+        let on_one = |(a, b): (P2, P2)| {
+            let middle = (a + b) * 0.5;
+            off.iter().any(|(c, d)| geom::dist_to_segment(middle, *c, *d) <= TOL)
+        };
+        let old = |&(id, p): &(Id, P2)| match self.loops.first_at(p) {
+            Some((g, Some(first))) if first == id => {
+                std::iter::once(&g.outer).chain(&g.holes).flat_map(|r| geom::ring_edges(r)).any(on_one).then_some(id)
+            }
+            _ => None,
+        };
+        self.loops.placed.iter().filter_map(old).collect()
     }
 
     /// The loops inside the building with no area in them: left so on purpose over a stair or a room open to below, floor that

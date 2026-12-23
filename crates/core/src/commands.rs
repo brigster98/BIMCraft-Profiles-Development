@@ -1757,7 +1757,8 @@ pub static ALL: &[Command] = &[
          no loop closes round; `gaps`, where a loop of theirs is broken, each [[x,y],[x,y]] from a loose end to what it would meet; \
          `shared`, [area, the area already in its loop]; `empty`, the loops inside the building with no area in them, each {point, \
          area_m2, shown} (a stair opening or a space open to below is left so on purpose; the rest is floor not counted); `off_walls`, \
-         the lines no longer on the walls they were taken from. Returns level and set too",
+         the lines no longer on the walls they were taken from; `out_of_date`, the areas those lines go round, whose number is from before \
+         the walls moved. Returns level and set too",
         areas::area_check,
     ),
     edit(

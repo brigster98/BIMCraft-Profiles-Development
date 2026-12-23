@@ -773,7 +773,7 @@ pub(crate) fn flipped(m: &Model, id: Id, l: &AreaLine) -> Result<Taken, String> 
 }
 
 /// The lines of `set` (on `level`, or on every one) that are off the walls they were taken from.
-pub(crate) fn off_wall_ids(m: &Model, level: Option<Guid>, set: &str) -> Vec<Id> {
+pub fn off_wall_ids(m: &Model, level: Option<Guid>, set: &str) -> Vec<Id> {
     let off = |id: &Id| {
         matches!(m.elements.get(*id), Some(Element::AreaLine(l))
             if l.set == set && level.is_none_or(|x| l.level == x) && on_wall(m, l) == Some(false))
@@ -784,8 +784,11 @@ pub(crate) fn off_wall_ids(m: &Model, level: Option<Guid>, set: &str) -> Vec<Id>
 /// What to say of the lines of `set` (on `level`, or on every one) that are off the walls they were taken from: their areas
 /// are what they were before the walls moved. None where there are none.
 pub(crate) fn off_walls(m: &Model, level: Option<Guid>, set: &str) -> Option<String> {
-    let ids: Vec<String> = off_wall_ids(m, level, set).iter().map(Id::to_string).collect();
-    let shown = ids.iter().take(10).cloned().collect::<Vec<_>>().join(", ");
+    off_text(&off_wall_ids(m, level, set), set)
+}
+
+fn off_text(ids: &[Id], set: &str) -> Option<String> {
+    let shown = ids.iter().take(10).map(Id::to_string).collect::<Vec<_>>().join(", ");
     let more = if ids.len() > 10 { ", …" } else { "" };
     (!ids.is_empty()).then(|| {
         format!(
@@ -794,6 +797,34 @@ pub(crate) fn off_walls(m: &Model, level: Option<Guid>, set: &str) -> Option<Str
             ids.len()
         )
     })
+}
+
+/// The areas of `set`, on every level, whose number is what it was before a wall moved: a line round them is off the wall it was
+/// taken from.
+pub fn out_of_date(m: &Model, set: &str) -> Vec<Id> {
+    let level = |id: Id| if let Some(Element::AreaLine(l)) = m.elements.get(id) { Some(l.level) } else { None };
+    let levels: BTreeSet<Guid> = off_wall_ids(m, None, set).into_iter().filter_map(level).collect();
+    let mut out: Vec<Id> = levels.into_iter().flat_map(|level| Look::new(m, level, set).out_of_date()).collect();
+    out.sort_unstable();
+    out
+}
+
+/// A command's reply `v` with a warning of the area lines it left off the walls they were taken from, and none of those that
+/// were off them `before` it.
+pub(crate) fn warn_of_left(mut v: serde_json::Value, m: &Model, before: &Model) -> serde_json::Value {
+    let Some(o) = v.as_object_mut() else { return v };
+    let was_off = |id: &Id| matches!(before.elements.get(*id), Some(Element::AreaLine(l)) if on_wall(before, l) == Some(false));
+    for set in m.area_sets.keys() {
+        let mut ids = off_wall_ids(m, None, set);
+        ids.retain(|id| !was_off(id));
+        let Some(text) = off_text(&ids, set) else { continue };
+        if let Some(list) = o.entry("warnings").or_insert_with(|| serde_json::json!([])).as_array_mut()
+            && !list.iter().any(|w| w.as_str() == Some(text.as_str()))
+        {
+            list.push(text.into());
+        }
+    }
+    v
 }
 
 /// What taking lines from walls does to the lines there already.
