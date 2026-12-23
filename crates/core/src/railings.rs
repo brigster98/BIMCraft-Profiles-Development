@@ -289,12 +289,14 @@ fn inside(a: f64, b: f64, spacing: f64) -> Vec<f64> {
 
 /// Where balusters `b`, each `along` deep, stand along a line `length` long over `stretches`, so many on each tread: the
 /// first's face over the riser's, at the tread's lower end, the rest as far apart as the tread is deep over their number, so
-/// a flight's are evenly apart from tread to tread. None too near a post in `posts` (its place, and how far a baluster's
+/// a flight's are evenly apart from tread to tread, and none between the last of them and a post no farther off than that. None too near a post in `posts` (its place, and how far a baluster's
 /// middle is from it at least). Off the treads, at most their spacing apart between the last of them and the posts (the
 /// line's ends, without posts); beside a post it is the opening that counts, its face as near as a baluster's would be, so a
 /// wide newel has no baluster crowded against it.
 fn on_treads(b: &PostPart, stretches: &[Stretch], posts: &[(f64, f64)], length: f64, along: f64) -> Vec<f64> {
     let mut out: Vec<f64> = Vec::new();
+    // How far apart they are on the treads.
+    let mut apart = 0.0f64;
     for (i, x) in stretches.iter().enumerate().filter(|(_, x)| x.step()) {
         let (before, after) = (i.checked_sub(1).and_then(|j| stretches.get(j)), stretches.get(i + 1));
         let over = |y: Option<&Stretch>| y.filter(|y| y.under.is_some()).map(|y| y.z - x.z);
@@ -311,10 +313,12 @@ fn on_treads(b: &PostPart, stretches: &[Stretch], posts: &[(f64, f64)], length: 
             (true, ..) => x.to,
         };
         let gap = deep / f64::from(b.per_tread);
+        apart = apart.max(gap);
         let places = (0..b.per_tread).map(|k| along / 2.0 + f64::from(k) * gap).map(|d| if down { riser - d } else { riser + d });
         out.extend(places.filter(|s| (x.from - 1e-6..=x.to + 1e-6).contains(s)));
     }
     out.retain(|s| posts.iter().all(|(p, clear)| (p - s).abs() >= clear - 1e-6));
+    let on_tread = out.clone();
     // Each one's place, and how far in from it a baluster would stand whose face is a post's.
     let mut held: Vec<(f64, f64)> =
         out.iter().map(|s| (*s, 0.0)).chain(posts.iter().map(|(s, clear)| (*s, (clear - along).max(0.0)))).collect();
@@ -328,6 +332,11 @@ fn on_treads(b: &PostPart, stretches: &[Stretch], posts: &[(f64, f64)], length: 
     held.sort_by(|a, b| a.0.total_cmp(&b.0));
     for w in held.windows(2) {
         let &[(s0, in0), (s1, in1)] = w else { continue };
+        // Beside the last on a tread, no wider than those between two there: another would be crowded.
+        let last = on_tread.iter().any(|s| (s - s0).abs() < 1e-9 || (s - s1).abs() < 1e-9);
+        if last && (s1 - in1) - (s0 + in0) <= apart + 1e-6 {
+            continue;
+        }
         // A gap that reaches off the treads.
         if stretches.is_empty() || stretches.iter().any(|x| !x.step() && x.to.min(s1) - x.from.max(s0) > 1.0) {
             out.extend(inside(s0 + in0, s1 - in1, b.spacing));
@@ -2554,6 +2563,73 @@ mod tests {
             "rails": [{"name": "Top", "shape": "circle", "width": 40, "height": 900, "bend": 60}]}),
         );
         assert!(top_rail(&s, id).len() >= sharp + 8, "bent pipe at the rise's foot and its head");
+    }
+
+    #[test]
+    fn a_rail_round_a_well_as_narrow_as_it_or_none_stays_by_the_stair() {
+        let mut s = Session::new();
+        let path = json!([{"to": [2240, 0]}, {"to": [2850, 0], "landing": true}, {"to": [2850, -1117.6], "landing": true},
+            {"to": [2240, -1117.6], "landing": true}, {"to": [-300, -1117.6]}]);
+        let stair = run(&mut s, "stair", json!({"start": [0, 0], "width": 1000, "height": 3000, "path": path}))["id"].as_u64().unwrap();
+        let id = run(&mut s, "railing", json!({"host": stair, "side": "right"}))["ids"][0].as_u64().unwrap();
+        let mut away = Vec::new();
+        for transition in ["continuous", "gooseneck", "separate", "easings", "mitred"] {
+            for offset in [0, 31, -31] {
+                let name = "Railing - 1000mm";
+                run(
+                    &mut s,
+                    "type",
+                    json!({"category": "railing", "name": name, "transition": transition,
+                        "rails": [{"name": "Top", "width": 64, "depth": 56, "height": 900, "offset": offset}]}),
+                );
+                for width in [1092.0, 1150.0, 1155.0, 1217.6, 1218.0, 1219.2, 1230.0, 1300.0] {
+                    run(&mut s, "modify", json!({"id": stair, "width": width}));
+                    let Some(Element::Railing(rl)) = s.model.elements.get(id) else { panic!() };
+                    for part in parts(&s.model, rl) {
+                        let Piece::Sweep { path, profile, .. } = part.piece else { continue };
+                        let far = path::sweep(&path, &profile).0.into_iter().flatten().fold(0.0f64, |far, p| {
+                            far.max(-p[2]).max(p[2] - 4200.0).max(-600.0 - p[0]).max(p[0] - 3700.0).max((p[1] + 558.8).abs() - 1500.0)
+                        });
+                        if far > 0.0 {
+                            away.push((transition, offset, width, far.round()));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(away.is_empty(), "{away:?}");
+    }
+
+    #[test]
+    fn no_baluster_is_crowded_between_the_last_on_a_tread_and_a_landing_s_newel() {
+        let mut s = Session::new();
+        for tread in [254.0, 280.0, 292.1] {
+            let end = 8.0 * tread;
+            let path = json!([{"to": [end, 0]}, {"to": [end + 600.0, 0], "landing": true}, {"to": [end + 600.0, -1300], "landing": true},
+                {"to": [end, -1300], "landing": true}, {"to": [end - 8.0 * tread, -1300]}]);
+            let stair = run(&mut s, "stair", json!({"start": [0, 0], "width": 1000, "height": 3000, "tread": tread, "path": path}))["id"].as_u64().unwrap();
+            run(
+                &mut s,
+                "type",
+                json!({"category": "railing", "name": "Pairs", "rails": [{"name": "Top", "width": 60, "depth": 50, "height": 900}],
+                    "posts": [{"name": "Baluster", "kind": "baluster", "width": 32, "per_tread": 2, "spacing": 100, "top": "Top"},
+                        {"name": "Newel", "width": 90, "spacing": 0, "top": "Top"}]}),
+            );
+            let id = run(&mut s, "railing", json!({"host": stair, "side": "right", "type": "Pairs"}))["ids"][0].as_u64().unwrap();
+            let Some(Element::Railing(rl)) = s.model.elements.get(id) else { panic!() };
+            let mut along: Vec<f64> = parts(&s.model, rl)
+                .iter()
+                .filter(|part| part.at.name == "Baluster")
+                .filter_map(|part| if let Piece::Prism(ring, ..) = &part.piece { Some(crate::geom::centroid(ring)) } else { None })
+                .filter(|c| c.1 > -500.0 && c.0 < end)
+                .map(|c| c.0)
+                .collect();
+            along.sort_by(f64::total_cmp);
+            assert!(along.len() >= 14, "{along:?}");
+            for w in along.windows(2) {
+                assert!((w[1] - w[0] - tread / 2.0).abs() < 0.01, "tread {tread}: {along:?}");
+            }
+        }
     }
 
     #[test]

@@ -3010,6 +3010,10 @@ pub struct Railing {
     /// right (into the stair, not outside it).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub flip: bool,
+    /// Along the middle of the closed stringer on its side of a stair, where there is one, not [`RAILING_INSET`] in from the
+    /// stair's edge: a new one's; one of an older file stays where it was drawn.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub over_stringer: bool,
     /// Its values of the project's parameters, by name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub params: BTreeMap<String, serde_json::Value>,

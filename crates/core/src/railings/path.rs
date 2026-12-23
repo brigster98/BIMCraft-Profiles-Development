@@ -9,6 +9,9 @@ use crate::geom::P2;
 use crate::model::{PartShape, RailPart, Transition};
 use crate::view3d::P3;
 
+/// The sharpest bend that is mitred, as the cosine of half its turn (150 degrees round): past it, as where a rail turns
+/// straight back round no well, a mitre would run far off, and each side ends square.
+const MITRE: f64 = 0.25;
 /// How many sides a round rail has.
 const SIDES: usize = 24;
 /// How far the rail's line may stray from the points it was given, mm, where the solver leaves points out.
@@ -389,7 +392,7 @@ pub(crate) fn stretches(path: &[P3], profile: &[(f64, f64)]) -> Vec<(Vec<P3>, Ve
                 let o = add(mul(f.1, a), mul(f.2, b));
                 let at = add(p, o);
                 match normal {
-                    Some(n) if dot(n, f.0).abs() > 1e-6 => add(at, mul(f.0, -dot(n, o) / dot(n, f.0))),
+                    Some(n) if dot(n, f.0).abs() > MITRE => add(at, mul(f.0, -dot(n, o) / dot(n, f.0))),
                     _ => at,
                 }
             })
