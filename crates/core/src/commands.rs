@@ -2719,7 +2719,7 @@ pub static ALL: &[Command] = &[
          [dx, dy], title_margin?: mm, title_type?: text type name or null, title_text?: template} puts the view on the sheet at 1 : `scale` (by \
          default the view's own, see `scale`; an \
          unscaled 3D view uses the finest offered project scale from the default up that fits the sheet's room, or the coarsest \
-         if none fits; a schedule keeps its size), its middle `at` mm from the paper's bottom left corner (by default in a free \
+         if none fits; a schedule keeps its size), the middle of what it shows `at` mm from the paper's bottom left corner (by default in a free \
          spot clear of the other views, their titles and the title block, or in the title block's drawing area; right of all \
          views when full); `angle` turns it counter-clockwise about its middle, degrees, 0 by default, and the free spot and \
          the paper test use its turned bounds; a view goes on one sheet. `detail_number` is only for a section and is unique \

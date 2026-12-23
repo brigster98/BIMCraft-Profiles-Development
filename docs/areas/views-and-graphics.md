@@ -1302,6 +1302,13 @@ shows only then. Everything the old fixed title box drew (border, lines, fills, 
   labels in the project's language; the Ukrainian standard's ДСТУ form 3) or a DXF `path` (or a DWG through the session's
   reader) drawn at full size on paper, its `{KEY}`s become labels of parameters of those names or the built-in ones they are.
 
+A viewport's `at` is the middle of what its view shows (`sheet::Framed`): its crop region or, uncropped, all of it. The room round
+that, for levels' heads and grids' bubbles, only makes its frame, what a click picks, larger on the side that takes it. Of that frame
+only a cropped view's crop region covers what it stands over, as white paper (an uncropped one's covers all but its heads' room): the frames' own paper goes under every view of the sheet, so a
+detail placed close by another covers none of it. The title hangs from the frame without its heads. Before FORMAT 23 a section's or
+an elevation's `at` was its whole frame's middle, half its levels' names off to one side; `sheet::placed_by_middle` brings each to the new
+point as an older file is read, and moves nothing on the paper.
+
 A definition's `drawing_area` (a type's, [annotation families](annotation-families.md#title-blocks)) is where views go: `place`
 without `at` (`sheet::spot`) keeps the complete view and its title, rule and scale (`footprint`) clear of other viewports and
 inside the sheet's room (`Room`): the title block's drawing area when it gives one, else the border 5 mm in, of the active
@@ -1543,9 +1550,8 @@ and a jogged head still reads its true height.** `start_jog` picks the least tha
 levels' order where it can. Several levels asked at once are placed together (`spread`): the heads that overlap spread evenly
 about their middle, always in their levels' order, whatever order they were named in; a head jogged already or of a level not
 named stays, and the rest fit round it. Nothing jogs by itself. The view's framing makes room for the heads it shows
-(`HeadRoom`), and where that changes the box of a view on a sheet, whatever changed it (a head, a type, a rename, a level
-deleted), the engine moves its viewport after the command (`sheet::keep_still`) so the drawing and its title stay put on paper.
-The title staying where it is, a head jogged down at the left can land on it: drag either one clear.
+(`HeadRoom`), on the side they show. On a sheet that room goes out past the point the view is placed by, which is the middle of what
+it shows, so the drawing and its title stay put on paper whatever changes a head (its type, a rename, a level deleted). The title staying where it is, a head jogged down at the left can land on it: drag either one clear.
 The 3D view's level heads are not reached: they stay at the far edges' right end, with no jogs.
 
 In the desktop (`levelheads.rs`) a level selected with Modify has, at each end, a tick box past its head for this view only, a

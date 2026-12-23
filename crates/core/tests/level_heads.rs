@@ -364,7 +364,7 @@ mod tests {
         let q = view.px(P2(0.0, 0.0));
         let paper = s.model.sheet(vp.sheet).unwrap().paper().unwrap();
         let at = P2(f64::from(q.0 + corner.0) / sheet::DENSITY, paper.1 - f64::from(q.1 + corner.1) / sheet::DENSITY);
-        // The frame turns about its middle.
+        // The view turns about the point it is placed by.
         let (sin, cos) = vp.angle.to_radians().sin_cos();
         let d = at - vp.at;
         let at = vp.at + P2(d.0 * cos - d.1 * sin, d.0 * sin + d.1 * cos);
@@ -392,8 +392,7 @@ mod tests {
                 let (m, t, vp) = on_paper(&h.s, id);
                 assert!(near(m, model), "{angle}°, {p}: the model went from {model:?} to {m:?}");
                 assert!(near(t, title), "{angle}°, {p}: the title went from {title:?} to {t:?}");
-                let there = p["on"].is_null() && p["jog"] == json!(false) || p["heads"] == json!("right");
-                assert_eq!(near(vp.at, was.at) && near(vp.title_offset, was.title_offset), there, "{angle}°, {p}: {vp:?}");
+                assert_eq!(vp, was, "{angle}°, {p}: the viewport itself doesn't change");
             }
         }
     }
@@ -410,7 +409,7 @@ mod tests {
             run(&mut h.s, "sheet", json!({"number": "A1", "name": "Sections", "size": "A1", "title_block": "none"}));
             run(&mut h.s, "place", json!({"sheet": "A1", "view": h.section, "at": [400, 300], "angle": angle}));
             let id = *h.s.model.elements.iter().find(|(_, e)| matches!(e, Element::Viewport(_))).unwrap().0;
-            let (model, title, mut was) = on_paper(&h.s, id);
+            let (model, title, was) = on_paper(&h.s, id);
             let near = |a: P2, b: P2| (a.0 - b.0).abs() < 0.25 && (a.1 - b.1).abs() < 0.25;
             for (command, p) in [
                 ("modify", json!({"ids": [first, plate], "type": "Both Ends"})),
@@ -422,8 +421,7 @@ mod tests {
                 let (m, t, vp) = on_paper(&h.s, id);
                 assert!(near(m, model), "{angle}°, {command} {p}: the model went from {model:?} to {m:?}");
                 assert!(near(t, title), "{angle}°, {command} {p}: the title went from {title:?} to {t:?}");
-                assert!(!near(vp.at, was.at), "{angle}°, {command} {p}: its frame has another room");
-                was = vp;
+                assert_eq!(vp, was, "{angle}°, {command} {p}: the viewport itself doesn't change");
             }
             // Moved by hand, it is where it was put.
             run(&mut h.s, "modify", json!({"ids": [id], "at": [420, 310]}));

@@ -352,7 +352,10 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// 22 also: a view may say what of its annotation shows past its crop region (`annotation_crop` on a level, a plan view, a
 /// section, an elevation and a detail). An earlier build of 22 lists it as left out and draws the view's annotation as it did; a file
 /// without it draws as before and needs no step.
-pub const FORMAT: u32 = 22;
+/// 23: a viewport of a section or an elevation is placed by the middle of what it shows (`Viewport::at`), not by its frame's, which its
+/// level heads' room at one side put off it. A file of 22 moves each to that point as it is read (`sheet::placed_by_middle`), so
+/// nothing moves on its sheets; a build that reads up to 22 refuses a file of 23 as newer, or it would draw them off by as much.
+pub const FORMAT: u32 = 23;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
 
@@ -3722,7 +3725,7 @@ pub fn paper(size: &str) -> Option<P2> {
 }
 
 /// A view on a sheet: a level's plan, a section, an elevation, a schedule or a 3D view, its middle
-/// `at` mm from the paper's bottom left corner, at 1 : `scale` (a schedule keeps its own size).
+/// `at` mm from the paper's bottom left corner, the middle of what it shows, at 1 : `scale` (a schedule keeps its own size).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Viewport {
@@ -8453,6 +8456,10 @@ impl Model {
         m.settle_origins(None);
         // Each component's shared nested instances as elements of their own, which no file holds (T6b).
         m.sync_nested();
+        // 22 to 23: sections' and elevations' viewports are placed by the middle of what they show, once their levels' types are named.
+        if was < 23 {
+            crate::sheet::placed_by_middle(&mut m);
+        }
         Ok((m, left_out))
     }
 

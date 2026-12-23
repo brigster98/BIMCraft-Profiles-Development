@@ -130,9 +130,11 @@ mod tests {
     #[test]
     fn place_warns_when_only_the_numbered_title_reaches_off_paper() {
         let mut s = project();
-        let cut = s.model.view_named("Cut").unwrap();
-        let width = sheet::size(&s.model, cut, 1000.0).unwrap().0;
-        let mut args = json!({"sheet":"A301","view":"Cut","scale":1000,"at":[415.0 - width / 2.0,150]});
+        // How far it goes out to the right of the point it is placed by: further than to the left, its levels named there.
+        let first = s.execute("place", &json!({"sheet":"A301","view":"Cut","scale":1000,"at":[200,150]})).unwrap();
+        let right = sheet::corners(&s.model, first["id"].as_u64().unwrap()).unwrap()[1].0 - 200.0;
+        s.execute("delete", &json!({"id":first["id"]})).unwrap();
+        let mut args = json!({"sheet":"A301","view":"Cut","scale":1000,"at":[415.0 - right,150]});
         let unnumbered = s.execute("place", &args).unwrap();
         assert!(unnumbered.get("warning").is_none(), "{unnumbered}");
         s.execute("delete", &json!({"id":unnumbered["id"]})).unwrap();

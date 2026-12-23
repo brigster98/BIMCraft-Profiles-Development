@@ -3088,8 +3088,13 @@ pub fn section_fit_cancellable(
 /// laid out at: from its start to its end, past its lowest and highest heights, with room at each side for the widest level
 /// head there.
 pub(crate) fn section_extent(m: &Model, w: &SectionWork, id: impl Key, scale: f64, k: f32) -> Option<[P2; 2]> {
+    section_extents(m, w, id, scale, k).map(|(all, _)| all)
+}
+
+/// [`section_extent`], and the box in it without its level heads' room.
+pub(crate) fn section_extents(m: &Model, w: &SectionWork, id: impl Key, scale: f64, k: f32) -> Option<([P2; 2], [P2; 2])> {
     let bare = section_bare(m, w, id, &|| false)?;
-    Some(HeadRoom::of(m, id).round(bare, f64::from(k) / scale))
+    Some((HeadRoom::of(m, id).round(bare, f64::from(k) / scale), bare))
 }
 
 /// Section or elevation `id` along its line, past its lowest and highest heights: all it shows but the names of its levels.

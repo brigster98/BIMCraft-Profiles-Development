@@ -5,13 +5,12 @@
 //! beyond, and the 3D view's, go in as images. A schedule is a ruled table under its title, the
 //! size its lettering makes it. Text notes go on the paper itself.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use bimcraft_i18n::msg;
 
 use crate::geom::P2;
 use crate::graphics::{self, Look};
-use crate::ids::Changed;
 use crate::language::Language;
 use crate::model::{Element, Guid, Id, Key, Model, Schedule, Viewport};
 use crate::pen::Pen;
@@ -49,40 +48,78 @@ fn page(paper: P2) -> View {
 /// View `view` at 1 : `scale` on paper: the frame its drawing gets, `ROOM` mm around what it shows
 /// (a 3D view's picture, as large as the model comes out); a schedule's, its table's.
 pub(crate) fn framing(m: &Model, view: impl Key, scale: f64) -> Option<View> {
-    framing_in(m, &Work::new(), view, scale)
+    framing_in(m, &Work::new(), view, scale).map(|f| f.view)
+}
+
+/// A view framed for a sheet: its frame, and where the point it is placed by stands in it, the middle of what it shows (its crop
+/// region, or all of it uncropped), whatever room its level heads take at one side or the other.
+struct Framed {
+    view: View,
+    /// That point, px from the frame's top left corner.
+    anchor: (f64, f64),
+    /// What it covers of what it stands over, about that point, mm on paper across and up: its crop region, or the frame without
+    /// its level heads' room for an uncropped view.
+    shown: P2,
+    /// The frame without its level heads' room, about that point, mm: what its title hangs from.
+    plain: P2,
+}
+
+impl Framed {
+    /// A frame all of which is what it shows, about its middle: a table's, a picture's.
+    fn whole(view: View) -> Framed {
+        let (w, h) = (f64::from(view.width), f64::from(view.height));
+        let size = P2(w / DENSITY, h / DENSITY);
+        Framed { view, anchor: (w / 2.0, h / 2.0), shown: size, plain: size }
+    }
+
+    /// Whether some of the frame is only room round what it covers.
+    fn roomy(&self) -> bool {
+        self.shown != P2(f64::from(self.view.width) / DENSITY, f64::from(self.view.height) / DENSITY)
+    }
+
+    /// How far the frame goes out from the point it is placed by, mm: left, bottom, right and top.
+    fn sides(&self) -> [f64; 4] {
+        let (w, h) = (f64::from(self.view.width), f64::from(self.view.height));
+        [self.anchor.0, h - self.anchor.1, w - self.anchor.0, self.anchor.1].map(|px| px / DENSITY)
+    }
 }
 
 /// What a sheet's sections and elevations ask of the whole model, made once a sheet when the first asks.
 type Work = std::cell::OnceCell<render::SectionWork>;
 
 /// [`framing`], a section's of `work`.
-fn framing_in(m: &Model, work: &Work, view: impl Key, scale: f64) -> Option<View> {
+fn framing_in(m: &Model, work: &Work, view: impl Key, scale: f64) -> Option<Framed> {
     let k = DENSITY / scale;
-    let view = m.guid(view);
+    let view_id = m.guid(view);
+    let view = view_id;
     let angle = render::view_angle(m, view);
+    // A section's or an elevation's box without its level heads' room.
+    let mut datums: Option<[P2; 2]> = None;
     let pts: Vec<P2> = match m.elements.get(view)? {
         // A plan turned to true north takes the paper it turned takes: its points as they lie on the sheet.
         Element::Level(_) | Element::PlanView(_) => render::plan_extent(m, view).into_iter().map(|p| turn(p, angle)).collect(),
         Element::Section(_) | Element::Elevation(_) => {
-            render::section_extent(m, work.get_or_init(|| render::SectionWork::new(m)), view, k, 1.0)?.to_vec()
+            let (all, bare) = render::section_extents(m, work.get_or_init(|| render::SectionWork::new(m)), view, k, 1.0)?;
+            datums = Some(bare);
+            all.to_vec()
         }
         Element::DetailView(_) => render::detail_extent(m, view)?.into_iter().map(|p| turn(p, angle)).collect(),
         Element::Schedule(sc) => {
             let (width, height) = table_size(&table_of(m, m.elements.id(view), sc));
-            return Some(View { angle: 0.0, scale: 1.0, cx: 0.0, cy: 0.0, width, height });
+            return Some(Framed::whole(View { angle: 0.0, scale: 1.0, cx: 0.0, cy: 0.0, width, height }));
         }
         Element::PanelSchedule(ps) => {
             let (width, height) = panel::size(m, ps)?;
-            return Some(View { angle: 0.0, scale: 1.0, cx: 0.0, cy: 0.0, width, height });
+            return Some(Framed::whole(View { angle: 0.0, scale: 1.0, cx: 0.0, cy: 0.0, width, height }));
         }
         // A rebar detail draws its own picture, at the scale it is placed at.
         Element::RebarDetail(rd) => {
             let (width, height) = detail::size(m, rd, k)?;
-            return Some(View { angle: 0.0, scale: k, cx: 0.0, cy: 0.0, width, height });
+            return Some(Framed::whole(View { angle: 0.0, scale: k, cx: 0.0, cy: 0.0, width, height }));
         }
         Element::View3D(v) => {
             let cam = view3d::camera_of(m, v, k, ROOM * DENSITY, &Look::of(m, view));
-            return Some(View { angle: 0.0, scale: k, cx: 0.0, cy: 0.0, width: cam.width, height: cam.height });
+            return Some(Framed::whole(View { angle: 0.0, scale: k, cx: 0.0, cy: 0.0, width: cam.width, height: cam.height }));
         }
         _ => return None,
     };
@@ -92,7 +129,26 @@ fn framing_in(m: &Model, work: &Work, view: impl Key, scale: f64) -> Option<View
     };
     let side = |d: f64| ((d * k + 2.0 * ROOM * DENSITY).ceil().clamp(1.0, f64::from(u32::MAX))) as u32;
     let c = turn(P2((lo.0 + hi.0) / 2.0, (lo.1 + hi.1) / 2.0), -angle);
-    Some(View { angle, scale: k, cx: c.0, cy: c.1, width: side(hi.0 - lo.0), height: side(hi.1 - lo.1) })
+    let view = View { angle, scale: k, cx: c.0, cy: c.1, width: side(hi.0 - lo.0), height: side(hi.1 - lo.1) };
+    let cropped = match m.section_geometry(view_id) {
+        Some(v) => v.crop.is_some(),
+        None => matches!(m.elements.get(view_id), Some(Element::DetailView(_))) || m.shown_crop(view_id).is_some(),
+    };
+    let plain = |d: P2| P2(f64::from(side(d.0)) / DENSITY, f64::from(side(d.1)) / DENSITY);
+    let middle = (f64::from(view.width) / 2.0, f64::from(view.height) / 2.0);
+    Some(match datums {
+        None => {
+            let plain = plain(hi - lo);
+            Framed { view, anchor: middle, shown: if cropped { (hi - lo) * (k / DENSITY) } else { plain }, plain }
+        }
+        Some([blo, bhi]) => {
+            let off = (blo + bhi - lo - hi) * (k / 2.0);
+            // Its crop region stops short of the room its grids and levels take over and under it.
+            let shown = (bhi - blo - P2(0.0, 2.0 * render::GRID_PAST)) * (k / DENSITY);
+            let plain = plain(bhi - blo);
+            Framed { view, anchor: (middle.0 + off.0, middle.1 - off.1), shown: if cropped { shown } else { plain }, plain }
+        }
+    })
 }
 
 /// What `margins` round view `view`'s crop region (left, bottom, right, top, mm on paper at the view's own scale) take of the paper
@@ -226,117 +282,46 @@ pub fn follow_scale(m: &mut Model, view: impl Key, scale: f64) {
     }
 }
 
-/// The sections and elevations (and their callouts) on sheets, each once, with the viewports each is on.
-fn placed_sections(m: &Model) -> BTreeMap<Guid, Vec<Id>> {
-    let mut out: BTreeMap<Guid, Vec<Id>> = BTreeMap::new();
-    for id in m.lookup().rare("viewport") {
-        if let Some(Element::Viewport(vp)) = m.elements.get(id)
-            && m.section_geometry(vp.view).is_some()
-        {
-            out.entry(vp.view).or_default().push(id);
-        }
-    }
-    out
-}
-
-/// The sections and elevations on sheets whose level heads may take another room in `m` than in `before`: every one when a
-/// level, a level type, a family that draws a head or the units changed, else those that changed themselves.
-fn reheaded(before: &Model, m: &Model) -> BTreeMap<Guid, Vec<Id>> {
-    fn drawn_by(m: &Model) -> impl Iterator<Item = Option<&crate::family::Family>> {
-        m.level_types.values().map(|t| m.heading_family(&t.heading))
-    }
-    let mut views: Option<BTreeSet<Guid>> = Some(BTreeSet::new());
-    match m.elements.changed_since(&before.elements) {
-        Changed::Ids(ids) => {
-            for id in ids {
-                for e in [before.elements.get(id), m.elements.get(id)].into_iter().flatten() {
-                    match e {
-                        Element::Level(_) => views = None,
-                        Element::Section(_) | Element::Elevation(_) | Element::DetailView(_) => {
-                            if let Some(views) = &mut views {
-                                views.insert(m.guid(id));
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-            }
-        }
-        Changed::All => views = None,
-    }
-    if views.is_some() && (before.level_types != m.level_types || before.units != m.units || drawn_by(before).ne(drawn_by(m))) {
-        views = None;
-    }
-    if views.as_ref().is_some_and(BTreeSet::is_empty) {
-        return BTreeMap::new();
-    }
-    let mut placed = placed_sections(m);
-    placed.retain(|view, _| views.as_ref().is_none_or(|v| v.contains(view)));
-    placed
-}
-
-/// The viewports to move, each with its new `at` and `title_offset`, for the model to stay where it stood on its sheets in
-/// `before` although its level heads take another room in `m`: another type, a rename, a level deleted, a head turned on or
-/// jogged. A viewport stands by the middle of its frame, which has room for the heads, so it moves by half of what the room at
-/// one side gained over the other, and its title, which hangs from the frame's corner, moves back by as much. One placed or
-/// changed since `before` stays where it was put.
-pub(crate) fn keep_still(before: &Model, m: &Model) -> Vec<(Id, P2, P2)> {
-    let mut moved = Vec::new();
-    // Views that say nothing of their levels have the same room at the same scale.
-    let mut plain: [BTreeMap<u64, render::HeadRoom>; 2] = Default::default();
-    let mut works: [Option<render::SectionWork>; 2] = [None, None];
-    for (view, viewports) in reheaded(before, m) {
-        if before.section_geometry(view).is_none() {
+/// The viewports of `m`, a file of FORMAT 22 or before, brought to the point they are placed by since: the middle of what a section
+/// or an elevation shows. They were placed by the middle of its frame, which its level heads' room at one side put off it. Each
+/// drawing and its title stay where they were on the paper.
+pub(crate) fn placed_by_middle(m: &mut Model) {
+    let mut work: Option<render::SectionWork> = None;
+    let mut moved: Vec<(Id, P2, P2)> = Vec::new();
+    for (id, e) in m.elements.iter() {
+        let Element::Viewport(vp) = e else { continue };
+        if !matches!(m.elements.get(vp.view), Some(Element::Section(_) | Element::Elevation(_))) {
             continue;
         }
-        let mut room = |i: usize, m: &Model| {
-            if m.elements.get(view).and_then(crate::level_heads::of_element).is_some_and(|h| h.is_empty()) {
-                let scale = graphics::scale_of(m, view).to_bits();
-                plain[i].entry(scale).or_insert_with(|| render::HeadRoom::of(m, view)).clone()
-            } else {
-                render::HeadRoom::of(m, view)
-            }
-        };
-        let rooms = [room(0, before), room(1, m)];
-        if rooms[0] == rooms[1] {
-            continue;
-        }
+        let room = render::HeadRoom::of(m, vp.view);
         // Only a jog reaches past the view's heights, and only then is it worth the model's solids to find them.
-        let mut bare = |i: usize, m: &Model| {
-            let (lo, hi) = if rooms[i].jogs() {
-                let work = works[i].get_or_insert_with(|| render::SectionWork::new(m));
-                render::section_span_heights(m, work, view).unwrap_or_default()
-            } else {
-                (0.0, 0.0)
-            };
-            [P2(0.0, lo), P2(0.0, hi)]
+        let (lo, hi) = if room.jogs() {
+            let work = work.get_or_insert_with(|| render::SectionWork::new(m));
+            render::section_span_heights(m, work, vp.view).unwrap_or_default()
+        } else {
+            (0.0, 0.0)
         };
-        let bare = [bare(0, before), bare(1, m)];
-        for id in viewports {
-            let Some(Element::Viewport(vp)) = m.elements.get(id) else { continue };
-            if before.elements.get(id) != m.elements.get(id) {
-                continue;
-            }
-            // How far the room goes out past the bare box, mm on paper.
-            let past = |i: usize| {
-                let [lo, hi] = rooms[i].round(bare[i], vp.scale / DENSITY);
-                [lo - bare[i][0], hi - bare[i][1]].map(|p| p * (1.0 / vp.scale))
-            };
-            let (was, now) = (past(0), past(1));
-            let by = (now[0] + now[1] - was[0] - was[1]) * 0.5;
-            let grown = (now[1] - now[0] - (was[1] - was[0])) * 0.5;
-            let (sin, cos) = crate::render::sin_cos_degrees(vp.angle);
-            let (sin, cos) = (f64::from(sin), f64::from(cos));
-            let by = P2(by.0 * cos - by.1 * sin, by.0 * sin + by.1 * cos);
-            // How far the turned frame's left and bottom go out from its middle.
-            let out = P2(grown.0 * cos.abs() + grown.1 * sin.abs(), grown.0 * sin.abs() + grown.1 * cos.abs());
-            let to = (crate::commands::micron(vp.at + by), crate::commands::micron(vp.title_offset + out - by));
-            if to != (vp.at, vp.title_offset) {
-                moved.push((id, to.0, to.1));
-            }
+        let bare = [P2(0.0, lo), P2(0.0, hi)];
+        let [rlo, rhi] = room.round(bare, vp.scale / DENSITY);
+        // How far the room goes out past what the view shows at the lower left and the upper right, mm on paper.
+        let past = [rlo - bare[0], rhi - bare[1]].map(|p| p * (1.0 / vp.scale));
+        let (sin, cos) = crate::render::sin_cos_degrees(vp.angle);
+        let (sin, cos) = (f64::from(sin), f64::from(cos));
+        let by = (past[0] + past[1]) * -0.5;
+        let by = P2(by.0 * cos - by.1 * sin, by.0 * sin + by.1 * cos);
+        // The title hung from the lower left of the turned frame, which was as much greater all round.
+        let more = (past[1] - past[0]) * 0.5;
+        let out = P2(more.0 * cos.abs() + more.1 * sin.abs(), more.0 * sin.abs() + more.1 * cos.abs());
+        let to = (crate::commands::micron(vp.at + by), crate::commands::micron(vp.title_offset - out - by));
+        if to != (vp.at, vp.title_offset) {
+            moved.push((*id, to.0, to.1));
         }
     }
-    moved
+    for (id, at, title) in moved {
+        if let Some(Element::Viewport(vp)) = m.elements.get_mut(id) {
+            (vp.at, vp.title_offset) = (at, title);
+        }
+    }
 }
 
 /// A placed view's scale when none is given: its own, or, for an unscaled 3D view, the finest
@@ -363,28 +348,29 @@ pub fn default_scale(m: &Model, sheet: impl Key, view: impl Key, angle: f64, tit
 /// Viewport `id`'s view frame, and where that frame's top left corner sits in its sheet's drawing,
 /// px: a point `p` of the view is at `frame.px(p)` plus that corner.
 pub fn frame(m: &Model, id: impl Key) -> Option<(View, (f32, f32))> {
-    frame_in(m, &Work::new(), id)
+    frame_in(m, &Work::new(), id).map(|(f, at)| (f.view, at))
 }
 
 /// Viewport `id`'s four corners on its paper, mm, turned about its `at` as it is: top left, top right,
 /// bottom right, bottom left of the plain frame, with the annotation its margins keep past it. None when it isn't a viewport or its view can't be framed.
 pub fn corners(m: &Model, id: impl Key) -> Option<[P2; 4]> {
     let Some(Element::Viewport(vp)) = m.elements.get(id) else { return None };
-    let P2(w, h) = size(m, vp.view, vp.scale)?;
+    let sides = framing_in(m, &Work::new(), vp.view, vp.scale)?.sides();
     let (sin, cos) = crate::render::sin_cos_degrees(vp.angle);
     let (sin, cos) = (f64::from(sin), f64::from(cos));
     let at = |(x, y): (f64, f64)| P2(vp.at.0 + x * cos - y * sin, vp.at.1 + x * sin + y * cos);
     let [left, bottom, right, top] = past_used(m, vp.view, vp.scale);
-    let (west, south, east, north) = (-w / 2.0 - left, -h / 2.0 - bottom, w / 2.0 + right, h / 2.0 + top);
+    let (west, south, east, north) = (-sides[0] - left, -sides[1] - bottom, sides[2] + right, sides[3] + top);
     Some([at((west, north)), at((east, north)), at((east, south)), at((west, south))])
 }
 
 /// [`frame`], a section's of `work`.
-fn frame_in(m: &Model, work: &Work, id: impl Key) -> Option<(View, (f32, f32))> {
+fn frame_in(m: &Model, work: &Work, id: impl Key) -> Option<(Framed, (f32, f32))> {
     let Some(Element::Viewport(vp)) = m.elements.get(id) else { return None };
-    let view = framing_in(m, work, vp.view, vp.scale)?;
+    let framed = framing_in(m, work, vp.view, vp.scale)?;
     let (x, y) = page(m.sheet_paper(vp.sheet)?).px(vp.at);
-    Some((view, (x - view.width as f32 / 2.0, y - view.height as f32 / 2.0)))
+    let corner = (x - framed.anchor.0 as f32, y - framed.anchor.1 as f32);
+    Some((framed, corner))
 }
 
 /// Clearance between automatically placed views and the title block, mm.
@@ -648,8 +634,8 @@ impl TitlePlan {
     }
 }
 
-/// The title of view `view` at 1 : `scale`, turned `angle` degrees about its centre at paper point `at`, as `style`
-/// sets it. None when its view takes no title, the title is hidden or the view can't be framed.
+/// The title of view `view` at 1 : `scale`, turned `angle` degrees about the point it is placed by, at paper point `at`, as `style`
+/// sets it: it hangs from the frame without its level heads' room, so a head turned on or jogged leaves it where it is. None when its view takes no title, the title is hidden or the view can't be framed.
 fn title_plan(
     m: &Model,
     view: impl Key,
@@ -662,14 +648,14 @@ fn title_plan(
     if !style.visible || !has_view_title(m, view) {
         return None;
     }
-    let P2(w, h) = size(m, view, scale)?;
+    let P2(w, h) = framing_in(m, &Work::new(), view, scale)?.plain;
     let (s, c) = crate::render::sin_cos_degrees(angle);
     let (s, c) = (f64::from(s).abs(), f64::from(c).abs());
     let (across, up) = (w / 2.0 * c + h / 2.0 * s, w / 2.0 * s + h / 2.0 * c);
     let left = at.0 - across;
     // Under the annotation that runs past the frame on the side that lies at the bottom.
     let past = past_used(m, view, scale);
-    let bottom = at.1 + turned_box(P2(w, h), past, angle)[1].min(-up);
+    let bottom = at.1 + turned_box(centred(P2(w, h)), past, angle)[1].min(-up);
     let x = left + style.margin + style.offset.0;
     let y0 = bottom + style.offset.1;
     let name = title_text_resolved(m, view, scale, angle, detail_number, &style.text);
@@ -746,11 +732,16 @@ pub fn title_bounds(m: &Model, viewport: impl Key) -> Option<[P2; 2]> {
     title_plan(m, vp.view, vp.scale, vp.angle, vp.at, vp.detail_number, &TitleStyle::of(vp)).map(|p| p.bounds)
 }
 
-/// The box round a frame `size` across and up with `past` of it on each side (left, bottom, right, top), all turned `angle`
-/// degrees about the frame's middle: left, bottom, right and top from there.
-fn turned_box(size: P2, past: [f64; 4], angle: f64) -> [f64; 4] {
-    let [left, bottom, right, top] = past;
-    let (x, y) = ([-size.0 / 2.0 - left, size.0 / 2.0 + right], [-size.1 / 2.0 - bottom, size.1 / 2.0 + top]);
+/// How far a frame `size` across and up goes out from its middle: left, bottom, right and top.
+fn centred(size: P2) -> [f64; 4] {
+    [size.0 / 2.0, size.1 / 2.0, size.0 / 2.0, size.1 / 2.0]
+}
+
+/// The box round a frame that goes `sides` out from a point (left, bottom, right, top) with `past` of it on each side, all turned
+/// `angle` degrees about that point: left, bottom, right and top from there.
+fn turned_box(sides: [f64; 4], past: [f64; 4], angle: f64) -> [f64; 4] {
+    let [left, bottom, right, top]: [f64; 4] = std::array::from_fn(|k| sides[k] + past[k]);
+    let (x, y) = ([-left, right], [-bottom, top]);
     let (sin, cos) = crate::render::sin_cos_degrees(angle);
     let (sin, cos) = (f64::from(sin), f64::from(cos));
     let mut b = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
@@ -761,11 +752,11 @@ fn turned_box(size: P2, past: [f64; 4], angle: f64) -> [f64; 4] {
     b
 }
 
-/// The complete view, the annotation its margins keep past its frame and its title on paper: left, bottom, right and top relative to the view's centre. `angle` is the
-/// viewport's turn, counter-clockwise about its centre; `title` is how its title is set.
+/// The complete view, the annotation its margins keep past its frame and its title on paper: left, bottom, right and top relative to the point it is placed by. `angle` is
+/// the viewport's turn, counter-clockwise about it; `title` is how its title is set.
 fn footprint(m: &Model, view: impl Key, scale: f64, angle: f64, detail_number: Option<u64>, title: &TitleStyle) -> Option<[f64; 4]> {
-    let P2(w, h) = size(m, view, scale)?;
-    let mut b = turned_box(P2(w, h), past_used(m, view, scale), angle);
+    let sides = framing_in(m, &Work::new(), view, scale)?.sides();
+    let mut b = turned_box(sides, past_used(m, view, scale), angle);
     if let Some(plan) = title_plan(m, view, scale, angle, P2(0.0, 0.0), detail_number, title) {
         b = [b[0].min(plan.bounds[0].0), b[1].min(plan.bounds[0].1), b[2].max(plan.bounds[1].0), b[3].max(plan.bounds[1].1)];
     }
@@ -1988,6 +1979,21 @@ pub fn scale_text(m: &Model, id: impl Key) -> String {
     scale_value(&scaled, m.language, m.units)
 }
 
+/// Section picture `img`, drawn over the whole of `framed`'s frame, whose top left corner is at `(ox, oy)` of the sheet: only what the
+/// view shows of it, with the edges on its bounds. The rest is empty, and would cover what is beside the view.
+fn picture_of(img: view3d::Image, framed: &Framed, (ox, oy): (f32, f32)) -> Prim {
+    let span = |middle: f64, size: f64, side: u32| {
+        let half = size * DENSITY / 2.0;
+        let clamp = |v: f64| v.clamp(0.0, f64::from(side)) as u32;
+        (clamp((middle - half - 1.0).floor()), clamp((middle + half + 1.0).ceil()))
+    };
+    let ((x0, x1), (y0, y1)) = (span(framed.anchor.0, framed.shown.0, img.width), span(framed.anchor.1, framed.shown.1, img.height));
+    let (width, height) = (x1.saturating_sub(x0), y1.saturating_sub(y0));
+    let rows = img.rgba.chunks_exact((img.width as usize * 4).max(4)).skip(y0 as usize).take(height as usize);
+    let rgba = rows.flat_map(|row| row.get(x0 as usize * 4..x1 as usize * 4).unwrap_or_default().iter().copied()).collect();
+    Prim::Image { at: (ox + x0 as f32, oy + y0 as f32), width, height, rgba, ink: false, angle: 0.0 }
+}
+
 /// View `id` drawn into `d` in its frame `view`, whose top left corner is at `(ox, oy)` of `d`: a plan's or a section's lines,
 /// a section's and a 3D view's pictures, or a schedule's table; its own title left out (a sheet titles it under the frame).
 /// Whether it takes a title under its frame (a schedule's is its first row); none when it is no view a sheet holds. `drawn`
@@ -2000,10 +2006,11 @@ fn view_into(
     work: &Work,
     scene: &mut Option<view3d::Scene>,
     id: crate::ids::Guid,
-    view: View,
+    framed: &Framed,
     (ox, oy): (f32, f32),
     drawn: &mut Vec<(usize, Id)>,
 ) -> Option<bool> {
+    let view = framed.view;
     let inner = match m.elements.get(id) {
         Some(Element::Level(_) | Element::PlanView(_)) => render::draw_at(m, id, view, 1.0),
         Some(Element::Section(_) | Element::Elevation(_)) => {
@@ -2015,7 +2022,7 @@ fn view_into(
                 None => render::section_at(m, id, view, 1.0),
             };
             if let Some(img) = img {
-                d.push(Prim::Image { at: (ox, oy), width: img.width, height: img.height, rgba: img.rgba, ink: false, angle: 0.0 });
+                d.push(picture_of(img, framed, (ox, oy)));
             }
             drawing
         }
@@ -2030,7 +2037,7 @@ fn view_into(
                 None => render::section_at(m, id, view, 1.0),
             };
             if let Some(img) = img {
-                d.push(Prim::Image { at: (ox, oy), width: img.width, height: img.height, rgba: img.rgba, ink: false, angle: 0.0 });
+                d.push(picture_of(img, framed, (ox, oy)));
             }
             drawing
         }
@@ -2101,7 +2108,8 @@ pub fn draw_view(m: &Model, id: impl Key, scale: f64) -> Option<Drawing> {
     d.weights = m.line_weights().at(m.units.default_scale());
     let mut scene = None;
     let mut drawn = Vec::new();
-    view_into(&mut d, m, &work, &mut scene, guid, view, (0.0, 0.0), &mut drawn)?;
+    // All of the frame is its own here, with nothing beside it to cover.
+    view_into(&mut d, m, &work, &mut scene, guid, &Framed::whole(view), (0.0, 0.0), &mut drawn)?;
     // Alone, its elements own what they draw.
     for (i, owner) in drawn {
         if let Some(o) = d.owners.get_mut(i) {
@@ -2142,17 +2150,29 @@ pub(crate) fn draw_traced(m: &Model, id: impl Key) -> Option<(Drawing, Vec<(usiz
     let mut scene = None;
     let mut drawn = Vec::new();
     let work = Work::new();
-    for (vid, vp) in views {
-        let Some((view, (ox, oy))) = frame_in(m, &work, vid) else { continue };
-        d.own(Some(vid));
-        // Paper under it, its own: a click anywhere over a view picks it.
-        let (w, h) = (view.width as f32, view.height as f32);
-        let middle = (ox + w / 2.0, oy + h / 2.0);
+    let views: Vec<_> = views.into_iter().filter_map(|(vid, vp)| Some((vid, vp, frame_in(m, &work, vid)?))).collect();
+    let middle = |f: &Framed, (ox, oy): (f32, f32)| (ox + f.anchor.0 as f32, oy + f.anchor.1 as f32);
+    let paper_of = |d: &mut Drawing, [x0, y0, x1, y1]: [f32; 4]| {
+        d.push(Prim::Fill { rings: vec![vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], color: PAPER });
+    };
+    // Paper under each view's frame, its own: a click anywhere over a view picks it. Under all of them, so the room round what a
+    // view shows covers nothing of the view beside it.
+    for (vid, vp, (framed, (ox, oy))) in views.iter().filter(|(.., (f, _))| f.roomy()) {
+        d.own(Some(*vid));
         let start = d.prims.len();
-        d.push(Prim::Fill { rings: vec![vec![(ox, oy), (ox + w, oy), (ox + w, oy + h), (ox, oy + h)]], color: PAPER });
+        paper_of(&mut d, [*ox, *oy, ox + framed.view.width as f32, oy + framed.view.height as f32]);
+        d.rotate_from(start, middle(framed, (*ox, *oy)), vp.angle);
+    }
+    for (vid, vp, (framed, (ox, oy))) in views {
+        d.own(Some(vid));
+        let middle = middle(&framed, (ox, oy));
+        let start = d.prims.len();
+        // What it shows covers what it stands over.
+        let half = ((framed.shown.0 * DENSITY / 2.0) as f32, (framed.shown.1 * DENSITY / 2.0) as f32);
+        paper_of(&mut d, [middle.0 - half.0, middle.1 - half.1, middle.0 + half.0, middle.1 + half.1]);
         // A schedule's title is its first row; it has no view title under it.
-        let titled = view_into(&mut d, m, &work, &mut scene, vp.view, view, (ox, oy), &mut drawn);
-        // The view and its paper turn about its middle; its title, drawn after, stays horizontal.
+        let titled = view_into(&mut d, m, &work, &mut scene, vp.view, &framed, (ox, oy), &mut drawn);
+        // The view and its paper turn about the point it is placed by; its title, drawn after, stays horizontal.
         d.rotate_from(start, middle, vp.angle);
         if titled != Some(true) {
             continue;
