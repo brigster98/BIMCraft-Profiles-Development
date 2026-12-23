@@ -338,7 +338,8 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// 22 also: a stair type's nosing and cove may be drawn by profile families and have materials of their own
 /// (`StairType.nosing_profile`, `nosing_material`, `cove_profile`, `cove_material`). A build of 22 without them draws the shapes
 /// its sizes give, which the profiles set, and leaves them out when it saves.
-/// 22 also: a railing type's rails may cross a landing level, by curved fittings or mitred (`Transition::Easings`, `Mitred`).
+/// 22 also: a railing type's rails may cross a landing level, by curved fittings or mitred (`Transition::Easings`, `Mitred`),
+/// or end at its posts (`Posts`, `PostPart.past`).
 /// 22 also: a family's form may be made by its code (`Form::code`, Model by Code: `family::code`), its shapes worked out
 /// from the family's parameters whenever it is built. A build that reads up to 21 refuses a file of 22 as newer, and an earlier
 /// build of 22 would leave the code out and refuse the form, which then has nothing to make it of; a file of 21 holds none,
@@ -5411,6 +5412,9 @@ pub struct RailProfile {
     pub type_name: String,
 }
 
+/// How far a post that rails end in runs past the highest of them unless it says so, mm.
+pub const POST_PAST: f64 = 60.0;
+
 /// How a railing's line goes from a landing up to a flight that starts a riser above it (or down from one): climbing to
 /// it on a slope, or a gooseneck, level to the riser and then straight up.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -5429,6 +5433,9 @@ pub enum Transition {
     Easings,
     /// The same line as `Easings`, its bends mitred (a metal rail's), but where a rail has a radius of its own.
     Mitred,
+    /// Each rail ends in the post where it would turn or step: a flight's on its slope, a landing's level at the landing's
+    /// own height, the post running past them (`PostPart.past`).
+    Posts,
 }
 
 impl Transition {
@@ -5519,6 +5526,9 @@ pub struct PostPart {
     pub top: Option<String>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub top_offset: f64,
+    /// How far a post that rails end in ([`Transition::Posts`]) runs past the highest of them; none, [`POST_PAST`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub past: Option<f64>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub offset: f64,
     #[serde(default, skip_serializing_if = "String::is_empty")]

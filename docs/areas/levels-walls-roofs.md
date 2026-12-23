@@ -509,7 +509,11 @@ bend of slope a curved fitting (`path::eased`: an easing 3.5 times the rail's de
 level 1.5 times, smaller where they don't fit), and posts and balusters go up to the curve; `mitred` is the same line sharp, a
 square house rail mitred over the post. Only the rail the balusters go up to and those over it take that line: a rail under
 them keeps the landing's own height and steps at the flight. For a pipe handrail that must stay as high over the landing as
-over the steps, use `gooseneck` with the rail's `bend`. Past a stair's flights, landings and winders the stair is no host; over a
+over the steps, use `gooseneck` with the rail's `bend`. `posts` ends each rail in the middle of the post where it would turn
+or step (`railings::ended_at_posts`): a flight's straight on its slope, a landing's level at the landing's own height, the
+newel running past the highest of them by its `past` (60 mm). At a corner with no post the rail is mitred, at a step with none
+it ends there. A rail that turns straight back on itself, round a well as narrow as nothing, ends square there
+(`path::MITRE`): a mitre would run off the building. Past a stair's flights, landings and winders the stair is no host; over a
 floor, a roof or a toposolid it is their top as the 3D view has it (`view3d::top_solids`: slopes, shape points and survey
 points). Posts and balusters on the host stand on the tread, landing or surface under them (`railings::Ground`), or one
 moved past a stair's side on the tread the railing's line is over there; lifted by a `bottom_offset`, they stand that far
@@ -546,8 +550,10 @@ element): a height the family can't be built at (that one is drawn plain), a fam
 under, or a top that may come out through a sloped rail (a true cut there is still to do). IFC has each as a face set of its
 own shape. Balusters may instead stand so many on each tread (`PostPart.per_tread`, `railings::on_treads`): spread evenly along
 the flight, the first one's face over the riser's, each tread the same; on landings and off the stair they keep their
-spacing. A railing's line down a stair's side is 50 mm in from its edge, so balusters meant to stand over an open stringer take
-an `offset` outward: 31 mm centres them on one 38 mm thick. A rail runs on, level, `extend_start` and `extend_end` past the
+spacing. Between the last on a tread and a post no farther off than they are apart, none is added. A railing's line down a stair's side is
+50 mm in from its edge, so balusters meant to stand over an open stringer take
+an `offset` outward: 31 mm centres them on one 38 mm thick. Over a closed stringer the line of a railing with `over_stringer` (each
+new one; one of an older file stays where it was) runs along the middle of the board (`stairs::railing_inset`). A rail runs on, level, `extend_start` and `extend_end` past the
 railing's ends (`path::extended`). A profiled rail (`railings::profiled`, `profile_section`) is its profile's outlines swept:
 the profile's x across, to the left of the railing's line, its y up, and its origin at the rail's `height` on the rail's line
 (plus its `offset`), as Revit sweeps a rail's profile (its stock profiles hang from their origin, so their top is the
@@ -612,7 +618,8 @@ own, and its family's `Thickness` parameter, where it has one, is set to the tre
 every type. How far they reach sets the sizes the rules, the plans and the railings read (`trim::sized`, after any command that
 changed a family or a type). `nosing_material` and `cove_material` are theirs, the tread's and the riser's with none
 (`Solid::material`); a nosing with a material is a piece of its own with no profile drawn too. In IFC
-each that has its own material is an `IfcCovering .MOLDING.` of the stair's, with that material. A solid's part (`graphics::StairPart`: runs, risers, landings, supports, finishes, headroom), which a view's stair subcategories hide and
+each that has its own material is an `IfcCovering .MOLDING.` of the stair's, with that material. A section draws the structure, the finishes, the nosings and the
+coves apart, each in its material's cut pattern with a thin line round it (`render::stair_pieces`), but in coarse detail. A solid's part (`graphics::StairPart`: runs, risers, landings, supports, finishes, headroom), which a view's stair subcategories hide and
 override (Visibility/Graphics, `graphics::STAIR_SUBS`; Headroom, `stairs::clearance`, off until shown). A finish's front edge
 takes the type's `finish_profile` (`stairs::profiled`); its plan symbol, its `arrow`, `walk_start`, `cut_mark` and
 `walk_rounded`; a plan view may show every stair its own way (`stair_display`, `Graphics::stairs`): in the desktop, one Stair

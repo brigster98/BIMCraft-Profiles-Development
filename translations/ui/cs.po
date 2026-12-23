@@ -23,7 +23,7 @@ msgstr ""
 msgid "\"{}\" needs a modifier or a second key"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1003
+#: crates/ui-egui/src/railingtype.rs:1013
 msgid "(Default)"
 msgstr ""
 
@@ -1042,7 +1042,7 @@ msgstr ""
 #: crates/ui-egui/src/groups.rs:333
 #: crates/ui-egui/src/materials.rs:845
 #: crates/ui-egui/src/properties.rs:6706
-#: crates/ui-egui/src/railingtype.rs:896
+#: crates/ui-egui/src/railingtype.rs:905
 msgid "Add"
 msgstr "Přidat"
 
@@ -1092,7 +1092,7 @@ msgstr ""
 msgid "Add Horizontal Grid: in a section, an elevation or the 3D view, hover over the curtain wall to see where, click to place it with its mullions. A grid added stays when the pattern changes"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:863
+#: crates/ui-egui/src/railingtype.rs:872
 msgid "Add Host: click a stair, ramp, floor, roof or toposolid. The railing will stand on it. Click Add again to stop."
 msgstr ""
 
@@ -1333,7 +1333,7 @@ msgstr ""
 msgid "Add: click elements (greyed now) to add them to the group; click Add again to stop. They join at Finish"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:895
+#: crates/ui-egui/src/railingtype.rs:904
 msgid "Add: click the stairs, floors and other hosts the railing should stand on"
 msgstr ""
 
@@ -1675,8 +1675,8 @@ msgstr ""
 msgid "Allowed"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1028
-#: crates/ui-egui/src/railingtype.rs:1050
+#: crates/ui-egui/src/railingtype.rs:1038
+#: crates/ui-egui/src/railingtype.rs:1060
 msgid "Allowed Extra Height"
 msgstr ""
 
@@ -2288,11 +2288,11 @@ msgstr "Jako host půjčit můj klíč AI těm, kdo žádný nemají:"
 msgid "As in the Pattern"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1235
+#: crates/ui-egui/src/railingtype.rs:1245
 msgid "As in the Type"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1177
+#: crates/ui-egui/src/railingtype.rs:1187
 msgid "As in the type"
 msgstr ""
 
@@ -2435,7 +2435,7 @@ msgstr ""
 msgid "At the finish faces"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:527
+#: crates/ui-egui/src/railingtype.rs:536
 msgid "At the start and end"
 msgstr ""
 
@@ -2444,14 +2444,14 @@ msgid "At the wall centre line"
 msgstr ""
 
 #: crates/core/src/codes/checks.rs:259
-#: crates/core/src/model.rs:6053
-#: crates/core/src/model.rs:6090
+#: crates/core/src/model.rs:6067
+#: crates/core/src/model.rs:6104
 msgid "At wall centre line"
 msgstr "V ose stěny"
 
 #: crates/core/src/codes/checks.rs:260
-#: crates/core/src/model.rs:6054
-#: crates/core/src/model.rs:6091
+#: crates/core/src/model.rs:6068
+#: crates/core/src/model.rs:6105
 msgid "At wall finish"
 msgstr "Na povrchové úpravě stěny"
 
@@ -2776,7 +2776,7 @@ msgid "Balanced Treads"
 msgstr ""
 
 #: crates/ui-egui/src/railingtype.rs:429
-#: crates/ui-egui/src/railingtype.rs:1109
+#: crates/ui-egui/src/railingtype.rs:1119
 msgid "Baluster"
 msgstr ""
 
@@ -2801,7 +2801,7 @@ msgstr ""
 msgid "Balusters fill each bay, from one post to the next. Spread evenly keeps them no more than this far apart. The other choices keep them exactly this far apart from the start, the centre or the end of the bay, moved by the pattern offset."
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:501
+#: crates/ui-egui/src/railingtype.rs:510
 msgid "Balusters per tread"
 msgstr ""
 
@@ -3059,7 +3059,7 @@ msgstr ""
 #: crates/ui-egui/src/export/mod.rs:991
 #: crates/ui-egui/src/properties.rs:325
 #: crates/ui-egui/src/railingtype.rs:474
-#: crates/ui-egui/src/railingtype.rs:576
+#: crates/ui-egui/src/railingtype.rs:585
 #: crates/ui-egui/src/reinforce.rs:186
 #: crates/ui-egui/src/viewrange.rs:185
 #: crates/ui-rune/src/messages.rs:47
@@ -3168,7 +3168,7 @@ msgstr ""
 msgid "Break"
 msgstr ""
 
-#: crates/core/src/model.rs:7030
+#: crates/core/src/model.rs:7044
 msgid "Brick"
 msgstr "Cihla"
 
@@ -3184,7 +3184,7 @@ msgstr ""
 msgid "Bring in renamed"
 msgstr ""
 
-#: crates/core/src/model.rs:7927
+#: crates/core/src/model.rs:7941
 msgid "Bringing the project up to date"
 msgstr ""
 
@@ -3370,7 +3370,7 @@ msgstr ""
 msgid "By View"
 msgstr "Podle pohledu"
 
-#: crates/core/src/model.rs:6055
+#: crates/core/src/model.rs:6069
 msgid "By Wall"
 msgstr ""
 
@@ -3394,11 +3394,11 @@ msgstr ""
 msgid "By percentage"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1210
+#: crates/ui-egui/src/railingtype.rs:1220
 msgid "By type"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1208
+#: crates/ui-egui/src/railingtype.rs:1218
 msgid "By type ({})"
 msgstr ""
 
@@ -3826,7 +3826,7 @@ msgstr "Hledat název kategorie:"
 msgid "Category:"
 msgstr "Kategorie:"
 
-#: crates/ui-egui/src/railingtype.rs:1162
+#: crates/ui-egui/src/railingtype.rs:1172
 msgid "Category: Railings > {}, in IFC {}"
 msgstr ""
 
@@ -3969,7 +3969,7 @@ msgstr ""
 msgid "Centreline"
 msgstr ""
 
-#: crates/core/src/model.rs:7038
+#: crates/core/src/model.rs:7052
 msgid "Ceramic tile"
 msgstr "Keramická dlažba"
 
@@ -4198,7 +4198,7 @@ msgid "Checking for updates…"
 msgstr "Kontrola aktualizací…"
 
 #: crates/core/src/commands.rs:6619
-#: crates/core/src/import.rs:5637
+#: crates/core/src/import.rs:5639
 msgid "Checking the model"
 msgstr ""
 
@@ -4487,7 +4487,7 @@ msgstr ""
 msgid "Click a panel or a mullion to set its type; Shift adds to the selection."
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:803
+#: crates/ui-egui/src/railingtype.rs:812
 msgid "Click a part in the picture to change it."
 msgstr ""
 
@@ -5740,7 +5740,7 @@ msgstr "Koncepční objem"
 msgid "Concrete"
 msgstr "Beton"
 
-#: crates/core/src/model.rs:7032
+#: crates/core/src/model.rs:7046
 msgid "Concrete block"
 msgstr "Betonová tvárnice"
 
@@ -6079,7 +6079,7 @@ msgstr ""
 msgid "Copies the file into the same folder, so each project has its own. It takes {} more on the disk."
 msgstr ""
 
-#: crates/core/src/model.rs:7046
+#: crates/core/src/model.rs:7060
 msgid "Copper"
 msgstr "Měď"
 
@@ -6220,15 +6220,15 @@ msgstr ""
 msgid "Core"
 msgstr ""
 
-#: crates/core/src/model.rs:777
+#: crates/core/src/model.rs:778
 msgid "Core Centreline"
 msgstr "Osa nosné části"
 
-#: crates/core/src/model.rs:780
+#: crates/core/src/model.rs:781
 msgid "Core Face: Exterior"
 msgstr "Nosná vrstva: vnější"
 
-#: crates/core/src/model.rs:781
+#: crates/core/src/model.rs:782
 msgid "Core Face: Interior"
 msgstr "Nosná vrstva: vnitřní"
 
@@ -6872,7 +6872,7 @@ msgstr ""
 msgid "Cut Plane"
 msgstr "Rovina řezu"
 
-#: crates/ui-egui/src/railingtype.rs:643
+#: crates/ui-egui/src/railingtype.rs:652
 msgid "Cut across"
 msgstr ""
 
@@ -6920,8 +6920,8 @@ msgstr "Válec"
 msgid "Cyrillic Upper"
 msgstr ""
 
-#: crates/core/src/render.rs:8153
-#: crates/core/src/render.rs:8683
+#: crates/core/src/render.rs:8207
+#: crates/core/src/render.rs:8737
 msgid "DN"
 msgstr "DOLŮ"
 
@@ -7269,7 +7269,7 @@ msgstr "Odstranit vrchol: kliknutím na roh křivky nebo bod spline vrchol odstr
 msgid "Delete Wire Type"
 msgstr "Odstranit typ vodiče"
 
-#: crates/ui-egui/src/railingtype.rs:1232
+#: crates/ui-egui/src/railingtype.rs:1242
 msgid "Delete from Pattern"
 msgstr ""
 
@@ -7386,7 +7386,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr ""
 
-#: crates/core/src/commands.rs:22222
+#: crates/core/src/commands.rs:22225
 msgid "Dependent"
 msgstr "Závislý"
 
@@ -7492,7 +7492,7 @@ msgstr "Odpojit horní část / základnu"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr ""
 
-#: crates/core/src/commands.rs:22015
+#: crates/core/src/commands.rs:22018
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:894
 #: crates/ui-egui/src/editor/document.rs:939
@@ -8019,11 +8019,11 @@ msgstr "Tečkovaná"
 msgid "Double Door"
 msgstr "Dvoukřídlé dveře"
 
-#: crates/core/src/model.rs:5706
+#: crates/core/src/model.rs:5720
 msgid "Double Sliding"
 msgstr "Dvoukřídlé posuvné"
 
-#: crates/core/src/model.rs:5704
+#: crates/core/src/model.rs:5718
 msgid "Double Swing"
 msgstr "Dvoukřídlé otočné"
 
@@ -8425,7 +8425,7 @@ msgstr "Zemnič (EG): zemnicí tyč zaražená pod úroveň v místě kliknutí;
 msgid "Earthing Electrodes"
 msgstr "Zemniče"
 
-#: crates/core/src/model.rs:3343
+#: crates/core/src/model.rs:3348
 #: crates/ui-egui/src/coordinates.rs:576
 #: crates/ui-egui/src/coordinates.rs:793
 #: crates/ui-rune/src/discipline/underlayset.rs:145
@@ -8583,11 +8583,11 @@ msgstr ""
 msgid "Edit Group: only the group's members can be picked and changed; the rest is greyed. Finish Edit Group keeps it."
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:919
+#: crates/ui-egui/src/railingtype.rs:928
 msgid "Edit Hosts"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:918
+#: crates/ui-egui/src/railingtype.rs:927
 msgid "Edit Hosts: pick the stairs, ramps, floors, roofs and toposolids the railing stands on"
 msgstr ""
 
@@ -8614,11 +8614,11 @@ msgstr "Upravit variantu: nové prvky se vytvářejí v této variantě a pohled
 msgid "Edit Parameter"
 msgstr "Upravit parametr"
 
-#: crates/ui-egui/src/railingtype.rs:915
+#: crates/ui-egui/src/railingtype.rs:924
 msgid "Edit Path"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:914
+#: crates/ui-egui/src/railingtype.rs:923
 msgid "Edit Path: draw the line the railing follows again, in plan"
 msgstr ""
 
@@ -8655,7 +8655,7 @@ msgstr ""
 msgid "Edit Railing Path"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:779
+#: crates/ui-egui/src/railingtype.rs:788
 msgid "Edit Railing: {}"
 msgstr ""
 
@@ -9425,12 +9425,12 @@ msgid "Exposure class"
 msgstr ""
 
 #: crates/ui-egui/src/railingtype.rs:415
-#: crates/ui-egui/src/railingtype.rs:1189
+#: crates/ui-egui/src/railingtype.rs:1199
 msgid "Extend at the end"
 msgstr ""
 
 #: crates/ui-egui/src/railingtype.rs:414
-#: crates/ui-egui/src/railingtype.rs:1188
+#: crates/ui-egui/src/railingtype.rs:1198
 msgid "Extend at the start"
 msgstr ""
 
@@ -10034,7 +10034,7 @@ msgstr "Jemná"
 #: crates/core/src/import.rs:2191
 #: crates/ui-egui/src/notes.rs:491
 #: crates/ui-egui/src/properties.rs:1460
-#: crates/ui-egui/src/railingtype.rs:905
+#: crates/ui-egui/src/railingtype.rs:914
 #: crates/ui-egui/src/sketch.rs:663
 #: crates/ui-egui/src/sketch.rs:1607
 #: crates/ui-egui/src/sketch.rs:1610
@@ -10082,11 +10082,11 @@ msgstr ""
 msgid "Finish Edit Mode: the profile, closed into loops, back to the sweep"
 msgstr ""
 
-#: crates/core/src/model.rs:778
+#: crates/core/src/model.rs:779
 msgid "Finish Face: Exterior"
 msgstr "Líc povrchové úpravy: Exteriér"
 
-#: crates/core/src/model.rs:779
+#: crates/core/src/model.rs:780
 msgid "Finish Face: Interior"
 msgstr "Líc povrchové úpravy: Interiér"
 
@@ -10134,7 +10134,7 @@ msgstr "Nejprve dokončete nebo zrušte náčrt: čáry vzoru se vybírají v p�
 msgid "Finish with a riser onto the floor above. Off, the last tread is level with that floor."
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:903
+#: crates/ui-egui/src/railingtype.rs:912
 msgid "Finish: stop editing the hosts"
 msgstr ""
 
@@ -10184,7 +10184,7 @@ msgstr ""
 msgid "Fit to page"
 msgstr ""
 
-#: crates/core/src/model.rs:5708
+#: crates/core/src/model.rs:5722
 msgid "Fixed"
 msgstr "Pevné"
 
@@ -10473,7 +10473,7 @@ msgstr ""
 msgid "Folder: open the scripts folder in your file manager"
 msgstr ""
 
-#: crates/core/src/model.rs:5707
+#: crates/core/src/model.rs:5721
 msgid "Folding"
 msgstr "Skládací"
 
@@ -10824,15 +10824,15 @@ msgstr ""
 msgid "From the Project Base Point"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:508
+#: crates/ui-egui/src/railingtype.rs:517
 msgid "From the centre"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:509
+#: crates/ui-egui/src/railingtype.rs:518
 msgid "From the end"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:507
+#: crates/ui-egui/src/railingtype.rs:516
 msgid "From the start"
 msgstr ""
 
@@ -10907,11 +10907,11 @@ msgstr "Štíty"
 msgid "Gap"
 msgstr "Mezera"
 
-#: crates/ui-egui/src/railingtype.rs:584
+#: crates/ui-egui/src/railingtype.rs:593
 msgid "Gap at the posts"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:581
+#: crates/ui-egui/src/railingtype.rs:590
 msgid "Gap at the top"
 msgstr ""
 
@@ -11011,7 +11011,7 @@ msgid "Go to"
 msgstr ""
 
 #: crates/ui-egui/src/railingtype.rs:486
-#: crates/ui-egui/src/railingtype.rs:580
+#: crates/ui-egui/src/railingtype.rs:589
 msgid "Goes up to"
 msgstr ""
 
@@ -11086,11 +11086,11 @@ msgstr "Grafická karta"
 msgid "Graphics follow parent view {}"
 msgstr "Grafika se řídí nadřazeným pohledem {}"
 
-#: crates/core/src/model.rs:7069
+#: crates/core/src/model.rs:7083
 msgid "Grass"
 msgstr ""
 
-#: crates/core/src/model.rs:7071
+#: crates/core/src/model.rs:7085
 msgid "Gravel"
 msgstr ""
 
@@ -11281,10 +11281,10 @@ msgstr ""
 msgid "Guides from the whole model"
 msgstr ""
 
-#: crates/core/src/model.rs:7037
-#: crates/core/src/model.rs:7156
-#: crates/core/src/model.rs:7158
-#: crates/core/src/model.rs:7169
+#: crates/core/src/model.rs:7051
+#: crates/core/src/model.rs:7170
+#: crates/core/src/model.rs:7172
+#: crates/core/src/model.rs:7183
 msgid "Gypsum board"
 msgstr "Sádrokarton"
 
@@ -11423,7 +11423,7 @@ msgstr ""
 #: crates/ui-egui/src/properties.rs:763
 #: crates/ui-egui/src/properties.rs:3932
 #: crates/ui-egui/src/properties.rs:5481
-#: crates/ui-egui/src/railingtype.rs:1174
+#: crates/ui-egui/src/railingtype.rs:1184
 #: crates/ui-rune/src/options.rs:406
 msgid "Height"
 msgstr "Výška"
@@ -11438,7 +11438,7 @@ msgstr "Výškové odsazení od podlaží"
 msgid "Height Offset:"
 msgstr "Výškové odsazení:"
 
-#: crates/ui-egui/src/railingtype.rs:577
+#: crates/ui-egui/src/railingtype.rs:586
 msgid "Height above floor"
 msgstr ""
 
@@ -11495,7 +11495,7 @@ msgid "Hidden Line and Wireframe always draw their edges"
 msgstr "Skryté čáry a Drátový model vždy kreslí své hrany"
 
 #: crates/core/src/lines.rs:216
-#: crates/ui-egui/src/railingtype.rs:1039
+#: crates/ui-egui/src/railingtype.rs:1049
 msgid "Hidden Lines"
 msgstr "Skryté čáry"
 
@@ -11811,7 +11811,7 @@ msgstr ""
 msgid "How steep this flight is. On a ramp drawn along a line, type it in any of the three: the flight grows or shrinks to climb what it did"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:596
+#: crates/ui-egui/src/railingtype.rs:605
 msgid "How the rails connect at a landing, and how the railing shows on plans, are in Type Properties."
 msgstr ""
 
@@ -13300,15 +13300,15 @@ msgstr ""
 msgid "Level Elevation"
 msgstr "Výška podlaží"
 
-#: crates/ui-egui/src/railingtype.rs:998
+#: crates/ui-egui/src/railingtype.rs:1007
 msgid "Level High, Mitered"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:997
+#: crates/ui-egui/src/railingtype.rs:1006
 msgid "Level High, with Easings"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:996
+#: crates/ui-egui/src/railingtype.rs:1005
 msgid "Level Low, Step Up at the Flight"
 msgstr ""
 
@@ -13488,7 +13488,7 @@ msgstr "Mezi fázemi"
 msgid "Line to neutral"
 msgstr "Fáze – střední vodič"
 
-#: crates/ui-egui/src/railingtype.rs:539
+#: crates/ui-egui/src/railingtype.rs:548
 msgid "Line up with steps"
 msgstr ""
 
@@ -13972,7 +13972,7 @@ msgstr "Hledání relací v této síti…"
 msgid "Low"
 msgstr ""
 
-#: crates/core/src/model.rs:7091
+#: crates/core/src/model.rs:7105
 msgid "MDF"
 msgstr ""
 
@@ -14209,7 +14209,7 @@ msgstr ""
 msgid "Map {}"
 msgstr ""
 
-#: crates/core/src/model.rs:7102
+#: crates/core/src/model.rs:7116
 msgid "Marble"
 msgstr ""
 
@@ -14218,7 +14218,7 @@ msgid "Margin"
 msgstr ""
 
 #: crates/core/src/materials.rs:21
-#: crates/core/src/model.rs:2547
+#: crates/core/src/model.rs:2548
 #: crates/ui-egui/src/steel.rs:188
 msgid "Mark"
 msgstr "Označení"
@@ -14347,11 +14347,11 @@ msgstr "Shoda vlastností: použit typ '{}' na {} prvek (prvky)"
 #: crates/ui-egui/src/properties.rs:5772
 #: crates/ui-egui/src/railingtype.rs:405
 #: crates/ui-egui/src/railingtype.rs:406
-#: crates/ui-egui/src/railingtype.rs:565
-#: crates/ui-egui/src/railingtype.rs:566
-#: crates/ui-egui/src/railingtype.rs:588
-#: crates/ui-egui/src/railingtype.rs:589
-#: crates/ui-egui/src/railingtype.rs:1202
+#: crates/ui-egui/src/railingtype.rs:574
+#: crates/ui-egui/src/railingtype.rs:575
+#: crates/ui-egui/src/railingtype.rs:597
+#: crates/ui-egui/src/railingtype.rs:598
+#: crates/ui-egui/src/railingtype.rs:1212
 #: crates/ui-rune/src/discipline/framing_members.rs:248
 #: crates/ui-rune/src/discipline/framing_system.rs:263
 #: crates/ui-rune/src/ui/types.rs:130
@@ -15160,7 +15160,7 @@ msgstr ""
 msgid "More parameters"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:517
+#: crates/ui-egui/src/railingtype.rs:526
 msgid "Most space between"
 msgstr ""
 
@@ -15354,11 +15354,11 @@ msgstr ""
 msgid "N/S"
 msgstr ""
 
-#: crates/core/src/render.rs:6007
+#: crates/core/src/render.rs:6012
 msgid "NOT ENCLOSED"
 msgstr "NEUZAVŘENÝ OBVOD"
 
-#: crates/core/src/model.rs:2548
+#: crates/core/src/model.rs:2549
 #: crates/ui-egui/src/adaptive_editor.rs:672
 #: crates/ui-egui/src/adaptive_editor.rs:811
 #: crates/ui-egui/src/cad.rs:89
@@ -16023,7 +16023,7 @@ msgstr ""
 #: crates/ui-egui/src/pyaddins.rs:902
 #: crates/ui-egui/src/railingtype.rs:302
 #: crates/ui-egui/src/railingtype.rs:337
-#: crates/ui-egui/src/railingtype.rs:1204
+#: crates/ui-egui/src/railingtype.rs:1214
 #: crates/ui-egui/src/reinforce.rs:524
 #: crates/ui-egui/src/reinforce.rs:526
 #: crates/ui-egui/src/sectiontypes.rs:146
@@ -16093,7 +16093,7 @@ msgstr ""
 msgid "Normalized Segment Length"
 msgstr ""
 
-#: crates/core/src/model.rs:3341
+#: crates/core/src/model.rs:3346
 #: crates/ui-egui/src/coordinates.rs:576
 #: crates/ui-egui/src/coordinates.rs:793
 #: crates/ui-rune/src/discipline/underlayset.rs:145
@@ -16527,8 +16527,8 @@ msgstr ""
 msgid "OK"
 msgstr "OK"
 
-#: crates/core/src/model.rs:7090
-#: crates/core/src/model.rs:7167
+#: crates/core/src/model.rs:7104
+#: crates/core/src/model.rs:7181
 msgid "OSB"
 msgstr ""
 
@@ -16723,7 +16723,7 @@ msgstr "Název OmniClass"
 msgid "On"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1033
+#: crates/ui-egui/src/railingtype.rs:1043
 msgid "On Its Own Level"
 msgstr ""
 
@@ -16731,19 +16731,19 @@ msgstr ""
 msgid "On Line"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:545
+#: crates/ui-egui/src/railingtype.rs:554
 msgid "On every … step"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1033
+#: crates/ui-egui/src/railingtype.rs:1043
 msgid "On the Level Above"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1033
+#: crates/ui-egui/src/railingtype.rs:1043
 msgid "On the Level Below"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:548
+#: crates/ui-egui/src/railingtype.rs:557
 msgid "On the first and last step of each flight"
 msgstr ""
 
@@ -17348,8 +17348,8 @@ msgstr "Palety"
 #: crates/ui-egui/src/properties.rs:4904
 #: crates/ui-egui/src/railingtype.rs:293
 #: crates/ui-egui/src/railingtype.rs:298
-#: crates/ui-egui/src/railingtype.rs:572
-#: crates/ui-egui/src/railingtype.rs:1110
+#: crates/ui-egui/src/railingtype.rs:581
+#: crates/ui-egui/src/railingtype.rs:1120
 #: crates/ui-rune/src/discipline/curtain.rs:77
 msgid "Panel"
 msgstr ""
@@ -17491,7 +17491,7 @@ msgstr "Parametr:"
 #: crates/ui-egui/src/parameters.rs:989
 #: crates/ui-egui/src/parameters.rs:1569
 #: crates/ui-egui/src/parameters.rs:1990
-#: crates/ui-egui/src/railingtype.rs:945
+#: crates/ui-egui/src/railingtype.rs:954
 #: crates/ui-rune/src/family/dialogs/purge.rs:79
 msgid "Parameters"
 msgstr "Parametry"
@@ -17557,6 +17557,10 @@ msgstr ""
 #: crates/ui-rune/src/ui/assistant/page.rs:85
 #: crates/ui-rune/src/ui/assistant/page.rs:122
 msgid "Passphrase:"
+msgstr ""
+
+#: crates/ui-egui/src/railingtype.rs:492
+msgid "Past the rails that end in it"
 msgstr ""
 
 #: crates/core/src/commands.rs:3090
@@ -17677,7 +17681,7 @@ msgstr "Grafika vzoru"
 msgid "Pattern Name"
 msgstr "Název vzoru"
 
-#: crates/ui-egui/src/railingtype.rs:513
+#: crates/ui-egui/src/railingtype.rs:522
 msgid "Pattern offset"
 msgstr ""
 
@@ -17697,7 +17701,7 @@ msgstr "Vzory se zobrazují v půdorysech, půdorysech podhledů, řezech a vypl
 msgid "Patterns from a PAT file, AutoCAD's and Revit's"
 msgstr "Vzory ze souboru PAT, z AutoCADu a Revitu"
 
-#: crates/core/src/model.rs:7080
+#: crates/core/src/model.rs:7094
 msgid "Paving"
 msgstr ""
 
@@ -17976,7 +17980,7 @@ msgstr ""
 msgid "Pick a parameter of the shared parameters file."
 msgstr "Vyberte parametr ze souboru sdílených parametrů."
 
-#: crates/ui-egui/src/railingtype.rs:595
+#: crates/ui-egui/src/railingtype.rs:604
 msgid "Pick a part on the left or in the picture to change it."
 msgstr ""
 
@@ -18346,10 +18350,10 @@ msgstr ""
 msgid "Pin"
 msgstr ""
 
-#: crates/core/src/model.rs:7089
-#: crates/core/src/model.rs:7150
-#: crates/core/src/model.rs:7157
-#: crates/core/src/model.rs:7168
+#: crates/core/src/model.rs:7103
+#: crates/core/src/model.rs:7164
+#: crates/core/src/model.rs:7171
+#: crates/core/src/model.rs:7182
 msgid "Pine"
 msgstr ""
 
@@ -18741,7 +18745,7 @@ msgstr ""
 msgid "Places a single baluster in each bay. Add several, each with its own place, to build a pattern."
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:511
+#: crates/ui-egui/src/railingtype.rs:520
 msgid "Placing"
 msgstr ""
 
@@ -19026,7 +19030,7 @@ msgid "Positioning"
 msgstr "Umístění"
 
 #: crates/ui-egui/src/railingtype.rs:429
-#: crates/ui-egui/src/railingtype.rs:1108
+#: crates/ui-egui/src/railingtype.rs:1118
 msgid "Post"
 msgstr ""
 
@@ -19048,7 +19052,7 @@ msgstr ""
 msgid "Posts and balusters can go up to a rail by its name."
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:559
+#: crates/ui-egui/src/railingtype.rs:568
 msgid "Posts go at the ends, at corners and where landings start, turn and end. Between them they are no more than this far apart. On a stair they can stand on every few steps instead: the count starts again after each post."
 msgstr ""
 
@@ -19137,7 +19141,7 @@ msgstr ""
 msgid "Presets"
 msgstr "Předvolby"
 
-#: crates/ui-egui/src/railingtype.rs:1150
+#: crates/ui-egui/src/railingtype.rs:1160
 msgid "Press Tab over a part to pick it alone."
 msgstr ""
 
@@ -19582,7 +19586,7 @@ msgstr "Vyčistit {}"
 msgid "Purged {} unused."
 msgstr "Vyčištěno {} nepoužitých položek."
 
-#: crates/ui-egui/src/railingtype.rs:1147
+#: crates/ui-egui/src/railingtype.rs:1157
 msgid "Put Back Deleted Parts ({})"
 msgstr ""
 
@@ -19628,7 +19632,7 @@ msgstr ""
 msgid "Query used"
 msgstr ""
 
-#: crates/core/src/render.rs:6007
+#: crates/core/src/render.rs:6012
 msgid "REDUNDANT"
 msgstr "NADBYTEČNÁ"
 
@@ -19683,16 +19687,16 @@ msgstr "Poloměr:"
 msgid "Rafter"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1107
+#: crates/ui-egui/src/railingtype.rs:1117
 msgid "Rail"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1026
+#: crates/ui-egui/src/railingtype.rs:1036
 msgid "Rail Connection"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1027
-#: crates/ui-egui/src/railingtype.rs:1050
+#: crates/ui-egui/src/railingtype.rs:1037
+#: crates/ui-egui/src/railingtype.rs:1060
 msgid "Rail Runs On By"
 msgstr ""
 
@@ -19701,12 +19705,12 @@ msgid "Rail: {}"
 msgstr ""
 
 #: crates/core/src/commands.rs:1609
-#: crates/ui-egui/src/railingtype.rs:913
+#: crates/ui-egui/src/railingtype.rs:922
 msgid "Railing"
 msgstr "Zábradlí"
 
 #: crates/core/src/commands.rs:1621
-#: crates/ui-egui/src/railingtype.rs:894
+#: crates/ui-egui/src/railingtype.rs:903
 msgid "Railing Hosts"
 msgstr ""
 
@@ -19714,7 +19718,7 @@ msgstr ""
 msgid "Railing Part"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:749
+#: crates/ui-egui/src/railingtype.rs:758
 msgid "Railing height: {}"
 msgstr ""
 
@@ -19731,6 +19735,10 @@ msgstr "Zábradlí"
 #: crates/core/src/graphics.rs:192
 #: crates/ui-egui/src/railingtype.rs:295
 msgid "Rails"
+msgstr ""
+
+#: crates/ui-egui/src/railingtype.rs:1008
+msgid "Rails End at Posts"
 msgstr ""
 
 #: crates/ui-egui/src/codes.rs:1446
@@ -19824,11 +19832,11 @@ msgstr ""
 msgid "Reading components"
 msgstr ""
 
-#: crates/core/src/import.rs:4729
+#: crates/core/src/import.rs:4731
 msgid "Reading doors and windows"
 msgstr ""
 
-#: crates/core/src/model.rs:7895
+#: crates/core/src/model.rs:7909
 msgid "Reading elements"
 msgstr ""
 
@@ -19844,7 +19852,7 @@ msgstr ""
 msgid "Reading openings"
 msgstr ""
 
-#: crates/core/src/import.rs:5265
+#: crates/core/src/import.rs:5267
 msgid "Reading properties"
 msgstr ""
 
@@ -19856,7 +19864,7 @@ msgstr ""
 msgid "Reading roofs"
 msgstr ""
 
-#: crates/core/src/import.rs:4828
+#: crates/core/src/import.rs:4830
 msgid "Reading rooms"
 msgstr ""
 
@@ -19878,7 +19886,7 @@ msgstr ""
 msgid "Reading the points"
 msgstr ""
 
-#: crates/core/src/model.rs:7939
+#: crates/core/src/model.rs:7953
 msgid "Reading the project"
 msgstr ""
 
@@ -20327,7 +20335,7 @@ msgstr ""
 #: crates/ui-egui/src/properties.rs:7665
 #: crates/ui-egui/src/publisher.rs:818
 #: crates/ui-egui/src/railingtype.rs:326
-#: crates/ui-egui/src/railingtype.rs:900
+#: crates/ui-egui/src/railingtype.rs:909
 #: crates/ui-rune/src/discipline/codecheck.rs:490
 #: crates/ui-rune/src/ui/start.rs:34
 msgid "Remove"
@@ -20366,7 +20374,7 @@ msgstr ""
 msgid "Remove Framing: the selected walls, floors and roofs framed no more; their framing type stays in the project"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:866
+#: crates/ui-egui/src/railingtype.rs:875
 msgid "Remove Host: click a highlighted host. The railing will stop following it. Click Remove again to stop."
 msgstr ""
 
@@ -20457,7 +20465,7 @@ msgstr ""
 msgid "Remove {}"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:899
+#: crates/ui-egui/src/railingtype.rs:908
 msgid "Remove: click a highlighted host to take it away from the railing"
 msgstr ""
 
@@ -21074,7 +21082,7 @@ msgstr ""
 msgid "Roll back"
 msgstr ""
 
-#: crates/core/src/model.rs:5710
+#: crates/core/src/model.rs:5724
 msgid "Roller"
 msgstr ""
 
@@ -21120,7 +21128,7 @@ msgstr ""
 msgid "Roof slope change"
 msgstr ""
 
-#: crates/core/src/model.rs:7039
+#: crates/core/src/model.rs:7053
 msgid "Roof tiles"
 msgstr "Střešní tašky"
 
@@ -21844,7 +21852,7 @@ msgstr ""
 msgid "Scope Box: click two opposite corners in a plan; put grids, levels and views on it in Properties, and they follow it"
 msgstr ""
 
-#: crates/core/src/model.rs:7035
+#: crates/core/src/model.rs:7049
 msgid "Screed"
 msgstr "Potěr"
 
@@ -22003,7 +22011,7 @@ msgstr ""
 msgid "Section: {}"
 msgstr "Řez: {}"
 
-#: crates/core/src/model.rs:5709
+#: crates/core/src/model.rs:5723
 msgid "Sectional"
 msgstr ""
 
@@ -22406,7 +22414,7 @@ msgstr ""
 msgid "Separate format for totals"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:999
+#: crates/ui-egui/src/railingtype.rs:1009
 msgid "Separate, Overlapping"
 msgstr ""
 
@@ -22526,7 +22534,7 @@ msgstr "Šachtový otvor: klikněte na dva protilehlé rohy; protne podlahy, pod
 #: crates/ui-egui/src/railingtype.rs:379
 #: crates/ui-egui/src/railingtype.rs:439
 #: crates/ui-egui/src/railingtype.rs:441
-#: crates/ui-egui/src/railingtype.rs:573
+#: crates/ui-egui/src/railingtype.rs:582
 #: crates/ui-egui/src/steel.rs:191
 msgid "Shape"
 msgstr "Tvar"
@@ -22906,17 +22914,17 @@ msgid "Side"
 msgstr "Strana"
 
 #: crates/ui-egui/src/railingtype.rs:397
-#: crates/ui-egui/src/railingtype.rs:553
-#: crates/ui-egui/src/railingtype.rs:585
+#: crates/ui-egui/src/railingtype.rs:562
+#: crates/ui-egui/src/railingtype.rs:594
 msgid "Side offset"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:642
+#: crates/ui-egui/src/railingtype.rs:651
 msgid "Side view"
 msgstr ""
 
 #: crates/ui-egui/src/editor/sketch.rs:1897
-#: crates/ui-egui/src/railingtype.rs:583
+#: crates/ui-egui/src/railingtype.rs:592
 #: crates/ui-egui/src/reinforce.rs:186
 #: crates/ui-rune/src/messages.rs:334
 msgid "Sides"
@@ -22926,9 +22934,9 @@ msgstr "Strany"
 msgid "Sides:"
 msgstr "Strany:"
 
-#: crates/core/src/model.rs:7094
-#: crates/core/src/model.rs:7155
-#: crates/core/src/model.rs:7165
+#: crates/core/src/model.rs:7108
+#: crates/core/src/model.rs:7169
+#: crates/core/src/model.rs:7179
 msgid "Siding"
 msgstr ""
 
@@ -23141,7 +23149,7 @@ msgstr ""
 msgid "Slanted with Wall"
 msgstr ""
 
-#: crates/core/src/model.rs:5705
+#: crates/core/src/model.rs:5719
 msgid "Sliding"
 msgstr "Posuvné"
 
@@ -23178,7 +23186,7 @@ msgstr "Šipka sklonu"
 msgid "Slope Arrow: click its tail, then its head; the floor rises toward the head at the Options Bar's slope"
 msgstr "Šipka sklonu: klikněte na její patu a poté na hrot; podlaha stoupá směrem k hrotu podle sklonu z panelu Možnosti"
 
-#: crates/ui-egui/src/railingtype.rs:995
+#: crates/ui-egui/src/railingtype.rs:1004
 msgid "Slope Through"
 msgstr ""
 
@@ -23431,7 +23439,7 @@ msgstr ""
 msgid "Source: {}"
 msgstr ""
 
-#: crates/core/src/model.rs:3342
+#: crates/core/src/model.rs:3347
 msgid "South"
 msgstr "Jih"
 
@@ -23443,15 +23451,15 @@ msgstr ""
 msgid "Space Category from"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:518
+#: crates/ui-egui/src/railingtype.rs:527
 msgid "Space between"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:519
+#: crates/ui-egui/src/railingtype.rs:528
 msgid "Space between on landings"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:494
+#: crates/ui-egui/src/railingtype.rs:503
 msgid "Space by"
 msgstr ""
 
@@ -23465,7 +23473,7 @@ msgstr ""
 #: crates/ui-egui/src/framing_ui.rs:816
 #: crates/ui-egui/src/linestyles/creator.rs:193
 #: crates/ui-egui/src/properties.rs:1789
-#: crates/ui-egui/src/railingtype.rs:490
+#: crates/ui-egui/src/railingtype.rs:499
 #: crates/ui-egui/src/reinforce.rs:67
 #: crates/ui-egui/src/reinforce.rs:89
 #: crates/ui-egui/src/reinforce.rs:151
@@ -23629,7 +23637,7 @@ msgstr ""
 msgid "Spot elevations owned by this standard"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:506
+#: crates/ui-egui/src/railingtype.rs:515
 msgid "Spread evenly"
 msgstr ""
 
@@ -24294,7 +24302,7 @@ msgstr "Tažení s přechodem: cesta z jedné čáry nebo oblouku a profil na ka
 msgid "Swept Blends"
 msgstr ""
 
-#: crates/core/src/model.rs:5703
+#: crates/core/src/model.rs:5717
 msgid "Swing"
 msgstr "Otočné"
 
@@ -26309,7 +26317,7 @@ msgstr ""
 msgid "There is no type to pick for this"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:587
+#: crates/ui-egui/src/railingtype.rs:596
 msgid "There is one panel between each pair of posts."
 msgstr ""
 
@@ -26399,7 +26407,7 @@ msgstr ""
 #: crates/ui-egui/src/properties.rs:2383
 #: crates/ui-egui/src/properties.rs:5471
 #: crates/ui-egui/src/properties.rs:5773
-#: crates/ui-egui/src/railingtype.rs:574
+#: crates/ui-egui/src/railingtype.rs:583
 #: crates/ui-rune/src/app/types.rs:255
 #: crates/ui-rune/src/discipline/framing_system.rs:144
 #: crates/ui-rune/src/discipline/framing_system.rs:254
@@ -26916,7 +26924,7 @@ msgstr "Nástroje"
 #: crates/ui-egui/src/lib.rs:8337
 #: crates/ui-egui/src/properties.rs:326
 #: crates/ui-egui/src/railingtype.rs:485
-#: crates/ui-egui/src/railingtype.rs:579
+#: crates/ui-egui/src/railingtype.rs:588
 #: crates/ui-egui/src/reinforce.rs:186
 #: crates/ui-egui/src/viewrange.rs:183
 #: crates/ui-rune/src/messages.rs:370
@@ -26993,7 +27001,7 @@ msgid "Top line"
 msgstr ""
 
 #: crates/ui-egui/src/railingtype.rs:486
-#: crates/ui-egui/src/railingtype.rs:580
+#: crates/ui-egui/src/railingtype.rs:589
 msgid "Top of the railing"
 msgstr ""
 
@@ -27320,7 +27328,7 @@ msgstr "Dvě položky ({}) mají stejný název: {}."
 msgid "Two- and three-key shortcuts are typed plainly, W then A for Wall. A combination runs only as it is assigned here: Ctrl+D does nothing until it is."
 msgstr ""
 
-#: crates/core/src/model.rs:2549
+#: crates/core/src/model.rs:2550
 #: crates/core/src/takeoff.rs:318
 #: crates/ui-egui/src/adaptive_editor.rs:731
 #: crates/ui-egui/src/editor/dimensions.rs:1145
@@ -27507,8 +27515,8 @@ msgstr ""
 msgid "Typical Panel"
 msgstr ""
 
-#: crates/core/src/render.rs:8153
-#: crates/core/src/render.rs:8683
+#: crates/core/src/render.rs:8207
+#: crates/core/src/render.rs:8737
 msgid "UP"
 msgstr "NAHORU"
 
@@ -27792,7 +27800,7 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr "Odemknout zarovnání"
 
-#: crates/core/src/commands.rs:22595
+#: crates/core/src/commands.rs:22598
 msgid "Unnamed"
 msgstr "Nepojmenovaný"
 
@@ -27843,7 +27851,7 @@ msgstr "Nahoru"
 msgid "Up To"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:489
+#: crates/ui-egui/src/railingtype.rs:498
 msgid "Up to a rail means up to the bottom of that rail. Plus offsets move up, minus offsets move down."
 msgstr ""
 
@@ -28337,7 +28345,7 @@ msgstr "Viditelný"
 msgid "Visible Line Style"
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:1038
+#: crates/ui-egui/src/railingtype.rs:1048
 msgid "Visible Lines"
 msgstr ""
 
@@ -28559,7 +28567,7 @@ msgstr "Stěna (WA): každé kliknutí vytvoří stěnu; klávesa Enter nebo Esc
 msgid "Wall Centre Line"
 msgstr ""
 
-#: crates/core/src/model.rs:776
+#: crates/core/src/model.rs:777
 msgid "Wall Centreline"
 msgstr "Osa stěny"
 
@@ -28695,7 +28703,7 @@ msgstr ""
 msgid "Waste:"
 msgstr ""
 
-#: crates/core/src/model.rs:7087
+#: crates/core/src/model.rs:7101
 msgid "Water"
 msgstr ""
 
@@ -28720,7 +28728,7 @@ msgstr ""
 msgid "Weight per Metre"
 msgstr ""
 
-#: crates/core/src/model.rs:3344
+#: crates/core/src/model.rs:3349
 msgid "West"
 msgstr "Západ"
 
@@ -28912,7 +28920,7 @@ msgstr ""
 msgid "Where its sheet's views are placed."
 msgstr ""
 
-#: crates/ui-egui/src/railingtype.rs:533
+#: crates/ui-egui/src/railingtype.rs:542
 msgid "Where landings start, turn and end"
 msgstr ""
 
@@ -29167,7 +29175,7 @@ msgstr "Mezera vynášecí čáry od prvku"
 msgid "Witness Line Length"
 msgstr "Délka vynášecí čáry"
 
-#: crates/core/src/model.rs:7078
+#: crates/core/src/model.rs:7092
 msgid "Wood"
 msgstr ""
 
@@ -31838,7 +31846,7 @@ msgstr "{}: `{}` není platná výška"
 #: crates/ui-egui/src/properties.rs:2383
 #: crates/ui-egui/src/properties.rs:2404
 #: crates/ui-egui/src/properties.rs:5962
-#: crates/ui-egui/src/railingtype.rs:1052
+#: crates/ui-egui/src/railingtype.rs:1062
 #: crates/ui-rune/src/discipline/framing_system.rs:137
 #: crates/ui-rune/src/discipline/stairtype.rs:288
 msgid "{}: `{}` is not a length"
