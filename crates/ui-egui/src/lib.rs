@@ -1566,6 +1566,9 @@ pub struct BimApp {
     sweep_load: bool,
     /// The Options Bar drew the rule after its name this frame: only where options follow it.
     pub(crate) options_ruled: bool,
+    /// The pass in which the ribbon last drew the Mode panel's Finish and Cancel: the Options Bar gives its own pair when it
+    /// didn't (another tab is open, or the ribbon is folded away).
+    pub(crate) mode_shown: u64,
     /// The fascia Roof: Fascia's clicks go on with (its roof and GUID) until Restart Fascia; none, the next click starts one.
     fascia_current: Option<(Id, bimcraft_core::ids::Guid)>,
     /// Whether Wall: Sweep places Vertical (up the wall where the cursor is) rather than Horizontal.
@@ -2783,6 +2786,7 @@ impl BimApp {
             sweep_pick: None,
             sweep_load: false,
             options_ruled: false,
+            mode_shown: 0,
             fascia_current: None,
             sweep_vertical: false,
             sweep_sel: None,
@@ -8495,6 +8499,8 @@ impl BimApp {
         // Wrapped: in a narrow view (the window's least) the bar takes a second line rather than run over the zoom buttons.
         let row = ui.horizontal_wrapped(|ui| {
             ui.set_min_height(24.0);
+            // Finish and Cancel first, so they stand in one place whatever is sketched and whichever layout is on.
+            self.mode_chips(ui);
             if let Some(name) = self.context() {
                 // Painted: the tab already names it for screen readers.
                 let font = FontId::proportional(13.0);
