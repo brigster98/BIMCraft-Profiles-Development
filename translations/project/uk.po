@@ -5,7 +5,7 @@ msgstr "Project-Id-Version: BIMCraft\\nLanguage: uk\\nMIME-Version: 1.0\\nConten
 
 #: crates/core/src/type_mark.rs:19
 msgid "A short name for the type, which tags and schedules show"
-msgstr ""
+msgstr "Коротка назва типу, яку показують марки та відомості"
 
 #: crates/core/src/sheet.rs:1781
 msgid "AS INDICATED"
@@ -68,7 +68,7 @@ msgstr "Балка"
 
 #: crates/core/src/tag_types.rs:678
 msgid "Beam Tag"
-msgstr ""
+msgstr "Марка балки"
 
 #: crates/core/src/family.rs:4484
 msgid "Bed"
@@ -92,7 +92,7 @@ msgstr "Ботанічна назва"
 
 #: crates/core/src/tag_types.rs:73
 msgid "Box"
-msgstr ""
+msgstr "Прямокутник"
 
 #: crates/core/src/model.rs:7254
 msgid "Brick"
@@ -125,7 +125,7 @@ msgstr "План стелі"
 
 #: crates/core/src/tag_types.rs:674
 msgid "Ceiling Tag"
-msgstr ""
+msgstr "Марка стелі"
 
 #: crates/core/src/tag_types.rs:136
 msgid "Centered"
@@ -155,7 +155,7 @@ msgstr "Перевірив"
 
 #: crates/core/src/tag_types.rs:75
 msgid "Circle"
-msgstr ""
+msgstr "Коло"
 
 #: crates/core/src/panel_schedule.rs:268
 #: crates/core/src/panel_schedule.rs:276
@@ -183,7 +183,7 @@ msgstr "Порівняльний"
 
 #: crates/core/src/tag_types.rs:676
 msgid "Component Tag"
-msgstr ""
+msgstr "Марка компонента"
 
 #: crates/core/src/family.rs:4408
 msgid "Concrete"
@@ -330,7 +330,7 @@ msgstr "Відомість дверей"
 
 #: crates/core/src/tag_types.rs:669
 msgid "Door Tag"
-msgstr ""
+msgstr "Марка дверей"
 
 #: crates/core/src/lines.rs:180
 msgid "Dot"
@@ -431,7 +431,7 @@ msgstr "Відомість підлог"
 
 #: crates/core/src/tag_types.rs:673
 msgid "Floor Tag"
-msgstr ""
+msgstr "Марка підлоги"
 
 #: crates/core/src/schedule.rs:1373
 msgid "Flower Colour"
@@ -588,7 +588,7 @@ msgstr "Висота"
 
 #: crates/core/src/tag_types.rs:74
 msgid "Hexagon"
-msgstr ""
+msgstr "Шестикутник"
 
 #: crates/core/src/lines.rs:182
 msgid "Hidden"
@@ -823,7 +823,7 @@ msgstr "Без відсікання"
 
 #: crates/core/src/tag_types.rs:72
 msgid "None"
-msgstr ""
+msgstr "Немає"
 
 #: crates/core/src/model.rs:3566
 msgid "North"
@@ -1043,7 +1043,7 @@ msgstr "Рулонні"
 
 #: crates/core/src/tag_types.rs:675
 msgid "Roof Tag"
-msgstr ""
+msgstr "Марка даху"
 
 #: crates/core/src/model.rs:7263
 msgid "Roof tiles"
@@ -1071,7 +1071,7 @@ msgstr "Відомість приміщень"
 
 #: crates/core/src/tag_types.rs:671
 msgid "Room Tag"
-msgstr ""
+msgstr "Марка приміщення"
 
 #: crates/core/src/fills.rs:418
 msgid "Sand"
@@ -1282,7 +1282,7 @@ msgstr "Довжина хлиста"
 
 #: crates/core/src/tag_types.rs:677
 msgid "Structural Column Tag"
-msgstr ""
+msgstr "Марка несучої колони"
 
 #: crates/core/src/site/subdivide.rs:48
 msgid "Sub-division"
@@ -1374,7 +1374,7 @@ msgstr "Тип"
 
 #: crates/core/src/type_mark.rs:15
 msgid "Type Mark"
-msgstr ""
+msgstr "Марка типу"
 
 #: crates/core/src/render.rs:8714
 #: crates/core/src/render.rs:9230
@@ -1449,7 +1449,7 @@ msgstr "Властивості профілю стіни"
 
 #: crates/core/src/tag_types.rs:672
 msgid "Wall Tag"
-msgstr ""
+msgstr "Марка стіни"
 
 #: crates/core/src/family.rs:4529
 msgid "Wardrobe"
@@ -1510,7 +1510,7 @@ msgstr "Відомість вікон"
 
 #: crates/core/src/tag_types.rs:670
 msgid "Window Tag"
-msgstr ""
+msgstr "Марка вікна"
 
 #: crates/core/src/model.rs:7305
 msgid "Wood"
