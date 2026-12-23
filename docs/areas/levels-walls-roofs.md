@@ -512,7 +512,8 @@ them keeps the landing's own height and steps at the flight. For a pipe handrail
 over the steps, use `gooseneck` with the rail's `bend`. `posts` ends each rail in the middle of the post where it would turn
 or step (`railings::ended_at_posts`): a flight's straight on its slope, a landing's level at the landing's own height, the
 newel running past the highest of them by its `past` (60 mm). At a corner with no post the rail is mitred, at a step with none
-it ends there. A rail that turns straight back on itself, round a well as narrow as nothing, ends square there
+it ends there. Two flights across each other, one less than the headroom over the other, are warned of (`stairs::crowded`; `flights_overlap` and
+`warnings` in the stair's facts, "Flights overlap by" in the desktop in place of "Inside the rules"). A rail that turns straight back on itself, round a well as narrow as nothing, ends square there
 (`path::MITRE`): a mitre would run off the building. Past a stair's flights, landings and winders the stair is no host; over a
 floor, a roof or a toposolid it is their top as the 3D view has it (`view3d::top_solids`: slopes, shape points and survey
 points). Posts and balusters on the host stand on the tread, landing or surface under them (`railings::Ground`), or one
