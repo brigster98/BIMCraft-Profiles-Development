@@ -3965,7 +3965,7 @@ pub static ALL: &[Command] = &[
          `rename` renames it, the region types filling with it following; `delete` takes it away while no type uses it. \
          `drawn` is the scale (1 : n, its n) of the view one made of lines (`make_fill_pattern`) was drawn in: such a one given \
          a new `target` and no `lines` is rescaled, a drafting one being the drawing on paper at that scale; null forgets it. \
-         Without `name`, it lists every pattern",
+         Without `name`, it lists every pattern, and `bond_sizes`, common sizes of brick, block and paver to make a bond of",
         fill_pattern,
     )
     .menu("Manage > Fill Patterns"),
@@ -34250,7 +34250,7 @@ fn fill_pattern(s: &mut Session, p: &Value) -> R {
     let c = "fill_pattern";
     only(c, p, &["name", "target", "lines", "tile", "bond", "drawn", "rename", "delete"])?;
     let Some(name) = name_param(c, p, "name")? else {
-        return Ok(json!({"patterns": s.model.fill_patterns}));
+        return Ok(json!({"patterns": s.model.fill_patterns, "bond_sizes": crate::fills::bond::sizes()}));
     };
     let m = s.model_mut();
     if flag(c, p, "delete")? {

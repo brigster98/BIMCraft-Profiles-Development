@@ -351,7 +351,7 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// out, fill the pattern solid, as one with no lines is, and lose it on save. A file of 21 holds neither and needs no step.
 /// 22 also: a drawn tile may repeat in rings (`Repeat::Rings`, `{kind: "rings", ...}`), and a floor, a toposolid and a filled
 /// region may say what rings go round (`pattern_center`). An earlier build of 22 would leave the centre out, and the tile with a
-/// kind of repeat it doesn't know. A file without them needs no step.
+/// kind of repeat it doesn't know (one from before `fills::unread` refuses the file). A file without them needs no step.
 /// 22 also: a drawn tile may be scattered (`Repeat::Scatter`, `{kind: "scatter", ...}`), as the starters Gravel and Planting are;
 /// an earlier build of 22 leaves such a pattern out as it does one in rings.
 /// 22 also: a fill pattern may be a bond by size (`FillPattern::bond`), its file holding the bond alone; an earlier build of 22
@@ -8332,6 +8332,9 @@ impl Model {
                     }
                 }
             }
+        }
+        if let Some(patterns) = v.get_mut("fill_patterns") {
+            left_out.extend(crate::fills::unread(patterns));
         }
         // A family form's paint: an entry this version can't read (a face key or a field of a newer build's) is
         // left out on its own, by `after_read`, so it never keeps the project from opening.

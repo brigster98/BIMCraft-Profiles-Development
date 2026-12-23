@@ -16,11 +16,14 @@ use bimcraft_i18n::msg;
 
 use std::collections::BTreeMap;
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::geom::{self, P2};
 use crate::ids::Guid;
 use crate::language::Language;
+use crate::lenient;
 use crate::pen::Pen;
 use crate::sketch::SketchLine;
 
@@ -130,6 +133,39 @@ impl From<FillPattern> for Stored {
     }
 }
 
+/// Takes out of a file's fill patterns what this build can't read of what each draws, and says where it was: a tile or a bond of a
+/// kind it doesn't know (a newer build's), and lines or a tile beside a bond, which makes its own. What stays is a pattern of
+/// that name still, solid if nothing is left, so that what is filled with it keeps it.
+pub(crate) fn unread(patterns: &mut Value) -> Vec<String> {
+    /// Whether it reads as a `T` once the keys no `T` has are out, which are left out one by one.
+    fn reads<T: DeserializeOwned>(v: &Value) -> bool {
+        let mut v = v.clone();
+        for p in lenient::unknown::<T>(&v) {
+            lenient::remove(&mut v, &p);
+        }
+        T::deserialize(v).is_ok()
+    }
+    let mut out = Vec::new();
+    let Value::Object(patterns) = patterns else { return out };
+    for (name, p) in patterns.iter_mut() {
+        let Value::Object(p) = p else { continue };
+        let mut gone = Vec::new();
+        if p.get("bond").is_some_and(|b| !reads::<Option<Bond>>(b)) {
+            gone.push("bond");
+        } else if p.get("bond").is_some_and(|b| !b.is_null()) {
+            gone.extend(["lines", "tile"].into_iter().filter(|k| p.contains_key(*k)));
+        }
+        if p.get("tile").is_some_and(|t| !reads::<Option<Tile>>(t)) && !gone.contains(&"tile") {
+            gone.push("tile");
+        }
+        for key in gone {
+            p.remove(key);
+            out.push(format!("/fill_patterns/{}/{key}", lenient::escaped(name)));
+        }
+    }
+    out
+}
+
 /// The most line families a pattern has, and dashes a family has.
 pub const MAX_FAMILIES: usize = 256;
 pub const MAX_DASHES: usize = 16;
@@ -212,7 +248,8 @@ impl FillPattern {
                 ));
             }
             b.check(&who)?;
-            if (&self.lines, &self.tile) != (&b.made(false).0, &b.made(false).1) {
+            let (lines, tile) = b.made(false);
+            if self.lines != lines || self.tile != tile {
                 return Err(format!("{who}: what it draws isn't what its bond makes"));
             }
         }
@@ -541,14 +578,8 @@ pub fn patterns(language: Language) -> BTreeMap<String, FillPattern> {
         // A dot every mm, each row half a step along from the last.
         (msg!("Sand"), drafting(vec![HatchLine { shift: 0.5, dashes: vec![0.0, -1.0], ..s(0.0, 1.0) }])),
         // Courses 75 mm high; joints every 225 mm, half a brick along from one course to the next.
-        (
-            msg!("Brick 225 x 75"),
-            model(vec![
-                s(0.0, 75.0),
-                HatchLine { angle: 90.0, origin: P2(0.0, 0.0), shift: 75.0, spacing: 112.5, dashes: vec![75.0, -75.0], pen: None },
-            ]),
-        ),
-        (msg!("Tile 300"), model(vec![s(0.0, 300.0), s(90.0, 300.0)])),
+        (msg!("Brick 225 x 75"), FillPattern::of_bond(Bond::new(bond::Kind::Running, 215.0, 65.0, 10.0))),
+        (msg!("Tile 300"), FillPattern::of_bond(Bond::new(bond::Kind::Stack, 300.0, 300.0, 0.0))),
         // Grass: little tufts of strokes leaning right, "///", scattered: two sets of tufts on spacings and repeats that
         // never line up with each other, so no grid shows.
         (GRASS, drafting(grass())),
@@ -757,7 +788,17 @@ mod tests {
         let back = crate::pat::read(out["text"].as_str().unwrap_or_default()).unwrap_or_default();
         let lines = s.model.fill_patterns.values().filter(|p| p.tile.is_none()).count();
         assert_eq!((back.patterns.len(), s.model.fill_patterns.len()), (lines - 1, lines + 2));
-        assert!(back.patterns.iter().all(|(n, p)| s.model.fill_patterns.get(n) == Some(p)));
+        // A bond goes as its lines, as near as a file's digits say them.
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        for (n, p) in &back.patterns {
+            let ours = &s.model.fill_patterns[n];
+            if ours.bond.is_none() {
+                assert_eq!(ours, p, "{n}");
+                continue;
+            }
+            assert_eq!((ours.target, ours.lines.len()), (p.target, p.lines.len()), "{n}");
+            assert!(ours.lines.iter().zip(&p.lines).all(|(a, b)| a.angle == b.angle && near(a.spacing, b.spacing)), "{n}: {p:?}");
+        }
         let one = run(&mut s, "export_fill_patterns", json!({"names": ["Herringbone"]}));
         assert!(one["text"].as_str().is_some_and(|t| t.contains("*Herringbone\n;%TYPE=MODEL\n45,0,0,0,100,200,-200")), "{one}");
         assert!(s.execute("export_fill_patterns", &json!({"names": ["Nope"]})).is_err());

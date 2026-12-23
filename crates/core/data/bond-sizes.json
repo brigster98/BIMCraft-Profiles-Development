@@ -1,0 +1,10 @@
+[
+ {"name": "Modular brick", "length": 193.675, "height": 57.15, "joint": 9.525, "source": "Brick Industry Association, Technical Note 10 (specified dimensions; 3/8 in joint)"},
+ {"name": "Queen size brick", "length": 193.675, "height": 69.85, "joint": 9.525, "source": "Brick Industry Association, Technical Note 10 (specified dimensions; 3/8 in joint)"},
+ {"name": "Utility brick", "length": 295.275, "height": 92.075, "joint": 9.525, "source": "Brick Industry Association, Technical Note 10 (specified dimensions; 3/8 in joint)"},
+ {"name": "Concrete block, 8 x 16", "length": 396.875, "height": 193.675, "joint": 9.525, "source": "ASTM C90 units, nominal 8 x 16 in less a 3/8 in joint"},
+ {"name": "Metric brick", "length": 215, "height": 65, "joint": 10, "source": "BS EN 771-1, the UK's usual work size, 10 mm joint"},
+ {"name": "Metric block", "length": 440, "height": 215, "joint": 10, "source": "BS EN 771-3, the UK's usual work size, 10 mm joint"},
+ {"name": "Paver, 4 x 8", "length": 203.2, "height": 101.6, "joint": 0, "source": "ASTM C902 paving brick, 4 x 8 in, laid without mortar"},
+ {"name": "Metric paver", "length": 200, "height": 100, "joint": 0, "source": "BS EN 1338 paving blocks, the usual 200 x 100, laid without mortar"}
+]

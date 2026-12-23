@@ -9350,12 +9350,9 @@ fn fill_pattern(d: &mut Drawing, p: &crate::fills::FillPattern, rings: &[Vec<P2>
     };
     if p.legible(k * d.view.scale) {
         let own = |c: Option<[u8; 3]>| c.map_or(color, |[r, g, b]| Rgb(r, g, b));
-        match crate::fills::Ready::new(&p.at_scale(on_paper), k, CURVE_STRAY / d.view.scale, d.outlines).drawn(
-            rings,
-            window,
-            50_000,
-            placed.clone(),
-        ) {
+        let shown = p.at_scale(on_paper);
+        let shown = if placed.along.is_some() { shown.following() } else { std::borrow::Cow::Borrowed(&*shown) };
+        match crate::fills::Ready::new(&shown, k, CURVE_STRAY / d.view.scale, d.outlines).drawn(rings, window, 50_000, placed.clone()) {
             Some(drawn) => {
                 for mark in drawn {
                     match mark {

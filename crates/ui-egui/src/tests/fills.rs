@@ -813,9 +813,34 @@ fn a_bond_in_feet_and_inches_keeps_the_size_picked_exactly() {
     type_into(&mut h, "Joint", "3/8\"");
     press(&mut h, "OK");
     press(&mut h, "OK");
-    let (name, p) = h.state().session.model.fill_patterns.iter().find(|(_, p)| p.bond.is_some()).expect("made");
+    let (name, p) = h.state().session.model.fill_patterns.iter().find(|(n, _)| n.starts_with("Running")).expect("made");
     let b = p.bond.unwrap();
     assert_eq!((b.length, b.height, b.joint), (193.675, 57.15, 9.525), "{name}");
+}
+
+#[test]
+fn a_refusal_moves_nothing_on_the_bond_page_and_every_common_size_has_its_word() {
+    let mut h = app(BOX);
+    annotation(&mut h, "Fill Patterns");
+    // The starters are bonds, so their sizes are there to change.
+    assert!(h.query_by_label("Brick 225 x 75: Edit Bond").is_some());
+    press(&mut h, "New Pattern");
+    press(&mut h, "Bond");
+    let at = |h: &Harness<BimApp>| text_field(h, "Joint").rect();
+    let before = at(&h);
+    type_into(&mut h, "Joint", "80");
+    assert!(h.query_by_label_contains("no wider than the unit").is_some());
+    assert_eq!(at(&h), before);
+    type_into(&mut h, "Joint", "10");
+    type_into(&mut h, "Height", "50");
+    choose(&mut h, "Laid in", "Basketweave");
+    let before = at(&h);
+    h.get_by_label_contains("Make the height").click();
+    h.run();
+    assert_eq!(at(&h), before);
+    for s in bimcraft_core::fills::bond::sizes() {
+        assert!(crate::fillpatterns::BOND_SIZES.contains(&s.name.as_str()), "{} is not marked to be translated", s.name);
+    }
 }
 
 /// Screenshots for a look (not a check) of bonds on the canvas and the Bond page, light and dark:

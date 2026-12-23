@@ -1,14 +1,16 @@
 //! New Pattern > Bond and Edit Bond, a page of the Fill Patterns dialog: how the units are laid, their size and joint, what
 //! those come to, and a preview with one unit measured. The core makes the pattern (`fills::bond`).
 
-use bimcraft_core::fills::bond::{Bond, EDGES, Joints, Kind, MAX_COURSES, Round};
+use bimcraft_core::fills::bond::{self, Bond, EDGES, Joints, Kind, MAX_COURSES, Round};
 use bimcraft_core::fills::rings::MAX_RINGS;
 use bimcraft_core::fills::{FillPattern, Placed, Ready, Tile};
 use bimcraft_core::geom::P2;
 use bimcraft_core::render::{PAPER, Rgb};
 use bimcraft_core::units::Units;
 use bimcraft_i18n::msg;
-use egui::{Align2, ComboBox, DragValue, FontId, Grid, RichText, Role, Sense, Shape, Stroke, TextEdit, Ui, WidgetInfo, pos2, vec2};
+use egui::{
+    Align2, ComboBox, DragValue, FontId, Grid, RichText, Role, Sense, Shape, Stroke, TextEdit, TextStyle, Ui, WidgetInfo, pos2, vec2,
+};
 
 use super::rings;
 use serde_json::{Value, json};
@@ -16,8 +18,11 @@ use serde_json::{Value, json};
 use crate::lang::{t, tf};
 use crate::style::pal;
 
-/// A unit's length as shown: under a foot, inches alone, as brick is told (7 5/8", not 0'-7 5/8").
+/// A unit's length as shown: under a foot, inches alone, as brick is told (7 5/8", not 0'-7 5/8"); in mm, a tenth where it has one.
 fn size(units: Units, x: f64) -> String {
+    if units == Units::Millimetres && (x - x.round()).abs() >= 0.05 {
+        return format!("{x:.1}");
+    }
     let shown = units.length(x);
     let Some(inches) = shown.strip_prefix("0'-") else { return shown };
     inches.strip_prefix("0 ").unwrap_or(inches).to_string()
@@ -77,24 +82,25 @@ fn said(k: Kind) -> &'static str {
     })
 }
 
-/// Sizes to start from: length, height and joint, mm.
-const SIZES: [(&str, [f64; 3]); 8] = [
-    (msg!("Modular brick"), [193.675, 57.15, 9.525]),
-    (msg!("Queen size brick"), [193.675, 69.85, 9.525]),
-    (msg!("Utility brick"), [295.275, 92.075, 9.525]),
-    (msg!("Concrete block, 8 x 16"), [396.875, 193.675, 9.525]),
-    (msg!("Metric brick"), [215.0, 65.0, 10.0]),
-    (msg!("Metric block"), [440.0, 215.0, 10.0]),
-    (msg!("Paver, 4 x 8"), [203.2, 101.6, 0.0]),
-    (msg!("Metric paver"), [200.0, 100.0, 0.0]),
+/// The names of the core's common sizes (`bond::sizes`), here to be translated.
+pub(crate) const NAMES: [&str; 8] = [
+    msg!("Modular brick"),
+    msg!("Queen size brick"),
+    msg!("Utility brick"),
+    msg!("Concrete block, 8 x 16"),
+    msg!("Metric brick"),
+    msg!("Metric block"),
+    msg!("Paver, 4 x 8"),
+    msg!("Metric paver"),
 ];
 
 const THIRD: f64 = 1.0 / 3.0;
 
 impl BondForm {
     pub(super) fn new(units: Units, taken: &[&str]) -> BondForm {
-        let [length, height, joint] = SIZES[if units.imperial() { 0 } else { 4 }].1;
-        let mut f = BondForm::of(&Bond::new(Kind::Running, length, height, joint), units);
+        let first = if units.imperial() { NAMES[0] } else { NAMES[4] };
+        let of = bond::sizes().iter().find(|s| s.name == first).map_or([200.0, 65.0, 10.0], |s| [s.length, s.height, s.joint]);
+        let mut f = BondForm::of(&Bond::new(Kind::Running, of[0], of[1], of[2]), units);
         f.offer(units, taken);
         f
     }
@@ -191,6 +197,7 @@ impl BondForm {
             .filter(|b| b.kind == Kind::Basketweave && made.is_err())
             .map(|b| Bond { height: b.square_height(), ..*b })
             .filter(|b| b.check("").is_ok());
+        let top = ui.cursor().top();
         match (&asked, &made) {
             (Ok(b), Ok(_)) => {
                 ui.label(coursing(b, units));
@@ -207,7 +214,9 @@ impl BondForm {
                 self.height = shown;
             }
         }
-        ui.add_space(4.0);
+        // The room a refusal and its button take, kept always, so that nothing moves under the pointer as numbers are typed.
+        let room = 2.0 * ui.text_style_height(&TextStyle::Body) + ui.spacing().interact_size.y + 2.0 * ui.spacing().item_spacing.y;
+        ui.add_space((top + room - ui.cursor().top()).max(0.0) + 4.0);
         preview(ui, made.as_ref().ok(), units);
         ui.label(
             RichText::new(t(if self.round && self.kind.coursed() {
@@ -233,9 +242,11 @@ impl BondForm {
             named(r, Role::TextInput, msg!("Bond name"));
             ui.label("");
             ui.menu_button(t("Common Sizes"), |ui| {
-                for (name, mm) in SIZES {
+                for s in bond::sizes() {
+                    let mm = [s.length, s.height, s.joint];
                     let [l, h, j] = mm.map(|x| size(units, x));
-                    if ui.button(tf("{}: {} x {}, joint {}", &[t(name), &l, &h, &j])).clicked() {
+                    let button = ui.button(tf("{}: {} x {}, joint {}", &[t(&s.name), &l, &h, &j]));
+                    if button.on_hover_text(&s.source).clicked() {
                         self.exact.splice(0..0, [(l.clone(), mm[0]), (h.clone(), mm[1]), (j.clone(), mm[2])]);
                         self.exact.truncate(16);
                         (self.length, self.height, self.joint) = (l, h, j);
@@ -247,7 +258,7 @@ impl BondForm {
 
             ui.label(t("Laid in:"));
             let was = self.kind;
-            let c = ComboBox::from_id_salt("bond-kind").selected_text(called(self.kind)).width(190.0).show_ui(ui, |ui| {
+            let c = ComboBox::from_id_salt("bond-kind").selected_text(called(self.kind)).width(190.0).height(260.0).show_ui(ui, |ui| {
                 for k in Kind::ALL {
                     ui.selectable_value(&mut self.kind, k, called(k)).on_hover_text(said(k));
                 }
@@ -327,7 +338,7 @@ impl BondForm {
                         ui,
                         &mut self.inner,
                         msg!("First ring starts"),
-                        t("How far from the center the first ring starts: 0 fills to the center"),
+                        t("How far from the center the first ring starts: 0, as near it as three units go round"),
                     );
                     ui.checkbox(&mut self.stop, t("Stop after:")).on_hover_text(t("How many rings; unchecked, as many as fill the area"));
                     if self.stop {

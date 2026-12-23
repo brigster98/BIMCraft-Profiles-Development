@@ -5,6 +5,9 @@
 //! The pattern starts at the bottom left corner of a unit laid along its course, on top of the bed joint under it: that corner
 //! goes to `pattern_origin`, and on a line it follows, to the line's own `offset`.
 
+use std::f64::consts::TAU;
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 
 use super::rings::{Course, MAX_RINGS, Rings};
@@ -78,14 +81,34 @@ pub const EDGES: f64 = 0.5;
 pub const MAX_COURSES: u32 = 24;
 /// How many times as long as it is high a herringbone's unit may be, with its joints: a tile's marks lie near its first copy.
 const LONGEST: f64 = 12.0;
+/// The fewest units a ring holds: one alone would be a circle with a tick in it.
+const FEWEST: f64 = 3.0;
 /// How far off a basketweave's length may be from a whole number of units, mm.
 const SQUARE: f64 = 0.05;
+
+/// A size of unit in common use, mm, to start a bond from (`data/bond-sizes.json`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Size {
+    pub name: String,
+    pub length: f64,
+    pub height: f64,
+    pub joint: f64,
+    /// Where the size comes from.
+    pub source: String,
+}
+
+/// The sizes in common use.
+pub fn sizes() -> &'static [Size] {
+    static SIZES: OnceLock<Vec<Size>> = OnceLock::new();
+    SIZES.get_or_init(|| serde_json::from_str(include_str!("../../data/bond-sizes.json")).unwrap_or_default())
+}
 
 /// A bond in rings, a course to a ring.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Round {
-    /// The radius the first ring starts at; 0, the centre.
+    /// The radius the first ring starts at; 0, as near the centre as [`FEWEST`] units go round.
     pub inner: f64,
     /// How many rings; none, as many as reach what they fill.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -211,6 +234,13 @@ impl Bond {
         let most = if self.kind == Kind::Herringbone { LONGEST } else { f64::from(MAX_COURSES) };
         if matches!(self.kind, Kind::Herringbone | Kind::Basketweave) && self.long() > most * self.high() {
             return Err(format!("{who}: a {} unit is at most {most} times as long as it is high", self.kind.word()));
+        }
+        let (_, across, up) = self.units();
+        let again = across.length().max(up.length());
+        if again > MAX_SPACING {
+            return Err(format!(
+                "{who}: its units and their joints are too big: they come again after {again:.0} mm, and a pattern does within {MAX_SPACING}"
+            ));
         }
         if let Some(r) = self.round {
             if !self.kind.coursed() {
@@ -338,16 +368,21 @@ impl Bond {
             }
     }
 
-    /// The lines or the tile it draws, with `edges` both edges of each joint. For one that [`Bond::check`] passes.
-    pub fn made(&self, edges: bool) -> (Vec<HatchLine>, Option<Tile>) {
-        let (sin, cos) = match self.turned.rem_euclid(360.0) {
+    /// The sine and cosine of how far it is turned.
+    fn turning(&self) -> (f64, f64) {
+        match self.turned.rem_euclid(360.0) {
             // As exact as they are square.
             0.0 => (0.0, 1.0),
             90.0 => (1.0, 0.0),
             180.0 => (0.0, -1.0),
             270.0 => (-1.0, 0.0),
             t => t.to_radians().sin_cos(),
-        };
+        }
+    }
+
+    /// The lines or the tile it draws, with `edges` both edges of each joint. For one that [`Bond::check`] passes.
+    pub fn made(&self, edges: bool) -> (Vec<HatchLine>, Option<Tile>) {
+        let (sin, cos) = self.turning();
         let turned = |q: P2| P2(q.0 * cos - q.1 * sin, q.0 * sin + q.1 * cos);
         if self.kind == Kind::Courses {
             let line = |y: f64| HatchLine { origin: turned(P2(0.0, y)), pen: self.bed_pen, ..HatchLine::simple(self.turned, self.high()) };
@@ -357,6 +392,34 @@ impl Bond {
         if let Some(r) = self.round {
             return (Vec::new(), Some(self.rings(r, edges)));
         }
+        if let Some(steps) = self.steps().filter(|_| !edges) {
+            // Whole lines along the beds, and up the heads: a tenth of the strokes a tile of them takes.
+            let half = self.joint * 0.5;
+            let from = turned(P2(-half, -half));
+            let bed = HatchLine { origin: from, pen: self.bed_pen, ..HatchLine::simple(self.turned, self.high()) };
+            let head = HatchLine { origin: from, pen: self.head_pen, ..HatchLine::simple(self.turned + 90.0, self.long() / steps) };
+            let high = self.high();
+            let head = if steps == 1.0 { head } else { HatchLine { shift: -high, dashes: vec![high, -high * (steps - 1.0)], ..head } };
+            return (vec![bed, head], None);
+        }
+        (Vec::new(), Some(self.tile(edges, turned)))
+    }
+
+    /// In how many courses a bond of stretchers alone comes round again, if in a whole number of steps along a unit.
+    fn steps(&self) -> Option<f64> {
+        match self.kind {
+            Kind::Stack => Some(1.0),
+            Kind::Running => {
+                let shift = self.shift.unwrap_or(0.5);
+                let steps = (1.0 / shift).round();
+                ((2.0..=f64::from(MAX_COURSES)).contains(&steps) && (steps * shift - 1.0).abs() < 1e-9).then_some(steps)
+            }
+            _ => None,
+        }
+    }
+
+    /// Its units laid straight, as a tile, each point put where `turned` says.
+    fn tile(&self, edges: bool, turned: impl Fn(P2) -> P2) -> Tile {
         let (units, across, up) = self.units();
         let marks = if self.kind.coursed() && !edges {
             // Level courses, the units of each together.
@@ -364,8 +427,8 @@ impl Bond {
         } else {
             units.iter().flat_map(|u| self.marks(u, edges)).collect::<Vec<_>>()
         };
-        let marks = marks.iter().map(|m| m.map(|c| c.map(turned))).collect();
-        (Vec::new(), Some(Tile { repeat: Repeat::Grid { across: turned(across), up: turned(up) }, marks }))
+        let marks = marks.iter().map(|m| m.map(|c| c.map(&turned))).collect();
+        Tile { repeat: Repeat::Grid { across: turned(across), up: turned(up) }, marks }
     }
 
     /// The bond in rings: each course's units come as many times as fit its own ring.
@@ -386,10 +449,13 @@ impl Bond {
             marks.extend(of);
         }
         let unit = courses.first().map_or(self.long(), |c| c.unit);
+        // As many rings on from where it is told to start as leave no fewer than so many units in the first.
+        let least = FEWEST * self.long() / TAU - self.high() * 0.5;
+        let inner = r.inner + ((least - r.inner) / self.high()).ceil().max(0.0) * self.high();
         // In a stack the joints line up as near as whole units let them; else no joint runs on through ring after ring.
         let shift = if self.kind == Kind::Stack { Some(0.0) } else { None };
         let courses = if n > 1 { courses } else { Vec::new() };
-        let rings = Rings { unit, depth: self.high(), inner: r.inner, count: None, shift, rings: r.rings, courses };
+        let rings = Rings { unit, depth: self.high(), inner, count: None, shift, rings: r.rings, courses };
         Tile { repeat: Repeat::Rings(rings), marks }
     }
 }
@@ -400,6 +466,18 @@ impl FillPattern {
         // What a check will refuse makes nothing: its numbers may be anything.
         let (lines, tile) = if bond.check("").is_ok() { bond.made(false) } else { (Vec::new(), None) };
         FillPattern { target: Target::Model, lines, drawn: None, tile, bond: Some(bond) }
+    }
+
+    /// The pattern as it follows a line: a bond of whole units, a tile, so that one round a closed line can close.
+    pub fn following(&self) -> std::borrow::Cow<'_, FillPattern> {
+        match &self.bond {
+            Some(b) if self.tile.is_none() && b.kind != Kind::Courses && b.check("").is_ok() => {
+                let (sin, cos) = b.turning();
+                let tile = b.tile(false, |q| P2(q.0 * cos - q.1 * sin, q.0 * sin + q.1 * cos));
+                std::borrow::Cow::Owned(FillPattern { lines: Vec::new(), tile: Some(tile), ..self.clone() })
+            }
+            _ => std::borrow::Cow::Borrowed(self),
+        }
     }
 
     /// The pattern as it is drawn where a mm on paper is `scale` mm: a bond's joints may show both their edges.

@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use bimcraft_core::engine::Session;
+use bimcraft_core::fills::bond::Bond;
 use bimcraft_core::fills::make::{self, How, Made};
 use bimcraft_core::fills::{self, Drawn, FillPattern, FilledRegionType, HatchLine, MAX_SPACING, MIN_SPACING, Placed, Repeat, Target, Tile};
 use bimcraft_core::geom::P2;
@@ -449,6 +450,9 @@ pub(crate) fn paint_pattern(ui: &Ui, rect: egui::Rect, p: Option<&FillPattern>, 
         painter.rect_filled(rect, 0.0, colour);
         return;
     }
+    // Units in rings would be a blur at this size: they are shown straight, as big as any other bond.
+    let straight = p.bond.filter(|b| b.round.is_some()).map(|b| FillPattern::of_bond(Bond { round: None, ..b }));
+    let p = straight.as_ref().unwrap_or(p);
     let px = sample_scale(p, rect.size());
     let (w, h) = (f64::from(rect.width()) / px, f64::from(rect.height()) / px);
     let ring = vec![P2(0.0, 0.0), P2(w, 0.0), P2(w, h), P2(0.0, h)];
@@ -462,6 +466,9 @@ pub(crate) fn paint_pattern(ui: &Ui, rect: egui::Rect, p: Option<&FillPattern>, 
     let at = |q: P2| pos2(rect.left() + (q.0 * px) as f32, rect.bottom() - (q.1 * px) as f32);
     paint_drawn(&painter, &drawn, at, colour);
 }
+
+#[cfg(test)]
+pub(crate) use bond::NAMES as BOND_SIZES;
 
 /// How many rings a sample shows of a pattern that goes round in them.
 const SAMPLE_RINGS: u32 = 2;
@@ -739,7 +746,8 @@ fn patterns_tab(ui: &mut Ui, d: &mut FillPatternsDialog, below: f32) -> Option<F
                 let tip = if r.pattern.is_solid() {
                     t("Solid Fill").to_string()
                 } else if let Some(b) = &r.pattern.bond {
-                    bond::coursing(b, units)
+                    let of = bond::coursing(b, units);
+                    if b.round.is_some() { format!("{of} {}", t("Laid in rings.")) } else { of }
                 } else if let Some(tile) = &r.pattern.tile {
                     let n = tile.scatter().map_or(tile.marks.len(), |s| s.each.len().max(1));
                     let said = match (&tile.repeat, n) {

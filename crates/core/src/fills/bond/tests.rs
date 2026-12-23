@@ -392,3 +392,60 @@ fn a_bond_follows_a_line() {
     assert!(d.notes.is_empty(), "{:?}", d.notes);
     assert!(d.parts.iter().filter(|p| **p == Part::Pattern).count() > 100);
 }
+
+#[test]
+fn a_file_with_a_bond_or_a_tile_of_a_kind_this_build_does_not_know_still_opens() {
+    let mut s = Session::new();
+    let bond = json!({"kind": "stack", "length": 200, "height": 60, "joint": 10});
+    for name in ["Newer", "Both", "Plain", "Key"] {
+        run(&mut s, "fill_pattern", json!({"name": name, "bond": bond}));
+    }
+    run(&mut s, "filled_region_type", json!({"name": "New wall", "foreground": "Newer"}));
+    let mut v: Value = serde_json::from_str(&s.model.to_json().unwrap()).unwrap();
+    v["fill_patterns"]["Newer"]["bond"]["kind"] = json!("monk");
+    v["fill_patterns"]["Both"]["lines"] = json!([{"angle": 0, "spacing": 10}]);
+    v["fill_patterns"]["Key"]["bond"]["colour"] = json!("red");
+    v["fill_patterns"]["Gravel"]["tile"]["repeat"]["kind"] = json!("spiral");
+    let (m, mut out) = crate::model::Model::read(&v.to_string()).unwrap();
+    out.sort();
+    assert_eq!(
+        out,
+        ["/fill_patterns/Both/lines", "/fill_patterns/Gravel/tile", "/fill_patterns/Key/bond/colour", "/fill_patterns/Newer/bond"]
+    );
+    assert_eq!(m.check(), Ok(()));
+    assert!(m.fill_patterns["Newer"].is_solid() && m.fill_patterns["Gravel"].is_solid());
+    assert_eq!(m.region_types["New wall"].foreground.as_deref(), Some("Newer"), "what is filled with it keeps it");
+    for name in ["Both", "Plain", "Key"] {
+        assert_eq!(m.fill_patterns[name], s.model.fill_patterns[name], "{name}");
+    }
+}
+
+#[test]
+fn the_common_sizes_can_be_laid_and_say_where_they_come_from() {
+    let mut s = Session::new();
+    let listed = run(&mut s, "fill_pattern", json!({}))["bond_sizes"].clone();
+    assert_eq!(listed.as_array().unwrap().len(), 8);
+    for x in sizes() {
+        assert_eq!(FillPattern::of_bond(Bond::new(Kind::Running, x.length, x.height, x.joint)).check(&x.name), Ok(()));
+        assert!(!x.source.is_empty());
+    }
+}
+
+#[test]
+fn from_the_centre_the_first_ring_holds_three_units_or_more() {
+    for kind in Kind::ALL.into_iter().filter(|k| k.coursed()) {
+        let from = |inner: f64| {
+            let b = Bond { round: Some(Round { inner, rings: None }), ..Bond::new(kind, 200.0, 90.0, 10.0) };
+            assert_eq!(FillPattern::of_bond(b).check("x"), Ok(()));
+            b.made(false).1.unwrap().rings().unwrap().inner
+        };
+        // Three of 210 mm go round at 100 mm from the centre: the ring from 50.27 on.
+        assert_eq!((from(0.0), from(60.0), from(1000.0)), (100.0, 60.0, 1000.0), "{kind:?}");
+    }
+}
+
+#[test]
+fn units_too_big_for_a_pattern_are_refused_in_their_own_words() {
+    let e = Bond::new(Kind::Stack, 90_000.0, 60_000.0, 20_000.0).check("x").unwrap_err();
+    assert!(e.contains("its units and their joints are too big") && e.contains("110000 mm"), "{e}");
+}

@@ -884,6 +884,9 @@ A pattern with no lines, no tile and no bond is solid: ask `FillPattern::is_soli
   (`FillPattern::of_bond`), and `Model::check` refuses a pattern where they disagree, so change the bond, never its `tile`. An
   earlier build of format 22 leaves the bond out and fills solid. A unit's bottom left corner, on top of its bed joint, is at the
   pattern's origin (`pattern_origin`, and on a line followed, `offset`). Bonds are model patterns only.
+  A file's bond or tile of a kind this build doesn't know is left out and listed (`fills::unread`), its pattern then solid, and so
+  are lines or a tile beside a bond. The starters Brick 225 x 75 and Tile 300 are bonds. Common sizes are data with their sources
+  (`data/bond-sizes.json`, `bond::sizes`, `bond_sizes` in `fill_pattern`'s list). In rings, the first holds three units or more.
   - *Kinds.* Stack; Running, each course `shift` of a unit on (a half); Common, headers `every` 6 courses; English; Flemish;
     Herringbone, of any length up to 12 heights; Basketweave, whose units must make squares (the refusal names the height that
     does, and the page has a button for it); Courses, bed joints alone: siding, shingles, or boards when `turned` 90, the
