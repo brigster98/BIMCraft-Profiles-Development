@@ -5,7 +5,7 @@ msgstr "Project-Id-Version: BIMCraft\\nLanguage: uk\\nMIME-Version: 1.0\\nConten
 
 #: crates/core/src/type_mark.rs:19
 msgid "A short name for the type, which tags and schedules show"
-msgstr ""
+msgstr "Коротка назва типу, яку показують марки та відомості"
 
 #: crates/core/src/sheet.rs:1781
 msgid "AS INDICATED"
@@ -76,7 +76,7 @@ msgstr "Ботанічна назва"
 
 #: crates/core/src/tag_types.rs:70
 msgid "Box"
-msgstr ""
+msgstr "Прямокутник"
 
 #: crates/core/src/model.rs:7254
 msgid "Brick"
@@ -135,7 +135,7 @@ msgstr "Перевірив"
 
 #: crates/core/src/tag_types.rs:72
 msgid "Circle"
-msgstr ""
+msgstr "Коло"
 
 #: crates/core/src/panel_schedule.rs:268
 #: crates/core/src/panel_schedule.rs:276
@@ -568,7 +568,7 @@ msgstr "Висота"
 
 #: crates/core/src/tag_types.rs:71
 msgid "Hexagon"
-msgstr ""
+msgstr "Шестикутник"
 
 #: crates/core/src/lines.rs:182
 msgid "Hidden"
@@ -795,7 +795,7 @@ msgstr "Без відсікання"
 
 #: crates/core/src/tag_types.rs:69
 msgid "None"
-msgstr ""
+msgstr "Немає"
 
 #: crates/core/src/model.rs:3566
 msgid "North"
@@ -1342,7 +1342,7 @@ msgstr "Тип"
 
 #: crates/core/src/type_mark.rs:15
 msgid "Type Mark"
-msgstr ""
+msgstr "Марка типу"
 
 #: crates/core/src/render.rs:8709
 #: crates/core/src/render.rs:9225
