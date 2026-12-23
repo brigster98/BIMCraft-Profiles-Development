@@ -3898,8 +3898,8 @@ impl BimApp {
         // Contextual keys of a tool: Esc, Enter, Tab, Backspace, Space and the arrows are reserved.
         if pressed(Modifiers::NONE, Key::Escape) {
             self.typed.clear();
-            // A custom fill pattern picked is brought back, as Underlay Settings' Move or Rotate is stopped.
-            if !self.cancel_pattern_pick() && !self.cancel_underlay_edit() {
+            // A tag's leader's grip is let go; a custom fill pattern picked is brought back, as Underlay Settings' Move or Rotate is stopped.
+            if !self.cancel_tag_grip() && !self.cancel_pattern_pick() && !self.cancel_underlay_edit() {
                 self.escape();
             }
         }

@@ -198,3 +198,60 @@ fn a_tag_s_leader_is_its_type_s_unless_it_says_yes_or_no() {
         assert_eq!(combo_value(&h, "Leader Line"), option);
     }
 }
+
+#[test]
+fn a_tag_s_drag_shows_its_leader_as_the_drop_leaves_it_and_esc_on_a_grip_keeps_the_tag() {
+    let mut h = app(WALL);
+    let tags = ids(&h, "tag");
+    h.state_mut().run("delete", json!({"ids": tags}));
+    h.state_mut().run("tag_type", json!({"name": "Over", "of": "door", "position": "above"}));
+    let door = ids(&h, "door")[0];
+    h.state_mut().run("tag", json!({"ids": [door], "type": "Over"}));
+    let id = ids(&h, "tag")[0];
+    h.state_mut().selection = vec![id];
+    h.run();
+    let (key, view) = (h.state().session.model.levels()[0].0, h.state().canvas.view(h.state().session.model.levels()[0].0).unwrap());
+    // What a drag by `by` shows, and what dropping it there draws.
+    let shows = |h: &Harness<BimApp>, by: P2| {
+        let m = &h.state().session.model;
+        let Some(Element::Tag(t)) = h.state().tags_moved(m, by).unwrap().pop() else { panic!("not a tag") };
+        bimcraft_core::render::tag_leader(m, view, &t, key).unwrap_or_default()
+    };
+    let draws = |h: &Harness<BimApp>| {
+        let m = &h.state().session.model;
+        let Some(Element::Tag(t)) = m.elements.get(id) else { panic!("not a tag") };
+        bimcraft_core::render::tag_leader(m, view, t, key).unwrap_or_default()
+    };
+    let same = |a: Vec<P2>, b: Vec<P2>| a.len() == b.len() && a.iter().zip(&b).all(|(a, b)| a.dist(*b) < 0.01);
+    // The first drag from home brings a leader; the next leaves its end and its bend where they are.
+    let away = P2(1500.0, 1200.0);
+    let shown = shows(&h, away);
+    assert_eq!(shown.len(), 2);
+    h.state_mut().run("move", json!({"ids": [id], "by": [away.0, away.1]}));
+    assert!(same(shown, draws(&h)));
+    h.state_mut().run("modify", json!({"id": id, "leader_bend": [900, 900], "leader_end": [300, 100]}));
+    let (before, shown) = (draws(&h), shows(&h, P2(400.0, 300.0)));
+    assert!(before[0].dist(shown[0]) < 0.01 && before[1].dist(shown[1]) < 0.01, "{before:?} {shown:?}");
+    h.state_mut().run("move", json!({"ids": [id], "by": [400, 300]}));
+    assert!(same(shown, draws(&h)));
+    // Esc while the bend is held: nothing changed, and the tag is still selected.
+    h.run();
+    let bend = draws(&h)[1];
+    let (from, to) = (h.state().screen(bend), h.state().screen(bend + P2(300.0, 300.0)));
+    let line = draws(&h);
+    h.hover_at(from);
+    h.run();
+    h.event(egui::Event::PointerButton { pos: from, button: egui::PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
+    h.run();
+    h.hover_at(to);
+    h.run();
+    assert!(h.state().tag_grip.is_some());
+    super::key(&mut h, Key::Escape);
+    assert!(h.state().tag_grip.is_none());
+    h.event(egui::Event::PointerButton { pos: to, button: egui::PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
+    h.run();
+    assert_eq!(h.state().selection, vec![id]);
+    assert!(same(line, draws(&h)));
+    super::key(&mut h, Key::Escape);
+    assert!(h.state().selection.is_empty(), "Esc again lets the tag go");
+}

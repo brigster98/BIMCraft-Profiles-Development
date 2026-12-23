@@ -1345,6 +1345,9 @@ pub(crate) fn ghost(p: &Painter, place: Place, d: &Drawing, selected: &[Id], f: 
     }
 }
 
+/// Most tags a drag shows each with its leader as the drop leaves it.
+const TAG_GHOSTS: usize = 50;
+
 /// Most elements a paste's preview draws one by one; past them, its box.
 const PASTE_GHOSTS: usize = 400;
 
@@ -3565,7 +3568,16 @@ impl BimApp {
                         let id = model.next_id;
                         ghost(&p, Place::at(p.clip_rect().min), &render::sketch(&model, view, id, &e), &[id], &|pt| pt);
                     }
-                    None => ghost(&p, d.place, &d, &self.selection, &|q| q + vec2(b.0 - a.0, b.1 - a.1)),
+                    None => match self.tags_moved(&model, by) {
+                        // A leader's end and bend stay while the words go, so each tag is drawn as the drop leaves it.
+                        Some(tags) => {
+                            for t in tags {
+                                let id = model.next_id;
+                                ghost(&p, Place::at(p.clip_rect().min), &render::sketch(&model, view, id, &t), &[id], &|pt| pt);
+                            }
+                        }
+                        None => ghost(&p, d.place, &d, &self.selection, &|q| q + vec2(b.0 - a.0, b.1 - a.1)),
+                    },
                 }
             }
             (Some(Drag::Box(from)), Some(q)) => p.extend(box_shapes(rect, from, q)),
@@ -4141,6 +4153,19 @@ impl BimApp {
         let u = (w.end - w.start).unit();
         let moved = bimcraft_core::model::Opening { offset: o.offset + by.dot(u), ..o.clone() };
         m.centred(&moved, SNAP / v.scale).map_or(by, |middle| by + u * (middle - moved.offset))
+    }
+
+    /// The selected tags as dragging them `by` leaves them, when nothing else is selected; none past [`TAG_GHOSTS`], which are
+    /// shown moved whole.
+    pub(crate) fn tags_moved(&self, m: &Model, by: P2) -> Option<Vec<Element>> {
+        if self.selection.is_empty() || self.selection.len() > TAG_GHOSTS {
+            return None;
+        }
+        let moved = |id: &Id| match m.elements.get(*id) {
+            Some(Element::Tag(t)) => Some(Element::Tag(m.tag_moved(t, by))),
+            _ => None,
+        };
+        self.selection.iter().map(moved).collect()
     }
 
     /// Where the type of the tag selected alone puts it, when dragging it `by` takes it there.

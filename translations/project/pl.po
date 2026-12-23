@@ -66,7 +66,7 @@ msgstr "Wanna"
 msgid "Beam"
 msgstr "Belka"
 
-#: crates/core/src/tag_types.rs:716
+#: crates/core/src/tag_types.rs:726
 msgid "Beam Tag"
 msgstr ""
 
@@ -123,7 +123,7 @@ msgstr "Oprawa sufitowa"
 msgid "Ceiling Plan"
 msgstr "Rzut sufitów"
 
-#: crates/core/src/tag_types.rs:712
+#: crates/core/src/tag_types.rs:722
 msgid "Ceiling Tag"
 msgstr ""
 
@@ -181,7 +181,7 @@ msgstr ""
 msgid "Comparative"
 msgstr "Porównawcze"
 
-#: crates/core/src/tag_types.rs:714
+#: crates/core/src/tag_types.rs:724
 msgid "Component Tag"
 msgstr ""
 
@@ -328,7 +328,7 @@ msgstr "System dystrybucyjny"
 msgid "Door Schedule"
 msgstr "Zestawienie drzwi"
 
-#: crates/core/src/tag_types.rs:707
+#: crates/core/src/tag_types.rs:717
 msgid "Door Tag"
 msgstr ""
 
@@ -429,7 +429,7 @@ msgstr "Wpust podłogowy"
 msgid "Floor Schedule"
 msgstr "Zestawienie podłóg"
 
-#: crates/core/src/tag_types.rs:711
+#: crates/core/src/tag_types.rs:721
 msgid "Floor Tag"
 msgstr ""
 
@@ -1041,7 +1041,7 @@ msgstr "Rola"
 msgid "Roller"
 msgstr "Roleta"
 
-#: crates/core/src/tag_types.rs:713
+#: crates/core/src/tag_types.rs:723
 msgid "Roof Tag"
 msgstr ""
 
@@ -1069,7 +1069,7 @@ msgstr "Numer pomieszczenia"
 msgid "Room Schedule"
 msgstr "Zestawienie pomieszczeń"
 
-#: crates/core/src/tag_types.rs:709
+#: crates/core/src/tag_types.rs:719
 msgid "Room Tag"
 msgstr ""
 
@@ -1280,7 +1280,7 @@ msgstr "Podsumowanie stali"
 msgid "Stock Length"
 msgstr "Długość handlowa"
 
-#: crates/core/src/tag_types.rs:715
+#: crates/core/src/tag_types.rs:725
 msgid "Structural Column Tag"
 msgstr ""
 
@@ -1447,7 +1447,7 @@ msgstr ""
 msgid "Wall Sweep Properties"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:710
+#: crates/core/src/tag_types.rs:720
 msgid "Wall Tag"
 msgstr ""
 
@@ -1508,7 +1508,7 @@ msgstr "Szerokość"
 msgid "Window Schedule"
 msgstr "Zestawienie okien"
 
-#: crates/core/src/tag_types.rs:708
+#: crates/core/src/tag_types.rs:718
 msgid "Window Tag"
 msgstr ""
 

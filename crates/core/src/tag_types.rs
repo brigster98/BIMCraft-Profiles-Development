@@ -465,6 +465,16 @@ impl Model {
         (by.dist(home) <= HOME * scale).then_some(home)
     }
 
+    /// Tag `t` as moving it alone by `by` leaves it: its words there, its leader's bend and end where they were; or, where its
+    /// type puts it, as at first ([`Model::tag_home`]).
+    pub fn tag_moved(&self, t: &Tag, by: P2) -> Tag {
+        let mut moved = t.clone();
+        let home = self.tag_home(t, by).is_some_and(|home| home.dist(by) < 1e-6);
+        moved.offset = if home { None } else { Some(self.tag_place(t) + by) };
+        self.settle_tag(t, &mut moved);
+        moved
+    }
+
     /// How far tag `t` stands from the point it names: where it was put by hand, else where its type puts it, else where a new
     /// tag of its host goes.
     pub fn tag_place(&self, t: &Tag) -> P2 {

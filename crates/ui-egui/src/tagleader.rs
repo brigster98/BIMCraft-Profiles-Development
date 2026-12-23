@@ -113,6 +113,11 @@ impl BimApp {
         }
     }
 
+    /// Esc while a grip is held lets it go, its tag still selected. Whether one was.
+    pub(crate) fn cancel_tag_grip(&mut self) -> bool {
+        self.tag_grip.take().is_some()
+    }
+
     /// Where a grip dragged to `q` on the screen is: an end snaps, a bend and a side go where they're put.
     fn led_at(&self, rect: Rect, view: &View, level: Id, part: Part, q: (f32, f32)) -> P2 {
         let at = (q.0 - rect.min.x, q.1 - rect.min.y);
@@ -121,6 +126,10 @@ impl BimApp {
 
     /// The selected tag's leader's grips, and while one is dragged, the leader as it would be.
     pub(crate) fn tag_leader_overlay(&self, p: &Painter, rect: Rect, view: &View, (level, key): (Id, Id), pointer: Option<(f32, f32)>) {
+        // While the tag itself is dragged, the drag shows where its leader goes.
+        if self.canvas.moving_from().is_some() {
+            return;
+        }
         let Some((id, t, line)) = self.led_tag(view, key) else { return };
         let at = |q: P2| {
             let (x, y) = view.px(q);
