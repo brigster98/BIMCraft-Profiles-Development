@@ -62,7 +62,7 @@ fn the_area_plan_box_makes_a_plan_with_lines_round_the_house_and_opens_it_the_ne
 
 #[test]
 fn an_area_plan_of_a_level_with_no_walls_is_made_and_says_why_it_has_no_lines() {
-    let mut h = app("");
+    let mut h = wide("");
     press(&mut h, "Area Plan");
     press(&mut h, "OK");
     assert!(h.state().area_set().is_some());
@@ -386,6 +386,28 @@ fn the_strip_says_when_a_wall_has_its_line_already() {
     assert_eq!(text(&h).as_deref(), Some("Its line is there already"));
     h.state_mut().areas.flip = true;
     assert_eq!(text(&h).as_deref(), Some("Inside of studs"));
+}
+
+#[test]
+fn a_narrow_window_hands_the_area_tools_over_and_keeps_every_other_tool_in_its_place() {
+    // 1280 wide, as `app` is: the tab was full before the area tools came.
+    let mut h = app(HOUSE);
+    let shown = |h: &Harness<BimApp>, label: &str| h.query_all_by_label(label).any(|n| !n.accesskit_node().is_hidden());
+    for kept in ["Room", "Room Separator", "Shaft", "Dormer", "Level", "Grid", "Set"] {
+        assert!(shown(&h, kept), "{kept} stays on the ribbon");
+    }
+    assert!(!shown(&h, "Area Plan") && !shown(&h, "Area Line"), "the area tools are in their panel's list");
+    press(&mut h, "Room & Area ▾");
+    press(&mut h, "Area Plan");
+    assert!(h.query_by_label("Draw lines round the exterior walls").is_some(), "the list's row opens the Area Plan box");
+    press(&mut h, "Cancel");
+    // With room for them, they are buttons.
+    h.set_size(vec2(1600.0, 800.0));
+    h.run();
+    h.run();
+    for tool in ["Area Plan", "Area Line", "Area", "Grid", "Ref Plane"] {
+        assert!(shown(&h, tool), "{tool} is on the ribbon of a wide window");
+    }
 }
 
 #[test]

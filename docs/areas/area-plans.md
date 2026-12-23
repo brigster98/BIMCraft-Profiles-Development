@@ -99,6 +99,8 @@ To find it, open the area plans: the area that says NOT ENCLOSED has no fill, an
 The tools are `crates/ui-egui/src/areas.rs`, on Architecture > Room & Area; the tests are `tests/areas.rs` (with
 `BIMCRAFT_AREAS_UI_DUMP=<folder>`, pictures of every look; `BIMCRAFT_AREAS_UI_FEET=1` takes them in feet).
 
+- In a window too narrow for the tab, the three area tools go to Room & Area's list before any other tool leaves the ribbon
+  (`ribbon::yielding_past`).
 - **Area Plan** asks for a level and an area set. It opens the plan they have, else makes one, with lines round the exterior
   walls unless that is unticked: one step to undo. Area plans stand in the Project Browser under their area set.
 - **Area Line** and **Area** work on an area plan. Pressed in any other view they open the Area Plan box first and go on from there.

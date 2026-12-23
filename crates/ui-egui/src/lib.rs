@@ -6922,7 +6922,9 @@ impl BimApp {
                 ),
             ],
         );
-        panel(ui, msg!("Room & Area"), |ui| {
+        // The area tools came after the tab was laid out: a window too narrow for them hands them over to the panel's list
+        // before any other panel gives a tool up, so Room, Room Separator and the panels after them stay where they were.
+        ribbon::yielding_past(ui, msg!("Room & Area"), 2, |ui| {
             let tip = msg!("Room (RM): click inside walls");
             if big_button(ui, Icon::Room, "Room", self.tool == Tool::Room, tip).clicked() {
                 self.set_tool(Tool::Room);
