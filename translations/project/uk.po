@@ -13,7 +13,7 @@ msgstr "ЯК ПОКАЗАНО"
 
 #: crates/core/src/tag_types.rs:135
 msgid "Above"
-msgstr ""
+msgstr "Зверху"
 
 #: crates/core/src/title_starters.rs:76
 msgid "Address"
@@ -29,7 +29,7 @@ msgstr "Повітряний термінал"
 
 #: crates/core/src/tag_types.rs:172
 msgid "Always"
-msgstr ""
+msgstr "Завжди"
 
 #: crates/core/src/title_starters.rs:45
 #: crates/core/src/title_starters.rs:126
@@ -76,11 +76,11 @@ msgstr "Ліжко"
 
 #: crates/core/src/tag_types.rs:137
 msgid "Below"
-msgstr ""
+msgstr "Знизу"
 
 #: crates/core/src/tag_types.rs:134
 msgid "Beside"
-msgstr ""
+msgstr "Поруч"
 
 #: crates/core/src/schedule.rs:1374
 msgid "Bloom Months"
@@ -129,7 +129,7 @@ msgstr "Марка стелі"
 
 #: crates/core/src/tag_types.rs:136
 msgid "Centered"
-msgstr ""
+msgstr "По центру"
 
 #: crates/core/src/lines.rs:183
 msgid "Centre"
@@ -656,7 +656,7 @@ msgstr "Товщина полотна"
 
 #: crates/core/src/tag_types.rs:138
 msgid "Left"
-msgstr ""
+msgstr "Ліворуч"
 
 #: crates/core/src/family.rs:4407
 msgid "Leg Width"
@@ -806,7 +806,7 @@ msgstr "Баланс виїмки й насипу"
 
 #: crates/core/src/tag_types.rs:173
 msgid "Never"
-msgstr ""
+msgstr "Ніколи"
 
 #: crates/core/src/phasing.rs:117
 msgid "New Construction"
@@ -1021,7 +1021,7 @@ msgstr "Ред."
 
 #: crates/core/src/tag_types.rs:139
 msgid "Right"
-msgstr ""
+msgstr "Праворуч"
 
 #: crates/core/src/schedule.rs:1427
 msgid "Riser Height"
@@ -1494,7 +1494,7 @@ msgstr "Захід"
 
 #: crates/core/src/tag_types.rs:171
 msgid "When Moved Away"
-msgstr ""
+msgstr "Коли відсунуто"
 
 #: crates/core/src/lines.rs:227
 msgid "Wide Lines"
