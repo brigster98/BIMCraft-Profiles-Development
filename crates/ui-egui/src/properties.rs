@@ -2832,6 +2832,7 @@ impl BimApp {
             ([], Tool::Railing(_), _) => Subject::New("railing"),
             ([], Tool::Roof | Tool::ExtrusionRoof(_), _) => Subject::New("roof"),
             ([], Tool::Fascia, _) => Subject::New("fascia"),
+            ([], Tool::WallSweep, _) => Subject::New("wallsweep"),
             ([], Tool::Dormer, _) => Subject::New("wall"),
             ([], Tool::Floor, _) => Subject::New("floor"),
             ([], Tool::Ceiling, _) => Subject::New("ceiling"),

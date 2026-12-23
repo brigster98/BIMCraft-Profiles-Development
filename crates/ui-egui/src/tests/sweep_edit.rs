@@ -142,6 +142,15 @@ fn wall_sweep_started_in_a_plan_is_still_in_hand_when_the_3d_view_opens() {
 }
 
 #[test]
+fn properties_say_new_wall_sweeps_while_the_tool_is_in_hand() {
+    let mut h = app(BOX);
+    h.state_mut().open_sheet(Sheet::View3D);
+    h.state_mut().set_tool(Tool::WallSweep);
+    h.run();
+    assert!(h.query_by_label("New Wall Sweeps").is_some(), "what a click makes, not the view");
+}
+
+#[test]
 fn wall_sweeps_options_bar_can_load_a_profile_family() {
     let mut h = app(BOX);
     h.state_mut().open_sheet(Sheet::View3D);
@@ -184,6 +193,9 @@ fn sweep_ui_screenshots() {
         h.render().unwrap().save(std::path::Path::new(&folder).join(format!("{name}.png"))).unwrap();
     };
     let (mut h, front, _) = swept();
+    h.state_mut().set_tool(Tool::WallSweep);
+    save(&mut h, "0-placing");
+    h.state_mut().set_tool(Tool::Modify);
     pick_band(&mut h, front);
     save(&mut h, "1-modify-wall-sweeps");
     press(&mut h, "Modify Returns");
