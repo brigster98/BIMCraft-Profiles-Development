@@ -980,7 +980,7 @@ msgstr "Ключ API"
 msgid "API key:"
 msgstr "Ключ API:"
 
-#: crates/core/src/sheet.rs:1963
+#: crates/core/src/sheet.rs:1967
 msgid "AS INDICATED"
 msgstr "ПО УКАЗАНИЮ"
 
