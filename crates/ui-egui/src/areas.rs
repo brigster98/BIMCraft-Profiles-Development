@@ -537,7 +537,7 @@ impl BimApp {
         if lines.is_empty() {
             return;
         }
-        egui::Area::new(ui.id().with("areas-behind")).fixed_pos(rect.left_top() + vec2(16.0, 76.0)).order(egui::Order::Middle).show(
+        egui::Area::new(ui.scope_id().with("areas-behind")).fixed_pos(rect.left_top() + vec2(16.0, 76.0)).order(egui::Order::Middle).show(
             ui.ctx(),
             |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| self.areas_behind_note(ui, &lines, &behind));
