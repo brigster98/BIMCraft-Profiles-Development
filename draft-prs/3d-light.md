@@ -26,7 +26,7 @@ Nothing changes for a view that doesn't choose. Cast shadows are not in this PR;
 
 ## Speed
 
-The light is one vector a frame: a uniform on the card, and the processor already shades each triangle each frame. Turning the camera rebuilds nothing. Changing the light remakes the card's mesh, as changing any other display option does today.
+The light is one vector a frame: a uniform on the card, and the processor already shades each triangle each frame. Turning the camera rebuilds nothing, and neither does changing the light: the card keeps its mesh and is handed the light as it draws (a test holds the same mesh through three changes of light).
 
 Six turns of the 20 storey sample tower, drawn by the command line: 3.69 s with the viewer's light, 3.60 s with a fixed light, 3.75 s with the sun. The new lights cost nothing that shows.
 
