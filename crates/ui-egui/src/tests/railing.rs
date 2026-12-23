@@ -434,3 +434,17 @@ fn a_balusters_family_is_loaded_from_edit_railing() {
     let b = t.posts.iter().find(|p| p.name == "Baluster").unwrap();
     assert_eq!(b.family.as_ref().map(|f| f.family.as_str()), Some("Spindle"));
 }
+
+/// Edit Hosts' Finish starts the Options Bar in the Tools palette's layout.
+#[test]
+fn edit_hosts_has_finish_at_the_options_bars_start_in_the_tools_layout() {
+    let mut h = bimcraft(&format!("{BOX}\nrailing {{\"path\": [[1000, 500], [1000, 5500]]}}"));
+    let railing = ids(&h, "railing")[0];
+    h.state_mut().railing_hosts = Some(crate::railingtype::HostEdit { railing, pick: None });
+    h.run();
+    let f = h.get_by_label("Finish Hosts").rect();
+    assert!(f.left() >= h.state().view_rect.left(), "{f:?}");
+    press(&mut h, "Finish Hosts");
+    assert!(h.state().railing_hosts.is_none());
+    assert_eq!(h.state().selection, vec![railing]);
+}
