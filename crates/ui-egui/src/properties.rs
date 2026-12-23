@@ -282,7 +282,7 @@ fn rows(category: &str) -> &'static [Row] {
         "arealine" => &[
             ("Constraints", "level", "Level", LevelName),
             ("Constraints", "set", "Area Set", Shown),
-            ("Constraints", "picked.wall", msg!("Follows Wall"), Link),
+            ("Constraints", "picked.wall", msg!("Taken From Wall"), Link),
             ("Constraints", "picked.offset", "Offset", LengthShown),
             ("Dimensions", "length", "Length", LengthShown),
         ],

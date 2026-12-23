@@ -123,5 +123,5 @@ What the pointer asks each frame (`areas::Look` and `areas::WallLines`) is made 
 A tag is refused on an area until it has its own. A schedule saved as CSV or a workbook writes m², as every schedule does.
 The summary's rows go by type, then name, not level by level from the bottom.
 
-Still to come: title block labels that read an area or a group's total, a styled area tag, lines that follow their walls,
+Still to come: a styled area tag, lines that follow their walls,
 lines along floors' edges, colour legends, and IFC.

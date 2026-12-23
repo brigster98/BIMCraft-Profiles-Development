@@ -1756,11 +1756,11 @@ msgstr "對齊參考線已開啟"
 msgid "All"
 msgstr "全部"
 
-#: crates/ui-egui/src/areas.rs:173
+#: crates/ui-egui/src/areas.rs:176
 msgid "All Exterior Walls"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:171
+#: crates/ui-egui/src/areas.rs:174
 msgid "All Exterior Walls: area lines round the whole building in one click; again after walls move, it brings their lines along"
 msgstr ""
 
@@ -2414,7 +2414,6 @@ msgstr ""
 #: crates/core/src/schedule.rs:890
 #: crates/core/src/schedule.rs:951
 #: crates/core/src/takeoff.rs:322
-#: crates/ui-egui/src/areas.rs:156
 #: crates/ui-egui/src/editor.rs:345
 #: crates/ui-egui/src/parameters.rs:32
 msgid "Area"
@@ -2425,11 +2424,10 @@ msgid "Area (m²)"
 msgstr ""
 
 #: crates/core/src/commands.rs:1692
-#: crates/ui-egui/src/areas.rs:152
 msgid "Area Line"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:151
+#: crates/ui-egui/src/areas.rs:153
 msgid "Area Line: lines that bound areas, drawn with any shape or taken from walls"
 msgstr ""
 
@@ -2443,14 +2441,13 @@ msgstr ""
 
 #: crates/core/src/commands/areas.rs:506
 #: crates/core/src/commands.rs:1745
-#: crates/ui-egui/src/areas.rs:147
-#: crates/ui-egui/src/areas.rs:561
+#: crates/ui-egui/src/areas.rs:564
 #: crates/ui-egui/src/lib.rs:3159
 #: crates/ui-egui/src/properties.rs:3686
 msgid "Area Plan"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:146
+#: crates/ui-egui/src/areas.rs:148
 msgid "Area Plan: a plan of a level for measuring its square footage, with its own lines and areas"
 msgstr ""
 
@@ -2459,8 +2456,8 @@ msgid "Area Plans ({})"
 msgstr ""
 
 #: crates/core/src/schedule.rs:980
-#: crates/ui-egui/src/areas.rs:577
-#: crates/ui-egui/src/areas.rs:583
+#: crates/ui-egui/src/areas.rs:580
+#: crates/ui-egui/src/areas.rs:586
 #: crates/ui-egui/src/properties.rs:276
 msgid "Area Set"
 msgstr ""
@@ -2477,11 +2474,11 @@ msgstr ""
 msgid "Area Types"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:665
+#: crates/ui-egui/src/areas.rs:668
 msgid "Area Types: {}"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:535
+#: crates/ui-egui/src/areas.rs:538
 msgid "Area Types…"
 msgstr ""
 
@@ -2505,23 +2502,23 @@ msgstr ""
 msgid "Area {}"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:155
+#: crates/ui-egui/src/areas.rs:157
 msgid "Area: name an area and click inside a loop of area lines"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:447
+#: crates/ui-egui/src/areas.rs:450
 msgid "Areas Become One"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:564
+#: crates/ui-egui/src/areas.rs:567
 msgid "Areas and their lines are drawn on an area plan. Which one?"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:681
+#: crates/ui-egui/src/areas.rs:684
 msgid "Areas are of this type: give them another first"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:671
+#: crates/ui-egui/src/areas.rs:674
 msgid "Areas of the same group are added together in the Area Summary"
 msgstr ""
 
@@ -3895,9 +3892,9 @@ msgid "Camera: click where its eye stands, then what it looks at: a 3D view in p
 msgstr "相機：單擊視點所在位置，再單擊其注視的目標：由該處生成透視3D視圖"
 
 #: crates/ui-egui/src/adaptive_editor.rs:766
-#: crates/ui-egui/src/areas.rs:460
-#: crates/ui-egui/src/areas.rs:598
-#: crates/ui-egui/src/areas.rs:695
+#: crates/ui-egui/src/areas.rs:463
+#: crates/ui-egui/src/areas.rs:601
+#: crates/ui-egui/src/areas.rs:698
 #: crates/ui-egui/src/background.rs:332
 #: crates/ui-egui/src/background_grid.rs:111
 #: crates/ui-egui/src/cad.rs:140
@@ -6138,7 +6135,7 @@ msgstr ""
 msgid "Collection Name"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:669
+#: crates/ui-egui/src/areas.rs:672
 #: crates/ui-egui/src/background.rs:251
 #: crates/ui-egui/src/colour.rs:53
 #: crates/ui-egui/src/dimtypes.rs:151
@@ -7864,7 +7861,7 @@ msgstr ""
 #: crates/core/src/commands.rs:3979
 #: crates/core/src/shortcuts.rs:118
 #: crates/ui-egui/src/adaptive_editor.rs:813
-#: crates/ui-egui/src/areas.rs:680
+#: crates/ui-egui/src/areas.rs:683
 #: crates/ui-egui/src/browser.rs:230
 #: crates/ui-egui/src/browser.rs:951
 #: crates/ui-egui/src/clouds.rs:188
@@ -8978,7 +8975,7 @@ msgstr ""
 msgid "Draw in Front of Model"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:592
+#: crates/ui-egui/src/areas.rs:595
 msgid "Draw lines round the exterior walls"
 msgstr ""
 
@@ -10058,7 +10055,7 @@ msgstr ""
 msgid "Evaluation and host references"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:722
+#: crates/ui-egui/src/areas.rs:725
 msgid "Every area type needs a name."
 msgstr ""
 
@@ -11502,10 +11499,6 @@ msgstr ""
 msgid "Followed By"
 msgstr ""
 
-#: crates/ui-egui/src/properties.rs:285
-msgid "Follows Wall"
-msgstr ""
-
 #: crates/ui-egui/src/texttypes.rs:362
 msgid "Font"
 msgstr ""
@@ -11838,7 +11831,7 @@ msgstr ""
 msgid "From LandXML…"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:163
+#: crates/ui-egui/src/areas.rs:166
 msgid "From Walls"
 msgstr ""
 
@@ -13865,7 +13858,7 @@ msgstr ""
 msgid "Its internal origin on this project's: where it was modelled, as it was modelled"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:362
+#: crates/ui-egui/src/areas.rs:365
 msgid "Its line is there already"
 msgstr ""
 
@@ -14640,8 +14633,8 @@ msgstr ""
 
 #: crates/core/src/commands.rs:383
 #: crates/core/src/takeoff.rs:314
-#: crates/ui-egui/src/areas.rs:568
-#: crates/ui-egui/src/areas.rs:575
+#: crates/ui-egui/src/areas.rs:571
+#: crates/ui-egui/src/areas.rs:578
 #: crates/ui-egui/src/lib.rs:8817
 #: crates/ui-egui/src/orbit/sweep_edit.rs:601
 #: crates/ui-egui/src/orbit/tools3d.rs:128
@@ -14847,11 +14840,11 @@ msgstr "線顏色"
 msgid "Line dash"
 msgstr "線型虛實"
 
-#: crates/ui-egui/src/areas.rs:490
+#: crates/ui-egui/src/areas.rs:493
 msgid "Line on"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:482
+#: crates/ui-egui/src/areas.rs:485
 msgid "Line on:"
 msgstr ""
 
@@ -15020,7 +15013,7 @@ msgid "Listening on 127.0.0.1, port {}: agents connect with bimcraft-cli mcp --c
 msgstr "正在監聽 127.0.0.1，連接埠 {}：智能體使用 bimcraft-cli mcp --connect {} 連接"
 
 #: crates/core/src/areas.rs:164
-#: crates/ui-egui/src/areas.rs:212
+#: crates/ui-egui/src/areas.rs:215
 msgid "Livable"
 msgstr ""
 
@@ -16844,7 +16837,7 @@ msgstr "未封閉"
 #: crates/core/src/model.rs:2763
 #: crates/ui-egui/src/adaptive_editor.rs:672
 #: crates/ui-egui/src/adaptive_editor.rs:811
-#: crates/ui-egui/src/areas.rs:670
+#: crates/ui-egui/src/areas.rs:673
 #: crates/ui-egui/src/cad.rs:89
 #: crates/ui-egui/src/clouds.rs:108
 #: crates/ui-egui/src/codes.rs:975
@@ -16910,12 +16903,12 @@ msgstr ""
 msgid "Name the code first"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:676
+#: crates/ui-egui/src/areas.rs:679
 msgid "Name {}"
 msgstr ""
 
 #: crates/ui-egui/src/adaptive_editor.rs:726
-#: crates/ui-egui/src/areas.rs:506
+#: crates/ui-egui/src/areas.rs:509
 #: crates/ui-egui/src/editor/types_dialog.rs:515
 #: crates/ui-egui/src/editor/types_dialog.rs:632
 #: crates/ui-egui/src/editor/work_plane.rs:212
@@ -17129,7 +17122,7 @@ msgstr ""
 msgid "New Style"
 msgstr "新建樣式"
 
-#: crates/ui-egui/src/areas.rs:688
+#: crates/ui-egui/src/areas.rs:691
 #: crates/ui-egui/src/browser.rs:1856
 #: crates/ui-egui/src/editor/types_dialog.rs:247
 #: crates/ui-rune/src/family/dialogs/types.rs:244
@@ -17283,7 +17276,7 @@ msgstr "沒有類別叫這個名稱。"
 msgid "No channel declared"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:370
+#: crates/ui-egui/src/areas.rs:373
 msgid "No closed loop of area lines here"
 msgstr ""
 
@@ -18006,9 +17999,9 @@ msgid "Numerical"
 msgstr ""
 
 #: crates/ui-egui/src/adaptive_editor.rs:767
-#: crates/ui-egui/src/areas.rs:459
-#: crates/ui-egui/src/areas.rs:597
-#: crates/ui-egui/src/areas.rs:694
+#: crates/ui-egui/src/areas.rs:462
+#: crates/ui-egui/src/areas.rs:600
+#: crates/ui-egui/src/areas.rs:697
 #: crates/ui-egui/src/background.rs:333
 #: crates/ui-egui/src/background_grid.rs:113
 #: crates/ui-egui/src/cad.rs:141
@@ -18256,7 +18249,7 @@ msgstr ""
 msgid "Offset from Surface:"
 msgstr "距表面的偏移："
 
-#: crates/ui-egui/src/areas.rs:233
+#: crates/ui-egui/src/areas.rs:236
 msgid "Offset isn't a length: {}"
 msgstr ""
 
@@ -18265,7 +18258,7 @@ msgstr ""
 msgid "Offset takes reference planes and reference lines: edit a form's sketch to offset its lines."
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:492
+#: crates/ui-egui/src/areas.rs:495
 #: crates/ui-egui/src/draw.rs:414
 #: crates/ui-egui/src/editor/modify.rs:531
 #: crates/ui-egui/src/lib.rs:8582
@@ -19579,7 +19572,7 @@ msgstr "拾取路徑：拾取參照平面、參照線或形狀的邊：沿其繪
 msgid "Pick Point and Specify"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:167
+#: crates/ui-egui/src/areas.rs:170
 #: crates/ui-egui/src/draw.rs:382
 msgid "Pick Walls"
 msgstr "拾取牆"
@@ -19596,7 +19589,7 @@ msgstr ""
 msgid "Pick Walls: a boundary line on the wall's finish face under the pointer."
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:165
+#: crates/ui-egui/src/areas.rs:168
 msgid "Pick Walls: an area line along the side of each wall clicked; Space turns it to the other side, Tab takes the walls joined to it too"
 msgstr ""
 
@@ -26940,6 +26933,10 @@ msgstr ""
 msgid "Take this plant out of the mix"
 msgstr ""
 
+#: crates/ui-egui/src/properties.rs:285
+msgid "Taken From Wall"
+msgstr ""
+
 #: crates/ui-egui/src/purge.rs:57
 #: crates/ui-rune/src/discipline/purge.rs:58
 msgid "Takes out what nothing in the project uses. Each category keeps a type; Undo brings it back."
@@ -27354,7 +27351,7 @@ msgstr ""
 msgid "That symbol is gone."
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:244
+#: crates/ui-egui/src/areas.rs:247
 msgid "That wall already has its line there."
 msgstr ""
 
@@ -27915,7 +27912,7 @@ msgstr "這些線以紅色顯示。"
 msgid "The lines don't meet: they're parallel, or an arc's circle misses the other."
 msgstr "兩條線不相交：它們平行，或圓弧所在的圓與另一條線不相交。"
 
-#: crates/ui-egui/src/areas.rs:310
+#: crates/ui-egui/src/areas.rs:313
 msgid "The lines round {} don't close yet, so it has no square footage."
 msgstr ""
 
@@ -28252,7 +28249,7 @@ msgstr ""
 msgid "The project measures room areas at {}; this code at {}."
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:546
+#: crates/ui-egui/src/areas.rs:549
 msgid "The project needs a level and an area set before it can have an area plan."
 msgstr ""
 
@@ -28651,7 +28648,7 @@ msgstr ""
 msgid "The wall's profile is sketched in a view that looks at it. Pick one to open:"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:640
+#: crates/ui-egui/src/areas.rs:643
 msgid "The walls of this level don't close round the building, so no lines were drawn: pick walls or draw them."
 msgstr ""
 
@@ -29038,7 +29035,7 @@ msgstr ""
 msgid "This kind of entry is not deleted here"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:590
+#: crates/ui-egui/src/areas.rs:593
 msgid "This level has one already: OK opens it."
 msgstr ""
 
@@ -29587,12 +29584,12 @@ msgid "Total"
 msgstr "總計"
 
 #: crates/core/src/schedule.rs:981
-#: crates/ui-egui/src/areas.rs:671
+#: crates/ui-egui/src/areas.rs:674
 #: crates/ui-egui/src/properties.rs:280
 msgid "Total Group"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:678
+#: crates/ui-egui/src/areas.rs:681
 msgid "Total Group {}"
 msgstr ""
 
@@ -29874,7 +29871,7 @@ msgstr ""
 msgid "Two Studs"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:727
+#: crates/ui-egui/src/areas.rs:730
 msgid "Two area types are called {}."
 msgstr ""
 
@@ -29894,7 +29891,7 @@ msgstr ""
 #: crates/core/src/model.rs:2764
 #: crates/core/src/takeoff.rs:318
 #: crates/ui-egui/src/adaptive_editor.rs:731
-#: crates/ui-egui/src/areas.rs:534
+#: crates/ui-egui/src/areas.rs:537
 #: crates/ui-egui/src/editor/dimensions.rs:1145
 #: crates/ui-egui/src/editor/edit_label.rs:426
 #: crates/ui-egui/src/editor/nested.rs:280
@@ -30015,7 +30012,7 @@ msgstr ""
 msgid "Type or paste an ID, a GUID or an IFC GlobalId."
 msgstr "輸入或貼上 ID、GUID 或 IFC GlobalId。"
 
-#: crates/ui-egui/src/areas.rs:293
+#: crates/ui-egui/src/areas.rs:296
 msgid "Type the area's name on the Options Bar first, such as MAIN LEVEL."
 msgstr ""
 
@@ -30081,7 +30078,7 @@ msgstr ""
 msgid "Type {}"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:525
+#: crates/ui-egui/src/areas.rs:528
 #: crates/ui-egui/src/notes.rs:458
 #: crates/ui-egui/src/plants.rs:693
 #: crates/ui-egui/src/typeprops.rs:85
@@ -30609,8 +30606,8 @@ msgstr ""
 msgid "Used by: {}"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:511
-#: crates/ui-egui/src/areas.rs:519
+#: crates/ui-egui/src/areas.rs:514
+#: crates/ui-egui/src/areas.rs:522
 msgid "Used names"
 msgstr ""
 
@@ -31835,7 +31832,7 @@ msgstr "導線數"
 msgid "Without the code: the host lets you in"
 msgstr "無需代碼：由主機讓你進入"
 
-#: crates/ui-egui/src/areas.rs:449
+#: crates/ui-egui/src/areas.rs:452
 msgid "Without this line these areas are one. Which one stays?"
 msgstr ""
 
@@ -33276,7 +33273,7 @@ msgstr ""
 msgid "start"
 msgstr "起點"
 
-#: crates/ui-egui/src/areas.rs:507
+#: crates/ui-egui/src/areas.rs:510
 msgid "such as MAIN LEVEL"
 msgstr ""
 
@@ -33954,7 +33951,7 @@ msgstr ""
 msgid "{} is a sweep: its profile would face the wrong way, so it isn't mirrored or turned over."
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:308
+#: crates/ui-egui/src/areas.rs:311
 msgid "{} is already in this loop, so {} has no square footage: draw a line between them, or delete one."
 msgstr ""
 
@@ -33971,7 +33968,7 @@ msgstr ""
 msgid "{} is editing this: it is theirs for the moment"
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:382
+#: crates/ui-egui/src/areas.rs:385
 msgid "{} is here already"
 msgstr ""
 
@@ -34114,7 +34111,7 @@ msgstr "{} 第 {} 條線：{}"
 msgid "{} line(s) on the clipboard."
 msgstr ""
 
-#: crates/ui-egui/src/areas.rs:246
+#: crates/ui-egui/src/areas.rs:249
 msgid "{} lines brought back to their walls."
 msgstr ""
 
@@ -34753,7 +34750,7 @@ msgstr "{}：在3D視圖中它立於水平面上（樓板頂面、平屋頂或�
 msgid "{}: in the 3D view its points go on a level face (the top of a floor, a column, a flat roof or a level): point at one"
 msgstr "{}：在3D視圖中其各點位於水平面上（樓板頂面、柱頂、平屋頂或標高）：請指向其中之一"
 
-#: crates/ui-egui/src/areas.rs:364
+#: crates/ui-egui/src/areas.rs:367
 msgid "{}: no stud layer, so at the finish"
 msgstr ""
 
@@ -46009,4 +46006,7 @@ msgstr "上"
 #~ msgstr ""
 #: crates/ui-egui/src/orbit/sweep_edit.rs:456
 #~ msgid "Return Options"
+#~ msgstr ""
+#: crates/ui-egui/src/properties.rs:285
+#~ msgid "Follows Wall"
 #~ msgstr ""

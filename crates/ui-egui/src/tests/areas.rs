@@ -386,6 +386,11 @@ fn the_area_tools_in_every_look() {
             let mut h = start(HOUSE);
             h.ctx.set_theme(if dark { egui::ThemePreference::Dark } else { egui::ThemePreference::Light });
             h.state_mut().light_canvas = light_canvas;
+            // The Architecture tab as a 1280 window has it, before the wide one the rest are taken in.
+            h.set_size(vec2(1280.0, 800.0));
+            h.run();
+            h.run();
+            h.render().unwrap().save(std::path::Path::new(&folder).join(format!("{layout}-{name}-0-narrow.png"))).unwrap();
             h.set_size(vec2(1600.0, 900.0));
             h.run();
             let save = |h: &mut Harness<BimApp>, what: &str| {

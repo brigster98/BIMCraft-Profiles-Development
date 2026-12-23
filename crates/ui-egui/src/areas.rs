@@ -21,7 +21,7 @@ use crate::lang::{t, tf};
 use crate::popup::Modal;
 use crate::ribbon::panel;
 use crate::style::{canvas_pal, pal};
-use crate::{BimApp, Sheet, Status, Tool, big_button};
+use crate::{BimApp, Sheet, Status, Tool, big_button, stacked, stacked_button};
 
 /// The faces a line can take from a wall, as the Options Bar names them, from the outside in.
 const FACES: [(Face, &str); 5] = [
@@ -143,19 +143,22 @@ impl BimApp {
 
     /// The Room & Area panel's part for areas.
     pub(crate) fn area_buttons(&mut self, ui: &mut Ui) {
-        let tip = msg!("Area Plan: a plan of a level for measuring its square footage, with its own lines and areas");
-        if big_button(ui, Icon::AreaPlan, "Area Plan", self.areas.plan.is_some(), tip).clicked() {
-            self.open_area_plan(After::Nothing);
-        }
-        let drawing = self.drawing.area && matches!(self.tool, Tool::DetailLine(_) | Tool::AreaWalls);
-        let tip = msg!("Area Line: lines that bound areas, drawn with any shape or taken from walls");
-        if big_button(ui, Icon::AreaLine, "Area Line", drawing, tip).clicked() {
-            self.area_line_tool();
-        }
-        let tip = msg!("Area: name an area and click inside a loop of area lines");
-        if big_button(ui, Icon::Area, "Area", self.tool == Tool::Area, tip).clicked() {
-            self.area_tool();
-        }
+        // Three high beside Room, so the tab is one column wider for them and Datum keeps its place in a narrow window.
+        stacked(ui, |ui| {
+            let tip = msg!("Area Plan: a plan of a level for measuring its square footage, with its own lines and areas");
+            if stacked_button(ui, Icon::AreaPlan, "Area Plan", self.areas.plan.is_some(), tip).clicked() {
+                self.open_area_plan(After::Nothing);
+            }
+            let drawing = self.drawing.area && matches!(self.tool, Tool::DetailLine(_) | Tool::AreaWalls);
+            let tip = msg!("Area Line: lines that bound areas, drawn with any shape or taken from walls");
+            if stacked_button(ui, Icon::AreaLine, "Area Line", drawing, tip).clicked() {
+                self.area_line_tool();
+            }
+            let tip = msg!("Area: name an area and click inside a loop of area lines");
+            if stacked_button(ui, Icon::Area, "Area", self.tool == Tool::Area, tip).clicked() {
+                self.area_tool();
+            }
+        });
     }
 
     /// The contextual tab's panel of what area lines take from walls.
