@@ -13,6 +13,7 @@ use bimcraft_core::ids::Guid;
 use bimcraft_core::model::{Element, Id, Model};
 use bimcraft_core::walls::Face;
 use bimcraft_i18n::msg;
+use egui::text::{CCursor, CCursorRange};
 use egui::{Color32, ComboBox, Context, Id as UiId, Painter, Pos2, Role, Shape, Stroke, TextEdit, Ui, WidgetInfo, vec2};
 use serde_json::{Value, json};
 
@@ -51,8 +52,17 @@ pub(crate) struct AreaTools {
     pub(crate) types: Option<TypesBox>,
     /// What Delete was asked to take while it asks which areas keep their loops.
     pub(crate) joining: Option<Joining>,
+    /// The Name box takes the caret and selects what it holds: set when the Area tool starts and after each area.
+    name_focus: bool,
     /// The loops and walls under the pointer, kept for the model, level and set they were worked out of.
     look: std::cell::RefCell<Option<Kept>>,
+}
+
+impl AreaTools {
+    /// Whether one of the area tools' boxes is up, which has the keys while it is.
+    pub(crate) fn asking(&self) -> bool {
+        self.plan.is_some() || self.types.is_some() || self.joining.is_some()
+    }
 }
 
 struct Kept {
@@ -168,7 +178,7 @@ impl BimApp {
                 self.tool = Tool::AreaWalls;
             }
             let tip = msg!(
-                "All Exterior Walls: area lines round the whole building in one click; again after walls move, it brings their lines along"
+                "All Exterior Walls: area lines round the whole building in one click; again after walls move, it brings their lines along, and puts back wall lines that were trimmed or split"
             );
             if big_button(ui, Icon::ExteriorWalls, "All Exterior Walls", false, tip).clicked() {
                 self.area_exterior();
@@ -200,6 +210,7 @@ impl BimApp {
             self.types.insert("area", first);
         }
         self.set_tool(Tool::Area);
+        self.areas.name_focus = true;
     }
 
     /// The type a set's first area is offered: the one its areas have most lately, else Livable's place, the first by name.
@@ -243,7 +254,10 @@ impl BimApp {
         let text = if n("already_there") > 0 && n("ids") == 0 && n("refreshed") == 0 {
             t("That wall already has its line there.").to_string()
         } else if n("refreshed") > 0 {
-            tf("{} lines brought back to their walls.", &[&n("refreshed").to_string()])
+            match n("refreshed") {
+                1 => t("1 line brought back to its wall.").to_string(),
+                many => tf("{} lines brought back to their walls.", &[&many.to_string()]),
+            }
         } else {
             r["warnings"].as_array().and_then(|w| w.first()).and_then(Value::as_str).unwrap_or_default().to_string()
         };
@@ -299,6 +313,7 @@ impl BimApp {
             p["type"] = json!(ty);
         }
         let Some(r) = self.run("area", p) else { return };
+        self.areas.name_focus = true;
         let text = if let Some(other) = r["shares_loop_with"].as_u64() {
             let m = &self.session.model;
             let there = match m.elements.get(other) {
@@ -467,7 +482,7 @@ impl BimApp {
         if cancel || r.should_close() {
             return;
         }
-        if !ok {
+        if !ok && !ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
             self.areas.joining = Some(d);
             return;
         }
@@ -507,8 +522,18 @@ impl BimApp {
         let model = Arc::clone(&self.session.model);
         let used = areas::names(&model, &set);
         let l = ui.label(t("Name:"));
-        let r = ui.add(TextEdit::singleline(&mut self.areas.name).desired_width(170.0).hint_text(t("such as MAIN LEVEL")));
+        let id = UiId::unique("area-name");
+        let r = ui.add(TextEdit::singleline(&mut self.areas.name).id(id).desired_width(170.0).hint_text(t("such as MAIN LEVEL")));
         let r = r.labelled_by(l.id);
+        // The name is typed first, and the next one straight after an area is placed: over the last, which is selected.
+        if std::mem::take(&mut self.areas.name_focus) {
+            r.request_focus();
+            if let Some(mut state) = TextEdit::load_state(ui.ctx(), id) {
+                let end = CCursor::new(self.areas.name.chars().count());
+                state.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(0), end)));
+                state.store(ui.ctx(), id);
+            }
+        }
         let mut named = r.changed();
         if !used.is_empty() {
             let c = ComboBox::from_id_salt("area-names").selected_text(t("Used names")).width(120.0).show_ui(ui, |ui| {

@@ -411,6 +411,75 @@ fn a_narrow_window_hands_the_area_tools_over_and_keeps_every_other_tool_in_its_p
 }
 
 #[test]
+fn the_area_plan_box_has_the_keys_while_it_is_up() {
+    let mut h = house();
+    press(&mut h, "Area Plan");
+    // Letters start no tool behind the box, and Esc closes the box and makes nothing.
+    shortcut(&mut h, "WA");
+    assert_eq!((&h.state().tool, h.state().areas.plan.is_some()), (&Tool::Modify, true));
+    key(&mut h, Key::Escape);
+    assert!(h.state().areas.plan.is_none() && h.state().area_set().is_none());
+    // Enter is its OK.
+    press(&mut h, "Area Plan");
+    key(&mut h, Key::Enter);
+    assert!(h.state().areas.plan.is_none() && h.state().area_set().is_some(), "{}", h.state().status.text);
+}
+
+#[test]
+fn the_box_that_asks_which_area_stays_has_the_keys_too() {
+    let (mut h, line, main, garage) = divided();
+    h.state_mut().selection = vec![line];
+    h.state_mut().delete_elements(vec![line]);
+    h.run();
+    shortcut(&mut h, "WA");
+    assert_eq!((&h.state().tool, h.state().areas.joining.is_some()), (&Tool::Modify, true));
+    key(&mut h, Key::Escape);
+    assert!(h.state().areas.joining.is_none());
+    let m = &h.state().session.model;
+    assert!([line, main, garage].iter().all(|id| m.elements.get(*id).is_some()), "Esc deletes nothing");
+}
+
+#[test]
+fn the_area_tools_name_box_takes_what_is_typed_from_the_start_and_after_each_area() {
+    let mut h = planned();
+    press(&mut h, "Area");
+    // Typed with no click in the box: letters are the name, not two-letter shortcuts (MA is Match Properties).
+    let typing = |h: &mut Harness<BimApp>, word: &str| {
+        shortcut(h, word);
+        h.event(egui::Event::Text(word.into()));
+        h.run();
+    };
+    typing(&mut h, "MAIN");
+    assert_eq!((h.state().areas.name.as_str(), &h.state().tool), ("MAIN", &Tool::Area), "{}", h.state().status.text);
+    let at = on(&h, 3000.0, 4000.0);
+    click_at(&mut h, at);
+    assert_eq!(areas(&h).len(), 1, "{}", h.state().status.text);
+    // The next name goes over the last, which is selected.
+    typing(&mut h, "WA");
+    assert_eq!((h.state().areas.name.as_str(), &h.state().tool), ("WA", &Tool::Area));
+}
+
+#[test]
+fn on_an_area_plan_a_click_on_a_walls_line_picks_the_line_and_space_never_flips_a_wall() {
+    let (mut h, line, _, _) = divided();
+    let x = middle_x(&h, line);
+    click(&mut h, P2(x, 3000.0));
+    assert_eq!(h.state().selection, vec![line], "the line, before the area round it and the wall under it");
+    // Tab still reaches the wall; Space leaves it as it stands.
+    let wall = {
+        let m = &h.state().session.model;
+        m.elements.iter().find_map(|(id, e)| matches!(e, Element::Wall(w) if w.start.0 == 6000.0 && w.end.0 == 6000.0).then_some(*id))
+    };
+    let wall = wall.unwrap();
+    let before = field(&h, wall, "flip");
+    let steps = h.state().session.history().len();
+    h.state_mut().selection = vec![wall];
+    h.run();
+    key(&mut h, Key::Space);
+    assert_eq!((field(&h, wall, "flip"), h.state().session.history().len()), (before, steps));
+}
+
+#[test]
 fn area_plans_have_their_own_group_in_the_project_browser() {
     let h = planned();
     assert!(h.query_by_label_contains("Area Plans (Gross Building)").is_some());

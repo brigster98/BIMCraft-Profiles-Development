@@ -3698,6 +3698,7 @@ impl BimApp {
             || self.work_plane.as_ref().is_some_and(|d| d.picking.is_none())
             || self.ids_of_selection.is_some()
             || self.selection_filter.is_some()
+            || self.areas.asking()
             || self.settings_page.is_some()
             // New Project's popup takes the keys while it's up: Enter is its default button (Empty Project), and Esc
             // closes it rather than the tool behind it.
@@ -4041,7 +4042,7 @@ impl BimApp {
         let plain_space =
             |e: &Event| matches!(e, Event::Key { key: Key::Space, pressed: true, repeat: false, modifiers: Modifiers::NONE, .. });
         // Space on a component or a column taken up again, dragged or alone in the selection: a quarter turn, as Revit's.
-        if ctx.input(|i| i.events.iter().any(plain_space)) && self.space_turn() {
+        if ctx.input(|i| i.events.iter().any(plain_space)) && self.area_set().is_none() && self.space_turn() {
             pressed(Modifiers::NONE, Key::Space);
         }
         if matches!(self.tool, Tool::Door | Tool::Window | Tool::Modify)
@@ -4919,9 +4920,12 @@ impl BimApp {
     /// The selected elements Space and Flip turn over: walls, stairs, and doors and windows whose type flips.
     fn flippable(&self) -> Vec<Id> {
         let m = &self.session.model;
+        // An area plan measures the building and never changes it: Space there turns area lines only.
+        let building = self.area_set().is_none();
         self.selection
             .iter()
             .copied()
+            .filter(|id| matches!(m.elements.get(*id), Some(Element::AreaLine(_))) || building)
             .filter(|id| {
                 m.wall(*id).is_some()
                     || matches!(m.elements.get(*id), Some(Element::Stair(_) | Element::Ramp(_)))
@@ -7893,13 +7897,10 @@ impl BimApp {
         // The Wall tool's and the Detail Line tool's Draw panels: lines, rectangles, polygons, circles, arcs and the rest.
         match self.tool {
             Tool::Wall(_) => self.draw_panel(ui, draw::Target::Wall),
-            Tool::DetailLine(_) if self.drawing.area => {
-                self.draw_panel(ui, draw::Target::Detail);
+            // From Walls first: it is the main way to lay area lines, and the Tools palette lists it above Draw's long list.
+            Tool::DetailLine(_) | Tool::AreaWalls if self.drawing.area || self.tool == Tool::AreaWalls => {
                 self.area_walls_panel(ui);
-            }
-            Tool::AreaWalls => {
                 self.draw_panel(ui, draw::Target::Detail);
-                self.area_walls_panel(ui);
             }
             Tool::DetailLine(_) => self.draw_panel(ui, draw::Target::Detail),
             _ => {}

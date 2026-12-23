@@ -2670,6 +2670,15 @@ impl BimApp {
                 {
                     under.push(ground);
                 }
+                // On an area plan what it is for comes first: a line lying on a wall's face before the area round it, and
+                // both before the wall, which Tab still reaches.
+                if matches!(self.sheet, Sheet::Plan(_)) && bimcraft_core::areas::set_shown(&model, model.guid(key)).is_some() {
+                    under.sort_by_key(|id| match model.elements.get(*id) {
+                        Some(Element::AreaLine(_)) => 0,
+                        Some(Element::Area(_)) => 1,
+                        _ => 2,
+                    });
+                }
                 under
             }
             (Tool::CutGeometry { uncut, target: None }, Some(q)) => cut_targets(q, *uncut),

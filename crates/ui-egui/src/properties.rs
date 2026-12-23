@@ -2758,6 +2758,8 @@ impl BimApp {
             ([], Tool::Grid(_), _) => Subject::New("grid"),
             ([], Tool::Dimension(..) | Tool::Angular(_) | Tool::Round(..), _) => Subject::New("dimension"),
             ([], Tool::Text, _) => Subject::New("text"),
+            ([], Tool::AreaWalls, _) => Subject::New("arealine"),
+            ([], Tool::DetailLine(_), _) if self.drawing.area => Subject::New("arealine"),
             ([], Tool::DetailLine(_), _) => Subject::New("line"),
             ([], Tool::Spot | Tool::SpotSlope, _) => Subject::New("spot"),
             ([], Tool::SpotCoordinate(_), _) => Subject::New("spotcoordinate"),

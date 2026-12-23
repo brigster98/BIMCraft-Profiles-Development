@@ -112,6 +112,11 @@ The tools are `crates/ui-egui/src/areas.rs`, on Architecture > Room & Area; the 
   filled in the type's colour with its square footage beside the pointer, before the click.
 - **Area Types** (the Options Bar's button, or Edit Type on an area) lists a set's types with their colours and total groups;
   OK is one step to undo.
+- **Keys**: the Area Plan, Area Types and which-area-stays boxes have the keys while they are up (`AreaTools::asking` in
+  `BimApp::keys_taken`): Enter is OK, Esc closes, a letter starts no tool behind them. The Area tool's Name box has the caret
+  when the tool starts and after each area, with the last name selected.
+- **Picking** on an area plan takes a line before the area round it and both before the wall under them (Tab reaches the
+  wall). Space there turns area lines only: an area plan never changes the building.
 - **Editing**: Trim, Split, Offset, Fillet Arc and the grips take area lines as they take detail lines (`draw::drafted`). Space on a
   selected line of a wall turns it to the wall's other side. Dragging an area moves its label and leaves the area in its loop.
 - **What is wrong is marked** (`area_marks`): a dashed red line where the loop round an open area is broken, always; and, with an
