@@ -882,7 +882,7 @@ msgstr "Symbol se kreslí jen v půdorysu: mění se jen jeho úrovně detailu"
 msgid "A table of your own: code, name, #rrggbb"
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:213
+#: crates/ui-egui/src/tagtypes.rs:227
 msgid "A tag type for each common kind, the default of kinds that have none."
 msgstr ""
 
@@ -1221,7 +1221,7 @@ msgid "Add Option"
 msgstr "Přidat variantu"
 
 #: crates/ui-egui/src/materials.rs:823
-#: crates/ui-egui/src/tagtypes.rs:144
+#: crates/ui-egui/src/tagtypes.rs:158
 msgid "Add Parameter"
 msgstr "Přidat parametr"
 
@@ -2469,7 +2469,7 @@ msgid "Arrow Filled"
 msgstr ""
 
 #: crates/ui-egui/src/spots.rs:287
-#: crates/ui-egui/src/tagtypes.rs:300
+#: crates/ui-egui/src/tagtypes.rs:314
 msgid "Arrowhead Size"
 msgstr ""
 
@@ -3441,8 +3441,6 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/edit_label.rs:455
 #: crates/ui-egui/src/editor/edit_label.rs:492
-#: crates/ui-egui/src/tagtypes.rs:121
-#: crates/ui-egui/src/tagtypes.rs:122
 msgid "Break"
 msgstr ""
 
@@ -3944,7 +3942,7 @@ msgstr "Kamera: klikněte na místo, kde stojí její oko, a potom na to, na co 
 #: crates/ui-egui/src/stairdisplay.rs:135
 #: crates/ui-egui/src/standards.rs:879
 #: crates/ui-egui/src/standards.rs:935
-#: crates/ui-egui/src/tagtypes.rs:216
+#: crates/ui-egui/src/tagtypes.rs:230
 #: crates/ui-egui/src/takeoff.rs:96
 #: crates/ui-egui/src/templates.rs:763
 #: crates/ui-egui/src/texttypes.rs:433
@@ -7753,7 +7751,7 @@ msgstr ""
 msgid "Default Units"
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:269
+#: crates/ui-egui/src/tagtypes.rs:283
 msgid "Default for {}"
 msgstr ""
 
@@ -8982,7 +8980,7 @@ msgstr ""
 msgid "Drawing the preview…"
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:271
+#: crates/ui-egui/src/tagtypes.rs:285
 msgid "Drawing's lettering"
 msgstr ""
 
@@ -10034,7 +10032,7 @@ msgstr "Každý pohled je na výkresu."
 msgid "Every view of the print set, a page each"
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:183
+#: crates/ui-egui/src/tagtypes.rs:197
 msgid "Everything in this view has a tag"
 msgstr ""
 
@@ -11886,7 +11884,7 @@ msgstr ""
 msgid "Gap at the top"
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:288
+#: crates/ui-egui/src/tagtypes.rs:302
 msgid "Gap on Paper"
 msgstr ""
 
@@ -12692,7 +12690,7 @@ msgstr ""
 #: crates/ui-egui/src/materials.rs:48
 #: crates/ui-egui/src/orbit/sweep_edit.rs:451
 #: crates/ui-egui/src/orbit/sweeps.rs:167
-#: crates/ui-egui/src/tagtypes.rs:291
+#: crates/ui-egui/src/tagtypes.rs:305
 #: crates/ui-rune/src/discipline/curtain.rs:79
 msgid "Horizontal"
 msgstr "Vodorovná"
@@ -14331,7 +14329,7 @@ msgstr "Rozvržení"
 #: crates/ui-egui/src/lib.rs:8692
 #: crates/ui-egui/src/lib.rs:8726
 #: crates/ui-egui/src/properties.rs:432
-#: crates/ui-egui/src/tagtypes.rs:296
+#: crates/ui-egui/src/tagtypes.rs:310
 #: crates/ui-rune/src/props/table.rs:185
 msgid "Leader"
 msgstr "Odkaz"
@@ -15008,7 +15006,7 @@ msgstr ""
 msgid "Load Parameters"
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:212
+#: crates/ui-egui/src/tagtypes.rs:226
 msgid "Load Starter Types"
 msgstr ""
 
@@ -16175,7 +16173,7 @@ msgstr "Režim"
 #: crates/ui-egui/src/fillpatterns.rs:548
 #: crates/ui-egui/src/lib.rs:8681
 #: crates/ui-egui/src/stairtype.rs:292
-#: crates/ui-egui/src/tagtypes.rs:293
+#: crates/ui-egui/src/tagtypes.rs:307
 #: crates/ui-rune/src/discipline/framing_system.rs:272
 #: crates/ui-rune/src/discipline/stairtype.rs:439
 #: crates/ui-rune/src/ui/assistant/page.rs:192
@@ -16616,8 +16614,8 @@ msgstr ""
 #: crates/ui-egui/src/editor/types_dialog.rs:487
 #: crates/ui-egui/src/project_templates.rs:332
 #: crates/ui-egui/src/properties.rs:7317
-#: crates/ui-egui/src/tagtypes.rs:131
-#: crates/ui-egui/src/tagtypes.rs:132
+#: crates/ui-egui/src/tagtypes.rs:145
+#: crates/ui-egui/src/tagtypes.rs:146
 #: crates/ui-rune/src/family/dialogs/types.rs:293
 #: crates/ui-rune/src/ui/family/panel/browser.rs:59
 msgid "Move Up"
@@ -17116,6 +17114,12 @@ msgstr "Nová z tohoto pohledu…"
 msgid "New length:"
 msgstr ""
 
+#: crates/ui-egui/src/tagtypes.rs:112
+#: crates/ui-egui/src/tagtypes.rs:135
+#: crates/ui-egui/src/tagtypes.rs:136
+msgid "New line after"
+msgstr ""
+
 #: crates/ui-egui/src/sketch.rs:695
 #: crates/ui-rune/src/family/sketch/finish.rs:25
 msgid "New line {}"
@@ -17200,7 +17204,7 @@ msgid "No Clip"
 msgstr "Bez oříznutí"
 
 #: crates/ui-egui/src/properties.rs:3677
-#: crates/ui-egui/src/tagtypes.rs:202
+#: crates/ui-egui/src/tagtypes.rs:216
 msgid "No Type"
 msgstr ""
 
@@ -18003,7 +18007,7 @@ msgstr ""
 #: crates/ui-egui/src/site/toposurface.rs:178
 #: crates/ui-egui/src/stairdisplay.rs:137
 #: crates/ui-egui/src/standards.rs:936
-#: crates/ui-egui/src/tagtypes.rs:217
+#: crates/ui-egui/src/tagtypes.rs:231
 #: crates/ui-egui/src/takeoff.rs:97
 #: crates/ui-egui/src/templates.rs:764
 #: crates/ui-egui/src/texttypes.rs:434
@@ -18642,7 +18646,7 @@ msgstr ""
 msgid "Orientation"
 msgstr "Orientace"
 
-#: crates/ui-egui/src/tagtypes.rs:295
+#: crates/ui-egui/src/tagtypes.rs:309
 msgid "Orientation of New Tags"
 msgstr ""
 
@@ -19008,7 +19012,7 @@ msgstr ""
 #: crates/ui-egui/src/parameters.rs:1531
 #: crates/ui-egui/src/parameters.rs:1980
 #: crates/ui-egui/src/site/landscape.rs:680
-#: crates/ui-egui/src/tagtypes.rs:119
+#: crates/ui-egui/src/tagtypes.rs:133
 #: crates/ui-egui/src/templates.rs:580
 #: crates/ui-egui/src/typeprops.rs:166
 #: crates/ui-rune/src/family/dialogs/types.rs:255
@@ -20810,7 +20814,7 @@ msgstr ""
 #: crates/ui-egui/src/properties.rs:712
 #: crates/ui-egui/src/properties.rs:5828
 #: crates/ui-egui/src/railingtype.rs:315
-#: crates/ui-egui/src/tagtypes.rs:284
+#: crates/ui-egui/src/tagtypes.rs:298
 #: crates/ui-egui/src/underlay.rs:439
 #: crates/ui-rune/src/discipline/underlayset.rs:153
 #: crates/ui-rune/src/props/table.rs:416
@@ -20971,7 +20975,7 @@ msgstr ""
 #: crates/ui-egui/src/sectiontypes.rs:80
 #: crates/ui-egui/src/standards.rs:700
 #: crates/ui-egui/src/standards.rs:727
-#: crates/ui-egui/src/tagtypes.rs:267
+#: crates/ui-egui/src/tagtypes.rs:281
 #: crates/ui-rune/src/discipline/patternlines.rs:135
 msgid "Preview"
 msgstr "Náhled"
@@ -22271,8 +22275,8 @@ msgstr "Odebrat pomalování"
 msgid "Remove Paint: take the paint off the face you click in the 3D view"
 msgstr "Odebrat pomalování: odstraní materiál z plochy, na kterou kliknete ve 3D pohledu"
 
-#: crates/ui-egui/src/tagtypes.rs:126
-#: crates/ui-egui/src/tagtypes.rs:127
+#: crates/ui-egui/src/tagtypes.rs:140
+#: crates/ui-egui/src/tagtypes.rs:141
 msgid "Remove Parameter"
 msgstr ""
 
@@ -24541,7 +24545,7 @@ msgstr "Šachtový otvor: klikněte na dva protilehlé rohy; protne podlahy, pod
 #: crates/ui-egui/src/railingtype.rs:356
 #: crates/ui-egui/src/railingtype.rs:452
 #: crates/ui-egui/src/steel.rs:191
-#: crates/ui-egui/src/tagtypes.rs:278
+#: crates/ui-egui/src/tagtypes.rs:292
 msgid "Shape"
 msgstr "Tvar"
 
@@ -26728,7 +26732,7 @@ msgstr "Systém"
 #: crates/ui-egui/src/sectiontypes.rs:205
 #: crates/ui-egui/src/sectiontypes.rs:338
 #: crates/ui-egui/src/spots.rs:137
-#: crates/ui-egui/src/tagtypes.rs:258
+#: crates/ui-egui/src/tagtypes.rs:272
 msgid "System Family: {}"
 msgstr "Systémová rodina: {}"
 
@@ -26832,7 +26836,7 @@ msgid "Tag"
 msgstr "Popiska"
 
 #: crates/ui-egui/src/lib.rs:7089
-#: crates/ui-egui/src/tagtypes.rs:194
+#: crates/ui-egui/src/tagtypes.rs:208
 msgid "Tag All"
 msgstr "Popsat vše"
 
@@ -27105,7 +27109,7 @@ msgstr "Velikost textu"
 
 #: crates/ui-egui/src/properties.rs:7472
 #: crates/ui-egui/src/properties.rs:8495
-#: crates/ui-egui/src/tagtypes.rs:274
+#: crates/ui-egui/src/tagtypes.rs:288
 msgid "Text Type"
 msgstr ""
 
@@ -27923,7 +27927,7 @@ msgstr ""
 msgid "The new version takes effect at the next start. The old folder is kept as a backup."
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:123
+#: crates/ui-egui/src/tagtypes.rs:137
 msgid "The next parameter starts a new line."
 msgstr ""
 
@@ -29573,7 +29577,7 @@ msgstr "Průhlednost"
 msgid "Transparent"
 msgstr "Průhledné"
 
-#: crates/ui-egui/src/tagtypes.rs:281
+#: crates/ui-egui/src/tagtypes.rs:295
 msgid "Transparent Background"
 msgstr ""
 
@@ -29859,7 +29863,7 @@ msgstr "Parametry typu"
 #: crates/ui-egui/src/sectiontypes.rs:192
 #: crates/ui-egui/src/sectiontypes.rs:326
 #: crates/ui-egui/src/spots.rs:132
-#: crates/ui-egui/src/tagtypes.rs:256
+#: crates/ui-egui/src/tagtypes.rs:270
 #: crates/ui-rune/src/finder.rs:169
 #: crates/ui-rune/src/ui/types.rs:264
 msgid "Type Properties"
@@ -30625,7 +30629,7 @@ msgstr ""
 #: crates/ui-egui/src/materials.rs:49
 #: crates/ui-egui/src/orbit/sweep_edit.rs:455
 #: crates/ui-egui/src/orbit/sweeps.rs:170
-#: crates/ui-egui/src/tagtypes.rs:292
+#: crates/ui-egui/src/tagtypes.rs:306
 #: crates/ui-rune/src/discipline/curtain.rs:78
 msgid "Vertical"
 msgstr "Svislá"
@@ -31337,7 +31341,7 @@ msgstr ""
 msgid "What each pen draws on paper, mm. The built-in numbers are read-only; a copy of the project's keeps its own."
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:196
+#: crates/ui-egui/src/tagtypes.rs:210
 msgid "What has no tag in this view yet. Each gets its kind's default tag type."
 msgstr ""
 
@@ -33544,8 +33548,8 @@ msgstr "Výkaz: {}"
 msgid "{} Settings"
 msgstr ""
 
-#: crates/ui-egui/src/tagtypes.rs:84
-#: crates/ui-egui/src/tagtypes.rs:258
+#: crates/ui-egui/src/tagtypes.rs:87
+#: crates/ui-egui/src/tagtypes.rs:272
 msgid "{} Tag"
 msgstr ""
 

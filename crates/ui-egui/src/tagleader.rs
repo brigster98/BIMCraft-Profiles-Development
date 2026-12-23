@@ -8,7 +8,7 @@ use egui::{Painter, PointerButton, Rect, Response, Stroke, StrokeKind, Ui, vec2}
 use serde_json::{Value, json};
 
 use crate::canvas::SNAP;
-use crate::style::{canvas_pal, pal};
+use crate::style::canvas_pal;
 use crate::{BimApp, Tool};
 
 /// How near a grip a press takes it, points.
@@ -152,15 +152,15 @@ impl BimApp {
             shown = render::tag_leader(&self.session.model, *view, &next, key).unwrap_or(line);
             for pair in shown.windows(2) {
                 if let &[a, b] = pair {
-                    p.line_segment([at(a), at(b)], Stroke::new(1.5, pal().accent));
+                    p.line_segment([at(a), at(b)], Stroke::new(1.5, canvas_pal().accent));
                 }
             }
         }
         for (part, q) in grips(&shown).into_iter().flatten() {
             let r = Rect::from_center_size(at(q), vec2(9.0, 9.0));
             let round = if part == Part::Bend { 4.5 } else { 1.0 };
-            p.rect_filled(r, round, if held == Some(part) { pal().accent } else { canvas_pal().surface });
-            p.rect_stroke(r, round, Stroke::new(1.5, pal().accent), StrokeKind::Middle);
+            p.rect_filled(r, round, if held == Some(part) { canvas_pal().accent } else { canvas_pal().surface });
+            p.rect_stroke(r, round, Stroke::new(1.5, canvas_pal().accent), StrokeKind::Middle);
         }
     }
 

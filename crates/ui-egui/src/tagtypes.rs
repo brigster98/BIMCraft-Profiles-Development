@@ -7,13 +7,16 @@ use bimcraft_core::rooms::Rooms;
 use bimcraft_core::spots::Arrowhead;
 use bimcraft_core::tag_types::{MAX_GAP, MAX_HEAD, TagBackground, TagLeader, TagPosition, TagShape, TagType, category_of, part};
 use bimcraft_i18n::msg;
-use egui::{Align, Checkbox, ComboBox, Context, DragValue, Id as UiId, Layout, Role, TextEdit, Ui, WidgetInfo, vec2};
+use egui::{Align, Checkbox, ComboBox, Context, DragValue, Id as UiId, Layout, Role, TextEdit, TextStyle, Ui, WidgetInfo, vec2};
 use serde_json::{Value, json};
 
 use crate::lang::{self, t, tf};
 use crate::popup::Modal;
 use crate::typeprops::{self, Head, Naming};
 use crate::{BimApp, Sheet, Status};
+
+/// How wide the drop-down of a part's parameter is.
+const PARAMETER_WIDTH: f32 = 150.0;
 
 /// One tag type's values, and the tags it opened for, which OK puts on the type shown.
 #[derive(Clone, Debug, PartialEq)]
@@ -103,23 +106,34 @@ fn parts_rows(ui: &mut Ui, parts: &mut Vec<LabelPart>, fields: &[String]) {
     for (k, p) in parts.iter_mut().enumerate() {
         let n = (k + 1).to_string();
         ui.horizontal(|ui| {
+            // The words before and after share what the row's other fields leave.
+            let after = ui
+                .painter()
+                .layout_no_wrap(t("New line after").into(), TextStyle::Button.resolve(ui.style()), egui::Color32::PLACEHOLDER)
+                .size()
+                .x;
+            let gaps = ui.spacing().item_spacing.x * 5.0 + ui.spacing().icon_width + ui.spacing().icon_spacing;
+            let wide = ((ui.available_width() - PARAMETER_WIDTH - after - 24.0 - gaps) / 2.0).clamp(72.0, 240.0);
             let words = |ui: &mut Ui, what: &str, typed: &mut String| {
                 let r = ui.add_sized(
-                    vec2(72.0, 22.0),
+                    vec2(wide, 22.0),
                     TextEdit::singleline(typed).hint_text(t(what)).id_salt(("tag-type-part", what.to_string(), k)),
                 );
                 r.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, format!("{} {n}", t(what))));
             };
             words(ui, "Prefix", &mut p.prefix);
-            let c = ComboBox::from_id_salt(("tag-type-parameter", k)).selected_text(p.parameter.as_str()).width(150.0).show_ui(ui, |ui| {
-                for f in fields {
-                    ui.selectable_value(&mut p.parameter, f.clone(), f);
-                }
-            });
+            let c = ComboBox::from_id_salt(("tag-type-parameter", k)).selected_text(p.parameter.as_str()).width(PARAMETER_WIDTH).show_ui(
+                ui,
+                |ui| {
+                    for f in fields {
+                        ui.selectable_value(&mut p.parameter, f.clone(), f);
+                    }
+                },
+            );
             c.response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, format!("{} {n}", t("Parameter"))));
             words(ui, "Suffix", &mut p.suffix);
-            let r = ui.add(Checkbox::new(&mut p.line_break, t("Break")));
-            r.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, p.line_break, format!("{} {n}", t("Break"))));
+            let r = ui.add(Checkbox::new(&mut p.line_break, t("New line after")));
+            r.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, p.line_break, format!("{} {n}", t("New line after"))));
             r.on_hover_text(t("The next parameter starts a new line."));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let r = ui.add_enabled(count > 1, egui::Button::new("×").min_size(vec2(24.0, 22.0)));

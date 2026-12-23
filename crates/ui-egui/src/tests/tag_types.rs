@@ -33,7 +33,7 @@ fn edit_type_on_a_tag_starts_a_type_and_the_type_selector_changes_it() {
     h.run();
     press(&mut h, "Edit Type");
     // A new type for doors that says the mark: its width added under it, with words of its own.
-    h.get_by_label("Break 1").click();
+    h.get_by_label("New line after 1").click();
     h.run();
     press(&mut h, "Add Parameter");
     h.get_by_label("Parameter 2").click();
