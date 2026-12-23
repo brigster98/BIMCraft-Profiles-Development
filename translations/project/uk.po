@@ -72,7 +72,7 @@ msgstr "Ботанічна назва"
 
 #: crates/core/src/tag_types.rs:67
 msgid "Box"
-msgstr ""
+msgstr "Прямокутник"
 
 #: crates/core/src/model.rs:7250
 msgid "Brick"
@@ -127,7 +127,7 @@ msgstr "Перевірив"
 
 #: crates/core/src/tag_types.rs:69
 msgid "Circle"
-msgstr ""
+msgstr "Коло"
 
 #: crates/core/src/panel_schedule.rs:268
 #: crates/core/src/panel_schedule.rs:276
@@ -548,7 +548,7 @@ msgstr "Висота"
 
 #: crates/core/src/tag_types.rs:68
 msgid "Hexagon"
-msgstr ""
+msgstr "Шестикутник"
 
 #: crates/core/src/lines.rs:182
 msgid "Hidden"
@@ -775,7 +775,7 @@ msgstr "Без відсікання"
 
 #: crates/core/src/tag_types.rs:66
 msgid "None"
-msgstr ""
+msgstr "Немає"
 
 #: crates/core/src/model.rs:3566
 msgid "North"
