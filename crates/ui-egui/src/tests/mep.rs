@@ -479,7 +479,9 @@ fn a_selected_run_of_the_mep_has_its_palette_and_edit_type_changes_its_round_sec
         key(&mut h, Key::Enter);
         assert_eq!(field(&h, a, "system"), json!("Esgoto"));
         // Edit Type: a round type says its diameter, not a depth; a rectangular one its width and its depth; and its roundness and
-        // material can change.
+        // material can change. The palette followed the typing down to System: back up to its head.
+        h.get_by_label("Edit Type").scroll_to_me();
+        h.run();
         press(&mut h, "Edit Type");
         let (size, depth) = if c.round { ("Diameter", "Depth") } else { ("Width", "Diameter") };
         assert!(h.query_by_label(size).is_some() && h.query_by_label(depth).is_none(), "{}", c.category);

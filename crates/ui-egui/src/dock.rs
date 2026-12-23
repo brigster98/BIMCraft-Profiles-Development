@@ -1037,10 +1037,16 @@ impl BimApp {
         let scroll = egui::ScrollArea::vertical().auto_shrink([false, false]).min_scrolled_height(0.0).max_width(ui.available_width());
         match p {
             Palette::Properties if self.family_doc() => {
-                scroll.id_salt("family-properties").show(ui, |ui| Frame::new().inner_margin(8.0).show(ui, |ui| self.family_properties(ui)));
+                scroll.id_salt("family-properties").show(ui, |ui| {
+                    Frame::new().inner_margin(8.0).show(ui, |ui| self.family_properties(ui));
+                    follow_focus(ui);
+                });
             }
             Palette::Properties => {
-                scroll.id_salt("properties").show(ui, |ui| Frame::new().inner_margin(8.0).show(ui, |ui| self.properties(ui)));
+                scroll.id_salt("properties").show(ui, |ui| {
+                    Frame::new().inner_margin(8.0).show(ui, |ui| self.properties(ui));
+                    follow_focus(ui);
+                });
             }
             Palette::Browser if self.family_doc() => self.family_browser(ui),
             Palette::Browser => self.browser_palette(ui),
@@ -1816,4 +1822,26 @@ fn palette_tab(ui: &mut Ui, label: &str, active: bool) -> egui::Response {
     }
     p.text(rect.center(), Align2::CENTER_CENTER, label, font, if active { pal().text } else { pal().muted });
     r
+}
+
+/// In a palette's scroll area, after its rows: the row that took the keyboard's focus since the last frame is scrolled into
+/// view, so Tab never goes on through rows out of sight. Once for each change of focus: the wheel still scrolls away from it.
+pub(crate) fn follow_focus(ui: &mut Ui) {
+    let key = ui.scope_id().with("focus-followed");
+    let focused = ui.ctx().memory(|m| m.focused());
+    let last: Option<egui::Id> = ui.data(|d| d.get_temp(key)).unwrap_or_default();
+    if focused == last {
+        return;
+    }
+    ui.data_mut(|d| d.insert_temp(key, focused));
+    let Some(r) = focused.and_then(|id| ui.ctx().read_response(id)) else { return };
+    // A row is cut to the view of the palette it is in, so where it is cut says whose it is: under this view's foot it ends
+    // at the foot, over its head it starts at the head. Another palette's row is cut at that one's edges.
+    let (clip, cut) = (ui.clip_rect(), r.interact_rect);
+    let across = cut.min.x >= clip.left() - 1.0 && cut.max.x <= clip.right() + 1.0;
+    let under = r.rect.bottom() > clip.bottom() + 0.5 && (cut.max.y - clip.bottom()).abs() < 1.0;
+    let over = r.rect.top() < clip.top() - 0.5 && (cut.min.y - clip.top()).abs() < 1.0;
+    if across && (under || over) {
+        ui.scroll_to_rect(r.rect.expand2(egui::vec2(0.0, 8.0)), None);
+    }
 }

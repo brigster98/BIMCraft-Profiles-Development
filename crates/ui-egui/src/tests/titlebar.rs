@@ -333,3 +333,34 @@ fn a_family_document_keeps_its_own_title_and_never_the_projects_file() {
     assert!(!family.contains("Sample House"), "the project's file is no part of a family's title");
     assert!(asked(&mut h).contains(&ViewportCommand::Title(format!("{family} · BIMCraft"))));
 }
+
+/// Tab through the plan's Properties: each stop is brought into the palette's view, never left on a row scrolled out of sight
+/// (where the next presses would show no change anywhere).
+#[test]
+fn tab_through_properties_brings_each_stop_into_view() {
+    use egui_kittest::kittest::NodeT;
+    let mut h = app(BOX);
+    h.get_by_role_and_label(Role::TextInput, "View Name").click();
+    h.run();
+    // The Project Browser's title, under the Properties palette.
+    let foot = h
+        .query_all_by_label_contains("Project Browser")
+        .map(|n| n.rect())
+        .filter(|r| r.left() < 300.0)
+        .min_by(|a, b| a.top().total_cmp(&b.top()))
+        .unwrap();
+    let mut stops = 0;
+    for _ in 0..40 {
+        h.key_press(Key::Tab);
+        h.run();
+        h.run();
+        let Some(r) = h.root().children_recursive().find(|n| n.accesskit_node().is_focused()).map(|n| n.rect()) else { continue };
+        // Past the palette, in the Project Browser under it or beyond: the palette's stops are done.
+        if r.left() > 300.0 || r.top() >= foot.top() - 8.0 {
+            break;
+        }
+        stops += 1;
+        assert!(r.bottom() <= foot.top() + 1.0, "stop {stops} is under the palette's foot, out of sight: {r:?}");
+    }
+    assert!(stops > 6, "the palette's rows were stops: {stops}");
+}

@@ -178,7 +178,7 @@ fn a_stairs_railing_says_whether_it_stands_over_the_stringer_and_a_tick_moves_it
     let stair = ids(&h, "stair")[0];
     assert!(h.state_mut().run("railing", json!({"host": stair, "side": "left"})).is_some());
     let railing = ids(&h, "railing")[0];
-    let over = |h: &Harness<BimApp>| match h.state().session.model.elements.get(&railing) {
+    let over = |h: &Harness<BimApp>| match h.state().session.model.elements.get(railing) {
         Some(Element::Railing(r)) => r.over_stringer,
         _ => panic!("the railing"),
     };

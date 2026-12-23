@@ -503,7 +503,10 @@ impl BimApp {
         });
         ui.separator();
         let scroll = egui::ScrollArea::vertical().auto_shrink([false, false]).min_scrolled_height(0.0);
-        scroll.id_salt("browser").show(ui, |ui| egui::Frame::new().inner_margin(8.0).show(ui, |ui| self.browser(ui)));
+        scroll.id_salt("browser").show(ui, |ui| {
+            egui::Frame::new().inner_margin(8.0).show(ui, |ui| self.browser(ui));
+            crate::dock::follow_focus(ui);
+        });
     }
 
     /// One tab a kind, its icon, and the one in force named too, so they fit a narrow palette.
