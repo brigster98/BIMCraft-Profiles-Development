@@ -217,7 +217,7 @@ impl WallSweep {
 
 /// Why wall `w`'s sweeps can't be, if they can't: too many, a number out of the model's limits, a wall that isn't upright,
 /// a profile that isn't a profile family of the project's or a type it hasn't, a material the library hasn't.
-pub(crate) fn check(m: &Model, w: &Wall, who: &str) -> Result<(), String> {
+pub fn check(m: &Model, w: &Wall, who: &str) -> Result<(), String> {
     check_list(m, w, who, &w.sweeps, false)?;
     let reveals: Vec<WallSweep> = w.reveals.iter().map(reveals::WallReveal::as_sweep).collect();
     check_list(m, w, who, &reveals, true)

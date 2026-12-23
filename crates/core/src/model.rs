@@ -8960,9 +8960,9 @@ impl Model {
         if self.language != Language::English && self.grid_types == crate::grids::default_types() {
             self.grid_types = crate::grids::types(self.language);
         }
-        // 22 to 23: a file from before areas leaves its area sets and types out, so it holds the English starters, whatever its
+        // 24 to 25: a file from before areas leaves its area sets and types out, so it holds the English starters, whatever its
         // language.
-        if self.format < 23 && self.language != Language::English {
+        if self.format < 25 && self.language != Language::English {
             (self.area_sets, self.area_types) = (crate::areas::sets(self.language), crate::areas::types(self.language));
         }
         // 4 to 5 (scans, and the point clouds that place them) has no step: a file of 4 holds none of it, or holds it as 5 does.
