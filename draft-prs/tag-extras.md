@@ -10,22 +10,22 @@ Now the background goes with the drawing, so the words stay readable in their fi
 
 ## What it does
 
-- The white behind tags, dimension text and masking regions is written to DXF as a wipeout. A tag type with a clear background writes none. DWG export goes the same way.
-- A tag type of `multicategory` reads the built-in fields the kinds share, such as Category, Type and Mark.
+- The white behind tags, dimension text, masking regions and view heads is written to DXF as a wipeout, a region with a hole included. A tag type with a clear background writes none. DWG export goes the same way.
+- An imported CAD drawing is written where the plan draws it, under the tags instead of over them.
+- The file asks for no frame round a wipeout, so no white box shows round the words.
+- A tag type of `multicategory` reads the fields the kinds share, such as Category, Type and Mark, and any project parameter at least one kind has. A kind without a value leaves that part out.
+- Its Category reads "Structural Column", in the project's language.
 - Select tags of different kinds and the Type Selector offers the types that fit them all.
 
-## Still to do in this draft
+## Good to know
 
-- A masking region with a hole writes no wipeout yet.
-- An imported CAD drawing is still written over the tags.
-- The file doesn't yet tell the reader to hide the wipeouts' frames.
-- A `multicategory` type can't read a project parameter yet, even one every kind has.
+- Every new project holds the starter "Multi-Category Tag", which the version under this one can't read. So this should not land after a release that has #1085 but not this, unless the file format number goes up.
 
 ## Tests
 
-- 228 engine tests of DXF, tags and schedules passed, the 11 of the DWG bridge, and the 34 window tests of tags.
-- The DXF files were read back and audited with ezdxf: no errors, and the wipeout stands behind the words.
-- **Still running:** the full suites. Clippy is clean. This stays a draft until they pass.
+- 99 engine tests of DXF, tags and fills passed, and 43 window tests of tags. Clippy is clean.
+- The DXF files were read back and audited with ezdxf: no errors, and drawn beside the program's own picture they hide the same things.
+- **Still running:** the full suites. This stays a draft until they pass.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
