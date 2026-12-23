@@ -5567,11 +5567,15 @@ impl BimApp {
         let works = match sheet {
             Sheet::Plan(_) | Sheet::Ceiling(_) => true,
             Sheet::Section(_) => {
-                matches!(self.tool, Tool::Text | Tool::Spot | Tool::Demolish | Tool::CurtainGrid { .. } | Tool::CurtainSegment { .. })
+                matches!(
+                    self.tool,
+                    Tool::Text | Tool::Spot | Tool::Demolish | Tool::CurtainGrid { .. } | Tool::CurtainSegment { .. } | Tool::WallSweep
+                )
             }
             Sheet::View3D => matches!(
                 self.tool,
                 Tool::Demolish
+                    | Tool::WallSweep
                     | Tool::Paint
                     | Tool::Unpaint
                     | Tool::CurtainGrid { .. }

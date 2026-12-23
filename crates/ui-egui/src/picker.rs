@@ -104,6 +104,9 @@ impl Parked {
     }
 }
 
+/// What the status line says while a dialog waits for a family being drawn.
+const WAY_BACK: &str = msg!("Load into Project and Close goes back to the dialog with this family picked");
+
 impl Slot {
     /// The category of the families it lists.
     fn category(self) -> Category {
@@ -157,7 +160,12 @@ impl BimApp {
             }
             (Work::New, _) => match ask.start {
                 Ok(f) => {
-                    let name = self.free_family_name(&format!("{} ", ask.row.name()), 1);
+                    // A post's is a post: the row is the same for it and for a baluster.
+                    let word = match (&dialog, ask.row) {
+                        (Parked::Railing(d), Slot::Upright(i)) if d.is_post(i) => t("Post"),
+                        _ => ask.row.name(),
+                    };
+                    let name = self.free_family_name(&format!("{word} "), 1);
                     self.open_new_family(&name, &f, None)
                 }
                 Err(text) => {
@@ -181,8 +189,7 @@ impl BimApp {
         };
         let under = matches!(dialog, Parked::Railing(_)).then(|| self.type_dialog.take()).flatten().map(Box::new);
         self.picker_trip = Some(Trip { doc, row: ask.row, dialog, under, drawn: None });
-        let text = t("Load into Project and Close goes back to the dialog with this family picked").to_string();
-        self.status = Status { text, error: false, folders: Vec::new() };
+        self.status = Status { text: t(WAY_BACK).to_string(), error: false, folders: Vec::new() };
         None
     }
 
@@ -227,8 +234,11 @@ impl BimApp {
         true
     }
 
-    /// Dialog `d` open again as it is.
+    /// Dialog `d` open again as it is; the note that told the way back to it has done its work.
     fn reopen(&mut self, d: Parked) {
+        if self.status.text == t(WAY_BACK) {
+            self.status = Status::default();
+        }
         match d {
             Parked::Railing(d) => self.railing_editor = Some(*d),
             Parked::Type(d) => self.type_dialog = Some(*d),

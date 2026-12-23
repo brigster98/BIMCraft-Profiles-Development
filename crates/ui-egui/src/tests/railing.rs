@@ -294,6 +294,22 @@ fn edit_railing_shapes_a_baluster_by_a_family() {
     assert_eq!(t.posts[0].family.as_ref().map(|f| (f.family.as_str(), f.type_name.as_str())), Some(("Spindle", "Standard")));
 }
 
+#[test]
+fn a_posts_new_family_is_named_a_post_and_a_balusters_a_baluster() {
+    let title = |h: &Harness<BimApp>| h.state().active_family().map(|ed| ed.title().to_string());
+    for (add, name) in [("+ Post", "Post 1"), ("+ Baluster", "Baluster 1")] {
+        let mut h = app(BOX);
+        edit_railing(&mut h);
+        press(&mut h, add);
+        // The New beside the upright's own Shape list: a post has newels' rows too.
+        let from = h.get_by_role_and_label(Role::ComboBox, "Shape").rect().center();
+        let at = h.get_all_by_label("New").map(|n| n.rect().center()).min_by(|a, b| a.distance(from).total_cmp(&b.distance(from)));
+        click_at(&mut h, at.unwrap());
+        h.run();
+        assert_eq!(title(&h).as_deref(), Some(name), "{add}: {}", h.state().status.text);
+    }
+}
+
 /// New, Edit, Duplicate and Load beside a row's list of families: the dialog waits while the family is drawn, and comes back
 /// with it picked and what was typed kept, nothing put on the type before OK.
 #[test]
@@ -339,6 +355,7 @@ fn a_rails_profile_is_drawn_from_edit_railing_which_waits_for_it() {
         h.run();
     }
     assert!(shown(&h));
+    assert!(!h.state().status.text.contains("goes back to the dialog"), "the note of the way back goes with the trip");
     press(&mut h, "Edit");
     h.run();
     assert_eq!(title(&h).as_deref(), Some("Rail Profile 1"));

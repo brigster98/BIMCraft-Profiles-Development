@@ -250,6 +250,11 @@ impl RailingEditor {
         self.selected = Some(Which::Rail(self.rails.len() - 1));
     }
 
+    /// Whether upright `i` is a post, not a baluster.
+    pub(crate) fn is_post(&self, i: usize) -> bool {
+        self.posts.get(i).is_some_and(|p| p.kind == PostKind::Post)
+    }
+
     fn add_post(&mut self, kind: PostKind) {
         let base = if kind == PostKind::Post { "Post" } else { "Baluster" };
         let name = Self::fresh(base, self.posts.iter().map(|p| p.name.clone()));

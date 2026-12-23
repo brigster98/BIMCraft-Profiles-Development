@@ -156,6 +156,12 @@ impl BimApp {
             }
         });
         c.response.labelled_by(l.id);
+        // A project with no profile family, or not the one wanted, gets it without leaving the tool.
+        let tip = t("Load a profile family saved as a .bimf file; it joins this list");
+        if ui.button(t("Load Profile…")).on_hover_text(tip).clicked() {
+            let dialog = rfd::AsyncFileDialog::new().add_filter(t("BIMCraft family"), &bimcraft_core::files::FAMILIES);
+            self.ask_file(ui.ctx(), dialog, false, |app, path| app.load_family_file(&path));
+        }
         ui.separator();
         ui.label(t("Placement:"));
         if ui.selectable_label(!self.sweep_vertical, t("Horizontal")).clicked() {

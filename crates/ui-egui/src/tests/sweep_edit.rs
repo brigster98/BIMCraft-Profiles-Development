@@ -128,6 +128,29 @@ fn add_remove_walls_runs_the_same_sweep_onto_a_wall_and_takes_it_off_again() {
 }
 
 #[test]
+fn wall_sweep_started_in_a_plan_is_still_in_hand_when_the_3d_view_opens() {
+    let mut h = app(BOX);
+    h.state_mut().set_tool(Tool::WallSweep);
+    h.run();
+    h.state_mut().open_sheet(Sheet::View3D);
+    h.run();
+    assert_eq!(h.state().tool, Tool::WallSweep, "the view it places in keeps the tool");
+    // A view it can't place in still ends it.
+    h.state_mut().open_sheet(Sheet::Schedule("door"));
+    h.run();
+    assert_eq!(h.state().tool, Tool::Modify);
+}
+
+#[test]
+fn wall_sweeps_options_bar_can_load_a_profile_family() {
+    let mut h = app(BOX);
+    h.state_mut().open_sheet(Sheet::View3D);
+    h.state_mut().set_tool(Tool::WallSweep);
+    h.run();
+    assert!(h.query_by_label("Load Profile…").is_some(), "a project with no profile can get one from the tool itself");
+}
+
+#[test]
 fn place_wall_sweep_keeps_its_height_from_wall_to_wall_until_restart() {
     let mut h = app(SWEPT);
     press(&mut h, "Default 3D View");

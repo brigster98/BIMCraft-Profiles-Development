@@ -41,6 +41,7 @@ fn a_stairs_nosing_and_cove_are_drawn_from_its_type_which_waits_for_them() {
     press(&mut h, "Load into Project and Close");
     h.run();
     assert!(h.state().type_dialog.is_some(), "and is back");
+    assert_eq!(h.state().status.text, "", "no note left half behind the dialog that is back");
     assert_eq!(h.state().session.model.types.stair["Cut"], before, "nothing applied");
     // Its length is the profile's now, shown and not typed, and so is its return.
     assert!(h.query_by_role_and_label(Role::TextInput, "Nosing Length").is_none());
