@@ -2893,6 +2893,12 @@ pub fn railing_plan(m: &Model, rl: &Railing) -> Vec<P2> {
 /// its path, on its level and `base_offset` above it.
 /// With more `hosts`, its line in plan the same, its heights those of the hosts under it ([`crate::railings::follow`]).
 pub fn railing(m: &Model, rl: &Railing) -> Vec<(P2, f64)> {
+    let usual = crate::model::RailingType::default();
+    railing_of(m, rl, m.types.railing.get(&rl.type_name).unwrap_or(&usual))
+}
+
+/// [`railing`], its heights joined as type `t` says.
+pub(crate) fn railing_of(m: &Model, rl: &Railing, t: &crate::model::RailingType) -> Vec<(P2, f64)> {
     // Along a ramp drawn along a line or sketched: its side, in from its edge.
     if let (Some(Element::Ramp(r)), Some(side)) = (rl.host.and_then(|h| m.elements.get(h)), rl.side)
         && (!r.path.is_empty() || !r.sketch.is_empty())
@@ -2916,8 +2922,6 @@ pub fn railing(m: &Model, rl: &Railing) -> Vec<(P2, f64)> {
     }
     let plan: Vec<P2> = line.iter().map(|(p, _)| *p).collect();
     let fallback = m.elevation(rl.level) + rl.base_offset;
-    let usual = crate::model::RailingType::default();
-    let t = m.types.railing.get(&rl.type_name).unwrap_or(&usual);
     crate::railings::follow(m, &crate::railings::hosts(rl), &plan, rl.base_offset, fallback, t)
 }
 

@@ -990,11 +990,13 @@ pub(crate) struct RailingRows {
     line_hidden: String,
 }
 
-/// The connections, as the core names each and as it reads.
-const CONNECTIONS: [(Transition, &str); 3] = [
-    (Transition::Continuous, msg!("Continuous (joined on a slope)")),
-    (Transition::Gooseneck, msg!("Gooseneck (level, then up)")),
-    (Transition::Separate, msg!("Separate (each rail ends)")),
+/// The connections, as the core names each and as it reads: where the rail is over a landing.
+const CONNECTIONS: [(Transition, &str); 5] = [
+    (Transition::Continuous, msg!("Slope Through")),
+    (Transition::Gooseneck, msg!("Level Low, Step Up at the Flight")),
+    (Transition::Easings, msg!("Level High, with Easings")),
+    (Transition::Mitred, msg!("Level High, Mitered")),
+    (Transition::Separate, msg!("Separate, Overlapping")),
 ];
 
 /// A type's line style as it reads: its name, or "(Default)" for none.

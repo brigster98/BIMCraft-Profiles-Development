@@ -338,6 +338,7 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// 22 also: a stair type's nosing and cove may be drawn by profile families and have materials of their own
 /// (`StairType.nosing_profile`, `nosing_material`, `cove_profile`, `cove_material`). A build of 22 without them draws the shapes
 /// its sizes give, which the profiles set, and leaves them out when it saves.
+/// 22 also: a railing type's rails may cross a landing level, by curved fittings or mitred (`Transition::Easings`, `Mitred`).
 /// 22 also: a family's form may be made by its code (`Form::code`, Model by Code: `family::code`), its shapes worked out
 /// from the family's parameters whenever it is built. A build that reads up to 21 refuses a file of 22 as newer, and an earlier
 /// build of 22 would leave the code out and refuse the form, which then has nothing to make it of; a file of 21 holds none,
@@ -5419,6 +5420,18 @@ pub enum Transition {
     Gooseneck,
     /// Not joined: each rail ends there, the higher running on over the lower.
     Separate,
+    /// Level over the landing as high as the upper flight has it, and down to the lower flight just before the landing, as
+    /// an over-the-post rail's gooseneck does; every bend of its slope a curved fitting (an easing).
+    Easings,
+    /// The same line as `Easings`, its bends mitred (a metal rail's), but where a rail has a radius of its own.
+    Mitred,
+}
+
+impl Transition {
+    /// Whether the rail is level over a landing at the upper flight's height, its drop on the lower flight.
+    pub fn over_landings(self) -> bool {
+        matches!(self, Transition::Easings | Transition::Mitred)
+    }
 }
 
 /// Where balusters stand in a bay: spread evenly over it, or their spacing apart from its start, round its middle or

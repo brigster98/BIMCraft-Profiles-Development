@@ -502,7 +502,14 @@ over the lower part until it meets that part's line, higher there than it need b
 `extra`, 200 mm, the most it allows) and within a going and a half; where it would not meet (an inner corner's flight
 running beside the other) a joining slope steeper than the lower line meets it instead (`railings::envelope`). A
 `gooseneck` runs level to the step and goes straight up or down there, the higher side running on over the lower by
-`extension`; `separate` ends each rail there. Past a stair's flights, landings and winders the stair is no host; over a
+`extension`; `separate` ends each rail there. `easings` and `mitred` take the rail level over the landing as high as the
+upper flight has it (`railings::levels`), running on into that flight as far as the corner and the easing there need, and drop
+it straight to the lower flight just before the landing, so no stretch both turns in plan and climbs. `easings` makes each
+bend of slope a curved fitting (`path::eased`: an easing 3.5 times the rail's depth in radius, or its `bend`, the turn to
+level 1.5 times, smaller where they don't fit), and posts and balusters go up to the curve; `mitred` is the same line sharp, a
+square house rail mitred over the post. Only the rail the balusters go up to and those over it take that line: a rail under
+them keeps the landing's own height and steps at the flight. For a pipe handrail that must stay as high over the landing as
+over the steps, use `gooseneck` with the rail's `bend`. Past a stair's flights, landings and winders the stair is no host; over a
 floor, a roof or a toposolid it is their top as the 3D view has it (`view3d::top_solids`: slopes, shape points and survey
 points). Posts and balusters on the host stand on the tread, landing or surface under them (`railings::Ground`), or one
 moved past a stair's side on the tread the railing's line is over there; lifted by a `bottom_offset`, they stand that far
