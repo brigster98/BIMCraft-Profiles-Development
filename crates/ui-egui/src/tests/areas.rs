@@ -384,6 +384,10 @@ fn the_area_tools_in_every_look() {
     for (layout, start) in [("ribbon", app as fn(&str) -> Harness<'static, BimApp>), ("palette", bimcraft)] {
         for (name, dark, light_canvas) in looks {
             let mut h = start(HOUSE);
+            // In feet when asked, as the pictures for a project in feet are taken.
+            if std::env::var("BIMCRAFT_AREAS_UI_FEET").is_ok() {
+                h.state_mut().run("units", json!({"length": "ft-in"})).unwrap();
+            }
             h.ctx.set_theme(if dark { egui::ThemePreference::Dark } else { egui::ThemePreference::Light });
             h.state_mut().light_canvas = light_canvas;
             // The Architecture tab as a 1280 window has it, before the wide one the rest are taken in.
