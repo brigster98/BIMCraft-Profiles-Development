@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
 use bimcraft_core::areas::{self, Look, Side, WallLines};
-use bimcraft_core::geom::{P2, Region};
+use bimcraft_core::geom::{P2, Region, contains};
 use bimcraft_core::ids::Guid;
 use bimcraft_core::model::{Element, Id, Model};
 use bimcraft_core::walls::Face;
@@ -391,12 +391,15 @@ impl BimApp {
     }
 
     /// What is still wrong on the area plan on screen, marked over it: where the loop round an open area is broken, and, with an
-    /// area tool in hand, the loops inside the building with no area in them.
-    pub(crate) fn area_marks(&self, p: &Painter, screen: impl Fn(P2) -> Pos2) {
+    /// area tool in hand, the loops inside the building with no area in them, but the one `under` the Area tool.
+    pub(crate) fn area_marks(&self, p: &Painter, screen: impl Fn(P2) -> Pos2, under: Option<P2>) {
         let Some(look) = self.area_look() else { return };
         let warn = canvas_pal().error;
         if self.tool == Tool::Area || self.drawing.area && matches!(self.tool, Tool::DetailLine(_) | Tool::AreaWalls) {
-            for l in look.empty() {
+            // The loop the Area tool is over is left clear: its preview fills it in the type's own colour.
+            let under = under.filter(|_| self.tool == Tool::Area);
+            let holds = |l: &areas::LoopAt, q: P2| contains(&l.region.outer, q) && !l.region.holes.iter().any(|h| contains(h, q));
+            for l in look.empty().iter().filter(|l| !under.is_some_and(|q| holds(l, q))) {
                 fill(p, &l.region, &screen, warn.gamma_multiply(0.12));
             }
         }

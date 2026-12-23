@@ -3623,7 +3623,9 @@ impl BimApp {
             .and_then(|_| ui.input(|i| i.pointer.latest_pos()))
             .map(|q| self.snap(&model, level, &view, (q.x - rect.min.x, q.y - rect.min.y), &[], false).at);
         self.line_grip_overlay(&ui.painter_at(rect), rect, &view, cursor);
-        self.area_marks(&ui.painter_at(rect), |pt| pos(rect.min, view.px(pt)));
+        let under =
+            ui.input(|i| i.pointer.hover_pos()).filter(|q| rect.contains(*q)).map(|q| view.mm((q.x - rect.min.x, q.y - rect.min.y)));
+        self.area_marks(&ui.painter_at(rect), |pt| pos(rect.min, view.px(pt)), under);
         let spot_cursor = self
             .spot_grip
             .and_then(|_| ui.input(|i| i.pointer.latest_pos()))

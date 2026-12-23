@@ -192,6 +192,25 @@ fn an_area_is_named_then_placed_and_a_used_name_brings_its_type() {
 }
 
 #[test]
+fn the_loop_under_the_area_tool_shows_the_types_colour_alone() {
+    let mut h = planned();
+    press(&mut h, "Area");
+    type_into(&mut h, "Name:", "MAIN LEVEL");
+    let at = on(&h, 3000.0, 4000.0);
+    h.hover_at(at);
+    h.run();
+    let [r, g, b] = h.state().session.model.area_types["Livable"].color;
+    // The type's colour over the white drawing, as the preview lays it: no warning red of an empty loop under it.
+    let over = |c: u8| 255 - (u32::from(255 - c) * 150 / 255) as i32;
+    let picture = h.render().unwrap();
+    let ppp = h.ctx.pixels_per_point();
+    let q = on(&h, 1500.0, 6500.0);
+    let [pr, pg, pb, _] = picture.get_pixel((q.x * ppp) as u32, (q.y * ppp) as u32).0;
+    let off = [(pr, r), (pg, g), (pb, b)].map(|(seen, c)| (i32::from(seen) - over(c)).abs());
+    assert!(off.iter().all(|d| *d <= 3), "{:?} for {:?}", [pr, pg, pb], [r, g, b]);
+}
+
+#[test]
 fn an_areas_type_and_name_change_in_properties() {
     let mut h = planned();
     let plan = h.state().plan_key();
