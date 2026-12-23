@@ -550,7 +550,8 @@ element): a height the family can't be built at (that one is drawn plain), a fam
 under, or a top that may come out through a sloped rail (a true cut there is still to do). IFC has each as a face set of its
 own shape. Balusters may instead stand so many on each tread (`PostPart.per_tread`, `railings::on_treads`): spread evenly along
 the flight, the first one's face over the riser's, each tread the same; on landings and off the stair they keep their
-spacing. Between the last on a tread and a post no farther off than they are apart, none is added. A railing's line down a stair's side is
+spacing. Between the last on a tread and a post no farther off than they are apart (and a baluster's own width, where the post takes the
+next one's place), none is added; farther off, the gap is filled as on the treads. A railing's line down a stair's side is
 50 mm in from its edge, so balusters meant to stand over an open stringer take
 an `offset` outward: 31 mm centres them on one 38 mm thick. Over a closed stringer the line of a railing with `over_stringer` (each
 new one; one of an older file stays where it was) runs along the middle of the board (`stairs::railing_inset`). A rail runs on, level, `extend_start` and `extend_end` past the
