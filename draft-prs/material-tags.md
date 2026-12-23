@@ -27,7 +27,7 @@ Run on the top of the stack (the joined windows branch), which holds all of thes
 - Engine: 4,951 passed, none failed, and 322 longer whole-program tests passed. The sweep of bad input over every command passed too.
 - Desktop: 3,139 passed, 1 failed. The failure is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too.
 - Two small fixes to material tags came after the full engine run. The 52 tests of material tags, joined windows and wall layers passed with them.
-- This branch on its own: the engine tests of tags, rooms, text and translations are still running. The same tests passed on the branch above it.
+- This branch on its own: 204 engine tests of tags, rooms, text and translations passed, none failed.
 - Clippy, formatting and the translation check are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
