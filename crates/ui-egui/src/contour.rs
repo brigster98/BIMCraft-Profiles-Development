@@ -180,7 +180,7 @@ impl BimApp {
                 // Picked on walls with one Overhang, the roof is those walls' and the overhang its own: it meets the walls
                 // at its base height and its eaves, where the sketch's lines are, hang lower, as Revit's do.
                 let (overhang, sketch, differ) = match self.picked_overhang() {
-                    Picked::One(overhang, on_walls) => (overhang, json!(on_walls.iter().map(sent).collect::<Vec<_>>()), false),
+                    Picked::One(overhang, on_walls) => (overhang, on_walls.sent_lines(&self.session.model), false),
                     Picked::Differ => (0.0, lines_json, true),
                     Picked::None => (0.0, lines_json, false),
                 };
@@ -439,7 +439,7 @@ impl BimApp {
         if !on_walls.refit_picks(&self.session.model).is_empty() || on_walls.picks.len() != on_walls.lines.len() {
             return Picked::Differ;
         }
-        Picked::One(first, on_walls.lines)
+        Picked::One(first, Box::new(on_walls))
     }
 
     /// Finish a roof contour of nested loops: each region becomes its own roof, the outer one with its courtyards and an
@@ -536,9 +536,10 @@ impl BimApp {
                     let mut p = json!({
                         "level": level,
                         "slope": r.slope,
-                        "overhang": r.overhang,
+                        // The region's lines are its eaves already: at the edited roof's eave height, with no overhang added.
+                        "overhang": 0.0,
                         "gable": r.gable,
-                        "offset": r.offset,
+                        "offset": r.offset - r.overhang * r.slope.to_radians().tan(),
                         "sketch": sketch_json(&region_lines(region, &lines)),
                     });
                     if !r.type_name.is_empty() {
@@ -794,6 +795,6 @@ fn contour_check(target: ContourTarget, lines: &[SketchLine], units: Units) -> R
 /// [`BimApp::picked_overhang`].
 enum Picked {
     None,
-    One(f64, Vec<SketchLine>),
+    One(f64, Box<crate::sketch::Sketch>),
     Differ,
 }

@@ -268,6 +268,14 @@ fn meeting(partners: &[Run], at: P2, on: EaveOrigin, d: P2, ends_here: bool) -> 
     })
 }
 
+/// A profile placed upright, moved onto its eave: in from the edge and turned square to the slope where the eave's cut is.
+fn on_eave(upright: Vec<Region>, on: EaveOrigin) -> Vec<Region> {
+    if on.inward == 0.0 && on.tilt == 0.0 {
+        return upright;
+    }
+    crate::family::profile::placed(upright, P2(-on.inward, 0.0), -on.tilt, false)
+}
+
 /// Fascia `f` of roof `r`, worked out: one piece for each run, its ends mitred where the same fascia meets them, else square.
 fn mesh(m: &Model, r: &Roof, f: &Fascia) -> Result<Vec<Built>, String> {
     let t = m.types.fascia.get(&f.type_name).ok_or("no fascia type")?;
@@ -283,10 +291,7 @@ fn mesh(m: &Model, r: &Roof, f: &Fascia) -> Result<Vec<Built>, String> {
     let mut out = Vec::new();
     for run in runs(m, r, f) {
         // On its eave: in from the edge and turned square to the slope where the eave's cut is.
-        let regions = match run.on {
-            EaveOrigin { inward: 0.0, tilt: 0.0, .. } => upright.clone(),
-            on => crate::family::profile::placed(upright.clone(), P2(-on.inward, 0.0), -on.tilt, false),
-        };
+        let regions = on_eave(upright.clone(), run.on);
         let (lo, hi, bottom, top) = regions
             .iter()
             .flat_map(|g| g.outer.iter())
@@ -333,7 +338,9 @@ pub(crate) fn corners(m: &Model, r: &Roof, k: usize) -> Vec<(f64, f64)> {
             let regions = fam.profile_regions(&t.profile_type, &Default::default()).ok()?;
             let (angle, flip) = (f.angle + if f.upside_down { 180.0 } else { 0.0 }, f.flip != f.upside_down);
             let regions = crate::family::profile::placed(regions, P2(f.horizontal, f.vertical), angle, flip);
-            let z = origin_z(m, r, k, f);
+            let on = eave_origin(m, r, k, f.at);
+            let z = on.z;
+            let regions = on_eave(regions, on);
             let out: Vec<(f64, f64)> = regions.iter().flat_map(|g| g.outer.iter()).map(|q| (q.0, z + q.1)).collect();
             (!out.is_empty() && out.iter().all(|q| q.0.is_finite() && q.1.is_finite())).then_some(out)
         })

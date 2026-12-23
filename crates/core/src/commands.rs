@@ -19541,7 +19541,6 @@ fn tag(s: &mut Session, p: &Value) -> R {
                 member: None,
                 span: None,
                 attach: Default::default(),
-                rotate: false,
                 orientation,
             })
             .collect();
@@ -22969,6 +22968,8 @@ fn roof(s: &mut Session, p: &Value) -> R {
     let mut drawn = sketched_on(c, Some(m), p, "courtyards", &[])?;
     let given = !absent(p.get("boundary")) || drawn.is_some();
     let mut overhang = num(c, p, "overhang")?.unwrap_or(if given || extrusion.is_some() { 0.0 } else { 500.0 });
+    // The roof's own, which its base height is measured in from its eaves by: kept when picked lines take `overhang` below.
+    let own = overhang;
     // Lines picked on walls take the overhang as their Offset out from the face, as Revit's Pick Walls lines hold their
     // Overhang, and the lines drawn between them move out with them: the outline is then theirs, and it follows the walls
     // with the overhang kept.
@@ -23000,7 +23001,7 @@ fn roof(s: &mut Session, p: &Value) -> R {
         boundary,
         courtyards: rings(c, p, "courtyards")?.unwrap_or(found),
         slope: if extrusion.is_some() { 0.0 } else { num(c, p, "slope")?.unwrap_or(30.0) },
-        overhang,
+        overhang: own,
         gable: flag(c, p, "gable")?,
         gables: shaped(c, p, "gables", "a list of edge numbers")?.unwrap_or_default(),
         slopes: shaped(c, p, "slopes", "a list of degrees, one for each edge")?.unwrap_or_default(),

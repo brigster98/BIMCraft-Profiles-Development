@@ -139,14 +139,14 @@ fn origin(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>) ->
 /// [`origin`], with the corners of the fascia along eave `k` worked out already (`all`, [`crate::fascia::corners`]): what
 /// the Gutter tool's hover asks of every corner of an eave, which works the fascia's profile out once for them all.
 fn origin_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>, all: &[(f64, f64)]) -> (f64, f64) {
-    let eave = m.eave_height(r, k);
+    // Where the roof's Rafter Cut puts its eave, as a fascia's origin; a gutter hangs level there, never tilted to the slope.
+    let eave = |at| {
+        let o = crate::fascia::eave_origin(m, r, k, at);
+        (-o.inward, o.z)
+    };
     match on {
-        GutterOn::Bottom => (0.0, eave),
-        GutterOn::Top => {
-            let thickness = m.types.roof.get(&r.type_name).map_or(0.0, |t| t.thickness);
-            let slope = if r.slope == 0.0 { 0.0 } else { r.edge_slopes().get(k).copied().unwrap_or(r.slope) };
-            (0.0, eave + thickness / slope.to_radians().cos().max(1e-6))
-        }
+        GutterOn::Bottom => eave(crate::fascia::FasciaAt::Bottom),
+        GutterOn::Top => eave(crate::fascia::FasciaAt::Top),
         GutterOn::Fascia => {
             let outer = || {
                 all.iter().copied().fold(None, |b: Option<(f64, f64)>, q| match b {
@@ -154,7 +154,7 @@ fn origin_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usiz
                     _ => Some(q),
                 })
             };
-            corner.and_then(|c| all.get(c).copied()).or_else(outer).unwrap_or((0.0, eave))
+            corner.and_then(|c| all.get(c).copied()).or_else(outer).unwrap_or_else(|| eave(crate::fascia::FasciaAt::Bottom))
         }
     }
 }
@@ -162,11 +162,13 @@ fn origin_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usiz
 /// Gutter `g`'s runs on roof `r`: one for each of its edges that is a level eave of the roof now (one that isn't, a roof
 /// edited under it, is left out until it is again), each on the edge it hangs on there.
 fn runs(m: &Model, r: &Roof, g: &Gutter) -> Vec<Run> {
+    // As far along its edge as the eave's own slope reaches, as a fascia's: one raised over its neighbour ends short of the corner.
+    let along = crate::fascia::edge_runs(m, r);
     g.edges
         .iter()
         .filter(|k| crate::fascia::not_an_eave(m, r, **k).is_none())
         .filter_map(|k| {
-            let (a, b) = crate::fascia::edge_run(r, *k)?;
+            let (a, b) = along.get(*k).copied().flatten()?;
             let (out, z) = origin(m, r, *k, g.on, g.corner);
             (a.dist(b) > TOL).then_some(Run { a, b, out, z })
         })
@@ -323,12 +325,19 @@ pub fn host_line(m: &Model, id: Id, k: usize, on: GutterOn, corner: Option<usize
     let Some(Element::Roof(r)) = m.elements.get(id) else { return None };
     crate::fascia::not_an_eave(m, r, k).is_none().then_some(())?;
     let all = if on == GutterOn::Fascia { crate::fascia::corners(m, r, k) } else { Vec::new() };
-    line_among(m, r, k, on, corner, &all)
+    let along = crate::fascia::edge_runs(m, r).get(k).copied().flatten()?;
+    line_among(m, r, (k, along), on, corner, &all)
 }
 
-/// [`host_line`] on an eave already known to be one, the corners of its fascia worked out already (`all`).
-fn line_among(m: &Model, r: &Roof, k: usize, on: GutterOn, corner: Option<usize>, all: &[(f64, f64)]) -> Option<[P3; 2]> {
-    let (a, b) = crate::fascia::edge_run(r, k)?;
+/// [`host_line`] on an eave already known to be one (its number and its run, [`crate::fascia::edge_runs`]), the corners of its fascia worked out already (`all`).
+fn line_among(
+    m: &Model,
+    r: &Roof,
+    (k, (a, b)): (usize, (P2, P2)),
+    on: GutterOn,
+    corner: Option<usize>,
+    all: &[(f64, f64)],
+) -> Option<[P3; 2]> {
     let (out, z) = origin_among(m, r, k, on, corner, all);
     let d = (b - a).unit();
     let n = P2(d.1, -d.0) * out;
@@ -352,13 +361,15 @@ pub fn host_at(
         if !shown(rid) {
             continue;
         }
+        let along = crate::fascia::edge_runs(m, r);
         for k in crate::fascia::eaves(m, r) {
+            let Some(run) = along.get(k).copied().flatten() else { continue };
             // The fascia's profile worked out once for the eave, not again for each of its corners.
             let all = crate::fascia::corners(m, r, k);
             let hosts =
                 [(GutterOn::Bottom, None), (GutterOn::Top, None)].into_iter().chain((0..all.len()).map(|c| (GutterOn::Fascia, Some(c))));
             for (on, corner) in hosts {
-                let Some([p, q]) = line_among(m, r, k, on, corner, &all) else { continue };
+                let Some([p, q]) = line_among(m, r, (k, run), on, corner, &all) else { continue };
                 let (p, q) = (cam.project(p), cam.project(q));
                 if ![p.0, p.1, p.2, q.0, q.1, q.2].iter().all(|v| v.is_finite()) {
                     continue;
