@@ -666,9 +666,7 @@ fn a_gutter_keeps_to_its_eave_when_its_roofs_outline_is_given_again_in_another_o
     run(&mut s, "edit_boundary", json!({"id": id, "sketch": lines}));
     let r = roof(&s.model, id);
     let runs = crate::fascia::edge_runs(&s.model, r);
-    let south = (0..r.boundary.len())
-        .find(|k| runs[*k].is_some_and(|(a, b)| a.1.abs() < 1e-6 && b.1.abs() < 1e-6))
-        .expect("a south edge");
+    let south = (0..r.boundary.len()).find(|k| runs[*k].is_some_and(|(a, b)| a.1.abs() < 1e-6 && b.1.abs() < 1e-6)).expect("a south edge");
     assert_eq!(r.gutters[0].edges, vec![south]);
     assert!(all(&s.model, id).iter().flatten().all(|q| q[1] <= 1e-6), "still along the south eave");
 }
