@@ -9029,6 +9029,7 @@ mod family_sketch_locks;
 mod family_snaps;
 mod family_styles;
 mod family_sweep_modes;
+mod family_sweep_profile;
 mod family_symbol_modify;
 mod family_symbol_snaps;
 mod family_tabs;
