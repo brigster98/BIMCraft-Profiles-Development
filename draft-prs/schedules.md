@@ -19,6 +19,7 @@ So an occupant load, a finish schedule or a hardware set is a table, a pick and 
 - A level can be marked as not a story.
 - **Only what the plans show.** A schedule can list what the plans on its own sheet show, or what plans you choose show, crop included.
 - **Key Tables** (`key_table`, `key_table_import`, `key_table_export`; Manage > Key Tables): typing, Tab, Enter and arrows, copy and paste as tab-separated text, CSV and .xlsx in and out, "Used by" that selects what picks a row. Renaming a row, a column or a table is followed by what names it. Insert from File brings the table along.
+- A grouped schedule counts sizes that differ by less than 0.1 mm as one, as an imported model's often do.
 - Properties rounds an area once, in the project's units, so it reads the same as the room's label.
 
 ## Good to know
@@ -40,9 +41,9 @@ So an occupant load, a finish schedule or a hardware set is a table, a pick and 
 
 On the newest commit:
 
-- Core library tests: 4,912 passed, 18 ignored, none failed. The hostile sweep: all 8 parts passed.
-- Core integration tests: 392 passed.
-- Desktop, whole suite, on the commit before: 3,137 passed, 17 ignored, 2 failed. One was a dormer's window, which the newest commit fixes; that test and the roof and sill tests pass on it. The other is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too.
+- Core library tests: 4,912 passed, 18 ignored, none failed. The hostile sweep, on the commit before: all 8 parts passed.
+- Core integration tests, on the commit before: 392 passed; on the newest, the schedule and key table ones.
+- Desktop, whole suite, two commits before: 3,137 passed, 17 ignored, 2 failed. One was a dormer's window, which the commit after fixes; that test and the roof and sill tests pass on it. The other is `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on this machine's software renderer without this change too.
 - Clippy with Rust 1.100, `cargo fmt --check`, `cargo i18n check`: clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
