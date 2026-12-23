@@ -175,6 +175,9 @@ free place and its paper test account for the turn and the title. A section's or
 `Prim::Image.angle` and painters turn it at paint time, without resampling; `sheet::corners` gives the four corners in
 paper mm to a front end's preview.
 
+A detail of a section or an elevation is seen along a line of its own, which starts where its region does, so on a sheet
+its frame is measured from there, not from the start of the view it is a detail of.
+
 The sizes come from public standards. The A and B series are ISO 216's: A0 841 × 1189 to A4 210 × 297 mm, and B1 707 × 1000, B2
 500 × 707, B3 353 × 500 and B4 250 × 353 mm. ANSI A to E are ANSI/ASME Y14.1's (Decimal Inch Drawing Sheet Size and Format): 8.5 × 11,
 11 × 17, 17 × 22, 22 × 34 and 34 × 44 in. Y14.1's own sizes are lettered flat sizes A to F and roll sizes G to K, and the ARCH series
