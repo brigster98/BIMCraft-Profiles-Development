@@ -325,7 +325,8 @@ fn a_cut_stringer_off_a_landing_starts_at_its_riser_s_face() {
     let path = json!([{"to": [2240, 0]}, {"to": [3240, 0], "landing": true}, {"to": [5480, 0]}]);
     let mut s = Session::new();
     run(&mut s, "type", typed(json!({})));
-    let id = run(&mut s, "stair", json!({"start": [0, 0], "path": path, "height": 3000, "width": 1000, "type": "Cut"}))["id"].as_u64().unwrap();
+    let id =
+        run(&mut s, "stair", json!({"start": [0, 0], "path": path, "height": 3000, "width": 1000, "type": "Cut"}))["id"].as_u64().unwrap();
     let l = stairs::stair(&s.model, &of(&s, id));
     let up = &l.runs[1];
     let cut = meshes(&s, id, K::Supports);
@@ -361,11 +362,18 @@ fn a_railing_stands_over_the_middle_of_a_closed_stringer() {
 fn a_section_tells_a_nosing_and_a_cove_from_the_tread_they_are_on() {
     use crate::render::{LIGHT_POCHE, Prim};
     let light = |own: Value| {
-        let (mut s, id) = stair(own, json!({}));
+        let (mut s, id) = stair(json!({}), json!({}));
+        run(&mut s, "material", json!({"name": "Oak"}));
+        let t = typed(own);
+        run(&mut s, "type", t);
         let v = run(&mut s, "section", json!({"start": [-1000, 0], "end": [6000, 0], "depth": 2000}))["id"].as_u64().unwrap();
         let view = crate::render::section_fit(&s.model, v, 2400, 1200);
         let d = crate::render::section(&s.model, v, view);
-        d.prims.iter().zip(&d.owners).filter(|(p, o)| **o == Some(id) && matches!(p, Prim::Fill { color, .. } if *color == LIGHT_POCHE)).count()
+        d.prims
+            .iter()
+            .zip(&d.owners)
+            .filter(|(p, o)| **o == Some(id) && matches!(p, Prim::Fill { color, .. } if *color == LIGHT_POCHE))
+            .count()
     };
     assert_eq!(light(json!({"nosing_cove": 0})), 0, "all of one piece and one material: as it is cut");
     let (s, id) = stair(json!({}), json!({}));

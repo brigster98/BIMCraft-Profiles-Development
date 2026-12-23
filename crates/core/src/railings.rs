@@ -2607,7 +2607,9 @@ mod tests {
             let end = 8.0 * tread;
             let path = json!([{"to": [end, 0]}, {"to": [end + 600.0, 0], "landing": true}, {"to": [end + 600.0, -1300], "landing": true},
                 {"to": [end, -1300], "landing": true}, {"to": [end - 8.0 * tread, -1300]}]);
-            let stair = run(&mut s, "stair", json!({"start": [0, 0], "width": 1000, "height": 3000, "tread": tread, "path": path}))["id"].as_u64().unwrap();
+            let stair = run(&mut s, "stair", json!({"start": [0, 0], "width": 1000, "height": 3000, "tread": tread, "path": path}))["id"]
+                .as_u64()
+                .unwrap();
             run(
                 &mut s,
                 "type",

@@ -7024,16 +7024,16 @@ fn stair_pieces(d: &mut Drawing, m: &Model, st: &Stair, look: &Look, (p, u, len)
     let (Some(owner), Some(t)) = (d.owner, m.types.stair.get(&st.type_name)) else { return };
     let mut groups: Vec<((String, stairs::Role), Vec<Vec<P2>>)> = Vec::new();
     for solid in stairs::solids(m, st).unwrap_or_default() {
-        let key = (solid.material(t).to_string(), solid.role);
+        // An edge shaped on its own tread is that board's: only one of a profile or a material is a piece on it.
+        let own = t.nosing_profile.is_some() || !t.nosing_material.is_empty();
+        let role = if solid.role == stairs::Role::Nosing && !own { stairs::Role::Body } else { solid.role };
+        let key = (solid.material(t).to_string(), role);
         let solid = view3d::Solid::of_stair(owner, &solid);
         if !solid.seen_in(look) {
             continue;
         }
-        let rings: Vec<Vec<P2>> = solid
-            .section_cuts(p, u, len)
-            .into_iter()
-            .map(|r| r.into_iter().map(|q| P2(q.0 + first, q.1)).collect())
-            .collect();
+        let rings: Vec<Vec<P2>> =
+            solid.section_cuts(p, u, len).into_iter().map(|r| r.into_iter().map(|q| P2(q.0 + first, q.1)).collect()).collect();
         match groups.iter_mut().find(|(k, _)| *k == key) {
             _ if rings.is_empty() => {}
             Some((_, all)) => all.extend(rings),
