@@ -108,7 +108,10 @@ The tools are `crates/ui-egui/src/areas.rs`, on Architecture > Room & Area; the 
 `BIMCRAFT_AREAS_UI_DUMP=<folder>`, pictures of every look; `BIMCRAFT_AREAS_UI_FEET=1` takes them in feet).
 
 - In a window too narrow for the tab, the three area tools go to Room & Area's list before any other tool leaves the ribbon
-  (`ribbon::yielding_past`).
+  (`ribbon::yielding_past`). On an area plan it is the other way round: Area Line and Area come first and stay, and Area Plan
+  and the rooms' tools go to the list.
+- **View > Schedules** offers the Area Summary of the set on screen (the project's usual one, off an area plan) until the
+  project has it; after that it is among the schedules listed there (`area_summary_to_make`).
 - **Area Plan** asks for a level and an area set. It opens the plan they have, else makes one, with lines round the exterior
   walls unless that is unticked: one step to undo. Area plans stand in the Project Browser under their area set.
 - **Area Line** and **Area** work on an area plan. Pressed in any other view they open the Area Plan box first and go on from there.
@@ -122,14 +125,19 @@ The tools are `crates/ui-egui/src/areas.rs`, on Architecture > Room & Area; the 
   OK is one step to undo.
 - **Keys**: the Area Plan, Area Types and which-area-stays boxes have the keys while they are up (`AreaTools::asking` in
   `BimApp::keys_taken`): Enter is OK, Esc closes, a letter starts no tool behind them. The Area tool's Name box has the caret
-  when the tool starts and after each area, with the last name selected.
+  when the tool starts and after each click, placed or refused, with the last name selected.
 - **Picking** on an area plan takes a line before the area round it and both before the wall under them (Tab reaches the
   wall). Space there turns area lines only: an area plan never changes the building.
+  A selected area line has a glow round it, on screen only: on a wall's face its own stroke is lost.
 - **Editing**: Trim, Split, Offset, Fillet Arc and the grips take area lines as they take detail lines (`draw::drafted`). Space on a
   selected line of a wall turns it to the wall's other side. Dragging an area moves its label and leaves the area in its loop.
   To count another loop instead, delete the area and place it there.
 - **What is wrong is marked** (`area_marks`): a dashed red line where the loop round an open area is broken, always; and, with an
   area tool in hand, a faint red fill over each loop inside the building with no area in it.
+- **Walls that moved** from under their lines: the command that did it says so on the status line (`areas::left_behind`
+  reads the reply's warning); the area plan draws those lines dashed in red and holds a note with how many areas show the
+  number from before, with no tool in hand (`area_plan_note`); a schedule of areas has the same note above its rows.
+  **Update Area Lines** there takes each such line from its wall again (`update_area_lines`), one step to undo.
 - **Deleting a line between two areas** asks which one stays (`ask_which_area`); the other goes with the line, one step to undo.
 
 What the pointer asks each frame (`areas::Look` and `areas::WallLines`) is made once for the model as it is.

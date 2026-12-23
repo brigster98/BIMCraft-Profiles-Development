@@ -2885,7 +2885,10 @@ impl BimApp {
         }
         match self.exec(id, &params) {
             Ok(v) => {
-                self.status = Status::default();
+                self.status = match areas::left_behind(&v) {
+                    Some(text) => Status { text, error: false, folders: Vec::new() },
+                    None => Status::default(),
+                };
                 Some(v)
             }
             // A group conflict is asked about in its own dialog (`group_conflict_window`), not said again in the corner.
@@ -6928,7 +6931,13 @@ impl BimApp {
         );
         // The area tools came after the tab was laid out: a window too narrow for them hands them over to the panel's list
         // before any other panel gives a tool up, so Room, Room Separator and the panels after them stay where they were.
+        // On an area plan its own two tools are the next step, so they come first and are the ones kept.
+        let on_area_plan = self.area_set().is_some();
         ribbon::yielding_past(ui, msg!("Room & Area"), 2, |ui| {
+            if on_area_plan {
+                self.area_tool_buttons(ui);
+                self.area_plan_button(ui);
+            }
             let tip = msg!("Room (RM): click inside walls");
             if big_button(ui, Icon::Room, "Room", self.tool == Tool::Room, tip).clicked() {
                 self.set_tool(Tool::Room);
@@ -6937,7 +6946,10 @@ impl BimApp {
             if big_button(ui, Icon::RoomSeparator, msg!("Room Separator"), matches!(self.tool, Tool::RoomSeparator(_)), tip).clicked() {
                 self.set_tool(Tool::RoomSeparator(None));
             }
-            self.area_buttons(ui);
+            if !on_area_plan {
+                self.area_plan_button(ui);
+                self.area_tool_buttons(ui);
+            }
         });
         self.tools(
             ui,
@@ -7292,6 +7304,12 @@ impl BimApp {
                 }
                 if ui.button(t("Material Takeoff…")).clicked() {
                     self.new_takeoff = Some(takeoff::NewTakeoff::new(&self.session.model));
+                }
+                // Once made it is one of the schedules listed below, by the same name.
+                if let Some((title, set)) = self.area_summary_to_make()
+                    && ui.button(title).on_hover_text(t("A schedule of the areas with their totals")).clicked()
+                {
+                    self.make_area_summary(&set);
                 }
                 ui.separator();
                 for (cat, name) in SCHEDULES {
@@ -9944,6 +9962,21 @@ impl BimApp {
             let name = self.view_name(self.sheet);
             ui.label(RichText::new(&name).heading());
             ui.add_space(8.0);
+            // A schedule of areas whose walls moved since says so before its numbers are read.
+            if sc.of == "area" {
+                let m = Arc::clone(&self.session.model);
+                let only = sc.filters.iter().find(|f| f.field == "Area Set").and_then(|f| f.value.as_str());
+                let (mut lines, mut behind) = (Vec::new(), Vec::new());
+                for set in m.area_sets.keys().filter(|s| only.is_none_or(|o| o == s.as_str())) {
+                    let (l, b) = self.areas_behind(set, None);
+                    lines.extend(l);
+                    behind.extend(b);
+                }
+                if !lines.is_empty() {
+                    self.areas_behind_note(ui, &lines, &behind);
+                    ui.add_space(8.0);
+                }
+            }
             match schedule::table_kept(&self.session.model, id, &sc) {
                 Err(e) => {
                     ui.label(e);

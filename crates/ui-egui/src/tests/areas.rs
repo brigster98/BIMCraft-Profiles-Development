@@ -460,6 +460,148 @@ fn the_area_tools_name_box_takes_what_is_typed_from_the_start_and_after_each_are
 }
 
 #[test]
+fn on_an_area_plan_a_narrow_window_keeps_area_line_and_area_and_hands_the_rooms_tools_over() {
+    let mut h = app(HOUSE);
+    press(&mut h, "Room & Area ▾");
+    press(&mut h, "Area Plan");
+    press(&mut h, "OK");
+    assert!(h.state().area_set().is_some(), "{}", h.state().status.text);
+    let shown = |h: &Harness<BimApp>, label: &str| h.query_all_by_label(label).any(|n| !n.accesskit_node().is_hidden());
+    for kept in ["Area Line", "Area", "Shaft", "Dormer", "Level", "Grid", "Set"] {
+        assert!(shown(&h, kept), "{kept} is on the ribbon of an area plan");
+    }
+    assert!(!shown(&h, "Room Separator") && !shown(&h, "Area Plan"), "the rest is in the panel's list");
+    // Back on the floor plan the rooms' tools have their places again.
+    let level = h.state().session.model.levels()[0].0;
+    h.state_mut().open_sheet(Sheet::Plan(level));
+    h.run();
+    h.run();
+    assert!(shown(&h, "Room Separator") && !shown(&h, "Area Line"));
+}
+
+#[test]
+fn a_selected_area_line_is_lit_wider_than_its_stroke() {
+    let mut h = planned();
+    let line = ids(&h, "arealine")[0];
+    let Some(Element::AreaLine(l)) = h.state().session.model.elements.get(line).cloned() else { panic!("no line") };
+    let (a, b) = (l.curve.middle(), l.curve.points()[0]);
+    let at = on(&h, a.0, a.1);
+    // Three pixels off the line, to the side it does not run along.
+    let off = if (a.0 - b.0).abs() > (a.1 - b.1).abs() { vec2(0.0, 3.0) } else { vec2(3.0, 0.0) };
+    let blue = |h: &mut Harness<BimApp>| {
+        h.run();
+        let ppp = h.ctx.pixels_per_point();
+        let picture = h.render().unwrap();
+        let q = at + off;
+        let [r, _, b, _] = picture.get_pixel((q.x * ppp) as u32, (q.y * ppp) as u32).0;
+        i32::from(b) - i32::from(r)
+    };
+    let before = blue(&mut h);
+    h.state_mut().selection = vec![line];
+    let after = blue(&mut h);
+    assert!(after > before + 15, "the glow round a selected area line: blue over red {before} then {after}");
+}
+
+/// The house planned, MAIN named in its left part, and then the left wall moved half a metre out.
+fn moved() -> Harness<'static, BimApp> {
+    let mut h = planned();
+    let key = h.state().plan_key().unwrap();
+    let placed = h.state_mut().run("area", json!({"level": key, "point": [3000, 4000], "name": "MAIN", "type": "Livable"}));
+    assert!(placed.is_some(), "{}", h.state().status.text);
+    let left = {
+        let m = &h.state().session.model;
+        m.elements.iter().find_map(|(id, e)| matches!(e, Element::Wall(w) if w.start.0 == 0.0 && w.end.0 == 0.0).then_some(*id))
+    };
+    let gone = h.state_mut().run("move", json!({"ids": [left.unwrap()], "by": [-500, 0]}));
+    assert!(gone.is_some(), "{}", h.state().status.text);
+    h.run();
+    h
+}
+
+#[test]
+fn a_wall_moved_from_under_its_area_line_is_said_on_the_plan_and_one_button_brings_the_line_along() {
+    let mut h = moved();
+    assert!(h.state().status.text.contains("no longer follow the walls"), "{}", h.state().status.text);
+    let before = areas(&h)[0].2.as_f64().unwrap();
+    // No area tool in hand: the plan says it all the same.
+    assert_eq!(h.state().tool, Tool::Modify);
+    assert!(h.query_by_label_contains("the square footage from before").is_some());
+    press(&mut h, "Update Area Lines");
+    assert!(h.query_by_label_contains("square footage from before").is_none(), "{}", h.state().status.text);
+    let after = areas(&h)[0].2.as_f64().unwrap();
+    assert!(after > before + 3.0, "MAIN grew with its wall: {before} then {after} m2");
+    // One step to undo.
+    h.state_mut().run("undo", json!({}));
+    h.run();
+    assert!(h.query_by_label_contains("square footage from before").is_some());
+}
+
+#[test]
+fn update_area_lines_brings_an_inside_walls_line_along_too_and_makes_no_second_line() {
+    let mut h = planned();
+    let key = h.state().plan_key().unwrap();
+    let across = {
+        let m = &h.state().session.model;
+        m.elements.iter().find_map(|(id, e)| matches!(e, Element::Wall(w) if w.start.0 == 6000.0 && w.end.0 == 6000.0).then_some(*id))
+    };
+    assert!(h.state_mut().run("area_line", json!({"level": key, "walls": [across.unwrap()]})).is_some(), "{}", h.state().status.text);
+    let lines = count(&h, "arealine");
+    assert!(h.state_mut().run("move", json!({"ids": [across.unwrap()], "by": [300, 0]})).is_some());
+    h.run();
+    assert!(h.query_by_label_contains("Walls moved: 1 area line is off its wall.").is_some());
+    press(&mut h, "Update Area Lines");
+    assert!(h.query_by_label_contains("Walls moved").is_none(), "{}", h.state().status.text);
+    assert_eq!(count(&h, "arealine"), lines);
+}
+
+#[test]
+fn a_schedule_of_areas_says_above_its_rows_when_walls_moved_and_has_the_button_too() {
+    let mut h = moved();
+    press(&mut h, "View");
+    press(&mut h, "Schedules");
+    press(&mut h, "Area Summary");
+    assert!(matches!(h.state().sheet, Sheet::Table(_)), "{}", h.state().status.text);
+    assert!(h.query_by_label_contains("the square footage from before").is_some());
+    press(&mut h, "Update Area Lines");
+    assert!(h.query_by_label_contains("square footage from before").is_none(), "{}", h.state().status.text);
+}
+
+#[test]
+fn a_click_before_the_area_is_named_keeps_the_caret_in_the_name_box() {
+    let mut h = planned();
+    press(&mut h, "Area");
+    let at = on(&h, 3000.0, 4000.0);
+    click_at(&mut h, at);
+    assert!(areas(&h).is_empty() && h.state().status.error, "{}", h.state().status.text);
+    // What is typed next is the name the note asked for, not a shortcut (MA is Match Properties).
+    shortcut(&mut h, "MAIN");
+    h.event(egui::Event::Text("MAIN".into()));
+    h.run();
+    assert_eq!((h.state().areas.name.as_str(), &h.state().tool), ("MAIN", &Tool::Area), "{}", h.state().status.text);
+}
+
+#[test]
+fn area_summary_under_schedules_makes_the_plans_sets_schedule_once_and_opens_it_after_that() {
+    let mut h = planned();
+    press(&mut h, "View");
+    press(&mut h, "Schedules");
+    press(&mut h, "Area Summary");
+    let made = ids(&h, "schedule");
+    assert_eq!(made.len(), 1, "{}", h.state().status.text);
+    assert_eq!(h.state().sheet, Sheet::Table(made[0]));
+    let Some(Element::Schedule(s)) = h.state().session.model.elements.get(made[0]).cloned() else { panic!("no schedule") };
+    assert_eq!((s.of.as_str(), s.name.as_str()), ("area", "Area Summary"));
+    // Asked for again from another view, the one there is opens: no second schedule.
+    h.state_mut().open_sheet(Sheet::View3D);
+    h.run();
+    press(&mut h, "View");
+    press(&mut h, "Schedules");
+    press(&mut h, "Area Summary");
+    assert_eq!(ids(&h, "schedule"), made);
+    assert_eq!(h.state().sheet, Sheet::Table(made[0]));
+}
+
+#[test]
 fn on_an_area_plan_a_click_on_a_walls_line_picks_the_line_and_space_never_flips_a_wall() {
     let (mut h, line, _, _) = divided();
     let x = middle_x(&h, line);
@@ -560,6 +702,23 @@ fn the_area_tools_in_every_look() {
             h.state_mut().set_tool(Tool::Modify);
             h.state_mut().delete_elements(line.into_iter().collect());
             save(&mut h, "7-which");
+            h.state_mut().areas.joining = None;
+            // A wall moved from under its line, and the schedule that says so.
+            let right = {
+                let m = &h.state().session.model;
+                m.elements
+                    .iter()
+                    .find_map(|(id, e)| matches!(e, Element::Wall(w) if w.start.0 == 10000.0 && w.end.0 == 10000.0).then_some(*id))
+            };
+            h.state_mut().run("move", json!({"ids": right.into_iter().collect::<Vec<_>>(), "by": [600, 0]}));
+            let line = h.state().session.model.rare("arealine").into_iter().next();
+            h.state_mut().selection = line.into_iter().collect();
+            save(&mut h, "8-walls-moved");
+            h.state_mut().selection.clear();
+            if let Some((_, set)) = h.state().area_summary_to_make() {
+                h.state_mut().make_area_summary(&set);
+            }
+            save(&mut h, "9-summary");
         }
     }
 }

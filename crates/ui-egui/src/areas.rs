@@ -139,6 +139,15 @@ fn fill(p: &Painter, region: &Region, screen: impl Fn(P2) -> Pos2, color: Color3
     p.add(Shape::mesh(mesh));
 }
 
+/// What the window says after a command whose reply warns that it left area lines off their walls: the reply's own words
+/// are for agents and hold ids.
+pub(crate) fn left_behind(reply: &Value) -> Option<String> {
+    let said = |w: &Value| w.as_str().is_some_and(|w| w.contains("off the walls they were taken from"));
+    reply["warnings"].as_array()?.iter().any(said).then(|| {
+        t("Area lines no longer follow the walls that moved, so their areas are out of date: the area plan has Update Area Lines.").into()
+    })
+}
+
 fn face_name(face: Face) -> &'static str {
     FACES.iter().find(|(f, _)| *f == face).map_or("", |(_, n)| n)
 }
@@ -151,12 +160,35 @@ impl BimApp {
         areas::set_shown(m, m.guid(key)).map(String::from)
     }
 
-    /// The Room & Area panel's part for areas.
-    pub(crate) fn area_buttons(&mut self, ui: &mut Ui) {
+    /// The name the Area Summary of the set on screen (the project's usual one, off an area plan) goes by, and its set;
+    /// none when the project has it already, where View > Schedules lists it among the schedules made.
+    pub(crate) fn area_summary_to_make(&self) -> Option<(String, String)> {
+        let m = &self.session.model;
+        let set = self.area_set().or_else(|| areas::default_set(m).map(String::from))?;
+        let word = m.language.word(msg!("Area Summary"));
+        let title = if areas::default_set(m) == Some(set.as_str()) { word.to_string() } else { format!("{word} ({set})") };
+        (!self.schedules().iter().any(|(_, name)| *name == title)).then_some((title, set))
+    }
+
+    /// View > Schedules > Area Summary: the schedule of `set`'s areas with their totals, made and opened.
+    pub(crate) fn make_area_summary(&mut self, set: &str) {
+        if let Some(made) = self.run("schedule", json!({"template": "area_summary", "set": set}))
+            && let Some(id) = made["id"].as_u64()
+        {
+            self.open_sheet(Sheet::Table(id));
+        }
+    }
+
+    /// The Room & Area panel's Area Plan.
+    pub(crate) fn area_plan_button(&mut self, ui: &mut Ui) {
         let tip = msg!("Area Plan: a plan of a level for measuring its square footage, with its own lines and areas");
         if big_button(ui, Icon::AreaPlan, "Area Plan", self.areas.plan.is_some(), tip).clicked() {
             self.open_area_plan(After::Nothing);
         }
+    }
+
+    /// Its Area Line and Area.
+    pub(crate) fn area_tool_buttons(&mut self, ui: &mut Ui) {
         let drawing = self.drawing.area && matches!(self.tool, Tool::DetailLine(_) | Tool::AreaWalls);
         let tip = msg!("Area Line: lines that bound areas, drawn with any shape or taken from walls");
         if big_button(ui, Icon::AreaLine, "Area Line", drawing, tip).clicked() {
@@ -303,6 +335,8 @@ impl BimApp {
     pub(crate) fn place_area(&mut self, at: P2) {
         let Some(key) = self.plan_key() else { return };
         let name = self.areas.name.trim().to_string();
+        // Whatever comes of the click, the next thing typed is a name: a refusal asks for one.
+        self.areas.name_focus = true;
         if name.is_empty() {
             let text = t("Type the area's name on the Options Bar first, such as MAIN LEVEL.").into();
             self.status = Status { text, error: true, folders: Vec::new() };
@@ -313,7 +347,6 @@ impl BimApp {
             p["type"] = json!(ty);
         }
         let Some(r) = self.run("area", p) else { return };
-        self.areas.name_focus = true;
         let text = if let Some(other) = r["shares_loop_with"].as_u64() {
             let m = &self.session.model;
             let there = match m.elements.get(other) {
@@ -415,6 +448,14 @@ impl BimApp {
                 fill(p, &l.region, &screen, warn.gamma_multiply(0.12));
             }
         }
+        // A line its wall has moved from under: dashed over, so it reads as the one to take again.
+        let m = &self.session.model;
+        for id in look.off_walls() {
+            if let Some(Element::AreaLine(l)) = m.elements.get(id) {
+                let line: Vec<Pos2> = l.curve.points().iter().map(|q| screen(*q)).collect();
+                p.extend(Shape::dashed_line(&line, Stroke::new(3.0, warn), 7.0, 5.0));
+            }
+        }
         for (a, b) in look.gaps() {
             let (a, b) = (screen(*a), screen(*b));
             p.extend(Shape::dashed_line(&[a, b], Stroke::new(2.0, warn), 5.0, 4.0));
@@ -422,6 +463,86 @@ impl BimApp {
                 p.circle(end, 4.5, canvas_pal().surface, Stroke::new(2.0, warn));
             }
         }
+    }
+
+    /// The area lines of `set` that are off the walls they were taken from, on `level` or on every one, and the areas whose
+    /// number is from before those walls moved.
+    pub(crate) fn areas_behind(&self, set: &str, level: Option<Guid>) -> (Vec<Id>, Vec<Id>) {
+        let m = &self.session.model;
+        let lines = areas::off_wall_ids(m, level, set);
+        if lines.is_empty() {
+            return (lines, Vec::new());
+        }
+        let behind = match level {
+            Some(level) => Look::new(m, level, set).out_of_date(),
+            None => areas::out_of_date(m, set),
+        };
+        (lines, behind)
+    }
+
+    /// Each of `lines` brought back to its wall, where the wall is now: on each plan the outline round the building taken
+    /// again, then the walls of those lines, which finds the lines of inside walls. One step to undo.
+    pub(crate) fn update_area_lines(&mut self, lines: &[Id]) {
+        let m = &self.session.model;
+        let mut plans: BTreeMap<(Guid, &str), Vec<Id>> = BTreeMap::new();
+        for id in lines {
+            if let Some(Element::AreaLine(l)) = m.elements.get(*id)
+                && let Some(wall) = l.picked.as_ref().and_then(|p| m.elements.id(p.wall))
+            {
+                plans.entry((l.level, l.set.as_str())).or_default().push(wall);
+            }
+        }
+        let mut taken: Vec<(&str, Value)> = Vec::new();
+        for ((level, set), walls) in plans {
+            taken.push(("area_line", json!({"level": level, "set": set, "walls": "exterior"})));
+            taken.push(("area_line", json!({"level": level, "set": set, "walls": walls})));
+        }
+        match self.exec_batch("Update Area Lines", &taken) {
+            Ok(_) => {
+                let text = t("The area lines are on their walls again, and the areas are up to date.").into();
+                self.status = Status { text, error: false, folders: Vec::new() };
+            }
+            Err(e) => self.status = Status { text: e, error: true, folders: Vec::new() },
+        }
+    }
+
+    /// What says that walls moved from under their area lines, with the button that brings the lines along: `lines` are
+    /// off their walls and `behind` areas have the number from before.
+    pub(crate) fn areas_behind_note(&mut self, ui: &mut Ui, lines: &[Id], behind: &[Id]) {
+        let (n, k) = (lines.len().to_string(), behind.len().to_string());
+        let off = match lines.len() {
+            1 => t("Walls moved: 1 area line is off its wall.").to_string(),
+            _ => tf("Walls moved: {} area lines are off their walls.", &[&n]),
+        };
+        let stale = match behind.len() {
+            0 => String::new(),
+            1 => t("1 area shows the square footage from before.").to_string(),
+            _ => tf("{} areas show the square footage from before.", &[&k]),
+        };
+        let text = format!("{off} {stale}");
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(text.trim_end()).color(pal().error));
+            let tip = t("Takes each of those lines from its wall again, where the wall is now");
+            if ui.button(t("Update Area Lines")).on_hover_text(tip).clicked() {
+                self.update_area_lines(lines);
+            }
+        });
+    }
+
+    /// That note over the area plan on screen, when it has such lines.
+    pub(crate) fn area_plan_note(&mut self, ui: &mut Ui, rect: egui::Rect) {
+        let Some(set) = self.area_set() else { return };
+        let Some(level) = self.plan_level().map(|l| self.session.model.guid(l)) else { return };
+        let (lines, behind) = self.areas_behind(&set, Some(level));
+        if lines.is_empty() {
+            return;
+        }
+        egui::Area::new(ui.id().with("areas-behind")).fixed_pos(rect.left_top() + vec2(16.0, 76.0)).order(egui::Order::Middle).show(
+            ui.ctx(),
+            |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| self.areas_behind_note(ui, &lines, &behind));
+            },
+        );
     }
 
     /// The label of the area selected alone moved by `by`, the area staying in its loop; whether that was the selection.

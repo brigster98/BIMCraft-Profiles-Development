@@ -3369,6 +3369,14 @@ impl BimApp {
         if !chain.is_empty() {
             paint_hovered(&p, place, &d, &chain, self.thin);
         }
+        // A selected area line lies on a wall's face, where its stroke in the selection's colour alone is lost: a glow
+        // round it, on screen only.
+        for id in &self.selection {
+            if let Some(Element::AreaLine(l)) = model.elements.get(*id) {
+                let line: Vec<Pos2> = l.curve.points().iter().map(|q| pos(rect.min, view.px(*q))).collect();
+                p.add(Shape::line(line, Stroke::new(7.0, canvas_pal().accent.gamma_multiply(0.35))));
+            }
+        }
         // The guides' marks and the dwell ring are aids over the plan, not part of it: the retained plan is painted
         // after the preview pass, so they are drawn again here, on top.
         let marks = Scene { p: &p, m: &model, d: &d, place: d.place, level, key, v: &view };
@@ -3635,6 +3643,7 @@ impl BimApp {
         let under =
             ui.input(|i| i.pointer.hover_pos()).filter(|q| rect.contains(*q)).map(|q| view.mm((q.x - rect.min.x, q.y - rect.min.y)));
         self.area_marks(&ui.painter_at(rect), |pt| pos(rect.min, view.px(pt)), under);
+        self.area_plan_note(ui, rect);
         let spot_cursor = self
             .spot_grip
             .and_then(|_| ui.input(|i| i.pointer.latest_pos()))
