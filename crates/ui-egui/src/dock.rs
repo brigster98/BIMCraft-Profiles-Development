@@ -1825,15 +1825,24 @@ fn palette_tab(ui: &mut Ui, label: &str, active: bool) -> egui::Response {
 }
 
 /// In a palette's scroll area, after its rows: the row that took the keyboard's focus since the last frame is scrolled into
-/// view, so Tab never goes on through rows out of sight. Once for each change of focus: the wheel still scrolls away from it.
+/// view, so Tab never goes on through rows out of sight. Once for each change of focus by Tab: the wheel still scrolls away from it.
 pub(crate) fn follow_focus(ui: &mut Ui) {
     let key = ui.scope_id().with("focus-followed");
     let focused = ui.ctx().memory(|m| m.focused());
     let last: Option<egui::Id> = ui.data(|d| d.get_temp(key)).unwrap_or_default();
+    // Only a focus Tab moved: a click on a row half in view leaves the palette where the person put it.
+    let (tab, now) = (key.with("tab"), ui.ctx().cumulative_pass_nr());
+    if ui.input(|i| i.key_pressed(egui::Key::Tab)) {
+        ui.data_mut(|d| d.insert_temp(tab, now));
+    }
+    let tabbed = ui.data(|d| d.get_temp::<u64>(tab)).is_some_and(|at| now.saturating_sub(at) <= 2);
     if focused == last {
         return;
     }
     ui.data_mut(|d| d.insert_temp(key, focused));
+    if !tabbed {
+        return;
+    }
     let Some(r) = focused.and_then(|id| ui.ctx().read_response(id)) else { return };
     // A row is cut to the view of the palette it is in, so where it is cut says whose it is: under this view's foot it ends
     // at the foot, over its head it starts at the head. Another palette's row is cut at that one's edges.
