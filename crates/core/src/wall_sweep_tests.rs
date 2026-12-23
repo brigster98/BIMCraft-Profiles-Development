@@ -1341,3 +1341,154 @@ fn a_vertical_sweep_stays_where_it_stands_as_its_wall_is_trimmed_and_one_in_the_
         assert!(e.contains("vertical sweep") && e.contains("the trim cuts away"), "{e}");
     }
 }
+
+/// Where wall `w`'s sweeps stop and start again along x: each gap between two of its pieces.
+fn gaps_along_x(s: &Session, w: Id) -> Vec<(f64, f64)> {
+    let b = crate::walls::sweeps::built(&s.model, w, None);
+    let mut xs: Vec<(f64, f64)> =
+        b.iter().map(|p| p.tris.iter().flatten().fold((f64::MAX, f64::MIN), |(lo, hi), q| (lo.min(q[0]), hi.max(q[0])))).collect();
+    xs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    xs.windows(2).map(|p| (p[0].1, p[1].0)).filter(|(a, b)| b - a > 1.0).collect()
+}
+
+/// Wall `w`'s gaps with one "Band" sweep at `height` on `face`, taken off again after.
+fn gaps_at(s: &mut Session, w: Id, height: f64, face: &str) -> Vec<(f64, f64)> {
+    run(s, "wall_sweep", json!({"walls": [w], "profile": "Band", "type": "Small", "height": height, "face": face}));
+    let g = gaps_along_x(s, w);
+    run(s, "wall_sweep_remove", json!({"wall": w, "sweep": 0}));
+    g
+}
+
+/// An arched window family, 1000 wide with its sill at 900: its void, 400 deep through the wall, is a rectangle 1000 high
+/// with a half circle of 500 on it, so its top is at 2400.
+fn arched(s: &mut Session) {
+    let mut profile = vec![json!([-500, 0]), json!([500, 0])];
+    for k in 0..=16 {
+        let a = std::f64::consts::PI * f64::from(k) / 16.0;
+        profile.push(json!([(500.0 * a.cos()).round(), (1000.0 + 500.0 * a.sin()).round()]));
+    }
+    run(
+        s,
+        "family",
+        json!({"name": "Arched", "category": "window", "types": {"A": {}},
+        "parameters": [{"name": "Width", "value": 1000}, {"name": "Height", "value": 1500}, {"name": "Sill Height", "value": 900}],
+        "forms": [
+            {"void": true, "plane": "xz", "profile": profile, "from": -200, "to": 200},
+            {"profile": [[-500, -40], [500, -40], [500, 40], [-500, 40]], "from": 0, "to": 40, "material": ""}
+        ]}),
+    );
+}
+
+#[test]
+fn a_windows_own_void_cuts_a_sweep_in_its_shape_not_its_rectangle() {
+    let (mut s, w) = one_wall();
+    arched(&mut s);
+    run(&mut s, "window", json!({"wall": w, "offset": 2500, "family": "Arched"}));
+    // Through its square part: jamb to jamb.
+    let g = gaps_at(&mut s, w, 1400.0, "exterior");
+    assert!(g.len() == 1 && (g[0].0 - 2000.0).abs() < 2.0 && (g[0].1 - 3000.0).abs() < 2.0, "{g:?}");
+    // Through its arch, 400 over the arch's springing: only as wide as the arch there (600 for a true circle), not 1000.
+    let g = gaps_at(&mut s, w, 2300.0, "exterior");
+    assert_eq!(g.len(), 1, "{g:?}");
+    let wide = g[0].1 - g[0].0;
+    assert!(wide > 540.0 && wide < 620.0 && ((g[0].0 + g[0].1) / 2.0 - 2500.0).abs() < 2.0, "{g:?}");
+    // Over the arch: whole.
+    assert!(gaps_at(&mut s, w, 2450.0, "exterior").is_empty());
+    // A vertical sweep 400 off its middle stands below its sill and again over the arch where it passes, under its rectangle's
+    // head: the arch is 1300 over the sill there.
+    run(&mut s, "wall_sweep", json!({"walls": [w], "profile": "Band", "type": "Small", "vertical": true, "along": 2900}));
+    let b = crate::walls::sweeps::built(&s.model, w, None);
+    let mut spans: Vec<(f64, f64)> = b.iter().map(|p| (p.bottom, p.top)).collect();
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert_eq!(spans.len(), 2, "{spans:?}");
+    assert!((spans[0].1 - 900.0).abs() < 1.0 && spans[1].0 > 2150.0 && spans[1].0 < 2230.0, "{spans:?}");
+}
+
+#[test]
+fn a_niche_cuts_the_sweep_on_its_own_face_and_leaves_the_other_faces_whole() {
+    let (mut s, w) = one_wall();
+    // A shallow niche: a void 400 square and 50 deep into the face it is placed on.
+    run(
+        &mut s,
+        "family",
+        json!({"name": "Niche", "category": "generic", "types": {"A": {}},
+               "options": {"work_plane_based": true, "always_vertical": false},
+               "forms": [{"void": true, "profile": [[-200, -200], [200, -200], [200, 200], [-200, 200]], "from": -50, "to": 10}]}),
+    );
+    let y = face(&s.model, w);
+    run(&mut s, "component", json!({"family": "Niche", "at": [2500, y, 1200], "host": {"face": {"element": w, "face": "exterior"}}}));
+    let g = gaps_at(&mut s, w, 1200.0, "exterior");
+    assert!(g.len() == 1 && (g[0].0 - 2300.0).abs() < 2.0 && (g[0].1 - 2700.0).abs() < 2.0, "{g:?}");
+    assert!(gaps_at(&mut s, w, 1200.0, "interior").is_empty(), "the niche never reaches the interior face");
+    assert!(gaps_at(&mut s, w, 1500.0, "exterior").is_empty(), "over the niche");
+}
+
+#[test]
+fn a_void_cut_into_the_wall_with_cut_geometry_cuts_its_sweep() {
+    let (mut s, w) = one_wall();
+    run(
+        &mut s,
+        "family",
+        json!({"name": "Cutter", "category": "generic", "types": {"A": {}}, "options": {"cut_with_voids_when_loaded": true},
+               "forms": [{"void": true, "profile": [[-200, -400], [200, -400], [200, 400], [-200, 400]], "from": 900, "to": 1500}]}),
+    );
+    let c = run(&mut s, "component", json!({"family": "Cutter", "at": [2500, 0]}))["id"].as_u64().unwrap();
+    assert!(gaps_at(&mut s, w, 1200.0, "exterior").is_empty(), "not cut yet");
+    run(&mut s, "cut_geometry", json!({"target": w, "cutter": c}));
+    let g = gaps_at(&mut s, w, 1200.0, "exterior");
+    assert!(g.len() == 1 && (g[0].0 - 2300.0).abs() < 2.0 && (g[0].1 - 2700.0).abs() < 2.0, "{g:?}");
+    assert!(gaps_at(&mut s, w, 1600.0, "interior").is_empty(), "over the void");
+}
+
+/// A door family 900 wide whose own void starts `from` over its bottom, with a threshold under it.
+fn voided_door(s: &mut Session, name: &str, from: f64) {
+    run(
+        s,
+        "family",
+        json!({"name": name, "category": "door", "types": {"A": {}},
+        "parameters": [{"name": "Width", "value": 900}, {"name": "Height", "value": 2100}],
+        "forms": [
+            {"void": true, "plane": "xz", "profile": [[-450, from], [450, from], [450, 2100], [-450, 2100]], "from": -200, "to": 200},
+            {"profile": [[-450, -20], [450, -20], [450, 20], [-450, 20]], "from": 0, "to": 40, "material": ""}
+        ]}),
+    );
+}
+
+#[test]
+fn a_door_with_its_own_void_still_stops_a_baseboard_under_a_raised_sill_or_a_raised_void() {
+    for (sill, from) in [(150, 0.0), (0, 20.0), (0, 180.0), (150, 60.0)] {
+        let (mut s, w) = one_wall();
+        voided_door(&mut s, "Voided Door", from);
+        run(&mut s, "door", json!({"wall": w, "offset": 2500, "sill": sill, "family": "Voided Door"}));
+        for height in [0.0, 10.0, 100.0, 1000.0] {
+            let g = gaps_at(&mut s, w, height, "exterior");
+            let whole = g.len() == 1 && (g[0].0 - 2050.0).abs() < 2.0 && (g[0].1 - 2950.0).abs() < 2.0;
+            assert!(whole, "sill {sill}, void from {from}, at {height}: {g:?}");
+        }
+        assert!(gaps_at(&mut s, w, 2400.0, "exterior").is_empty(), "over its head");
+        // One hanging from its origin right where the void begins falls between neither.
+        let begins = f64::from(sill) + from;
+        if begins > 0.0 {
+            slab_profile(&mut s, "Hung", -10.0, 0.0);
+            for height in [begins - 0.1, begins, begins + 0.1] {
+                run(&mut s, "wall_sweep", json!({"walls": [w], "profile": "Hung", "type": "A", "height": height}));
+                assert_eq!(gaps_along_x(&s, w).len(), 1, "sill {sill}, void from {from}, hung at {height}");
+                run(&mut s, "wall_sweep_remove", json!({"wall": w, "sweep": 0}));
+            }
+        }
+    }
+}
+
+#[test]
+fn a_windows_own_void_cuts_the_sweep_of_a_curved_wall() {
+    let mut s = Session::new();
+    band(&mut s);
+    arched(&mut s);
+    let w = run(&mut s, "wall", json!({"points": [[0, 0], [6000, 0]], "arc": 60, "height": 3000}))["ids"][0].as_u64().unwrap() as Id;
+    run(&mut s, "window", json!({"wall": w, "offset": 3000, "family": "Arched"}));
+    for face in ["exterior", "interior"] {
+        let g = gaps_at(&mut s, w, 1400.0, face);
+        assert!(g.len() == 1 && (g[0].1 - g[0].0 - 1000.0).abs() < 60.0, "{face}: {g:?}");
+        assert!(gaps_at(&mut s, w, 2450.0, face).is_empty(), "{face}: over the arch");
+    }
+}
