@@ -359,7 +359,7 @@ msgstr "Електрика: живлення"
 
 #: crates/core/src/commands.rs:22986
 #: crates/core/src/commands.rs:23014
-#: crates/core/src/commands.rs:29580
+#: crates/core/src/commands.rs:29582
 #: crates/core/src/site/colours.rs:51
 msgid "Elevation"
 msgstr "Фасад"
@@ -740,7 +740,7 @@ msgid "Membrane"
 msgstr "Мембрана"
 
 #: crates/core/src/commands.rs:6689
-#: crates/core/src/commands.rs:27618
+#: crates/core/src/commands.rs:27620
 #: crates/core/src/curtain.rs:319
 #: crates/core/src/family.rs:4636
 #: crates/core/src/model.rs:9885
@@ -1064,7 +1064,7 @@ msgid "Seat Height"
 msgstr "Висота сидіння"
 
 #: crates/core/src/commands.rs:22874
-#: crates/core/src/commands.rs:29579
+#: crates/core/src/commands.rs:29581
 #: crates/core/src/schedule.rs:1489
 #: crates/core/src/schedule.rs:1508
 msgid "Section"
