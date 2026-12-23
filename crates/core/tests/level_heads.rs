@@ -362,7 +362,7 @@ mod tests {
         let Some(Element::Viewport(vp)) = s.model.elements.get(id) else { panic!("a viewport") };
         let (view, corner) = sheet::frame(&s.model, id).unwrap();
         let q = view.px(P2(0.0, 0.0));
-        let paper = s.model.sheet(vp.sheet).unwrap().paper().unwrap();
+        let paper = s.model.sheet_paper(vp.sheet).unwrap();
         let at = P2(f64::from(q.0 + corner.0) / sheet::DENSITY, paper.1 - f64::from(q.1 + corner.1) / sheet::DENSITY);
         // The frame turns about its middle.
         let (sin, cos) = vp.angle.to_radians().sin_cos();
@@ -375,7 +375,7 @@ mod tests {
     fn the_drawing_and_its_title_stay_where_they_are_on_a_sheet() {
         for angle in [0, 90] {
             let mut h = house();
-            run(&mut h.s, "sheet", json!({"number": "A1", "name": "Sections", "size": "A1", "title_block": "none"}));
+            run(&mut h.s, "sheet", json!({"number": "A1", "name": "Sections", "title_block": "none"}));
             run(&mut h.s, "place", json!({"sheet": "A1", "view": h.section, "at": [400, 300], "angle": angle}));
             let id = *h.s.model.elements.iter().find(|(_, e)| matches!(e, Element::Viewport(_))).unwrap().0;
             let (model, title, was) = on_paper(&h.s, id);
@@ -407,7 +407,7 @@ mod tests {
             run(&mut h.s, "wall", json!({"points": [[0, 3000], [2000, 3000]], "height": 5000}));
             run(&mut h.s, "level_type", json!({"name": "Both Ends", "like": "Level Head", "heads": "both"}));
             run(&mut h.s, "level_head", json!({"view": h.section, "levels": [upper], "end": "right", "jog": {"up": 80, "bend": 90}}));
-            run(&mut h.s, "sheet", json!({"number": "A1", "name": "Sections", "size": "A1", "title_block": "none"}));
+            run(&mut h.s, "sheet", json!({"number": "A1", "name": "Sections", "title_block": "none"}));
             run(&mut h.s, "place", json!({"sheet": "A1", "view": h.section, "at": [400, 300], "angle": angle}));
             let id = *h.s.model.elements.iter().find(|(_, e)| matches!(e, Element::Viewport(_))).unwrap().0;
             let (model, title, mut was) = on_paper(&h.s, id);
