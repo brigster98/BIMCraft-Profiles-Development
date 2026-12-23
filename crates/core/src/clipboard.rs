@@ -782,6 +782,12 @@ fn paste_one(to: &mut Model, clip: &Clip, t: &Target, models: bool) -> Result<Pa
                     l.picked = l.picked.take().filter(|p| copied(&p.wall));
                 }
             }
+            Element::Downspout(d) => {
+                if !copied(&d.roof) && !here(&d.roof) && to.elements.id(d.roof).is_none() {
+                    need = Some("it goes with the gutter it drains; copy its roof too");
+                }
+                d.wall = d.wall.filter(|g| copied(g) || to.elements.contains_key(*g));
+            }
             Element::Room(r) => {
                 for f in [&mut r.floor, &mut r.ceiling] {
                     if let Finish::Connected(g) = f

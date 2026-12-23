@@ -5275,7 +5275,7 @@ fn every_schedule_category_starts_with_a_capital_in_every_interface_language() {
 #[test]
 fn the_core_category_list_keeps_the_models_order_and_keys() {
     let categories = bimcraft_core::schedule::categories();
-    assert_eq!(categories.len(), 45, "with Areas, Fascias, Gutters, Soffits and Wall Sweeps");
+    assert_eq!(categories.len(), 46, "with Areas, Downspouts, Fascias, Gutters, Soffits and Wall Sweeps");
     assert!(categories.contains(&"wallsweep"));
     assert_eq!(categories.first().copied(), Some("area"));
     assert_eq!(&categories[..5], ["area", "propertyline", "room", "door", "window"]);
@@ -7766,6 +7766,7 @@ mod dims3d;
 mod display;
 mod dock;
 mod dock_policy;
+mod downspout;
 mod draw;
 mod electrical;
 mod export;
