@@ -8,6 +8,8 @@ Delete a door and its tag goes too. Draw another door in the same place and you 
 
 Now a tag that loses its element takes the one of the same kind that is there: the one at its leader's end, else the one at the point it named. A door swapped for another keeps its tag, with its type, its orientation and its place.
 
+![A door swapped for a wider one keeps its tag](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/tags/rehost.png)
+
 ## What it does
 
 - The same when the element comes later: while the delete can still be undone, another of its kind drawn there gets the tag back.
