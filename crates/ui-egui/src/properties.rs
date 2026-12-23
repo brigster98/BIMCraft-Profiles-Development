@@ -954,6 +954,7 @@ fn icon(category: &str) -> Icon {
         "elevation" => Icon::Elevation,
         "tag" => Icon::Tag,
         "fascia" => Icon::Fascia,
+        "wallsweep" => Icon::WallSweep,
         "schedule" => Icon::Schedule,
         "3d view" => Icon::View3D,
         "column" | "structuralcolumn" => Icon::Column,
@@ -3152,6 +3153,8 @@ impl BimApp {
             });
         });
         ui.add_space(4.0);
+        // Where the rows start: with none under it (a tool whose settings are all on the Options Bar), no Apply either.
+        let rows_top = ui.cursor().top();
         if let Some(name) = held.and_then(|g| model.elements.get(g)).and_then(bimcraft_core::groups::instance).map(|i| i.type_name) {
             ui.add(egui::Label::new(tf(
                 "A member of group {}: only the parameters that vary by group instance change here. The rest change in Edit Group.",
@@ -3232,8 +3235,11 @@ impl BimApp {
             }
             self.phasing_properties(ui);
         }
-        ui.add_space(8.0);
-        ui.with_layout(Layout::right_to_left(Align::Min), apply);
+        // An empty scope still takes its spacing: a row is taller than that.
+        if ui.cursor().top() > rows_top + 16.0 {
+            ui.add_space(8.0);
+            ui.with_layout(Layout::right_to_left(Align::Min), apply);
+        }
     }
 
     /// Views picked in the Project Browser: one view's parameters, or of several of one kind those they share filled in and

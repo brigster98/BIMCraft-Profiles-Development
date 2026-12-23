@@ -148,6 +148,13 @@ fn properties_say_new_wall_sweeps_while_the_tool_is_in_hand() {
     h.state_mut().set_tool(Tool::WallSweep);
     h.run();
     assert!(h.query_by_label("New Wall Sweeps").is_some(), "what a click makes, not the view");
+    assert!(h.query_by_label("Apply").is_none(), "with no row to apply, no Apply");
+    // A wall picked has rows, and its Apply.
+    let wall = ids(&h, "wall")[0];
+    h.state_mut().set_tool(Tool::Modify);
+    h.state_mut().selection = vec![wall];
+    h.run();
+    assert!(h.query_by_label("Apply").is_some());
 }
 
 #[test]
