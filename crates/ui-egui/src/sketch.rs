@@ -1674,6 +1674,8 @@ impl BimApp {
                         };
                     }
                 }
+                // Once the whole chain is in, joined to one another.
+                sk.close_on_roof();
             }
             _ => {}
         }
