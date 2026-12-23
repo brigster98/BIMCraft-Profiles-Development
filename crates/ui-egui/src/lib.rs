@@ -4925,6 +4925,7 @@ impl BimApp {
             .filter(|id| {
                 m.wall(*id).is_some()
                     || matches!(m.elements.get(*id), Some(Element::Stair(_) | Element::Ramp(_)))
+                    || matches!(m.elements.get(*id), Some(Element::AreaLine(l)) if l.picked.is_some())
                     || m.elements.get(*id).and_then(|e| m.opening_flips(e)).is_some_and(|flips| flips.any())
             })
             .collect()
@@ -10096,6 +10097,7 @@ impl BimApp {
         self.type_properties(ctx);
         self.curtain_location_window(ctx);
         self.delete_rooms_window(ctx);
+        self.areas_joined_window(ctx);
         self.group_conflict_window(ctx);
         self.group_split_window(ctx);
         self.keep_to_group();

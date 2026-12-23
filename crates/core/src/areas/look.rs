@@ -123,13 +123,17 @@ impl Look {
             (x.is_finite() && geom::dist_to_segment(x, c, d) <= TOL).then(|| ((x - p).dot(way), x))
         };
         let loose: Vec<(P2, P2, usize)> = ends
-            .into_iter()
+            .iter()
+            .copied()
             .filter(|&(p, way, k)| {
+                // The corner a short line starts at is not one it runs past.
+                let start = ends.iter().find(|e| e.2 == k && e.0 != p).map(|e| e.0);
                 !others(k).any(|&(c, d, _)| {
                     geom::dist_to_segment(p, c, d) <= TOL
                         || crossing(p, way, (c, d)).is_some_and(|(on, x)| {
                             on <= TOL
                                 && on >= -MAX_STEP
+                                && start.is_none_or(|s| s.dist(x) > TOL)
                                 && self.lines.iter().any(|&(a, b, j)| j == k && geom::dist_to_segment(x, a, b) <= TOL)
                         })
                 })

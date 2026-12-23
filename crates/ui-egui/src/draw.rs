@@ -8,7 +8,7 @@ use bimcraft_core::curves::{self, Curve, Fields};
 use bimcraft_core::draw::{self, Options};
 pub(crate) use bimcraft_core::draw::{Shape, element_curve};
 use bimcraft_core::geom::P2;
-use bimcraft_core::model::{Element, Id, TOL};
+use bimcraft_core::model::{Element, Id, Model, TOL};
 use bimcraft_core::sketch::SketchLine;
 use bimcraft_core::walls;
 use egui::{Painter, PointerButton, Pos2, Rect, Response, Shape as Paint, Stroke, StrokeKind, TextEdit, Ui, vec2};
@@ -29,6 +29,11 @@ pub enum Target {
     Sketch,
     /// Walls, by their location lines.
     Wall,
+}
+
+/// Whether `id` is a line drawn by hand, which Trim, Split, Offset, Fillet Arc and its grips edit: a detail line or an area line.
+pub(crate) fn drafted(m: &Model, id: Id) -> bool {
+    matches!(m.elements.get(id), Some(Element::DetailLine(_) | Element::AreaLine(_)))
 }
 
 /// A line picked for Fillet Arc: a detail line, or a sketch line by its place.
@@ -342,8 +347,6 @@ impl BimApp {
             .filter(|s| !curtain || crate::profile::straight(*s))
             .filter(|s| match target {
                 Target::Wall => s.for_walls(),
-                // Area lines have no Fillet Arc yet: it rounds detail lines.
-                Target::Detail if self.drawing.area => s.for_lines() && *s != Shape::Fillet,
                 Target::Detail | Target::Sketch => s.for_lines(),
             })
             .collect();
@@ -427,11 +430,9 @@ impl BimApp {
             curves.extend(sk.lines.iter().map(|l| l.curve.clone()));
         }
         let m = &self.session.model;
-        curves.extend(
-            m.elements.iter().filter_map(|(id, e)| {
-                matches!(e, Element::DetailLine(_) | Element::Wall(_)).then(|| draw::element_curve(m, *id)).flatten()
-            }),
-        );
+        curves.extend(m.elements.iter().filter_map(|(id, e)| {
+            matches!(e, Element::DetailLine(_) | Element::AreaLine(_) | Element::Wall(_)).then(|| draw::element_curve(m, *id)).flatten()
+        }));
         curves.iter().find_map(|c| {
             let (t0, t1) = c.domain();
             if c.end().dist(p) <= TOL {
@@ -1153,7 +1154,7 @@ impl BimApp {
             return true;
         }
         let m = &self.session.model;
-        let lines = |id: &Id| matches!(m.elements.get(*id), Some(Element::DetailLine(_)));
+        let lines = |id: &Id| drafted(m, *id);
         let both = self.selection.len() == 2 && (self.selection.iter().all(lines) || self.selection.iter().all(|id| m.wall(*id).is_some()));
         if !both {
             return false;
@@ -1245,13 +1246,13 @@ impl BimApp {
         }
     }
 
-    /// The detail line selected alone, with Modify: the one whose handles are grips.
+    /// The detail line or area line selected alone, with Modify: the one whose handles are grips.
     pub(crate) fn line_gripped(&self) -> Option<Id> {
         if self.outline_pending {
             return None;
         }
         match (self.selection.as_slice(), &self.tool) {
-            (&[id], Tool::Modify) if matches!(self.session.model.elements.get(id), Some(Element::DetailLine(_))) => Some(id),
+            (&[id], Tool::Modify) if drafted(&self.session.model, id) => Some(id),
             _ => None,
         }
     }

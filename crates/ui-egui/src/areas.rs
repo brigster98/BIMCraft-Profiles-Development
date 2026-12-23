@@ -4,15 +4,16 @@
 //! (`bimcraft_core::areas`).
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
-use bimcraft_core::areas::{self, Look};
-use bimcraft_core::geom::P2;
+use bimcraft_core::areas::{self, Look, Side, WallLines};
+use bimcraft_core::geom::{P2, Region};
 use bimcraft_core::ids::Guid;
 use bimcraft_core::model::{Element, Id, Model};
 use bimcraft_core::walls::Face;
 use bimcraft_i18n::msg;
-use egui::{ComboBox, Context, Id as UiId, Painter, Pos2, Role, Shape, Stroke, TextEdit, Ui, WidgetInfo, vec2};
+use egui::{Color32, ComboBox, Context, Id as UiId, Painter, Pos2, Role, Shape, Stroke, TextEdit, Ui, WidgetInfo, vec2};
 use serde_json::{Value, json};
 
 use crate::icons::Icon;
@@ -48,6 +49,8 @@ pub(crate) struct AreaTools {
     pub(crate) plan: Option<NewPlan>,
     /// The Area Types box, while it's open.
     pub(crate) types: Option<TypesBox>,
+    /// What Delete was asked to take while it asks which areas keep their loops.
+    pub(crate) joining: Option<Joining>,
     /// The loops and walls under the pointer, kept for the model, level and set they were worked out of.
     look: std::cell::RefCell<Option<Kept>>,
 }
@@ -56,7 +59,8 @@ struct Kept {
     model: Weak<Model>,
     level: Guid,
     set: String,
-    look: Arc<Look>,
+    look: Rc<Look>,
+    walls: Rc<WallLines>,
     /// The run of the wall last asked for.
     run: Option<(Id, Vec<Id>)>,
 }
@@ -78,6 +82,14 @@ pub(crate) struct NewPlan {
     after: After,
 }
 
+/// A delete that would leave areas together in one loop, while it asks which of each two stays.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Joining {
+    ids: Vec<Id>,
+    /// The areas that would share each loop, and which of them stays.
+    loops: Vec<(Vec<Id>, Id)>,
+}
+
 /// One type in the Area Types box; `was` is its name in the project, none for a new one.
 #[derive(Clone, Debug, PartialEq)]
 struct TypeRow {
@@ -95,29 +107,26 @@ pub(crate) struct TypesBox {
     deleted: Vec<String>,
 }
 
-/// The area plan of `level` and `set` the project has, the first made.
-fn plan_of(m: &Model, level: Id, set: &str) -> Option<Id> {
-    m.plan_views(level).into_iter().find(|(_, v)| v.parent.is_none() && v.area_set.as_deref() == Some(set)).map(|(id, _)| id)
-}
-
-/// The names of the areas of `set`, each once as first spelled, with its type.
-fn used_names(m: &Model, set: &str) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    for id in m.rare("area") {
-        if let Some(Element::Area(a)) = m.elements.get(id)
-            && a.set(m) == Some(set)
-            && !out.iter().any(|(n, _)| n.to_lowercase() == a.name.trim().to_lowercase())
-        {
-            out.push((a.name.trim().to_string(), a.type_name.clone()));
-        }
-    }
-    out.sort();
-    out
-}
-
 /// The area types of `set`, by name.
 pub(crate) fn types_of(m: &Model, set: &str) -> Vec<String> {
     m.area_types.iter().filter(|(_, t)| t.set == set).map(|(n, _)| n.clone()).collect()
+}
+
+/// `region` filled with `color`, its holes left open.
+fn fill(p: &Painter, region: &Region, screen: impl Fn(P2) -> Pos2, color: Color32) {
+    let rings: Vec<Vec<(f32, f32)>> = std::iter::once(&region.outer)
+        .chain(&region.holes)
+        .map(|ring| ring.iter().map(|q| screen(*q)).map(|q| (q.x, q.y)).collect())
+        .collect();
+    let mut mesh = egui::Mesh::default();
+    for tri in bimcraft_core::text::triangles(&rings) {
+        let first = mesh.vertices.len() as u32;
+        for (x, y) in tri {
+            mesh.colored_vertex(Pos2::new(x, y), color);
+        }
+        mesh.add_triangle(first, first + 1, first + 2);
+    }
+    p.add(Shape::mesh(mesh));
 }
 
 fn face_name(face: Face) -> &'static str {
@@ -306,8 +315,13 @@ impl BimApp {
         self.status = Status { text, error: false, folders: Vec::new() };
     }
 
-    /// What the plan on screen's area lines enclose, and its walls' outsides, worked out once for the model as it is.
-    fn area_look(&self) -> Option<Arc<Look>> {
+    /// What the plan on screen's area lines enclose, worked out once for the model as it is.
+    fn area_look(&self) -> Option<Rc<Look>> {
+        self.area_kept().map(|(look, _)| look)
+    }
+
+    /// That, and the lines its walls would give.
+    fn area_kept(&self) -> Option<(Rc<Look>, Rc<WallLines>)> {
         let set = self.area_set()?;
         let m = &self.session.model;
         let level = m.guid(self.plan_level()?);
@@ -317,33 +331,45 @@ impl BimApp {
             && k.level == level
             && k.set == set
         {
-            return Some(Arc::clone(&k.look));
+            return Some((Rc::clone(&k.look), Rc::clone(&k.walls)));
         }
-        let look = Arc::new(Look::new(m, level, &set));
-        *kept = Some(Kept { model: Arc::downgrade(m), level, set, look: Arc::clone(&look), run: None });
-        Some(look)
+        let (look, walls) = (Rc::new(Look::new(m, level, &set)), Rc::new(WallLines::new(m, level, &set)));
+        *kept = Some(Kept { model: Arc::downgrade(m), level, set, look: Rc::clone(&look), walls: Rc::clone(&walls), run: None });
+        Some((look, walls))
     }
 
     /// What a click would do at `at`, drawn: Pick Walls' strip along `wall`'s side, or the loop the Area tool would name. The
     /// words to put by the pointer.
     pub(crate) fn area_preview(&self, p: &Painter, screen: impl Fn(P2) -> Pos2, at: P2, wall: Option<Id>) -> Option<String> {
-        let look = self.area_look()?;
+        let (look, walls) = self.area_kept()?;
         let m = &self.session.model;
         let set = self.area_set()?;
         if self.tool == Tool::AreaWalls {
             let face = self.area_face(&set);
             let offset = self.area_offset()?;
+            let side = Side { flip: self.areas.flip, ..Side::default() };
+            let (mut all_there, mut no_studs) = (true, false);
             for id in self.walls_taken(wall?) {
-                let Some(strip) = look.strip(m, id, face, offset, self.areas.flip) else { continue };
-                let points: Vec<Pos2> = strip.points().into_iter().map(&screen).collect();
+                let Some(strip) = walls.strip(m, id, face, offset, side) else { continue };
+                all_there &= strip.there;
+                no_studs |= strip.no_studs;
+                let points: Vec<Pos2> = strip.curve.points().into_iter().map(&screen).collect();
                 p.add(Shape::line(points.clone(), Stroke::new(12.0, canvas_pal().hover.gamma_multiply(0.25))));
                 p.add(Shape::line(points, Stroke::new(5.0, canvas_pal().hover)));
             }
-            return Some(t(face_name(if self.areas.flip { face.flipped() } else { face })).to_string());
+            let named = t(face_name(if self.areas.flip { face.flipped() } else { face }));
+            return Some(if all_there {
+                t("Its line is there already").into()
+            } else if no_studs {
+                tf("{}: no stud layer, so at the finish", &[named])
+            } else {
+                named.to_string()
+            });
         }
-        let Some((region, taken)) = look.loop_at(at) else {
+        let Some(here) = look.at(at) else {
             return Some(t("No closed loop of area lines here").into());
         };
+        let (region, taken) = (&here.region, here.area);
         let [r, g, b] = self.types.get("area").and_then(|n| m.area_types.get(n)).map_or([200, 200, 200], |t| t.color);
         let accent = Stroke::new(2.0, canvas_pal().accent);
         let outline = |p: &Painter| {
@@ -355,23 +381,98 @@ impl BimApp {
             outline(p);
             return Some(tf("{} is here already", &[&a.name]));
         }
-        let mut mesh = egui::Mesh::default();
         // On a dark drawing the types' light colours are drawn deep: the fill stays as quiet as what the click leaves.
-        let fill = egui::Color32::from_rgba_unmultiplied(r, g, b, if crate::style::canvas_dark() { 45 } else { 150 });
-        let rings: Vec<Vec<(f32, f32)>> = std::iter::once(&region.outer)
-            .chain(&region.holes)
-            .map(|ring| ring.iter().map(|q| screen(*q)).map(|q| (q.x, q.y)).collect())
-            .collect();
-        for tri in bimcraft_core::text::triangles(&rings) {
-            let first = mesh.vertices.len() as u32;
-            for (x, y) in tri {
-                mesh.colored_vertex(Pos2::new(x, y), fill);
-            }
-            mesh.add_triangle(first, first + 1, first + 2);
-        }
-        p.add(Shape::mesh(mesh));
+        fill(p, region, &screen, Color32::from_rgba_unmultiplied(r, g, b, if crate::style::canvas_dark() { 45 } else { 150 }));
         outline(p);
         Some(areas::shown(m, region.area()))
+    }
+
+    /// What is still wrong on the area plan on screen, marked over it: where the loop round an open area is broken, and, with an
+    /// area tool in hand, the loops inside the building with no area in them.
+    pub(crate) fn area_marks(&self, p: &Painter, screen: impl Fn(P2) -> Pos2) {
+        let Some(look) = self.area_look() else { return };
+        let warn = canvas_pal().error;
+        if self.tool == Tool::Area || self.drawing.area && matches!(self.tool, Tool::DetailLine(_) | Tool::AreaWalls) {
+            for l in look.empty() {
+                fill(p, &l.region, &screen, warn.gamma_multiply(0.12));
+            }
+        }
+        for (a, b) in look.gaps() {
+            let (a, b) = (screen(*a), screen(*b));
+            p.extend(Shape::dashed_line(&[a, b], Stroke::new(2.0, warn), 5.0, 4.0));
+            for end in [a, b] {
+                p.circle(end, 4.5, canvas_pal().surface, Stroke::new(2.0, warn));
+            }
+        }
+    }
+
+    /// The label of the area selected alone moved by `by`, the area staying in its loop; whether that was the selection.
+    pub(crate) fn move_area_label(&mut self, by: P2) -> bool {
+        let &[id] = self.selection.as_slice() else { return false };
+        let Some(Element::Area(a)) = self.session.model.elements.get(id) else { return false };
+        let to = a.label.unwrap_or(a.point) + by;
+        self.run("modify", json!({"id": id, "label": [to.0, to.1]}));
+        true
+    }
+
+    /// Asks which area stays where deleting `ids` would put two in one loop; whether there is such a question.
+    pub(crate) fn ask_which_area(&mut self, ids: &[Id]) -> bool {
+        let m = &self.session.model;
+        if !ids.iter().any(|id| matches!(m.elements.get(*id), Some(Element::AreaLine(_)))) {
+            return false;
+        }
+        let mut loops: Vec<(Vec<Id>, Id)> = Vec::new();
+        for (lost, kept) in areas::gone_together(m, ids) {
+            match loops.iter_mut().find(|(_, k)| *k == kept) {
+                Some((of, _)) => of.push(lost),
+                None => loops.push((vec![kept, lost], kept)),
+            }
+        }
+        if loops.is_empty() {
+            return false;
+        }
+        self.areas.joining = Some(Joining { ids: ids.to_vec(), loops });
+        true
+    }
+
+    /// That question, while it's open: the areas not kept go with the lines, as one step to undo.
+    pub(crate) fn areas_joined_window(&mut self, ctx: &Context) {
+        let Some(mut d) = self.areas.joining.take() else { return };
+        let m = Arc::clone(&self.session.model);
+        let name = |id: Id| match m.elements.get(id) {
+            Some(Element::Area(a)) => a.name.clone(),
+            _ => String::new(),
+        };
+        let (mut ok, mut cancel) = (false, false);
+        let r = Modal::new(UiId::unique("areas-joined"), t("Areas Become One")).width(420.0).show(ctx, |ui| {
+            crate::popup::body(ui, |ui| {
+                ui.label(t("Without this line these areas are one. Which one stays?"));
+                for (of, stays) in &mut d.loops {
+                    ui.add_space(6.0);
+                    for id in of.iter() {
+                        ui.radio_value(stays, *id, name(*id));
+                    }
+                }
+            });
+            crate::popup::footer(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ok = ui.button(t("OK")).clicked();
+                    cancel = ui.button(t("Cancel")).clicked();
+                });
+            });
+        });
+        if cancel || r.should_close() {
+            return;
+        }
+        if !ok {
+            self.areas.joining = Some(d);
+            return;
+        }
+        let mut ids = d.ids;
+        ids.extend(d.loops.into_iter().flat_map(|(of, stays)| of.into_iter().filter(move |id| *id != stays)));
+        ids.sort_unstable();
+        ids.dedup();
+        self.run("delete", json!({"ids": ids}));
     }
 
     /// Pick Walls' Options Bar: the side the lines are on, and how far off it.
@@ -401,7 +502,7 @@ impl BimApp {
     pub(crate) fn area_options(&mut self, ui: &mut Ui) {
         let Some(set) = self.area_set() else { return };
         let model = Arc::clone(&self.session.model);
-        let used = used_names(&model, &set);
+        let used = areas::names(&model, &set);
         let l = ui.label(t("Name:"));
         let r = ui.add(TextEdit::singleline(&mut self.areas.name).desired_width(170.0).hint_text(t("such as MAIN LEVEL")));
         let r = r.labelled_by(l.id);
@@ -482,7 +583,7 @@ impl BimApp {
                     c.response.widget_info(|| WidgetInfo::labeled(Role::ComboBox, true, t("Area Set")));
                     ui.end_row();
                 });
-                there = plan_of(&m, d.level, &d.set);
+                there = areas::plans(&m, m.guid(d.level), &d.set).first().copied();
                 bare = areas::lines(&m, m.guid(d.level), &d.set).next().is_none();
                 ui.add_space(6.0);
                 if there.is_some() {

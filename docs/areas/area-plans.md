@@ -102,7 +102,7 @@ The tools are `crates/ui-egui/src/areas.rs`, on Architecture > Room & Area; the 
 - **Area Plan** asks for a level and an area set. It opens the plan they have, else makes one, with lines round the exterior
   walls unless that is unticked: one step to undo. Area plans stand in the Project Browser under their area set.
 - **Area Line** and **Area** work on an area plan. Pressed in any other view they open the Area Plan box first and go on from there.
-- **Area Line** is the Detail Line tool with `Drawing::area` on, so every shape of the Draw panel but Fillet Arc draws area
+- **Area Line** is the Detail Line tool with `Drawing::area` on, so every shape of the Draw panel draws area
   lines; `BimApp::line_in` says which command a line goes to. **Pick Walls** (`Tool::AreaWalls`) lights a blue strip where
   the line will go: on the Options Bar's face, which starts as the set's, and its Offset out from it. Space turns it to the
   wall's other side; Tab takes the run of walls joined end to end. **All Exterior Walls** lays or refreshes the outline.
@@ -110,9 +110,13 @@ The tools are `crates/ui-egui/src/areas.rs`, on Architecture > Room & Area; the 
   filled in the type's colour with its square footage beside the pointer, before the click.
 - **Area Types** (the Options Bar's button, or Edit Type on an area) lists a set's types with their colours and total groups;
   OK is one step to undo.
+- **Editing**: Trim, Split, Offset, Fillet Arc and the grips take area lines as they take detail lines (`draw::drafted`). Space on a
+  selected line of a wall turns it to the wall's other side. Dragging an area moves its label and leaves the area in its loop.
+- **What is wrong is marked** (`area_marks`): a dashed red line where the loop round an open area is broken, always; and, with an
+  area tool in hand, a faint red fill over each loop inside the building with no area in it.
+- **Deleting a line between two areas** asks which one stays (`ask_which_area`); the other goes with the line, one step to undo.
 
-What the pointer asks each frame (`areas::Look`: the loops, the areas in them, which way each wall faces) is worked out once
-for the model as it is.
+What the pointer asks each frame (`areas::Look` and `areas::WallLines`) is made once for the model as it is.
 
 ## Not yet
 

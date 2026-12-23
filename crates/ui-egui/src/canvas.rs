@@ -2981,30 +2981,22 @@ impl BimApp {
                     d.pick_all(q, PICK).into_iter().find(|id| model.wall(*id).is_some_and(|w| w.arc == 0.0))
                 }
                 Tool::DetailLine(_) if shape == draw::Shape::Fillet => {
-                    d.pick_all(q, PICK).into_iter().find(|id| matches!(model.elements.get(id), Some(Element::DetailLine(_))))
+                    d.pick_all(q, PICK).into_iter().find(|id| draw::drafted(&model, *id))
                 }
-                Tool::Split => d
-                    .pick_all(q, PICK)
-                    .into_iter()
-                    .find(|id| matches!(model.elements.get(id), Some(Element::Wall(_) | Element::DetailLine(_)))),
+                Tool::Split => d.pick_all(q, PICK).into_iter().find(|id| model.wall(*id).is_some() || draw::drafted(&model, *id)),
                 Tool::CutGeometry { uncut, target: None } => cut_targets(q, *uncut).first().copied(),
                 Tool::CutGeometry { target: Some(_), .. } => {
                     project_geometry::pick(cut_candidates, view.mm(q), f64::from(PICK) / view.scale)
                 }
                 Tool::JoinGeometry { mode, first } => join_under(q, *mode, *first).first().copied(),
-                Tool::Trim(_) | Tool::Offset => d
-                    .pick_all(q, PICK)
-                    .into_iter()
-                    .find(|id| matches!(model.elements.get(id), Some(Element::Wall(_) | Element::DetailLine(_)))),
-                Tool::Vertex { .. } => {
-                    d.pick_all(q, PICK).into_iter().find(|id| matches!(model.elements.get(id), Some(Element::DetailLine(_))))
+                Tool::Trim(_) | Tool::Offset => {
+                    d.pick_all(q, PICK).into_iter().find(|id| model.wall(*id).is_some() || draw::drafted(&model, *id))
                 }
+                Tool::Vertex { .. } => d.pick_all(q, PICK).into_iter().find(|id| draw::drafted(&model, *id)),
                 Tool::TrimTo { boundary: None, .. } => {
                     d.pick_all(q, PICK).into_iter().find(|id| draw::element_curve(&model, *id).is_some())
                 }
-                Tool::TrimTo { .. } => {
-                    d.pick_all(q, PICK).into_iter().find(|id| matches!(model.elements.get(id), Some(Element::DetailLine(_))))
-                }
+                Tool::TrimTo { .. } => d.pick_all(q, PICK).into_iter().find(|id| draw::drafted(&model, *id)),
                 Tool::PickNewHost => d.pick_all(q, PICK).into_iter().find(|id| model.wall(*id).is_some()),
                 Tool::Door | Tool::Window => d.pick(q, PICK).filter(|id| model.wall(*id).is_some()),
                 Tool::Demolish | Tool::Linework => d.pick(q, PICK),
@@ -3159,7 +3151,7 @@ impl BimApp {
                 match drag {
                     Drag::Move { base, .. } => {
                         let by = self.dragged(&model, level, &view, base, q, &self.selection, mods.shift || self.constrain);
-                        if by.length() > 0.0 && !self.move_point(by) {
+                        if by.length() > 0.0 && !self.move_point(by) && !self.move_area_label(by) {
                             // An elevation taken alone is taken by its mark, which goes apart from its line.
                             match self.selection.as_slice() {
                                 &[id] if matches!(model.elements.get(id), Some(Element::Elevation(_))) => {
@@ -3631,6 +3623,7 @@ impl BimApp {
             .and_then(|_| ui.input(|i| i.pointer.latest_pos()))
             .map(|q| self.snap(&model, level, &view, (q.x - rect.min.x, q.y - rect.min.y), &[], false).at);
         self.line_grip_overlay(&ui.painter_at(rect), rect, &view, cursor);
+        self.area_marks(&ui.painter_at(rect), |pt| pos(rect.min, view.px(pt)));
         let spot_cursor = self
             .spot_grip
             .and_then(|_| ui.input(|i| i.pointer.latest_pos()))
@@ -4518,7 +4511,7 @@ impl BimApp {
                 }
             }
             Tool::Offset => {
-                if let Some(id) = hovered.filter(|id| matches!(m.elements.get(*id), Some(Element::DetailLine(_)))) {
+                if let Some(id) = hovered.filter(|id| draw::drafted(m, *id)) {
                     match m.units.parse(&self.offset).filter(|d| *d > 0.0) {
                         Some(d) => {
                             self.run("offset", json!({"id": id, "distance": d, "toward": point(v.mm(at)), "copy": self.offset_copy}));
@@ -4826,7 +4819,7 @@ impl BimApp {
                 let p = self.snap_point(m, level, v, at, &guide, mods.shift);
                 match self.shape() {
                     draw::Shape::Fillet => {
-                        let picked = hovered.filter(|id| matches!(m.elements.get(*id), Some(Element::DetailLine(_))));
+                        let picked = hovered.filter(|id| draw::drafted(m, *id));
                         self.fillet_pick(picked.map(draw::Picked::Element), v.mm(at));
                     }
                     draw::Shape::PickLines => {
@@ -5800,7 +5793,7 @@ impl BimApp {
             self.tool = again;
             return;
         }
-        if !copy && self.move_point(to - from) {
+        if !copy && (self.move_point(to - from) || self.move_area_label(to - from)) {
             self.tool = Tool::Modify;
             return;
         }
@@ -7544,9 +7537,7 @@ impl BimApp {
                 let at = v.mm(q);
                 let line = match &self.sketch {
                     Some(sk) => sk.line_at(at, f64::from(PICK) / v.scale).and_then(|i| sk.lines.get(i)).map(|l| l.curve.clone()),
-                    None => hovered
-                        .filter(|id| matches!(m.elements.get(*id), Some(Element::DetailLine(_))))
-                        .and_then(|id| draw::element_curve(m, id)),
+                    None => hovered.filter(|id| draw::drafted(m, *id)).and_then(|id| draw::element_curve(m, id)),
                 };
                 if let (Some(c), Some(d)) = (line, d) {
                     if let Some(copy) = bimcraft_core::draw::pick(&c, at, d) {

@@ -227,6 +227,148 @@ fn the_area_types_box_adds_renames_and_deletes_as_one_step() {
     assert_eq!(h.state().types.get("area").map(String::as_str), Some("Living Space"));
 }
 
+/// The house's plan with a line down the middle wall and an area each side of it: MAIN LEVEL, then GARAGE.
+fn divided() -> (Harness<'static, BimApp>, Id, Id, Id) {
+    let mut h = planned();
+    let key = h.state().plan_key().unwrap();
+    let a = h.state_mut();
+    let wall = a
+        .session
+        .model
+        .elements
+        .iter()
+        .find_map(|(id, e)| matches!(e, Element::Wall(w) if w.start.0 == 6000.0 && w.end.0 == 6000.0).then_some(*id));
+    let line = a.run("area_line", json!({"level": key, "walls": [wall]})).unwrap()["ids"][0].as_u64().unwrap();
+    let mut area = |x: i64, name: &str| {
+        a.run("area", json!({"level": key, "point": [x, 3000], "name": name, "type": "Livable"})).unwrap()["id"].as_u64().unwrap()
+    };
+    let (main, garage) = (area(3000, "MAIN LEVEL"), area(8000, "GARAGE"));
+    h.run();
+    (h, line, main, garage)
+}
+
+fn middle_x(h: &Harness<BimApp>, line: Id) -> f64 {
+    match h.state().session.model.elements.get(line) {
+        Some(Element::AreaLine(l)) => l.curve.middle().0,
+        _ => panic!("no line"),
+    }
+}
+
+#[test]
+fn space_flips_a_selected_area_line_to_its_walls_other_side() {
+    let (mut h, line, ..) = divided();
+    let was = middle_x(&h, line);
+    h.state_mut().selection = vec![line];
+    h.run();
+    key(&mut h, Key::Space);
+    let now = middle_x(&h, line);
+    assert!((was - 6000.0) * (now - 6000.0) < 0.0, "from {was} to {now}: {}", h.state().status.text);
+}
+
+#[test]
+fn an_area_lines_end_is_dragged_by_its_grip() {
+    let mut h = planned();
+    let key = h.state().plan_key().unwrap();
+    let made = h.state_mut().run("area_line", json!({"level": key, "points": [[2000, 2000], [2000, 5000]]})).unwrap();
+    let line = made["ids"][0].as_u64().unwrap();
+    h.state_mut().selection = vec![line];
+    h.run();
+    drag(&mut h, P2(2000.0, 5000.0), P2(3500.0, 6200.0));
+    let m = &h.state().session.model;
+    let Some(Element::AreaLine(l)) = m.elements.get(line) else { panic!("no line") };
+    assert_eq!(l.curve.start(), P2(2000.0, 2000.0));
+    assert!(l.curve.end().dist(P2(3500.0, 6200.0)) < 300.0, "{:?} {}", l.curve.end(), h.state().status.text);
+}
+
+#[test]
+fn an_areas_label_is_dragged_and_the_area_stays_in_its_loop() {
+    let (mut h, _, main, _) = divided();
+    h.state_mut().selection = vec![main];
+    h.run();
+    let steps = h.state().session.history().len();
+    drag(&mut h, P2(3000.0, 3000.0), P2(8000.0, 6000.0));
+    let m = &h.state().session.model;
+    let Some(Element::Area(a)) = m.elements.get(main) else { panic!("no area") };
+    let label = a.label.unwrap();
+    assert_eq!(a.point, P2(3000.0, 3000.0));
+    assert!((label.0 - 8000.0).abs() < 200.0 && (label.1 - 6000.0).abs() < 200.0, "{label:?}");
+    assert_eq!(h.state().session.history().len(), steps + 1);
+}
+
+#[test]
+fn deleting_the_line_between_two_areas_asks_which_one_stays() {
+    let (mut h, line, main, garage) = divided();
+    let steps = h.state().session.history().len();
+    h.state_mut().selection = vec![line];
+    h.run();
+    key(&mut h, Key::Delete);
+    assert!(h.query_by_label("Without this line these areas are one. Which one stays?").is_some());
+    press(&mut h, "Cancel");
+    assert_eq!(count(&h, "arealine"), 5);
+    key(&mut h, Key::Delete);
+    h.get_by_role_and_label(Role::RadioButton, "GARAGE").click();
+    h.run();
+    press(&mut h, "OK");
+    let m = &h.state().session.model;
+    assert!(m.elements.get(line).is_none() && m.elements.get(main).is_none() && m.elements.get(garage).is_some());
+    assert!(areas(&h)[0].2.as_f64().unwrap() > 70.0, "{:?}", areas(&h));
+    assert_eq!(h.state().session.history().len(), steps + 1);
+}
+
+#[test]
+fn trim_and_split_and_fillet_pick_area_lines() {
+    let mut h = house();
+    let level = h.state().plan_level().unwrap();
+    let plan = h.state_mut().run("area_plan", json!({"level": level})).unwrap()["id"].as_u64().unwrap();
+    h.state_mut().open_sheet(Sheet::Plan(plan));
+    h.state_mut().run("area_line", json!({"level": plan, "points": [[1000, 1000], [4000, 1000]]}));
+    h.state_mut().run("area_line", json!({"level": plan, "points": [[5000, 2000], [5000, 5000]]}));
+    h.state_mut().set_tool(Tool::Trim(None));
+    h.run();
+    for (x, y) in [(2000.0, 1000.0), (5000.0, 4000.0)] {
+        let at = on(&h, x, y);
+        click_at(&mut h, at);
+    }
+    let ends = |h: &Harness<BimApp>| {
+        let m = &h.state().session.model;
+        let of = |id: Id| match m.elements.get(id) {
+            Some(Element::AreaLine(l)) => (l.curve.start(), l.curve.end()),
+            _ => panic!("no line"),
+        };
+        m.rare("arealine").into_iter().map(of).collect::<Vec<_>>()
+    };
+    assert_eq!(ends(&h), [(P2(1000.0, 1000.0), P2(5000.0, 1000.0)), (P2(5000.0, 1000.0), P2(5000.0, 5000.0))]);
+    h.state_mut().set_tool(Tool::Split);
+    h.run();
+    let at = on(&h, 5000.0, 3000.0);
+    click_at(&mut h, at);
+    assert_eq!(count(&h, "arealine"), 3, "{}", h.state().status.text);
+    press(&mut h, "Area Line");
+    h.state_mut().set_shape(crate::draw::Target::Detail, crate::draw::Shape::Fillet);
+    h.run();
+    for (x, y) in [(2000.0, 1000.0), (5000.0, 2500.0), (4700.0, 1300.0)] {
+        let at = on(&h, x, y);
+        click_at(&mut h, at);
+    }
+    assert_eq!((count(&h, "arealine"), count(&h, "detailline")), (4, 0), "{}", h.state().status.text);
+}
+
+#[test]
+fn the_strip_says_when_a_wall_has_its_line_already() {
+    let mut h = planned();
+    press(&mut h, "Area Line");
+    press(&mut h, "Pick Walls");
+    let wall = h.state().session.model.rare("wall").first().copied().or_else(|| {
+        let m = &h.state().session.model;
+        m.elements.iter().find(|(_, e)| matches!(e, Element::Wall(_))).map(|(id, _)| *id)
+    });
+    let p = h.ctx.debug_painter();
+    let text = |h: &Harness<BimApp>| h.state().area_preview(&p, |q| h.state().screen(q), P2(5000.0, 0.0), wall);
+    assert_eq!(text(&h).as_deref(), Some("Its line is there already"));
+    h.state_mut().areas.flip = true;
+    assert_eq!(text(&h).as_deref(), Some("Inside of studs"));
+}
+
 #[test]
 fn area_plans_have_their_own_group_in_the_project_browser() {
     let h = planned();
@@ -278,6 +420,27 @@ fn the_area_tools_in_every_look() {
             save(&mut h, "4-selected");
             h.state_mut().open_area_types("Gross Building");
             save(&mut h, "5-types");
+            h.state_mut().areas.types = None;
+            // A deck whose lines don't close, and a porch nobody has named.
+            let key = h.state().plan_key().unwrap();
+            h.state_mut().run("area_line", json!({"level": key, "points": [[0, 8500], [0, 10500], [5500, 10500], [5500, 9200]]}));
+            h.state_mut().run("area_line", json!({"level": key, "points": [[0, 8500], [5500, 8500]]}));
+            h.state_mut().run("area", json!({"level": key, "point": [2500, 9500], "name": "DECK", "type": "Patio"}));
+            h.state_mut().run(
+                "area_line",
+                json!({"level": key, "points": [[1000, 1000], [3000, 1000], [3000, 2500], [1000, 2500]], "closed": true}),
+            );
+            h.state_mut().area_tool();
+            save(&mut h, "6-marks");
+            let line = {
+                let m = &h.state().session.model;
+                m.rare("arealine")
+                    .into_iter()
+                    .find(|id| matches!(m.elements.get(*id), Some(Element::AreaLine(l)) if (l.curve.middle().0 - 6000.0).abs() < 200.0))
+            };
+            h.state_mut().set_tool(Tool::Modify);
+            h.state_mut().delete_elements(line.into_iter().collect());
+            save(&mut h, "7-which");
         }
     }
 }

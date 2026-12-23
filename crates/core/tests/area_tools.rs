@@ -112,6 +112,15 @@ mod tests {
     }
 
     #[test]
+    fn a_short_side_that_stops_before_its_corner_is_marked_too() {
+        let mut s = Session::new();
+        draw(&mut s, json!([[0, 0], [0, 2_000], [5_500, 2_000], [5_500, 700]]));
+        draw(&mut s, json!([[0, 0], [5_500, 0]]));
+        area(&mut s, 2_500, 1_000, "DECK");
+        assert_eq!(look(&s).gaps(), [(P2(5_500.0, 700.0), P2(5_500.0, 0.0))]);
+    }
+
+    #[test]
     fn one_line_of_arcs_that_nearly_comes_round_is_marked_at_its_own_two_ends() {
         let mut s = Session::new();
         run(&mut s, "area_line", json!({"points": [[0, 0], [5_000, 0], [5_000, 5_000], [0, 5_000], [0, 200]], "arcs": [0, 0, 0, 0]}));
