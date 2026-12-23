@@ -1,5 +1,4 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
-<!-- NOT APPROVED TO OPEN. branch: claude/fascia-first-type @ 97df5cef ; title: Fascia: start with 1x6 and 1x8, and never leave the tool with nothing to place -->
 ## In short
 
 Today a new project has no fascia type, and nothing in the window makes the first one. Roof: Fascia lets you click an eave, then says to make a type; Edit Type is greyed out, even with a profile loaded.
