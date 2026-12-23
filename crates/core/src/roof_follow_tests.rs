@@ -113,6 +113,27 @@ fn a_roof_given_an_overhang_over_picked_lines_keeps_it_out_from_the_face_as_its_
 }
 
 #[test]
+fn an_overhang_goes_out_from_the_roof_on_a_drawn_line_and_on_an_inside_face_too() {
+    // Three walls picked, the east on its inside face, and the north edge drawn: 600 of overhang moves all four out.
+    let mut s = Session::new();
+    let w = house(&mut s);
+    let sketch = json!([
+        {"start": [-100, -100], "end": [7900, -100], "picked": {"wall": w[0], "face": "exterior-finish"}},
+        {"start": [7900, -100], "end": [7900, 6100], "picked": {"wall": w[1], "face": "interior-finish"}},
+        {"start": [7900, 6100], "end": [-100, 6100]},
+        {"start": [-100, 6100], "end": [-100, -100], "picked": {"wall": w[3], "face": "exterior-finish"}},
+    ]);
+    let id = run(&mut s, "roof", json!({"sketch": sketch, "slope": 30, "overhang": 600}))["id"].as_u64().unwrap_or_default();
+    let r = roof_of(&s, id);
+    let b = crate::geom::ring_box(&r.boundary, 0.0);
+    assert!(b.iter().zip([-700.0, -700.0, 8500.0, 6700.0]).all(|(a, b)| (a - b).abs() < 1e-6), "{b:?}");
+    assert_eq!(r.sketch.iter().filter(|l| l.picked.is_some()).count(), 3);
+    run(&mut s, "move", json!({"ids": [w[1]], "by": [300, 0]}));
+    let b = crate::geom::ring_box(&roof_of(&s, id).boundary, 0.0);
+    assert!((b[2] - 8800.0).abs() < 1e-6 && (b[3] - 6700.0).abs() < 1e-6, "{b:?}");
+}
+
+#[test]
 fn a_roof_pasted_without_its_walls_lets_them_go_and_one_pasted_with_them_follows_the_copies() {
     let mut s = Session::new();
     let w = house(&mut s);
@@ -190,4 +211,44 @@ fn fascias_and_gutters_stay_on_the_eaves_of_a_roof_that_follows_its_walls() {
     kept(&s, "the south wall thicker");
     run(&mut s, "rotate", json!({"ids": w, "angle": 90, "about": [0, 0]}));
     kept(&s, "every wall turned");
+}
+
+#[test]
+fn a_roof_copied_with_its_walls_follows_the_copies_and_one_copied_alone_follows_none() {
+    let across = |r: &Roof| {
+        let (xs, ys): (Vec<f64>, Vec<f64>) = r.boundary.iter().map(|p| (p.0, p.1)).unzip();
+        let long = |v: &[f64]| v.iter().copied().fold(f64::MIN, f64::max) - v.iter().copied().fold(f64::MAX, f64::min);
+        (long(&xs), long(&ys))
+    };
+    let is = |r: &Roof, x: f64, y: f64| (across(r).0 - x).abs() < 1e-3 && (across(r).1 - y).abs() < 1e-3;
+    for (how, extra) in [
+        ("copy", json!({"by": [20000, 0]})),
+        ("copy", json!({"by": [0, 15000]})),
+        ("mirror", json!({"axis": [[20000, 0], [20000, 1000]], "copy": true})),
+    ] {
+        let mut s = Session::new();
+        let w = house(&mut s);
+        let id = roof(&mut s, &w);
+        let copied = |s: &mut Session, ids: &[Id]| -> Vec<Id> {
+            let mut p = extra.clone();
+            p["ids"] = json!(ids);
+            run(s, how, p)["ids"].as_array().map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default()
+        };
+        let made = copied(&mut s, &[w.as_slice(), &[id]].concat());
+        let (walls, with) = (made[..4].to_vec(), made[4]);
+        let alone = copied(&mut s, &[id])[0];
+        let named: Vec<_> = roof_of(&s, with).sketch.iter().filter_map(|l| l.picked.as_ref().map(|p| p.wall)).collect();
+        assert!(named.len() == 4 && walls.iter().all(|c| named.contains(&s.model.guid(*c))), "{how} {extra}: on the copied walls");
+        assert!(roof_of(&s, alone).sketch.iter().all(|l| l.picked.is_none()), "{how} {extra}: copied alone, drawn");
+        // The house's own south wall takes its own roof only.
+        let was = (roof_of(&s, with).boundary, roof_of(&s, alone).boundary);
+        run(&mut s, "move", json!({"ids": [w[0]], "by": [0, -500]}));
+        assert!(is(&roof_of(&s, id), 9400.0, 7900.0), "{how} {extra}: {:?}", across(&roof_of(&s, id)));
+        assert_eq!((roof_of(&s, with).boundary, roof_of(&s, alone).boundary), was, "{how} {extra}: the copies stay put");
+        // The copy's own takes the copy, its overhang kept.
+        let was = roof_of(&s, id).boundary;
+        run(&mut s, "move", json!({"ids": [walls[0]], "by": [0, -500]}));
+        assert!(is(&roof_of(&s, with), 9400.0, 7900.0), "{how} {extra}: {:?}", across(&roof_of(&s, with)));
+        assert_eq!(roof_of(&s, id).boundary, was, "{how} {extra}: the original stays put");
+    }
 }

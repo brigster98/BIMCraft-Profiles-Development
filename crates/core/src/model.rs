@@ -350,8 +350,7 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// 22 also: a tag may lie vertical or along what it names (`Tag.orientation`, issue 873). An earlier build of 22 refuses a tag
 /// with the field (tags deny unknown fields); a file without it holds level tags, as before, and needs no step.
 /// 22 also: a floor's and a roof's framing members may carry marks (`Floor::framing_edits`, `Roof::framing_edits`, mark-only
-/// `MemberEdit`s), and a framing tag may say where on its member it points and whether it turns with it (`Tag::attach`,
-/// `Tag::rotate`). A build that reads up to 21 refuses a file of 22 as newer; an earlier reader of 22 lists these fields as
+/// `MemberEdit`s), and a framing tag may say where on its member it points (`Tag::attach`). A build that reads up to 21 refuses a file of 22 as newer; an earlier reader of 22 lists these fields as
 /// left out and loses them on save. A file of 21 holds none of them, and `Model::migrate` has no step for them.
 /// 22 also: a framing type may name its members' `species` and `grade`, and a header rule its `size`. A build that reads up
 /// to 21 refuses a file of 22 as newer; an earlier reader of 22 refuses a framing type with them (its fields are strict) where
@@ -2847,9 +2846,6 @@ pub struct Tag {
     /// Where along its member a framing tag points (Revit's Tag Location: Start, Middle, End).
     #[serde(default, skip_serializing_if = "Attach::is_middle")]
     pub attach: Attach,
-    /// A framing tag's lettering lies along its member, read upright (Revit's Rotate with Component); else level.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub rotate: bool,
     /// How its lettering lies (Revit's Orientation): level or upright in its view, or along what it names.
     #[serde(default, skip_serializing_if = "TagOrientation::is_horizontal")]
     pub orientation: TagOrientation,
@@ -2872,7 +2868,7 @@ impl Attach {
 }
 
 /// How a tag's lettering lies: level in its view (the default), upright in it, or along what it names in the model (its host's
-/// direction, Revit's Model and Rotate with Component). Whichever, it reads from the bottom or the right, never upside down.
+/// direction, or a framing tag's member's: Revit's Model and Rotate with Component). Whichever, it reads from the bottom or the right, never upside down.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TagOrientation {
@@ -3668,6 +3664,18 @@ pub const MAX_ROOF_POINTS: usize = 256;
 /// One of a roof's slopes: the loops round it in plan (its outline counter-clockwise, then any
 /// holes in it, clockwise), and the plane its underside lies in.
 pub type Slope = (Vec<Vec<P2>>, walls::Plane);
+
+/// How a two cut ends the eave of one of a roof's slopes (`Model::roof_eave_cuts`).
+struct EaveCut {
+    /// The slope's underside.
+    under: walls::Plane,
+    /// What it is cut to: the roof there starts at the highest of these and `under`.
+    planes: Vec<walls::Plane>,
+    /// Where it is cut, when not all over: on the side each arrow points to of the line across it through its point.
+    within: Vec<(P2, P2)>,
+    /// The slope's face in plan.
+    face: Vec<Vec<P2>>,
+}
 
 /// A pitched footprint as its straight skeleton takes it (`Model::roof_footprint_skeleton`): its rings, the roof to the left
 /// of every edge, and for each edge in turn its number in `Roof::edges`, tan of its slope and how fast it moves in.
@@ -10801,11 +10809,17 @@ impl Model {
                         if !moved {
                             return vec![(Some(edge), (loops, plane))];
                         }
-                        solid(&loops, &[])
+                        // Cut to the footprint piece by piece, and those pieces joined into the face again: no line lies between
+                        // them.
+                        let pieces: Vec<Vec<P2>> = solid(&loops, &[])
                             .into_iter()
                             .flat_map(|part| footprint.iter().filter_map(move |piece| walls::split(part.clone(), piece).0))
                             .filter(|p| p.len() >= 3 && geom::area(p).abs() > 1.0)
-                            .map(|p| (Some(edge), (vec![p], plane)))
+                            .collect();
+                        geom::joined(&pieces)
+                            .unwrap_or_else(|| pieces.into_iter().map(|p| vec![p]).collect())
+                            .into_iter()
+                            .map(|loops| (Some(edge), (loops, plane)))
                             .collect()
                     })
                     .collect()
@@ -10843,7 +10857,9 @@ impl Model {
                     rest = out;
                 }
                 kept.extend(rest);
-                kept.into_iter().map(move |k| (edge, (vec![k], plane)))
+                // Cut by the other roof's pieces, and what is kept of it joined into the face again: no line lies between them.
+                let whole = geom::joined(&kept).unwrap_or_else(|| kept.into_iter().map(|k| vec![k]).collect());
+                whole.into_iter().map(move |loops| (edge, (loops, plane)))
             })
             .collect())
     }
@@ -10852,8 +10868,66 @@ impl Model {
     /// it (`Roof::plate_offsets`). What a fascia or a gutter on that eave hangs from.
     /// An edge left upright (a gable) has no eave and takes no plate offset: its value is the datum, as its faces are built.
     pub fn eave_height(&self, r: &Roof, edge: usize) -> f64 {
+        // Every eave at the datum: nothing to work out.
+        if r.rafter_or_truss.is_none() && r.plate_offsets.iter().all(|d| *d == 0.0) {
+            return self.roof_eave_height(r);
+        }
         let built = self.roof_footprint_skeleton(r).ok().and_then(|f| f.numbers.iter().position(|k| *k == edge).map(|j| f.plates[j]));
         self.roof_eave_height(r) + built.unwrap_or_else(|| r.plate_offsets.get(edge).copied().unwrap_or(0.0))
+    }
+
+    /// Where each edge of a pitched footprint has its eave, numbered as `gables` numbers them: from and to on the edge, the way
+    /// it is given. The whole edge where the eaves are all at one height. Where they aren't, only as far as its own slope comes
+    /// down to it: a lower slope beside a raised eave runs on round the corner under its end. None for an edge its slope
+    /// doesn't reach at all.
+    pub(crate) fn eave_extents(&self, r: &Roof) -> Vec<Option<(P2, P2)>> {
+        let whole: Vec<Option<(P2, P2)>> = r.edges().map(Some).collect();
+        if r.extrusion.is_some() || r.slope == 0.0 {
+            return whole;
+        }
+        // Every eave at the datum: nothing to work out.
+        if r.rafter_or_truss.is_none() && r.plate_offsets.iter().all(|d| *d == 0.0) {
+            return whole;
+        }
+        let up = self.roof_uprights(r).unwrap_or_default();
+        let Ok(built) = self.roof_footprint_skeleton(r) else { return whole };
+        let mut heights = built.plates.iter().zip(&built.speeds).filter(|(_, v)| **v > 0.0).map(|(d, _)| *d);
+        let first = heights.next().unwrap_or(0.0);
+        if heights.all(|h| (h - first).abs() < 1e-9) {
+            return whole;
+        }
+        let Ok(faces) = self.roof_faces_by_edge(r) else { return whole };
+        whole
+            .into_iter()
+            .enumerate()
+            .map(|(k, edge)| {
+                let (a, b) = edge?;
+                if up.get(k) == Some(&true) {
+                    return Some((a, b));
+                }
+                let (along, long) = ((b - a).unit(), a.dist(b));
+                // The stretches of its face's outline that lie on it, first to last.
+                let (from, to) = faces
+                    .iter()
+                    .filter(|(i, _)| *i == k)
+                    .flat_map(|(_, (loops, _))| loops.iter().flat_map(|l| geom::ring_edges(l)))
+                    .filter(|(p, q)| (*p - a).cross(along).abs() < TOL && (*q - a).cross(along).abs() < TOL)
+                    .map(|(p, q)| ((p - a).dot(along).clamp(0.0, long), (q - a).dot(along).clamp(0.0, long)))
+                    .filter(|(p, q)| (p - q).abs() > TOL)
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), (p, q)| (lo.min(p).min(q), hi.max(p).max(q)));
+                // Its corners as they are given, where it reaches them.
+                let at = |s: f64| {
+                    if s <= TOL {
+                        a
+                    } else if s >= long - TOL {
+                        b
+                    } else {
+                        a + along * s
+                    }
+                };
+                (to - from > TOL).then(|| (at(from), at(to)))
+            })
+            .collect()
     }
 
     /// How far edge `edge`'s eave lies over the roof's eave datum as its faces are built: its plate offset (`plate_offsets`),
@@ -11261,13 +11335,36 @@ impl Model {
         }
         let same = |a: &walls::Plane, b: &walls::Plane| (a.z - b.z).abs() < 1e-6 && (a.g - b.g).length() < 1e-9;
         let mut out = Vec::new();
-        for (ring, bottom, top) in pieces {
-            let planes: Vec<walls::Plane> =
-                std::iter::once(bottom).chain(cuts.iter().filter(|(p, _)| same(p, &bottom)).flat_map(|(_, c)| c.iter().copied())).collect();
-            if planes.len() == 1 {
+        for (mut ring, bottom, top) in pieces {
+            // The eave it rises from: of two in one line at one height, whose slopes are one plane, the one whose face it is of.
+            let mut own = cuts.iter().filter(|c| same(&c.under, &bottom));
+            let first = own.next();
+            let inside = || {
+                let t = walls::convex_pieces(&ring).into_iter().max_by(|a, b| geom::area(a).abs().total_cmp(&geom::area(b).abs()))?;
+                Some(t.iter().fold(P2::default(), |c, q| c + *q) * (1.0 / t.len() as f64))
+            };
+            let cut = match (first, own.next()) {
+                (Some(a), Some(b)) => {
+                    let at = inside();
+                    let of = |c: &&EaveCut| at.is_some_and(|q| c.face.iter().any(|f| geom::contains(f, q)));
+                    [a, b].into_iter().chain(own).find(of).or(first)
+                }
+                _ => first,
+            };
+            let Some(cut) = cut else {
                 out.push((ring, bottom, top));
                 continue;
+            };
+            // Past the end of its eave a raised slope runs on over the lower one beside it: whole there.
+            for (at, inward) in &cut.within {
+                let side = |q: P2| (q - *at).dot(*inward);
+                let past = geom::clip(&ring, |q| -side(q));
+                if past.len() >= 3 && geom::area(&past).abs() > 1.0 {
+                    out.push((past, bottom, top));
+                }
+                ring = geom::clip(&ring, side);
             }
+            let planes: Vec<walls::Plane> = std::iter::once(bottom).chain(cut.planes.iter().copied()).collect();
             for (i, x) in planes.iter().enumerate() {
                 let part = planes
                     .iter()
@@ -11286,7 +11383,8 @@ impl Model {
     /// level cut `fascia_depth` under the eave's top; Two Cut - Square's face square to the slope through the eave's top
     /// and its level cut from that face's foot, `fascia_depth` down it. What lies under the highest of them and the
     /// underside is cut away, so a depth past the roof's thickness cuts no more than all of it. None for a plumb cut.
-    fn roof_eave_cuts(&self, r: &Roof) -> Vec<(walls::Plane, Vec<walls::Plane>)> {
+    /// Each only where its eave is ([`EaveCut::within`]): the planes past its line are over the roof's top.
+    fn roof_eave_cuts(&self, r: &Roof) -> Vec<EaveCut> {
         if r.rafter_cut.is_plumb() || r.extrusion.is_some() || r.slope == 0.0 || self.roof_under(r).is_some() {
             return Vec::new();
         }
@@ -11295,8 +11393,8 @@ impl Model {
         let d = r.fascia_depth;
         faces
             .into_iter()
-            .filter_map(|(i, (_, p))| {
-                let &(a, _) = edges.get(i)?;
+            .filter_map(|(i, (loops, p))| {
+                let &(a, b) = edges.get(i)?;
                 let g = p.g.length();
                 if g <= 1e-9 {
                     return None;
@@ -11314,7 +11412,17 @@ impl Model {
                     }
                     RafterCut::Plumb => return None,
                 };
-                Some((p, cuts))
+                // Where the slope runs on past its eave's line, beside an inside corner whose other eave is lower, the cut ends at
+                // that end of the edge.
+                let (along, inward, face) = ((b - a).unit(), p.g.unit(), solid(&loops, &[]));
+                let past: Vec<P2> = face.iter().flat_map(|f| geom::clip(f, |q| -(q - a).dot(inward) - TOL)).collect();
+                let ends = [(a, along), (b, along * -1.0)];
+                let mut within: Vec<(P2, P2)> =
+                    ends.into_iter().filter(|(at, on)| past.iter().any(|q| (*q - *at).dot(*on) < -TOL)).collect();
+                if !past.is_empty() {
+                    within.push((a, inward));
+                }
+                Some(EaveCut { under: p, planes: cuts, within, face })
             })
             .collect()
     }
@@ -12375,6 +12483,16 @@ impl Model {
             && s.depth.is_none_or(|far| past <= far + TOL)
             && s.crop.is_none_or(|[lo, hi]| (lo - TOL..=hi + TOL).contains(&z))
             && crate::graphics::Look::of(self, view).shows(id)
+    }
+
+    /// The way a Model tag's lettering lies in the model, degrees: a framing tag's member's direction in plan, else its
+    /// host's ([`Model::tag_direction`]). None where that runs no way (a stud, a room).
+    pub fn tag_along(&self, t: &Tag) -> Option<f64> {
+        let Some(key) = &t.member else { return self.tag_direction(t.host) };
+        let f = crate::framing::tags::framing(self, self.elements.id(t.host)?)?;
+        let [a, b] = crate::framing::tags::member_axis(&f, crate::framing::tags::member(&f, key)?);
+        let v = b - a;
+        (v.0.hypot(v.1) > 1e-9).then(|| v.1.atan2(v.0).to_degrees()).filter(|a| a.is_finite())
     }
 
     /// The way element `host` runs in plan, degrees counter-clockwise from east, for a tag that lies along it: a door's or a
@@ -17323,8 +17441,10 @@ impl Model {
                             "{who}: a framing tag reads its member's section, or with `label: Mark` its mark; a callout takes no `label`"
                         ));
                     }
-                    if t.member.is_none() && (t.rotate || !t.attach.is_middle()) {
-                        return Err(format!("{who}: `attach` and `rotate` place a framing tag on its member; a callout lies on its line"));
+                    if t.member.is_none() && (!t.orientation.is_horizontal() || !t.attach.is_middle()) {
+                        return Err(format!(
+                            "{who}: `attach` and `orientation` place a framing tag on its member; a callout lies on its line"
+                        ));
                     }
                     if let Some(key) = &t.member
                         && (key.trim().is_empty() || key.chars().count() > MAX_TEXT)
@@ -17340,8 +17460,8 @@ impl Model {
                             return Err(format!("{who}: its line has no length; give two points apart"));
                         }
                     }
-                } else if t.rotate || !t.attach.is_middle() {
-                    return Err(format!("{who}: `attach` and `rotate` place a framing tag on its member (`member`)"));
+                } else if !t.attach.is_middle() {
+                    return Err(format!("{who}: `attach` places a framing tag on its member (`member`)"));
                 } else if !matches!(host, Element::Door(_) | Element::Window(_)) && self.anchor(t.host).is_none() {
                     // A door or window whose wall is gone is the wall's to complain of; anything else needs a place in a plan.
                     return Err(format!(
