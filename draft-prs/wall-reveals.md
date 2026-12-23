@@ -40,7 +40,7 @@ It uses the same profile families as sweeps, so there is nothing new to learn or
 - Engine: 21 tests for reveals (cutting, corners, openings, curved walls, both faces, split, flip, mirror, IFC, plans), and payloads of their own in the rough-input sweep.
 - Desktop: 7 tests of the tool by clicks: the first click in an empty project, several walls at once, a wall left out, feet and inches, picking and Delete in the 3D view and in a section, and the height ending with the tool.
 - The engine's unit tests pass on this tip: 4,922, and the rough-input sweep. Its integration tests passed a few commits earlier.
-- On this tip the desktop's reveal tests pass. The full desktop suite passed on an earlier commit of this branch (3,113).
+- The full desktop suite on this tip: 3,116 passed, 1 failed. The failure is a graphics card test of section box caps, which also fails without this change on the test machine, where graphics are drawn in software.
 - Clippy (Rust 1.100.1, the whole workspace), `cargo fmt --check` and `cargo i18n check` are clean on this tip.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
