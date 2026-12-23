@@ -720,8 +720,7 @@ pub fn inner_point(g: &Region) -> Option<P2> {
         let mut xs: Vec<f64> =
             edges.iter().filter(|(a, b)| (a.1 > y) != (b.1 > y)).map(|(a, b)| a.0 + (y - a.1) * (b.0 - a.0) / (b.1 - a.1)).collect();
         xs.sort_by(f64::total_cmp);
-        for pair in xs.chunks_exact(2) {
-            let (Some(from), Some(to)) = (pair.first(), pair.last()) else { continue };
+        for [from, to] in xs.as_chunks::<2>().0 {
             let room = (to - from).min(tall);
             if room > 0.0 && best.is_none_or(|(b, _)| room > b) {
                 best = Some((room, P2((from + to) / 2.0, y)));

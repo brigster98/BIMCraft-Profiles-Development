@@ -38,7 +38,7 @@ impl Look {
         }
         let lines = lines(m, level, set).enumerate().flat_map(|(k, (_, l))| segments(&l.curve).into_iter().map(move |(a, b)| (a, b, k)));
         let lines = lines.collect();
-        Look { loops, building: rings(m, level).2, lines, open, shared, empty: OnceCell::new(), gaps: OnceCell::new() }
+        Look { loops, building: footprint(m, level).rings, lines, open, shared, empty: OnceCell::new(), gaps: OnceCell::new() }
     }
 
     /// The loop round `p`: what an area placed there would cover, or the area there does. None where no loop closes round it.
@@ -131,8 +131,7 @@ impl Look {
                 !others(k).any(|&(c, d, _)| {
                     geom::dist_to_segment(p, c, d) <= TOL
                         || crossing(p, way, (c, d)).is_some_and(|(on, x)| {
-                            on <= TOL
-                                && on >= -MAX_STEP
+                            (-MAX_STEP..=TOL).contains(&on)
                                 && start.is_none_or(|s| s.dist(x) > TOL)
                                 && self.lines.iter().any(|&(a, b, j)| j == k && geom::dist_to_segment(x, a, b) <= TOL)
                         })

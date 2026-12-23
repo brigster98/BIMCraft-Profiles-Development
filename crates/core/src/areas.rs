@@ -486,12 +486,18 @@ struct Run {
 /// out is found from the walls' plan, whichever way round each was drawn. A wall that stands off the outline, or runs out from
 /// it and ends, is no part of it.
 fn outlines(m: &Model, level: Guid) -> Vec<Vec<Run>> {
-    let (segs, of, rings) = rings(m, level);
-    rings.iter().filter_map(|ring| runs(m, &segs, &of, ring)).collect()
+    let f = footprint(m, level);
+    f.rings.iter().filter_map(|ring| runs(m, &f.segs, &f.of, ring)).collect()
 }
 
-/// The centre lines of the walls `level`'s plan cuts, the wall each is of, and the closed rings round the outside of them.
-fn rings(m: &Model, level: Guid) -> (Vec<(P2, P2)>, Vec<Id>, Vec<Vec<P2>>) {
+/// The centre lines of the walls a level's plan cuts, the wall each is of, and the closed rings round the outside of them.
+struct Footprint {
+    segs: Vec<(P2, P2)>,
+    of: Vec<Id>,
+    rings: Vec<Vec<P2>>,
+}
+
+fn footprint(m: &Model, level: Guid) -> Footprint {
     let z = m.shown_range(level).cut;
     let keep = |w: &crate::model::Wall| m.spans(w, z) && w.panel_of.is_none();
     let index = walls::Index::new(m);
@@ -515,7 +521,7 @@ fn rings(m: &Model, level: Guid) -> (Vec<(P2, P2)>, Vec<Id>, Vec<Vec<P2>>) {
         around.iter().any(|o| !std::ptr::eq(o, f) && geom::area(o) < geom::area(f) && f.iter().all(|p| geom::contains(o, *p)))
     };
     let rings = around.iter().filter(|f| !inside(f)).flat_map(|f| closed(f)).collect();
-    (segs, of, rings)
+    Footprint { segs, of, rings }
 }
 
 /// The closed rings of outline `f` once the edges it walks both ways are out of it: a wall that runs out and ends, or one
