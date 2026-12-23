@@ -4012,7 +4012,7 @@ pub static ALL: &[Command] = &[
          line only. In a section or an elevation `view`, `id` is a wall and points are along the view's line and up: the pattern on the side \
          the view sees gets a start of its own (`modify`'s `pattern_start`), which goes with the wall: a level line (a bed joint) sets its height, an \
          upright one how far along; with `joined`, a level line sets the height on every face with this pattern of every wall \
-         touching this one, themselves or through others, beside, above or below, so courses run through. Else `id` is a filled \
+         touching this one, themselves or through others, beside, above or below, so courses run through; a curved wall takes a level line alone. Else `id` is a filled \
          region, a floor or a toposolid, points are plan mm, and its `pattern_origin` moves. Returns `ids` and, of walls, `starts`",
         align_pattern,
     ),

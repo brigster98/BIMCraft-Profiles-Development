@@ -1,4 +1,5 @@
-//! Surface patterns in sections and elevations: the fill patterns of the materials that the flat faces past the cut show.
+//! Surface patterns in sections and elevations: the fill patterns of the materials that the faces past the cut show, the flat ones
+//! and the upright curved ones of walls ([`Round`]), whose patterns are laid on the face rolled out and bent back round it.
 //!
 //! A section's picture is pixels, but its patterns are lines of its drawing, in their own pens, so they stay sharp on paper.
 //! Whoever draws the picture, the processor or the card, leaves with it the patterned faces it shows ([`Surfaces`]). The
@@ -90,10 +91,12 @@ impl<'a> Finder<'a> {
 
     /// The material triangle `i` of `scene` shows a pattern of, by its place in the library.
     fn of(&mut self, scene: &Scene, i: u32) -> Option<(Id, u32, u32)> {
-        let f = scene.face_of(i).filter(|f| !f.curved)?;
+        let f = scene.face_of(i)?;
         let n = cross(sub(f.corners[1], f.corners[0]), sub(f.corners[2], f.corners[0]));
         let len = dot(n, n).sqrt();
-        if !(len > 1e-9 && dot(n, self.back) >= FACING * len) {
+        // A curved wall's courses run to where it turns from the view; the joints that run together there are left out as drawn.
+        let round = if f.curved { Some(round_of(self.m, f.owner)?) } else { None };
+        if !(len > 1e-9 && dot(n, self.back) >= if round.is_some() { 1e-6 } else { FACING } * len) {
             return None;
         }
         let material = if f.paint != 0 {
@@ -116,8 +119,23 @@ impl<'a> Finder<'a> {
             (*found)?
         };
         let shows = self.patterned.get(material as usize) == Some(&true) || self.overridden.contains(&f.owner);
-        shows.then_some((f.owner, f.plane, material))
+        // The facets of one side of a curved wall are one face. Another layer's, behind it, lies at another radius.
+        let plane = match round.and_then(|a| a.centre()) {
+            Some(c) => {
+                let p = f.corners[0];
+                let out = P2(n[0], n[1]).dot(P2(p[0], p[1]) - c) > 0.0;
+                (P2(p[0], p[1]).dist(c).round().clamp(0.0, 1e9) as u32) << 1 | u32::from(out)
+            }
+            None => f.plane,
+        };
+        shows.then_some((f.owner, plane, material))
     }
+}
+
+/// The line of wall `id` if it is an upright arc, whose sides roll out flat.
+fn round_of(m: &Model, id: Id) -> Option<walls::Axis> {
+    let w = m.wall(id).filter(|w| w.arc != 0.0 && w.slant == 0.0)?;
+    Some(walls::Axis::of(w)).filter(|a| a.arc().is_some())
 }
 
 /// The patterned faces among triangles `shown` of `scene`, seen from `back`, each with all of its triangles; and which of them
@@ -221,6 +239,123 @@ impl Frame {
 
     fn at(&self, q: P2) -> P3 {
         add(add(mul(self.across, q.0 + self.side), mul(self.up, q.1 + self.from)), mul(self.normal, self.off))
+    }
+}
+
+/// A side of an upright curved wall rolled out flat: across, along its arc, to the right of whoever looks at it; up, its height.
+struct Round {
+    centre: P2,
+    /// The side's own radius: its courses count their units on it, so the inside of a wall has fewer than its outside.
+    radius: f64,
+    /// The angle across is measured from, and the one halfway along the wall, half a turn either side of which all of it lies.
+    from: f64,
+    mid: f64,
+    /// Whether the side faces out from the centre, 1, or in to it, -1.
+    way: f64,
+    /// Where up is measured from.
+    base: f64,
+}
+
+impl Round {
+    /// The side of wall `w` that `tris` are, its pattern starting where the wall says, else at the wall's start end, as it can't
+    /// share its joints with a straight wall, and at the project's zero up, as its courses can.
+    fn of(m: &Model, w: &Wall, tris: &[[P3; 3]]) -> Option<Round> {
+        let (centre, r, a0, sweep) = walls::Axis::of(w).arc()?;
+        let tri = tris.first()?;
+        let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
+        let from = P2(tri[0][0], tri[0][1]) - centre;
+        let way = if P2(n[0], n[1]).dot(from) > 0.0 { 1.0 } else { -1.0 };
+        // Its exterior is to its left, which is in toward the centre of one that turns left.
+        let side = if way * sweep < 0.0 { Side::Exterior } else { Side::Interior };
+        let told = w.pattern_start.of(side).unwrap_or_default();
+        let round = Round {
+            centre,
+            radius: from.dist(P2(0.0, 0.0)),
+            from: a0 + sweep.signum() * told.0.unwrap_or(0.0) / r,
+            mid: a0 + sweep / 2.0,
+            way,
+            base: told.1.map_or(0.0, |up| m.own_base(w) + up),
+        };
+        (round.radius > 1.0 && round.from.is_finite() && round.base.is_finite()).then_some(round)
+    }
+
+    fn flat(&self, p: P3) -> P2 {
+        use std::f64::consts::{PI, TAU};
+        let q = P2(p[0], p[1]) - self.centre;
+        let angle = self.mid + (q.1.atan2(q.0) - self.mid + PI).rem_euclid(TAU) - PI;
+        P2(self.way * (angle - self.from) * self.radius, p[2] - self.base)
+    }
+
+    /// The angle of what is `across` on it.
+    fn angle(&self, across: f64) -> f64 {
+        self.from + self.way * across / self.radius
+    }
+
+    fn at(&self, q: P2) -> P3 {
+        let (sin, cos) = self.angle(q.0).sin_cos();
+        let p = self.centre + P2(cos, sin) * self.radius;
+        [p.0, p.1, q.1 + self.base]
+    }
+
+    /// How square it is to a view whose camera is toward `back`, `across` on it: the cosine of the angle between.
+    fn square(&self, across: f64, back: P3) -> f64 {
+        let (sin, cos) = self.angle(across).sin_cos();
+        self.way * (cos * back[0] + sin * back[1])
+    }
+
+    /// The line through `pts` of the flat laid round it, as points at most `step` radians apart. Where it isn't level it is left out
+    /// of what is less than `least` square to the view, as such lines run together there.
+    fn bent(&self, pts: &[P2], step: f64, least: f64, back: P3) -> Vec<Vec<P3>> {
+        let mut out: Vec<Vec<P3>> = Vec::new();
+        let mut open = false;
+        for (a, b) in pts.iter().zip(pts.iter().skip(1)) {
+            let level = (a.1 - b.1).abs() < 1e-6;
+            let n = if level { 1 } else { ((b.0 - a.0).abs() / (self.radius * step)).ceil().clamp(1.0, 720.0) as usize };
+            for k in 0..n {
+                let at = |k: usize| if k == n { *b } else { *a + (*b - *a) * (k as f64 / n as f64) };
+                let (p, q) = (at(k), at(k + 1));
+                if !level && self.square((p.0 + q.0) / 2.0, back) < least {
+                    open = false;
+                    continue;
+                }
+                if !std::mem::replace(&mut open, true) {
+                    out.push(vec![self.at(p)]);
+                }
+                if let Some(line) = out.last_mut() {
+                    line.push(self.at(q));
+                }
+            }
+        }
+        out
+    }
+
+    /// The part of it that `cam` shows, rolled out: that of the triangles in the picture, and the heights that are.
+    fn window(&self, tris: &[[P3; 3]], cam: &Camera) -> Option<(P2, P2)> {
+        let (w, h) = (f64::from(cam.width), f64::from(cam.height));
+        let shown = tris.iter().filter(|t| {
+            let px = t.map(|p| cam.project(p));
+            let spans = |of: fn(&(f64, f64, f64)) -> f64, most: f64| px.iter().any(|p| of(p) >= 0.0) && px.iter().any(|p| of(p) <= most);
+            spans(|p| p.0, w) && spans(|p| p.1, h)
+        });
+        let (lo, hi) = bounds(&shown.flatten().map(|p| self.flat(*p)).collect::<Vec<P2>>())?;
+        let [low, high] = [h, 0.0].map(|y| cam.point_at((0.0, y), 0.0)[2] - self.base);
+        let (lo, hi) = (P2(lo.0, lo.1.max(low)), P2(hi.0, hi.1.min(high)));
+        ([lo.0, lo.1, hi.0, hi.1].iter().all(|v| v.is_finite()) && lo.1 < hi.1).then_some((lo, hi))
+    }
+}
+
+/// A face as its pattern is laid on it.
+enum Laid {
+    Flat(Frame),
+    Round(Round),
+}
+
+impl Laid {
+    fn flat(&self, p: P3) -> P2 {
+        match self {
+            Laid::Flat(f) => f.flat(p),
+            Laid::Round(r) => r.flat(p),
+        }
     }
 }
 
@@ -395,6 +530,16 @@ impl Kept {
     }
 }
 
+/// How square to the view pattern `p`, `k` px to its unit, must lie for its lines to stand apart: the cosine of the angle.
+fn least_square(p: &crate::fills::FillPattern, k: f64) -> f64 {
+    let (mut lo, mut hi) = (0.0, 1.0);
+    for _ in 0..16 {
+        let mid = (lo + hi) / 2.0;
+        if p.legible(k * mid) { hi = mid } else { lo = mid }
+    }
+    hi
+}
+
 /// What [`draw`] puts under `d`.
 fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
     let surfaces = img.surfaces()?;
@@ -406,12 +551,20 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
     let materials: Vec<&Material> = m.materials.values().collect();
     for (at, s) in surfaces.list.iter().enumerate() {
         let of = m.elements.get(s.owner);
-        let start = match of {
-            Some(Element::Wall(w)) => told(m, w, &s.tris),
-            _ => (None, None),
+        let (laid, window) = match of {
+            Some(Element::Wall(w)) if w.arc != 0.0 => {
+                let Some(r) = Round::of(m, w, &s.tris) else { continue };
+                let window = r.window(&s.tris, &cam);
+                (Laid::Round(r), window)
+            }
+            _ => {
+                let start = if let Some(Element::Wall(w)) = of { told(m, w, &s.tris) } else { (None, None) };
+                let Some(f) = Frame::of(&s.tris, matches!(of, Some(Element::Roof(_))), start) else { continue };
+                let window = window(&f, &cam);
+                (Laid::Flat(f), window)
+            }
         };
-        let Some(frame) = Frame::of(&s.tris, matches!(of, Some(Element::Roof(_))), start) else { continue };
-        let Some(window) = window(&frame, &cam) else { continue };
+        let Some(window) = window else { continue };
         let x = materials.get(s.material as usize);
         let style = d.pattern_styles.get(&s.owner).map(|[projection, _]| projection);
         let colour = |c: Option<[u8; 3]>| c.map_or(FAINT, |[r, g, b]| Rgb(r, g, b));
@@ -426,9 +579,12 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
                 None => x.and_then(|x| Some((x.surface_pattern.as_ref()?, colour(x.surface_color)))),
             },
         ];
-        let tris: Vec<[P2; 3]> = s.tris.iter().map(|t| t.map(|p| frame.flat(p))).collect();
+        let tris: Vec<[P2; 3]> = s.tris.iter().map(|t| t.map(|p| laid.flat(p))).collect();
         let rings = crate::component_geometry::boundary(&tris);
-        let square = dot(frame.normal, back);
+        let square = match &laid {
+            Laid::Flat(f) => dot(f.normal, back),
+            Laid::Round(_) => 1.0,
+        };
         let seen = |x: f64, y: f64| {
             let (x, y) = (x / size.0, y / size.1);
             match () {
@@ -449,6 +605,9 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
             if !p.legible(k * d.view.scale * square) {
                 continue;
             }
+            // Round a curved wall, how square to the view its lines still stand apart, and how near points keep a line within a
+            // quarter pixel of where it curves.
+            let least = if matches!(laid, Laid::Round(_)) { least_square(p, k * d.view.scale) } else { 0.0 };
             // A tile's solid shapes as their outlines: what is hidden is found along lines.
             let shown = p.at_scale(on_paper);
             let ready = crate::fills::Ready::new(&shown, k, CURVE_STRAY / d.view.scale, true);
@@ -472,15 +631,21 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
                 if closed && let Some(first) = pts.first().copied() {
                     pts.push(first);
                 }
-                let pts: Vec<(f64, f64)> = pts
-                    .into_iter()
-                    .map(|q| {
-                        let (x, y, _) = cam.project(frame.at(q));
-                        (x, y)
-                    })
-                    .collect();
-                for line in stretches(&pts, size, seen) {
-                    under.stroke(line, pen.unwrap_or(Pen::FINE), own.map_or(color, |c| colour(Some(c))), None, false);
+                let paths = match &laid {
+                    Laid::Flat(f) => vec![pts.into_iter().map(|q| f.at(q)).collect()],
+                    Laid::Round(r) => r.bent(&pts, (2.0 / (r.radius * d.view.scale)).sqrt().clamp(0.005, 0.1), least, back),
+                };
+                for path in paths {
+                    let pts: Vec<(f64, f64)> = path
+                        .into_iter()
+                        .map(|p| {
+                            let (x, y, _) = cam.project(p);
+                            (x, y)
+                        })
+                        .collect();
+                    for line in stretches(&pts, size, seen) {
+                        under.stroke(line, pen.unwrap_or(Pen::FINE), own.map_or(color, |c| colour(Some(c))), None, false);
+                    }
                 }
             }
         }

@@ -442,7 +442,7 @@ pub(crate) struct TriFace {
     pub(crate) trim: bool,
 }
 
-/// A flat face a section's picture shows whose material has a surface pattern: its element, where the material is in the
+/// A face a section's picture shows, flat or a side of a curved wall, whose material has a surface pattern: its element, where the material is in the
 /// library, and its triangles.
 #[derive(Clone, Debug)]
 pub(crate) struct PatternedFace {

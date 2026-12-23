@@ -7702,8 +7702,8 @@ msgstr "Cilindro"
 msgid "Cyrillic Upper"
 msgstr ""
 
-#: crates/core/src/render.rs:8714
-#: crates/core/src/render.rs:9230
+#: crates/core/src/render.rs:8729
+#: crates/core/src/render.rs:9245
 msgid "DN"
 msgstr "GIÙ"
 
@@ -17092,7 +17092,7 @@ msgstr ""
 msgid "N/S"
 msgstr "N/S"
 
-#: crates/core/src/render.rs:6347
+#: crates/core/src/render.rs:6352
 msgid "NOT ENCLOSED"
 msgstr "NON CHIUSA"
 
@@ -21846,7 +21846,7 @@ msgstr "Interroga"
 msgid "Query used"
 msgstr ""
 
-#: crates/core/src/render.rs:6347
+#: crates/core/src/render.rs:6352
 msgid "REDUNDANT"
 msgstr "RIDONDANTE"
 
@@ -30495,8 +30495,8 @@ msgstr ""
 msgid "Typical Panel"
 msgstr ""
 
-#: crates/core/src/render.rs:8714
-#: crates/core/src/render.rs:9230
+#: crates/core/src/render.rs:8729
+#: crates/core/src/render.rs:9245
 msgid "UP"
 msgstr "SU"
 

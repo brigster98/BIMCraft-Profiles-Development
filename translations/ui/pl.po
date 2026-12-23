@@ -7702,8 +7702,8 @@ msgstr "Walec"
 msgid "Cyrillic Upper"
 msgstr "Wielkie litery cyrylicy"
 
-#: crates/core/src/render.rs:8714
-#: crates/core/src/render.rs:9230
+#: crates/core/src/render.rs:8729
+#: crates/core/src/render.rs:9245
 msgid "DN"
 msgstr "DN"
 
@@ -17092,7 +17092,7 @@ msgstr "Moje ustawienia wstępne"
 msgid "N/S"
 msgstr "Północ/południe"
 
-#: crates/core/src/render.rs:6347
+#: crates/core/src/render.rs:6352
 msgid "NOT ENCLOSED"
 msgstr "NIEZAMKNIĘTE"
 
@@ -21846,7 +21846,7 @@ msgstr "Zapytanie"
 msgid "Query used"
 msgstr "Użyto zapytania"
 
-#: crates/core/src/render.rs:6347
+#: crates/core/src/render.rs:6352
 msgid "REDUNDANT"
 msgstr "NADMIAROWE"
 
@@ -30495,8 +30495,8 @@ msgstr "Typy oddzielone przecinkami (puste: wszystkie):"
 msgid "Typical Panel"
 msgstr ""
 
-#: crates/core/src/render.rs:8714
-#: crates/core/src/render.rs:9230
+#: crates/core/src/render.rs:8729
+#: crates/core/src/render.rs:9245
 msgid "UP"
 msgstr "GÓRA"
 

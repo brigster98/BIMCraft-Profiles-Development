@@ -350,3 +350,91 @@ fn a_patterned_elevation_timed() {
         );
     }
 }
+
+/// A quarter turn of radius 3000 about (4000, 1000), bulging south, its exterior out.
+fn bay(s: &mut Session) -> Id {
+    let r = 3000.0 * 0.5_f64.sqrt();
+    let (west, east) = ([4000.0 - r, 1000.0 - r], [4000.0 + r, 1000.0 - r]);
+    let made = run(s, "wall", json!({"points": [east, west], "arc": -90, "type": "Clad", "height": 3000}));
+    s.model.elements.iter().rev().find(|(_, e)| e.category() == "wall").map(|(id, _)| *id).unwrap_or_else(|| panic!("{made}"))
+}
+
+#[test]
+fn a_curved_walls_courses_are_level_with_its_neighbours_and_its_joints_as_far_apart_round_it() {
+    let mut s = clad();
+    let id = bay(&mut s);
+    let straight = wall(&mut s, [1800.0, 0.0], [200.0, 0.0]);
+    let south = from_south(&mut s);
+    let d = drawn(&s, south);
+    let all = lines(&d, id);
+    let courses: Vec<_> = all.iter().filter(level).collect();
+    assert!((29..=31).contains(&courses.len()), "{}: one stroke each", courses.len());
+    // Its outer face's ends: the radius is its middle's and half its 200 mm.
+    let half = 3100.0 * 0.5_f64.sqrt();
+    for l in &courses {
+        assert!((l[0].1 / 100.0 - (l[0].1 / 100.0).round()).abs() < 0.01, "a course's height: {l:?}");
+        let (a, b) = ends(l);
+        assert!((a - (4000.0 - half)).abs() < 2.0 && (b - (4000.0 + half)).abs() < 2.0, "from end to end: {l:?}");
+    }
+    assert!(lines(&d, straight).iter().any(|l| level(&l)), "the wall beside it has the same");
+    let mut angles: Vec<f64> = all.iter().filter(|l| !level(l)).map(|l| ((l[0].0 - 4000.0) / 3100.0).asin()).collect();
+    angles.sort_by(f64::total_cmp);
+    let want = 200.0 / 3100.0;
+    assert!((23..=25).contains(&angles.len()), "{} joints", angles.len());
+    for w in angles.windows(2) {
+        assert!((w[1] - w[0] - want).abs() < 0.002, "{:?} round it, not {want}", w[1] - w[0]);
+    }
+    assert!((angles[angles.len() - 1] - std::f64::consts::FRAC_PI_4 + want).abs() < want + 0.002, "from its start, the east end");
+}
+
+#[test]
+fn a_turrets_joints_stop_where_it_turns_away_and_its_inside_counts_its_own() {
+    let mut s = clad();
+    // A half circle bulging south, seen from outside, and one opening south, seen from inside, painted there.
+    let half = |s: &mut Session, from: [f64; 2], to: [f64; 2], arc: f64| {
+        run(s, "wall", json!({"points": [from, to], "arc": arc, "type": "Clad", "height": 3000}));
+        s.model.elements.iter().rev().find(|(_, e)| e.category() == "wall").map(|(id, _)| *id).unwrap()
+    };
+    let out = half(&mut s, [4000.0, 0.0], [1000.0, 0.0], -180.0);
+    let within = half(&mut s, [8000.0, 0.0], [5000.0, 0.0], 180.0);
+    let south = from_south(&mut s);
+    let d = drawn(&s, south);
+    for (id, middle, radius) in [(out, 2500.0, 1600.0), (within, 6500.0, 1400.0)] {
+        let all = lines(&d, id);
+        let courses: Vec<_> = all.iter().filter(level).collect();
+        assert!((29..=31).contains(&courses.len()), "{}", courses.len());
+        assert!(courses.iter().all(|l| ends(l).1 - ends(l).0 > 2.0 * radius - 40.0), "courses run to its edge: {:?}", courses[0]);
+        let mut across: Vec<f64> = all.iter().filter(|l| !level(l)).map(|l| (l[0].0 - middle) / radius).collect();
+        across.sort_by(f64::total_cmp);
+        assert!(across.len() > 12 && across.iter().all(|x| x.abs() < 0.999), "{across:?}");
+        for w in across.windows(2) {
+            assert!(
+                (w[1].asin() - w[0].asin() - 200.0 / radius).abs() < 0.02,
+                "{} apart, not {}",
+                w[1].asin() - w[0].asin(),
+                200.0 / radius
+            );
+        }
+    }
+}
+
+#[test]
+fn a_curved_wall_draws_on_a_card_and_takes_a_course_lined_up_in_an_elevation() {
+    let mut s = clad();
+    let id = bay(&mut s);
+    let south = from_south(&mut s);
+    let work = render::SectionWork::new(&s.model);
+    assert!(render::section_card_cancellable(&s.model, &work, south, &|| false).is_some());
+    let up = json!([[3000, 200], [5000, 200]]);
+    run(&mut s, "align_pattern", json!({"view": south, "id": id, "line": up, "to": [4000, 233]}));
+    let d = drawn(&s, south);
+    let all = lines(&d, id);
+    assert!(all.iter().filter(level).all(|l| ((l[0].1 - 33.0) / 100.0 - ((l[0].1 - 33.0) / 100.0).round()).abs() < 0.01));
+    let joint = json!([[4000, 200], [4000, 300]]);
+    let e = s.execute("align_pattern", &json!({"view": south, "id": id, "line": joint, "to": [4100, 0]})).unwrap_err();
+    assert!(e.contains("curved"), "{e}");
+    // Close to, only what is in the picture is worked out.
+    let near = View { scale: 2.0, cx: 4000.0, cy: 1500.0, ..VIEW };
+    let d = render::section_picture_and_over(&s.model, south, near, near, &[]).1;
+    assert!(d.notes.is_empty() && (3..=8).contains(&lines(&d, id).iter().filter(level).count()), "{:?}", d.notes);
+}

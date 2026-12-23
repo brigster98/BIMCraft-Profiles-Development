@@ -921,7 +921,7 @@ A pattern with no lines, no tile and no bond is solid: ask `FillPattern::is_soli
   the line followed shows dashed, an arrow at its start, while the element is selected.
 - **Which way it runs in a cut.** `FillPattern::cut` (`fill_pattern`'s `cut`, In a Cut in the dialog), a drafting pattern's: `through`, the
   default, lies on the project's axes in a wall in plan, so one hatch runs on round corners, and along the layer of a roof's slope
-  in a section; `along` runs with the element however it is cut, along a wall in plan (a curved one by its ends) and up it in a section,
+  in a section; `along` runs with the element however it is cut, along a wall in plan (round a curved one, from its start) and up it in a section,
   its lines starting at the layer's face, so that every wall of a type shows them alike; `view` is square to the view; `readable` is
   `along`, never upside down. A viewport turned on its sheet turns the view whole, patterns and all. An override's pattern lies as `through` does,
   or as `view`.
@@ -932,8 +932,12 @@ A pattern with no lines, no tile and no bond is solid: ask `FillPattern::is_soli
   the height alone and an upright one the way along. With `joined` a level line sets the height on every face that shows the pattern, of every
   wall that touches this one, itself or through others (end to end, butting, side by side, above or below), so courses still meet.
   On the desktop it is Align in a section or an elevation: an edge, a level, a grid or a pattern's line first (what the Dimension
-  tool measures to), then the line of the wall's pattern, with And the walls joined to it on the Options Bar; Reset Pattern Start, on the right-click menu, puts a wall's back. Curved and slanted walls
-  and roofs' faces have no start of their own yet.
+  tool measures to), then the line of the wall's pattern, with And the walls joined to it on the Options Bar; Reset Pattern Start, on the right-click menu, puts a wall's back. A curved wall's
+  courses line up the same way; its joints, and a slanted wall, go by `pattern_start`. Roofs' faces have no start of their own yet.
+- **Curved walls.** An upright curved wall's side in an elevation (`Round` in `render/surfaces.rs`) is rolled out flat by its own radius, its
+  pattern laid on that and bent back, so courses are level with the straight walls beside it and joints crowd as the wall turns away.
+  Lines that aren't level stop where the pattern would be too fine to read. Joints start at the wall's start end, since they can't be
+  shared with a straight neighbour.
 - **In lines only.** A section box's cap is one colour and lines, and a face in an elevation shows its pattern in lines, so solid
   shapes show there as their outlines. On a floor's surface a tile's shapes are drawn before its lines, as solid fills are,
   whatever their order in the tile.
@@ -1073,7 +1077,7 @@ Sections and elevations show the surface patterns of what lies past the cut (`re
 its exterior and its interior, a roof's, a floor's or a ceiling's on its top and bottom, or the paint over them, and a
 component's painted faces. The material must name a fill pattern (`Material::surface_pattern`, or its background's `fill`); its
 built-in hatch shows in plans only. Every detail level shows them. A wall's ends and openings' sides, a slab's edge, sweeps,
-fascias, framing members, curtain walls and curved faces show none, nor a wall some of whose layers the view hides.
+fascias, framing members, curtain walls, slanted curved walls and other curved faces show none, nor a wall some of whose layers the view hides.
 
 - **Lines, not pixels.** The picture (`Image`) is as it was. Whoever draws it, the processor (`surfaces::attach`) or the card
   (`surfaces::of_card`, `CardFaces`), leaves with it the patterned faces it shows (`view3d::Surfaces`), and `surfaces::draw`

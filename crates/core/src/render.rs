@@ -21,6 +21,7 @@ use std::fmt::Write;
 use tiny_skia::{Color, FillRule, IntSize, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke, StrokeDash, Transform};
 
 use crate::fills::Placed;
+use crate::fills::along::Along;
 use crate::geom::{self, P2};
 use crate::graphics::{Detail, Look, scale_of};
 use crate::model::Guid;
@@ -4015,7 +4016,7 @@ fn section_base_cancellable(
             for (s0, s1) in spans {
                 // It runs up the wall, its first line the one toward the exterior.
                 let exterior = if out(s0) > out(s1) { s0 } else { s1 };
-                let run = Run { dir: P2(0.0, 1.0), face: P2(exterior, 0.0) };
+                let run = Run::straight(P2(0.0, 1.0), P2(exterior, 0.0));
                 let (s0, s1) = (s0.min(s1).max(first), s0.max(s1).min(last));
                 for r in cuts.get(&wall).into_iter().flatten() {
                     let part = geom::clip(&geom::clip(r, |q| q.0 - s0), |q| s1 - q.0);
@@ -4101,7 +4102,7 @@ fn section_base_cancellable(
                     };
                     let (x0, x1) = (a0.0, b0.0);
                     let room = (z1 - z0).min(x1 - x0) * d.view.scale;
-                    let run = Run { dir: P2(1.0, 0.0), face: P2(0.0, top) };
+                    let run = Run::straight(P2(1.0, 0.0), P2(0.0, top));
                     cut_layer_along(&mut d, m, layer, &[P2(x0, z0), P2(x1, z0), P2(x1, z1), P2(x0, z1)], run.dir, run, room);
                     // A thin line over each layer under the piece's top.
                     if !joist && z1 < hi - 1e-6 {
@@ -4165,7 +4166,7 @@ fn section_base_cancellable(
                     };
                     let room = (rise * (t - b) * dir.0).min(hi - lo) * d.view.scale;
                     let face = P2(c.0, under.at(plan(c.0)) + rise * t);
-                    cut_layer_along(&mut d, m, layer, &part, dir, Run { dir, face }, room);
+                    cut_layer_along(&mut d, m, layer, &part, dir, Run::straight(dir, face), room);
                     // A thin line along the top of each piece under the roof's top, as between two layers.
                     let line_top = if member {
                         let (a0, a1) = (lo, hi);
@@ -4226,7 +4227,7 @@ fn section_base_cancellable(
                     continue;
                 };
                 let room = (p.1 - p2.1).abs().min((q.1 - q2.1).abs()) * d.view.scale;
-                let run = Run { dir: (q - p).unit(), face: p };
+                let run = Run::straight((q - p).unit(), p);
                 cut_layer_along(&mut d, m, layer, &[p2, q2, q, p], run.dir, run, room);
                 joined.add(owner, &layer.material, &[p2, q2, q, p]);
                 if k > 0 {
@@ -6189,7 +6190,8 @@ pub(crate) fn plan_raw(
         // The material's pattern lies on the project's axes from its origin, not along the wall: walls of one material
         // show one hatch, running on through their corners.
         let along = P2(1.0, 0.0);
-        // One that says it follows the wall does, a curved one by its ends.
+        // One that says it follows the wall does, round a curved one.
+        let axis = walls::Axis::of(w);
         let dir = if w.start.dist(w.end) > 1.0 { (w.end - w.start).unit() } else { along };
         // A framed wall's structure layer is its members: those the cut plane passes through, and nothing between them.
         let framing = m.wall_framing(w).filter(|_| !look.unframed()).and_then(|_| crate::framing::wall(m, id).ok().flatten());
@@ -6209,10 +6211,13 @@ pub(crate) fn plan_raw(
             if hidden {
                 continue;
             }
-            // Its face toward the exterior, which is to the wall's left.
-            let out = |q: &P2| q.dot(dir.perp());
-            let face = rings.iter().flatten().max_by(|a, b| out(a).total_cmp(&out(b))).copied().filter(|_| w.arc == 0.0);
-            let run = Run { dir, face: face.unwrap_or(P2(0.0, 0.0)) };
+            // Its face toward the exterior, which is to the wall's left; a curved wall's, the arc it is.
+            let left = rings.iter().flatten().map(|q| axis.project(*q).1).max_by(f64::total_cmp).unwrap_or(0.0);
+            let round = axis.arc().filter(|(_, r, _, sweep)| r - sweep.signum() * left > 1.0).map(|_| {
+                let ends = [0.0, axis.length()].map(|s| axis.at(s, left));
+                Along::new(crate::curves::Curve::arc(ends[0], ends[1], w.arc))
+            });
+            let run = Run { round: round.as_ref(), ..Run::straight(dir, axis.at(0.0, left)) };
             for piece in outside_columns(rings, &columns) {
                 cut_layer_along(&mut d, m, layer, &piece, along, run, room);
             }
@@ -7386,7 +7391,7 @@ fn leaning_layers(
                 for r in &pieces {
                     let part = geom::clip(&geom::clip(r, within_outer), within_inner);
                     if part.len() >= 3 && geom::area(&part).abs() > 1e-6 {
-                        let run = Run { dir: (outer.1 - outer.0).unit(), face: outer.0 };
+                        let run = Run::straight((outer.1 - outer.0).unit(), outer.0);
                         cut_layer_along(d, m, layer, &part, P2(1.0, 0.0), run, room);
                     }
                 }
@@ -7411,17 +7416,23 @@ fn leaning_layers(
 /// pattern over the paper, its courses along unit `u`; else, unless it's its element's structure
 /// (which stays poché), lighter.
 fn cut_layer(d: &mut Drawing, m: &Model, layer: &Layer, ring: &[P2], u: P2, room: f64) {
-    cut_layer_along(d, m, layer, ring, u, Run { dir: u, face: P2(0.0, 0.0) }, room);
+    cut_layer_along(d, m, layer, ring, u, Run::straight(u, P2(0.0, 0.0)), room);
 }
 
 /// How a layer runs where it's cut: along `dir`, its face through `face`.
 #[derive(Clone, Copy)]
-struct Run {
+struct Run<'a> {
     dir: P2,
     face: P2,
+    /// Its face where that is an arc.
+    round: Option<&'a Along>,
 }
 
-impl Run {
+impl Run<'_> {
+    fn straight(dir: P2, face: P2) -> Run<'static> {
+        Run { dir, face, round: None }
+    }
+
     /// Where a pattern that runs with the layer starts: across from its face, so that every wall of a type shows it alike;
     /// along from the project's zero, so that walls in line share it.
     fn start(self) -> P2 {
@@ -7449,6 +7460,10 @@ fn cut_layer_along(d: &mut Drawing, m: &Model, layer: &Layer, ring: &[P2], u: P2
     let [through, runs] = [u, run.dir].map(|u| u.1.atan2(u.0).to_degrees());
     let along = (P2(0.0, 0.0), through);
     let laid = |p: &crate::fills::FillPattern, view: f64| {
+        let rings = p.tile.as_ref().is_some_and(|t| t.rings().is_some());
+        if let Some(round) = run.round.filter(|_| p.cut.follows() && !rings) {
+            return Placed { along: Some(Box::new(round.clone())), ..Placed::default() };
+        }
         let start = if p.cut.follows() { run.start() } else { P2(0.0, 0.0) };
         (start, p.cut.angle(through, runs, view)).into()
     };

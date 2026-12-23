@@ -123,7 +123,8 @@ fn unset(m: &Model, w: &Wall) -> P2 {
 }
 
 /// After a command: the starts of each wall whose start end or whose base alone it moved, where they were on the building, as
-/// its doors and windows are kept. A wall moved or raised whole takes them along. (A curved one's are along its arc, and stay.)
+/// its doors and windows are kept. A wall moved or raised whole takes them along. (A curved one's are along its arc, and
+/// stay where they are on it.)
 pub(crate) fn keep(s: &mut Session, before: &Model) {
     let Changed::Ids(ids) = s.model.elements.changed_since(&before.elements) else { return };
     let kept: Vec<(Id, Starts)> = ids
@@ -185,17 +186,30 @@ fn nearer(a: &[P2], b: &[P2], reach: f64) -> bool {
     a.iter().any(|p| near(*p, b)) || b.iter().any(|p| near(*p, a)) || crosses()
 }
 
-/// The side of straight, upright wall `w` that section or elevation `view` sees, and how far across the view a mm along the wall
-/// goes: where along and up on the wall a point of the view is, by [`on_wall`].
-fn seen(m: &Model, view: Id, id: Id) -> Result<(Side, f64), String> {
+/// The side of upright wall `id` that section or elevation `view` sees `at` across it, and how far across the view a mm along the
+/// wall goes there. Of a curved wall that crosses it twice, the nearer.
+fn seen(m: &Model, view: Id, id: Id, at: f64) -> Result<(Side, f64), String> {
     let w = m.wall(id).ok_or_else(|| format!("{} is no wall; in an elevation a wall's pattern is lined up", m.shown(id)))?;
-    if w.arc != 0.0 || w.slant != 0.0 {
-        return Err(format!("wall {id} is curved or slanted: its pattern starts where `pattern_start` says"));
+    if w.slant != 0.0 {
+        return Err(format!("wall {id} is slanted: its pattern starts where `pattern_start` says"));
     }
     let plane = DrawingPlane::of(m, view).filter(|p| p.up[2] == 1.0).ok_or("`view` is a section or an elevation")?;
-    let across = (w.end - w.start).unit().dot(P2(plane.right[0], plane.right[1]));
+    let right = P2(plane.right[0], plane.right[1]);
+    let axis = walls::Axis::of(w);
+    let mut along = axis.tangent(0.0);
+    if axis.arc().is_some() {
+        // Away from whoever looks is to the left of the view's right.
+        let place = |s: f64| (plane.project([axis.at(s, 0.0).0, axis.at(s, 0.0).1, 0.0]).0 - at, axis.at(s, 0.0).dot(right.perp()));
+        let stations = axis.stations(0.0, axis.length());
+        let nearest = (stations.iter().zip(stations.iter().skip(1)))
+            .map(|(a, b)| ((a + b) / 2.0, place(*a), place(*b)))
+            .filter(|(_, a, b)| a.0.min(b.0) <= 0.0 && a.0.max(b.0) >= 0.0)
+            .min_by(|(_, a, b), (_, c, d)| (a.1 + b.1).total_cmp(&(c.1 + d.1)));
+        along = nearest.map(|(s, ..)| axis.tangent(s)).ok_or_else(|| format!("wall {id} isn't where that line is"))?;
+    }
+    let across = along.dot(right);
     if across.abs() < 0.17 {
-        return Err(format!("wall {id} runs nearly away from this view, which shows none of its pattern"));
+        return Err(format!("wall {id} runs nearly away from this view there, which shows none of its pattern"));
     }
     // The exterior is to a wall's left: whoever stands there sees it run to the left.
     Ok((if across < 0.0 { Side::Exterior } else { Side::Interior }, across))
@@ -209,7 +223,7 @@ pub type Aligned = Vec<(Id, Side, Start)>;
 /// `joined` a level line sets the height on every face that shows this pattern of every wall touching this one ([`touching`]), as a
 /// mason runs the courses through.
 pub fn align(m: &Model, view: Id, id: Id, line: (P2, P2), to: P2, joined: bool) -> Result<Aligned, String> {
-    let (side, across) = seen(m, view, id)?;
+    let (side, across) = seen(m, view, id, (line.0.0 + line.1.0) / 2.0)?;
     let (Some(w), Some(plane)) = (m.wall(id), DrawingPlane::of(m, view)) else { return Err(format!("no wall {id}")) };
     let pattern =
         crate::render::surface_pattern(m, id, side).ok_or_else(|| format!("wall {id}'s {} shows no pattern of lines here", side.name()))?;
@@ -228,6 +242,9 @@ pub fn align(m: &Model, view: Id, id: Id, line: (P2, P2), to: P2, joined: bool) 
     let now = micron(P2(was.0.unwrap_or(zero.0), was.1.unwrap_or(zero.1)) + out * (to - a).dot(out));
     let across = |q: P2, r: P2| geom::parallel(a, b, q, r);
     let (level, upright) = (across(P2(0.0, 0.0), P2(1.0, 0.0)), across(P2(0.0, 0.0), P2(0.0, 1.0)));
+    if !level && w.arc != 0.0 {
+        return Err(format!("wall {id} is curved: a level line of its pattern can be lined up here, and `pattern_start` moves the rest"));
+    }
     if !level {
         return Ok(vec![(id, side, Start(Some(now.0), if upright { was.1 } else { Some(now.1) }))]);
     }

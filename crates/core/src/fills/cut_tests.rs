@@ -190,3 +190,27 @@ fn along_runs_up_a_wall_in_a_section_from_its_face_so_two_walls_show_it_alike() 
         assert_eq!(alike(&middles(&d, ids[0], P2(0.0, 0.0)), &middles(&d, ids[1], P2(0.0, -on))), same, "{cut} in a plan");
     }
 }
+
+#[test]
+fn along_runs_round_a_curved_wall_in_a_plan() {
+    let (mut s, _) = walls("along", &[]);
+    run(&mut s, "fill_pattern", json!({"name": "Lean", "lines": [{"angle": 90, "spacing": 1.5}]}));
+    let made = run(&mut s, "wall", json!({"points": [[19000, 0], [13000, 0]], "arc": 180, "type": "Lean 400"}));
+    let id = made["ids"][0].as_u64().unwrap();
+    let d = plan(&s, 0.0);
+    let mut n = 0;
+    for (p, _) in d.prims.iter().zip(&d.owners).filter(|(_, o)| **o == Some(id)) {
+        let Prim::Line { pts, width, .. } = p else { continue };
+        if *width >= d.width(Pen(4)) || pts.len() != 2 {
+            continue;
+        }
+        let (a, b) = (d.view.mm(pts[0]), d.view.mm(pts[1]));
+        if a.dist(b) > 390.0 {
+            // Square to the wall: pointing at its centre.
+            let off = (b - a).unit().cross((a - P2(16_000.0, 0.0)).unit()).abs();
+            assert!(off < 0.01, "{a:?} to {b:?}");
+            n += 1;
+        }
+    }
+    assert!(n > 20, "{n}");
+}
