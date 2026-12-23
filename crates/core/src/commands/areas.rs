@@ -185,6 +185,15 @@ fn lay(s: &mut Session, level: Guid, set: &str, made: Vec<Taken>, exterior: bool
     // An inside wall's line that met one that has moved goes after it, as far as its wall does.
     let first = done.before.clone();
     let there = done.there;
+    // One that now runs past the line it met is cut back to it; its loop is closed either way.
+    for (id, curve) in areas::overshot(&s.model, level, set, &first) {
+        if let Some(Element::AreaLine(l)) = s.model_mut().elements.get_mut(id) {
+            let was = std::mem::replace(&mut l.curve, curve);
+            if !done.ids.contains(&id) {
+                done.before.entry(id).or_insert(was);
+            }
+        }
+    }
     let short = areas::left_short(&s.model, level, set, &first);
     if !short.is_empty() {
         let again = |id: &Id| match s.model.elements.get(*id) {

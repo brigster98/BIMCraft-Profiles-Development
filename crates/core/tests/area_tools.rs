@@ -121,6 +121,16 @@ mod tests {
     }
 
     #[test]
+    fn a_gap_is_marked_along_the_missing_side_not_to_a_stray_tip_nearer_by() {
+        let mut s = Session::new();
+        // The south side goes only from a line across it, whose tip stands inside, nearer the open corner than the side does.
+        draw(&mut s, json!([[4_000, 0], [10_000, 0], [10_000, 6_000], [0, 6_000], [0, 0]]));
+        draw(&mut s, json!([[5_000, -2_000], [3_000, 2_000]]));
+        area(&mut s, 5_000, 5_000, "MAIN");
+        assert_eq!(look(&s).gaps(), [(P2(0.0, 0.0), P2(4_000.0, 0.0))]);
+    }
+
+    #[test]
     fn one_line_of_arcs_that_nearly_comes_round_is_marked_at_its_own_two_ends() {
         let mut s = Session::new();
         run(&mut s, "area_line", json!({"points": [[0, 0], [5_000, 0], [5_000, 5_000], [0, 5_000], [0, 200]], "arcs": [0, 0, 0, 0]}));
@@ -208,8 +218,13 @@ mod tests {
         let lines = ids(&run(&mut s, "area_line", json!({"walls": "exterior"}))["ids"]);
         let a = area(&mut s, 5_000, 4_000, "MAIN");
         for id in &lines {
-            run(&mut s, "flip", json!({"ids": [id]}));
+            let told = run(&mut s, "flip", json!({"ids": [id]}));
+            assert_eq!(told["warnings"], json!([]), "{told}");
             assert_eq!(look(&s).open(), Vec::<Id>::new(), "open once {id} is flipped");
+            // No line runs past a corner: together they are as long as the way round.
+            let round = look(&s).at(P2(5_000.0, 4_000.0)).unwrap().region.perimeter();
+            let long: f64 = lines.iter().map(|id| curve(&s, *id)).map(|(a, b)| a.dist(b)).sum();
+            assert!((long - round).abs() < 1e-3, "{long} is not {round} once {id} is flipped");
         }
         let inside = look(&s).at(P2(5_000.0, 4_000.0)).unwrap();
         assert_eq!((inside.area, inside.region.area()), (Some(a), (10_000.0 - 49.5 - 40.5) * (8_000.0 - 99.0)));
@@ -244,7 +259,11 @@ mod tests {
         assert!(matches!(s.model.elements.get(arc), Some(Element::AreaLine(l)) if l.set == SET && l.picked.is_none()));
         // Lines of another set, or of a view, are drawn elsewhere.
         let other = ids(&run(&mut s, "area_line", json!({"set": "Rentable", "points": [[0, 22_000], [9_000, 22_000]]}))["ids"])[0];
-        assert!(fails(&mut s, "corner", json!({"ids": [a, other]})).contains("different views"));
+        assert!(fails(&mut s, "corner", json!({"ids": [a, other]})).contains("different levels or area sets"));
+        let detail = run(&mut s, "detail_line", json!({"view": "Level 1", "start": [0, 21_000], "end": [9_000, 21_000]}))["id"].clone();
+        for (tool, p) in [("corner", json!({"ids": [a, detail]})), ("fillet", json!({"ids": [a, detail], "radius": 100}))] {
+            assert!(fails(&mut s, tool, p).contains("two of one kind"));
+        }
         assert!(fails(&mut s, "trim_extend", json!({"boundary": other, "ids": [b], "keep": [[6_000, 24_000]]})).contains("another view"));
     }
 

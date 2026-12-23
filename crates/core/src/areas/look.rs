@@ -4,6 +4,9 @@
 
 use super::*;
 
+/// The most gaps closed one at a time, to find the one that matters.
+const MAX_TRIED: usize = 16;
+
 /// The loops of one set's area lines on one level, as the model was when it was made.
 pub struct Look {
     loops: Rc<Loops>,
@@ -75,17 +78,27 @@ impl Look {
     }
 
     /// Where the loops round the open areas are broken: from a line's loose end to what it would meet, straight on from it or
-    /// the nearest other loose end. Where closing them all still closes no loop round an area, every loose end's.
+    /// the nearest other end. Where closing them all still closes no loop round an area, every loose end's.
     pub fn gaps(&self) -> &[(P2, P2)] {
         self.gaps.get_or_init(|| {
             if self.open.is_empty() {
                 return Vec::new();
             }
             let all = self.breaks();
-            let closed: Vec<(P2, P2)> = self.lines.iter().map(|(a, b, _)| (*a, *b)).chain(all.iter().copied()).collect();
-            let faces = geom::Faces::new(geom::faces(&closed, TOL));
+            let lines: Vec<(P2, P2)> = self.lines.iter().map(|(a, b, _)| (*a, *b)).collect();
+            let with = |gaps: &[(P2, P2)]| geom::Faces::new(geom::faces(&[&lines[..], gaps].concat(), TOL));
+            // Closing one is often enough, the shortest that is: what a stray line's tip would meet is then no gap.
+            let mut each = all.clone();
+            each.sort_by(|a, b| a.0.dist(a.1).total_cmp(&b.0.dist(b.1)));
+            let few = each.len() <= MAX_TRIED && lines.len() <= MAX_LINES / 5;
+            let each: Vec<((P2, P2), geom::Faces)> = each.into_iter().filter(|_| few).map(|g| (g, with(&[g]))).collect();
+            let faces = with(&all);
             let mut on: Vec<(P2, P2)> = Vec::new();
             for (_, p) in &self.open {
+                if let Some((g, _)) = each.iter().find(|(_, f)| f.region_in(*p, TOL).is_some()) {
+                    on.push(*g);
+                    continue;
+                }
                 let Some(g) = faces.region_in(*p, TOL) else { return all };
                 let round = |(a, b): &(P2, P2)| {
                     let middle = (*a + *b) * 0.5;
@@ -109,12 +122,12 @@ impl Look {
     /// From each loose end, the shortest way to close the loop there. An end a little way past a crossing is no loose end.
     fn breaks(&self) -> Vec<(P2, P2)> {
         // Each line's ends, with the way it runs out of them.
-        let mut ends: Vec<(P2, P2, usize)> = Vec::new();
+        let mut tips: Vec<(P2, P2, usize)> = Vec::new();
         for run in self.lines.chunk_by(|a, b| a.2 == b.2) {
             let (Some(first), Some(last)) = (run.first(), run.last()) else { continue };
             if first.0.dist(last.1) > TOL {
-                ends.push((first.0, (first.0 - first.1).unit(), first.2));
-                ends.push((last.1, (last.1 - last.0).unit(), last.2));
+                tips.push((first.0, (first.0 - first.1).unit(), first.2));
+                tips.push((last.1, (last.1 - last.0).unit(), last.2));
             }
         }
         let others = |k: usize| self.lines.iter().filter(move |s| s.2 != k);
@@ -122,12 +135,12 @@ impl Look {
             let x = geom::line_intersection(p, p + way * 1000.0, c, d)?;
             (x.is_finite() && geom::dist_to_segment(x, c, d) <= TOL).then(|| ((x - p).dot(way), x))
         };
-        let loose: Vec<(P2, P2, usize)> = ends
+        let loose: Vec<(P2, P2, usize)> = tips
             .iter()
             .copied()
             .filter(|&(p, way, k)| {
                 // The corner a short line starts at is not one it runs past.
-                let start = ends.iter().find(|e| e.2 == k && e.0 != p).map(|e| e.0);
+                let start = tips.iter().find(|e| e.2 == k && e.0 != p).map(|e| e.0);
                 !others(k).any(|&(c, d, _)| {
                     geom::dist_to_segment(p, c, d) <= TOL
                         || crossing(p, way, (c, d)).is_some_and(|(on, x)| {
@@ -144,7 +157,15 @@ impl Look {
             // Never back along itself, unless it is one line that all but comes round.
             let bent = self.lines.iter().filter(|s| s.2 == k).count() > 1;
             let ends = loose.iter().enumerate().filter(|(j, e)| *j != i && (e.2 != k || bent)).map(|(_, e)| e.0);
-            let Some(to) = ahead.chain(ends).min_by(|a, b| a.dist(p).total_cmp(&b.dist(p))) else { continue };
+            // And where another line ends on something else, unless that is this line itself.
+            let held = tips.iter().filter(|e| e.2 != k).map(|e| e.0);
+            let held = held.filter(|q| !self.lines.iter().any(|&(a, b, j)| j == k && geom::dist_to_segment(*q, a, b) <= TOL));
+            // The nearest, sooner straight on or square to the line than askew: a missing side is seldom a diagonal.
+            let cost = |q: &P2| {
+                let to = (*q - p).unit();
+                q.dist(p) * (1.0 + 2.0 * (way.cross(to) * way.dot(to)).abs())
+            };
+            let Some(to) = ahead.chain(ends).chain(held).min_by(|a, b| cost(a).total_cmp(&cost(b))) else { continue };
             if !out.contains(&(to, p)) {
                 out.push((p, to));
             }

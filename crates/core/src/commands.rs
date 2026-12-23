@@ -31299,6 +31299,15 @@ impl Drafted {
     }
 }
 
+/// Why lines `a` and `b` can't be joined: they aren't drawn together ([`Drafted::beside`]).
+fn apart(a: Id, la: &Drafted, b: Id, lb: &Drafted) -> String {
+    match (la, lb) {
+        (Drafted::Detail(_), Drafted::Detail(_)) => format!("detail lines {a} and {b} are in different views; take two of one view"),
+        (Drafted::Area(_), Drafted::Area(_)) => format!("area lines {a} and {b} are of different levels or area sets; take two of one"),
+        _ => format!("{a} is a {} and {b} a {}; take two of one kind", la.what(), lb.what()),
+    }
+}
+
 fn corner(s: &mut Session, p: &Value) -> R {
     let c = "corner";
     let ids = ids_param(c, &s.model, p)?;
@@ -31307,7 +31316,7 @@ fn corner(s: &mut Session, p: &Value) -> R {
     let [a, b] = ids.as_slice() else { return Err(bad(c, "`ids` takes two walls")) };
     if let (Some(la), Some(lb)) = (Drafted::get(m, *a), Drafted::get(m, *b)) {
         if !la.beside(&lb) {
-            return Err(bad(c, format!("lines {a} and {b} are in different views; trim lines of one view")));
+            return Err(bad(c, apart(*a, &la, *b, &lb)));
         }
         let keep = if absent(p.get("keep")) { vec![la.curve().middle(), lb.curve().middle()] } else { points(c, p, "keep")? };
         if keep.len() != 2 {
@@ -31646,7 +31655,7 @@ fn fillet(s: &mut Session, p: &Value) -> R {
     let line = |id: Id| Drafted::get(m, id).ok_or_else(|| bad(c, format!("{id} is not a detail line or an area line")));
     let (la, lb) = (line(a)?, line(b)?);
     if !la.beside(&lb) {
-        return Err(bad(c, format!("lines {a} and {b} are in different views")));
+        return Err(bad(c, apart(a, &la, b, &lb)));
     }
     let radius = num(c, p, "radius")?.ok_or_else(|| bad(c, "`radius`, mm, is required"))?;
     if !(radius.is_finite() && radius > TOL && radius <= MAX_COORD) {

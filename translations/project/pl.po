@@ -30,7 +30,7 @@ msgstr "Zatwierdził"
 msgid "Area"
 msgstr "Powierzchnia"
 
-#: crates/core/src/commands/areas.rs:506
+#: crates/core/src/commands/areas.rs:515
 msgid "Area Plan"
 msgstr "Plan powierzchni"
 
@@ -38,7 +38,7 @@ msgstr "Plan powierzchni"
 msgid "Area Set"
 msgstr "Zestaw powierzchni"
 
-#: crates/core/src/commands/areas.rs:547
+#: crates/core/src/commands/areas.rs:556
 msgid "Area Summary"
 msgstr "Zestawienie powierzchni"
 

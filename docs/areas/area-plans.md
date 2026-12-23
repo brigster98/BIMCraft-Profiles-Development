@@ -43,7 +43,8 @@ to measure to: its finish face is used, with a warning.
 A wall has one line on a stretch of a face (`retake`). Taken again, the line there goes where the wall is now (`refreshed`),
 the lines it takes the place of and the joints left behind by the move go (`removed`), and one already in place is left
 (`already_there`). So after walls move or change type, `area_line {walls: "exterior"}` again, and any inside wall that moved by id,
-is the refresh. An inside wall's line that met one that moved goes after it as far as its wall does (`left_short`), and the reply
+is the refresh. An inside wall's line that met one that moved is cut back to it where it now runs past (`overshot`), or goes after
+it as far as its wall does (`left_short`), and the reply
 warns where it can't reach. A line that goes on along its wall past the outline, between a house and its garage, keeps its length.
 
 The studs are the type's `structure` layer: a type whose sheathing is marked as structure is measured to its sheathing.
@@ -61,8 +62,10 @@ lines taken from walls to their walls' other faces, over the same stretch, and w
 in a loop, loops inside the building with no area, and lines off their walls. It changes nothing.
 
 A window asks the same of `Look`, made once for a model and then asked by point: `at` the loop under the cursor and the area in
-it, `gaps`, `empty`. A gap runs from a line's loose end to what it would meet straight on, or to the nearest other loose end; only
-those on a loop round an open area count, and an end a little past a corner is no loose end. Empty loops are those inside the walls'
+it, `gaps`, `empty`. A gap runs from a line's loose end to what it would meet
+straight on, or to the nearest other end, sooner square than askew. The shortest one that closes a loop round an open area is
+marked; where no single one does, those on the loop that closing them all makes. An end a little past a corner is no loose end.
+Empty loops are those inside the walls'
 outline: a stair opening is one on purpose, so they are an aid on screen and never printed. `WallLines` gives the line a click
 on a wall would lay, or the whole outline, and whether it is there already. `gone_together` says before lines are deleted which
 areas would end up in one loop; to keep the later one, delete the first along with the lines. `names` and `plans` list a set's names with
@@ -119,6 +122,7 @@ The tools are `crates/ui-egui/src/areas.rs`, on Architecture > Room & Area; the 
   wall). Space there turns area lines only: an area plan never changes the building.
 - **Editing**: Trim, Split, Offset, Fillet Arc and the grips take area lines as they take detail lines (`draw::drafted`). Space on a
   selected line of a wall turns it to the wall's other side. Dragging an area moves its label and leaves the area in its loop.
+  To count another loop instead, delete the area and place it there.
 - **What is wrong is marked** (`area_marks`): a dashed red line where the loop round an open area is broken, always; and, with an
   area tool in hand, a faint red fill over each loop inside the building with no area in it.
 - **Deleting a line between two areas** asks which one stays (`ask_which_area`); the other goes with the line, one step to undo.
