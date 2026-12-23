@@ -8,6 +8,8 @@ You draw forty doors, then remember to tag them, then add three more and forget 
 
 Now a plan can tag chosen kinds as you draw them: tick Doors and each new door has its tag. It is off by default. A view template can hold the ticks for all its plans.
 
+![The kinds a plan tags as you draw](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/tags/tag-as-you-draw.png)
+
 ## What it does
 
 - `tag_new` on a view's graphics or on a template: the kinds, each with a tag type or its kind's default.
