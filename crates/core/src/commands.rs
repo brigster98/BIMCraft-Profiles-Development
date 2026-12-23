@@ -31304,7 +31304,8 @@ fn apart(a: Id, la: &Drafted, b: Id, lb: &Drafted) -> String {
     match (la, lb) {
         (Drafted::Detail(_), Drafted::Detail(_)) => format!("detail lines {a} and {b} are in different views; take two of one view"),
         (Drafted::Area(_), Drafted::Area(_)) => format!("area lines {a} and {b} are of different levels or area sets; take two of one"),
-        _ => format!("{a} is a {} and {b} a {}; take two of one kind", la.what(), lb.what()),
+        (Drafted::Area(_), _) => format!("{a} is an area line and {b} a detail line; take two of one kind"),
+        _ => format!("{a} is a detail line and {b} an area line; take two of one kind"),
     }
 }
 

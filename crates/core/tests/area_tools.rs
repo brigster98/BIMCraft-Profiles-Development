@@ -211,6 +211,16 @@ mod tests {
         assert!(fails(&mut s, "flip", json!({"ids": [line, walls[0]]})).contains("by themselves"));
     }
 
+    /// Flips `lines` in one command: the loop is `area` where that is given, and no line of the set runs past a corner.
+    fn all_at_once(s: &mut Session, lines: &[Id], area: Option<f64>) {
+        let told = run(s, "flip", json!({"ids": lines}));
+        let l = look(s).at(P2(5_000.0, 4_000.0)).unwrap();
+        assert_eq!((area.unwrap_or(l.region.area()), &told["warnings"]), (l.region.area(), &json!([])));
+        let all = s.model.elements.iter().filter(|(_, e)| matches!(e, Element::AreaLine(_))).map(|(id, _)| id);
+        let long: f64 = all.map(|id| curve(s, *id)).map(|(a, b)| a.dist(b)).sum();
+        assert!((long - l.region.perimeter()).abs() < 1e-3, "{long} is not {}", l.region.perimeter());
+    }
+
     #[test]
     fn an_outline_flipped_line_by_line_stays_closed() {
         let mut s = Session::new();
@@ -228,9 +238,55 @@ mod tests {
         }
         let inside = look(&s).at(P2(5_000.0, 4_000.0)).unwrap();
         assert_eq!((inside.area, inside.region.area()), (Some(a), (10_000.0 - 49.5 - 40.5) * (8_000.0 - 99.0)));
-        // All at once comes to the same.
-        run(&mut s, "flip", json!({"ids": lines}));
-        assert_eq!(look(&s).at(P2(5_000.0, 4_000.0)).unwrap().region.area(), 10_090.0 * 8_081.0);
+        // All at once comes to the same, the joints the steps left counted.
+        all_at_once(&mut s, &lines, Some(10_090.0 * 8_081.0));
+        let mut s = Session::new();
+        house(&mut s);
+        let lines = ids(&run(&mut s, "area_line", json!({"walls": "exterior"}))["ids"]);
+        all_at_once(&mut s, &lines, Some(9_910.0 * 7_901.0));
+        all_at_once(&mut s, &lines, Some(10_090.0 * 8_081.0));
+    }
+
+    #[test]
+    fn an_outline_with_an_inside_corner_flipped_there_and_back_runs_past_none() {
+        let mut s = Session::new();
+        for w in house(&mut s) {
+            run(&mut s, "delete", json!({"ids": [w]}));
+        }
+        // Each wall drawn by itself, its studs' outside 40.5 mm out of its line or 49.5 mm.
+        for w in [
+            [[0, 0], [6_000, 0]],
+            [[6_000, -2_000], [6_000, 0]],
+            [[6_000, -2_000], [10_000, -2_000]],
+            [[10_000, 8_000], [10_000, -2_000]],
+            [[0, 8_000], [10_000, 8_000]],
+            [[0, 8_000], [0, 0]],
+        ] {
+            run(&mut s, "wall", json!({"points": w, "type": "Framed"}));
+        }
+        let lines = ids(&run(&mut s, "area_line", json!({"walls": "exterior"}))["ids"]);
+        let first = look(&s).at(P2(5_000.0, 4_000.0)).unwrap().region.area();
+        all_at_once(&mut s, &lines, None);
+        all_at_once(&mut s, &lines, Some(first));
+        for id in &lines {
+            run(&mut s, "flip", json!({"ids": [id]}));
+        }
+        all_at_once(&mut s, &lines, Some(first));
+    }
+
+    #[test]
+    fn a_wall_whose_line_was_flipped_keeps_it_there_when_the_outline_is_taken_again() {
+        let mut s = Session::new();
+        house(&mut s);
+        let lines = ids(&run(&mut s, "area_line", json!({"walls": "exterior"}))["ids"]);
+        run(&mut s, "flip", json!({"ids": [lines[0]]}));
+        let before: Vec<_> = lines.iter().map(|id| curve(&s, *id)).collect();
+        let strips = WallLines::new(&s.model, level(&s), SET).exterior(&s.model, Face::ExteriorCore, 0.0).unwrap();
+        assert!(strips.len() == 4 && look(&s).empty().len() == 1);
+        let again = run(&mut s, "area_line", json!({"walls": "exterior"}));
+        assert_eq!((&again["ids"], &again["warnings"]), (&json!([]), &json!([])), "{again}");
+        assert_eq!(lines.iter().map(|id| curve(&s, *id)).collect::<Vec<_>>(), before, "{again}");
+        assert_eq!(look(&s).empty().len(), 1);
     }
 
     #[test]

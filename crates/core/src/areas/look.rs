@@ -91,7 +91,7 @@ impl Look {
             let mut each = all.clone();
             each.sort_by(|a, b| a.0.dist(a.1).total_cmp(&b.0.dist(b.1)));
             let few = each.len() <= MAX_TRIED && lines.len() <= MAX_LINES / 5;
-            let each: Vec<((P2, P2), geom::Faces)> = each.into_iter().filter(|_| few).map(|g| (g, with(&[g]))).collect();
+            let each: Vec<_> = each.into_iter().filter(|_| few).map(|g| (g, with(&[g]))).collect();
             let faces = with(&all);
             let mut on: Vec<(P2, P2)> = Vec::new();
             for (_, p) in &self.open {
@@ -232,7 +232,35 @@ impl WallLines {
     }
 
     pub(crate) fn outside(&self, m: &Model, face: Face, offset: f64) -> Result<Vec<Taken>, String> {
-        exterior(m, self.level, face, offset)
+        let mut made = exterior(m, self.level, face, offset)?;
+        let there: Vec<(Id, &AreaLine)> = lines(m, self.level, &self.set).collect();
+        for t in &mut made {
+            // A wall whose line was flipped keeps it on that face: it isn't given a second one on this.
+            let Some((p, w)) = t.picked.and_then(|p| Some((p, m.wall(p.wall)?))) else { continue };
+            let axis = Axis::of(w);
+            let span = |c: &Curve| {
+                let (a, b) = (axis.project(c.start()).0, axis.project(c.end()).0);
+                (a.min(b), a.max(b))
+            };
+            let (from, to) = span(&t.curve);
+            let along = |f: Face| {
+                there.iter().any(|(_, l)| {
+                    let (a, b) = span(&l.curve);
+                    l.picked.is_some_and(|q| q.wall == p.wall && q.face == f && (q.offset - p.offset).abs() <= 1e-6)
+                        && b.min(to) - a.max(from) > TOL
+                })
+            };
+            if p.face == p.face.flipped() || along(p.face) || !along(p.face.flipped()) {
+                continue;
+            }
+            let line = AreaLine { level: self.level, set: self.set.clone(), curve: t.curve.clone(), picked: t.picked };
+            if let Some(id) = m.elements.id(p.wall)
+                && let Ok(other) = flipped(m, id, &line)
+            {
+                *t = other;
+            }
+        }
+        Ok(made)
     }
 
     fn shown(&self, m: &Model, t: Taken, exterior: bool) -> Strip {

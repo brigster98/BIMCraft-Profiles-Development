@@ -45,7 +45,8 @@ the lines it takes the place of and the joints left behind by the move go (`remo
 (`already_there`). So after walls move or change type, `area_line {walls: "exterior"}` again, and any inside wall that moved by id,
 is the refresh. An inside wall's line that met one that moved is cut back to it where it now runs past (`overshot`), or goes after
 it as far as its wall does (`left_short`), and the reply
-warns where it can't reach. A line that goes on along its wall past the outline, between a house and its garage, keeps its length.
+warns where it can't reach. A line that goes on along its wall past the outline, between a house and its garage, keeps its length. A wall whose
+line was flipped keeps it on the face it was flipped to: the outline taken again gives it no second line.
 
 The studs are the type's `structure` layer: a type whose sheathing is marked as structure is measured to its sheathing.
 

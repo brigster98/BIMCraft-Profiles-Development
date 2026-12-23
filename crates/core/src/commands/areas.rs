@@ -186,7 +186,7 @@ fn lay(s: &mut Session, level: Guid, set: &str, made: Vec<Taken>, exterior: bool
     let first = done.before.clone();
     let there = done.there;
     // One that now runs past the line it met is cut back to it; its loop is closed either way.
-    for (id, curve) in areas::overshot(&s.model, level, set, &first) {
+    for (id, curve) in areas::overshot(&s.model, level, set, &first, &done.gone) {
         if let Some(Element::AreaLine(l)) = s.model_mut().elements.get_mut(id) {
             let was = std::mem::replace(&mut l.curve, curve);
             if !done.ids.contains(&id) {
@@ -242,6 +242,8 @@ struct Drawn {
     extended: Vec<Id>,
     /// Lines and joints the new ones took the place of.
     removed: Vec<Id>,
+    /// Where those lay.
+    gone: Vec<crate::curves::Curve>,
     /// Where each line there already was, of those that are brought to their walls.
     before: BTreeMap<Id, crate::curves::Curve>,
     /// How many were there already, in place.
@@ -257,6 +259,10 @@ fn draw(s: &mut Session, level: Guid, set: &str, made: Vec<Taken>, exterior: boo
         return Err(bad(c, format!("`{set}` would have over {} area lines on this level", areas::MAX_LINES)));
     }
     if !retaken.gone.is_empty() {
+        done.gone.extend(retaken.gone.iter().filter_map(|id| match s.model.elements.get(*id) {
+            Some(Element::AreaLine(l)) => Some(l.curve.clone()),
+            _ => None,
+        }));
         delete_ids(s, &retaken.gone)?;
         // One this very command made is no line that was there.
         done.removed.extend(retaken.gone.iter().filter(|id| !done.ids.contains(id)));

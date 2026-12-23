@@ -974,23 +974,43 @@ pub(crate) fn retake(m: &Model, level: Guid, set: &str, made: Vec<Taken>, exteri
     out
 }
 
-/// The straight lines of `set` on `level`, taken from walls, that ended on a line that has moved from where `before` says it was
-/// and now run past it: each cut back to it there, its other end as it was.
-pub(crate) fn overshot(m: &Model, level: Guid, set: &str, before: &BTreeMap<Id, Curve>) -> Vec<(Id, Curve)> {
-    let all: Vec<(Id, Vec<(P2, P2)>, bool)> = lines(m, level, set).map(|(id, l)| (id, segments(&l.curve), l.picked.is_some())).collect();
+/// The straight lines of `set` on `level`, taken from walls, that ended on another where `before` says the lines that have moved
+/// were, and now run past it: each cut back to it there, its other end as it was. Two that both moved are cut to their corner,
+/// also where a joint, now one of `gone`, lay between them.
+pub(crate) fn overshot(m: &Model, level: Guid, set: &str, before: &BTreeMap<Id, Curve>, gone: &[Curve]) -> Vec<(Id, Curve)> {
+    struct Now {
+        id: Id,
+        segs: Vec<(P2, P2)>,
+        was: Vec<(P2, P2)>,
+        from_wall: bool,
+    }
+    let now = |(id, l): (Id, &AreaLine)| {
+        let segs = segments(&l.curve);
+        let was = before.get(&id).map_or_else(|| segs.clone(), segments);
+        Now { id, segs, was, from_wall: l.picked.is_some() }
+    };
+    let all: Vec<Now> = lines(m, level, set).map(now).collect();
     let near = |q: P2, (c, d): (P2, P2)| geom::dist_to_segment(q, c, d) <= TOL;
     let mut out = Vec::new();
-    for (id, segs, _) in all.iter().filter(|(id, segs, picked)| *picked && segs.len() == 1 && !before.contains_key(id)) {
-        let Some(&(a, b)) = segs.first() else { continue };
+    for l in all.iter().filter(|l| l.from_wall && l.segs.len() == 1) {
+        let Some(&(a, b)) = l.segs.first() else { continue };
+        let others = || all.iter().filter(|o| o.id != l.id);
         // Where the line crosses one that end was on, nearest the end; the end itself when it is still on something.
         let cut = |q: P2| {
-            if all.iter().any(|(o, s, _)| o != id && s.iter().any(|s| near(q, *s))) {
+            if others().any(|o| o.segs.iter().any(|s| near(q, *s))) {
                 return q;
             }
-            before
-                .iter()
-                .filter(|(_, was)| segments(was).into_iter().any(|s| near(q, s)))
-                .flat_map(|(o, _)| all.iter().filter(move |(x, ..)| x == o).flat_map(|(_, s, _)| s.iter().copied()))
+            let ends = l.was.first().map(|s| s.0).into_iter().chain(l.was.last().map(|s| s.1));
+            let old = ends.min_by(|x, y| x.dist(q).total_cmp(&y.dist(q))).unwrap_or(q);
+            let far = |c: &Curve| match (c.start(), c.end()) {
+                (a, b) if a.dist(old) <= TOL => Some(b),
+                (a, b) if b.dist(old) <= TOL => Some(a),
+                _ => None,
+            };
+            let met: Vec<P2> = gone.iter().filter_map(far).chain([old]).collect();
+            others()
+                .filter(|o| o.was.iter().any(|s| met.iter().any(|q| near(*q, *s))))
+                .flat_map(|o| o.segs.iter().copied())
                 .filter_map(|(c, d)| Some((geom::line_intersection(a, b, c, d)?, c, d)))
                 .filter(|&(x, c, d)| x.is_finite() && near(x, (a, b)) && near(x, (c, d)))
                 .map(|(x, ..)| geom::micron(x))
@@ -999,7 +1019,7 @@ pub(crate) fn overshot(m: &Model, level: Guid, set: &str, before: &BTreeMap<Id, 
         };
         let (from, to) = (cut(a), cut(b));
         if (from != a || to != b) && from.dist(to) > TOL {
-            out.push((*id, Curve::line(from, to)));
+            out.push((l.id, Curve::line(from, to)));
         }
     }
     out
