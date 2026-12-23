@@ -158,6 +158,20 @@ fn properties_say_new_wall_sweeps_while_the_tool_is_in_hand() {
 }
 
 #[test]
+fn the_options_bar_rules_off_its_name_only_from_options_that_follow() {
+    let mut h = app(BOX);
+    let wall = ids(&h, "wall")[0];
+    h.state_mut().selection = vec![wall];
+    h.state_mut().raise_context();
+    h.run();
+    assert!(!h.state().options_ruled, "a wall picked: its name stands alone, with no rule after it");
+    h.state_mut().selection.clear();
+    h.state_mut().set_tool(Tool::Wall(Vec::new()));
+    h.run();
+    assert!(h.state().options_ruled, "the Wall tool: its name, a rule, its options");
+}
+
+#[test]
 fn wall_sweeps_options_bar_can_load_a_profile_family() {
     let mut h = app(BOX);
     h.state_mut().open_sheet(Sheet::View3D);

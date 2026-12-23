@@ -1564,6 +1564,8 @@ pub struct BimApp {
     sweep_pick: Option<(String, String)>,
     /// The family being loaded is Wall: Sweep's Load Profile…'s: it becomes the tool's profile (`editor/exists.rs`).
     sweep_load: bool,
+    /// The Options Bar drew the rule after its name this frame: only where options follow it.
+    pub(crate) options_ruled: bool,
     /// The fascia Roof: Fascia's clicks go on with (its roof and GUID) until Restart Fascia; none, the next click starts one.
     fascia_current: Option<(Id, bimcraft_core::ids::Guid)>,
     /// Whether Wall: Sweep places Vertical (up the wall where the cursor is) rather than Horizontal.
@@ -2780,6 +2782,7 @@ impl BimApp {
             window_flip_facing: false,
             sweep_pick: None,
             sweep_load: false,
+            options_ruled: false,
             fascia_current: None,
             sweep_vertical: false,
             sweep_sel: None,
@@ -8487,8 +8490,10 @@ impl BimApp {
     }
 
     fn options(&mut self, ui: &mut Ui) {
+        // The rule after the name: its place, and where what follows it would start. Painted once something has.
+        let mut rule: Option<Rect> = None;
         // Wrapped: in a narrow view (the window's least) the bar takes a second line rather than run over the zoom buttons.
-        ui.horizontal_wrapped(|ui| {
+        let row = ui.horizontal_wrapped(|ui| {
             ui.set_min_height(24.0);
             if let Some(name) = self.context() {
                 // Painted: the tab already names it for screen readers.
@@ -8496,7 +8501,7 @@ impl BimApp {
                 let size = ui.painter().layout_no_wrap(name.clone(), font.clone(), pal().text).size();
                 let (r, _) = ui.allocate_exact_size(size, Sense::hover());
                 ui.painter().text(r.left_center(), Align2::LEFT_CENTER, name, font, pal().text);
-                ui.separator();
+                rule = Some(ui.allocate_exact_size(vec2(6.0, 18.0), Sense::hover()).0);
             }
             if self.note_edit.is_some() {
                 self.note_options(ui);
@@ -8839,6 +8844,13 @@ impl BimApp {
                 _ => {}
             }
         });
+        let used = row.response.rect;
+        self.options_ruled = rule.is_some_and(|slot| used.right() > slot.right() + 1.0 || used.bottom() > slot.bottom() + 12.0);
+        if let Some(slot) = rule.filter(|_| self.options_ruled) {
+            // As tall as the bar's other rules, which take the row's height.
+            let tall = egui::Rangef::new(slot.center().y - 12.0, slot.center().y + 12.0);
+            ui.painter().vline(slot.center().x, tall, ui.visuals().widgets.noninteractive.bg_stroke);
+        }
     }
 
     /// The reference planes of the project a work plane-based family may be placed on, by name (unnamed ones by id).
