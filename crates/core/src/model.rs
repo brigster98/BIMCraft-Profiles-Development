@@ -386,6 +386,9 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// (`Sort::footer`) and leave its grand total out (`Schedule::no_grand_total`). A build that reads up to 24 refuses a file of 25
 /// as newer, where it would have left the areas out and lost them on save. A file of 24 needs no step: it holds none of them, and
 /// opens with the sets and types a new project starts with.
+/// 22 also: a level type says which ends of its line have a head (`LevelType::heads`), and a section, an elevation or a callout
+/// of one may turn a level's on or off and jog it (`level_heads`). An earlier build of 22 leaves them out and draws each head at
+/// the right; a file of 21 holds none, and needs no step.
 pub const FORMAT: u32 = 25;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
@@ -2607,6 +2610,9 @@ pub struct DetailView {
     /// The fragment, in the parent's coordinates, mm: its south-west and north-east corners in a plan, or its start along
     /// the line and its bottom, and its end and its top, in a section or an elevation.
     pub region: [P2; 2],
+    /// The ends of its levels' lines it draws otherwise than their types say ([`crate::level_heads`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub level_heads: crate::level_heads::LevelHeads,
     /// The paper it stands for, 1 : `scale`.
     pub scale: f64,
     /// Its number on callouts and on its title (`У-03`), kept apart from its name.
@@ -3752,6 +3758,9 @@ pub struct Section {
     /// Its number (`1`, `А`); none, not numbered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
+    /// The ends of its levels' lines it draws otherwise than their types say ([`crate::level_heads`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub level_heads: crate::level_heads::LevelHeads,
     pub start: P2,
     pub end: P2,
     /// Its near clip: how far past its line the band it sees starts, mm. None is 0, its line.
@@ -4871,6 +4880,15 @@ impl Element {
         if let Some(params) = self.params_mut() {
             crate::massing::refs_mut(params, f);
         }
+        if let Some(heads) = crate::level_heads::of_element_mut(self) {
+            *heads = std::mem::take(heads)
+                .into_iter()
+                .map(|(mut k, v)| {
+                    f(&mut k);
+                    (k, v)
+                })
+                .collect();
+        }
         if let Some(g) = graphics::graphics_mut(self) {
             // Its keys: taken out, each given to `f`, and put back.
             g.elements = std::mem::take(&mut g.elements)
@@ -4921,6 +4939,9 @@ impl Element {
         if let Some(g) = graphics::graphics_of_element(self) {
             out.extend(g.elements.keys());
         }
+        if let Some(heads) = crate::level_heads::of_element(self) {
+            out.extend(heads.keys());
+        }
         out
     }
 
@@ -4931,6 +4952,7 @@ impl Element {
         visit_refs!(self, &mut f,);
         hit || self.params().is_some_and(|p| crate::massing::refs(p).iter().any(|g| set.contains(g)))
             || graphics::graphics_of_element(self).is_some_and(|g| g.elements.keys().any(|k| set.contains(k)))
+            || crate::level_heads::of_element(self).is_some_and(|h| h.keys().any(|k| set.contains(k)))
     }
 
     /// The family a component or a family's door or window is of, and its type.
@@ -12411,6 +12433,7 @@ impl Model {
                 s.reference = parent.reference;
                 s.graphics = d.graphics.clone();
                 s.underlay = None;
+                s.level_heads = d.level_heads.clone();
                 Some(s)
             }
             _ => None,
@@ -16562,6 +16585,7 @@ impl Model {
                     point(&format!("{who} mark"), mark)?;
                 }
                 v.graphics.check(self).map_err(|e| format!("{who}: {e}"))?;
+                crate::level_heads::check(self, &v.level_heads).map_err(|e| format!("{who}: {e}"))?;
                 if !view_names.insert(v.name.as_str()) {
                     return Err(format!("{who}: another view is already named `{}`", v.name));
                 }
@@ -16736,6 +16760,7 @@ impl Model {
                     }
                 }
                 v.graphics.check(self).map_err(|e| format!("{who}: {e}"))?;
+                crate::level_heads::check(self, &v.level_heads).map_err(|e| format!("{who}: {e}"))?;
                 if let Some(t) = &v.type_name {
                     let (what, there) = match e {
                         Element::Section(_) => ("section", self.section_types.keys().map(String::as_str).collect::<Vec<_>>()),
