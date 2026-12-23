@@ -2728,7 +2728,7 @@ pub static ALL: &[Command] = &[
          tag is drawn there alone, pointing at its element's middle as the view sees it (a door's or window's half way up it), \
          `offset` along the view's line and up, mm (none: on a door or window, else up and right); it goes with its element, \
          and only what the view sees (along its line, between its clips, in its crop) is tagged; without ids, every door and \
-         window it sees not tagged in it yet, or of `category`. On one framed wall, floor or \
+         window it sees not tagged in it yet, or of `category`, but none hidden behind something or edge-on (`ids` tags those). On one framed wall, floor or \
          roof, `member` (a key `framing` lists) tags that member with its section, the framing type's `size` where it is as the \
          field's members are (Revit's structural framing tag), and `span` ([[x, y], [x, y]], or true for one across the middle \
          of the field; on a roof, of `slope`) is a framing callout: a line across the joists or rafters with a half arrow at each \
@@ -19512,8 +19512,10 @@ fn tag(s: &mut Session, p: &Value) -> R {
                 })
                 .map(|(id, _)| *id)
                 .collect();
+            // What stands behind something, or edge-on, isn't tagged: its tag would sit on what hides it.
+            let open = crate::tag_sight::in_sight(m, v, &open);
             if open.is_empty() {
-                return Err(bad(c, format!("nothing to tag: {name} sees no {kind} without a tag")));
+                return Err(bad(c, format!("nothing to tag: {name} sees no {kind} without a tag (give `ids` to tag one it hides)")));
             }
             open
         } else {
