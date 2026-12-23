@@ -10,8 +10,8 @@ use bimcraft_core::family::Category;
 use bimcraft_core::family::profile::STANDARD;
 use bimcraft_core::geom::P2;
 use bimcraft_core::model::{
-    Element, Id, Model, PanelPart, ParameterKind, PartAt, PartShape, Placing, PostKind, PostPart, RailPart, RailProfile, RailingPartKind,
-    RailingType, Scope, Transition,
+    Element, Id, Model, POST_PAST, PanelPart, ParameterKind, PartAt, PartShape, Placing, PostKind, PostPart, RailPart, RailProfile,
+    RailingPartKind, RailingType, Scope, Transition,
 };
 use bimcraft_core::railings::{self, Piece, Which};
 use bimcraft_core::units::Units;
@@ -575,6 +575,15 @@ impl RailingEditor {
                 section(ui, msg!("Top"), |ui| {
                     row(ui, msg!("Goes up to"), |ui| pick(ui, "post-top", &mut q.top, &refs(msg!("Top of the railing"))));
                     row(ui, msg!("Top offset"), |ui| length(ui, &mut q.top_offset, units));
+                    // How far a newel runs past the rails that end in it.
+                    if post && self.transition == Transition::Posts {
+                        let was = q.past.unwrap_or(POST_PAST);
+                        let mut now = was;
+                        row(ui, msg!("Past the rails that end in it"), |ui| length(ui, &mut now, units));
+                        if now != was {
+                            q.past = Some(now.max(0.0));
+                        }
+                    }
                 });
                 hint(ui, msg!("Up to a rail means up to the bottom of that rail. Plus offsets move up, minus offsets move down."));
                 section(ui, msg!("Spacing"), |ui| {
@@ -1108,11 +1117,14 @@ pub(crate) struct RailingRows {
     line_hidden: String,
 }
 
-/// The connections, as the core names each and as it reads.
-const CONNECTIONS: [(Transition, &str); 3] = [
-    (Transition::Continuous, msg!("Continuous (joined on a slope)")),
-    (Transition::Gooseneck, msg!("Gooseneck (level, then up)")),
-    (Transition::Separate, msg!("Separate (each rail ends)")),
+/// The connections, as the core names each and as it reads: where the rail is over a landing.
+const CONNECTIONS: [(Transition, &str); 6] = [
+    (Transition::Continuous, msg!("Slope Through")),
+    (Transition::Gooseneck, msg!("Level Low, Step Up at the Flight")),
+    (Transition::Easings, msg!("Level High, with Easings")),
+    (Transition::Mitred, msg!("Level High, Mitered")),
+    (Transition::Posts, msg!("Rails End at Posts")),
+    (Transition::Separate, msg!("Separate, Overlapping")),
 ];
 
 /// A type's line style as it reads: its name, or "(Default)" for none.

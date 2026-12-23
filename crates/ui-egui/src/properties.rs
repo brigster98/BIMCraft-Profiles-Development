@@ -640,6 +640,7 @@ fn rows(category: &str) -> &'static [Row] {
             ("Constraints", "host", "Host", Link),
             ("Constraints", "side", msg!("Side"), Shown),
             ("Constraints", "flip", msg!("Flipped"), Flag),
+            ("Constraints", "over_stringer", msg!("Over Stringer"), Flag),
             ("Dimensions", "height", "Height", LengthShown),
         ],
         "roof" => &[

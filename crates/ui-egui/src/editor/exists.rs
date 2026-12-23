@@ -307,6 +307,17 @@ impl BimApp {
     /// Load Family: the family in the file at `path`, asking first when the project has it otherwise; the Component tool
     /// then takes it.
     pub(crate) fn load_family_file(&mut self, path: &Path) {
+        self.load_family_for(path, false);
+    }
+
+    /// [`Self::load_family_file`] from Wall: Sweep's Load Profile…: loaded, the family is the tool's profile, and neither the
+    /// Component tool's nor shown in the Project Browser, which keeps the views the sweep is placed in.
+    pub(crate) fn load_sweep_profile(&mut self, path: &Path) {
+        self.load_family_for(path, true);
+    }
+
+    fn load_family_for(&mut self, path: &Path, sweep: bool) {
+        self.sweep_load = sweep;
         let source = json!({"path": path.to_string_lossy()});
         // The name it loads under, as the command works it out; a file that isn't a family says so as the load would.
         // A file whose dimensions measure to nothing loads under its name all the same, once they are deleted: asked below.
@@ -380,6 +391,13 @@ impl BimApp {
             Some(p) => self.run("family", p).is_some(),
         };
         self.family_decided = Some(std::mem::take(&mut loading.decided));
+        if std::mem::take(&mut self.sweep_load) {
+            let first = self.session.model.families.get(&loading.name).and_then(|f| f.types.keys().next().cloned());
+            if let Some(first) = first.filter(|_| made) {
+                self.sweep_pick = Some((loading.name, first));
+            }
+            return;
+        }
         if made {
             self.reveal_family(&loading.name);
             // Loaded for a dialog's row, it is picked there and not taken by the Component tool.

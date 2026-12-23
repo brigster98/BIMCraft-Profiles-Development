@@ -183,6 +183,47 @@ fn place_wall_sweep_keeps_its_height_from_wall_to_wall_until_restart() {
     assert!((lowest - 2210.0).abs() < 60.0, "a new sweep follows the cursor again: {lowest}");
 }
 
+#[test]
+fn a_profile_loaded_from_wall_sweep_is_its_profile_and_the_browser_keeps_its_views() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("Band.json");
+    let mut from = app(SWEPT);
+    assert!(from.state_mut().run("family", json!({"name": "Band", "save": file.to_string_lossy()})).is_some());
+    let mut h = app(BOX);
+    h.state_mut().open_sheet(Sheet::View3D);
+    h.state_mut().set_tool(Tool::WallSweep);
+    h.run();
+    assert_eq!(h.state().sweep_profile(), None);
+    let views = h.query_by_label("Floor Plans").is_some();
+    h.state_mut().load_sweep_profile(&file);
+    h.run();
+    assert_eq!(h.state().sweep_profile(), Some(("Band".to_string(), "Small".to_string())), "what the next click sweeps");
+    assert_eq!(h.query_by_label("Floor Plans").is_some(), views, "the browser still lists the views it is placed in");
+    assert!(h.state().component.is_none(), "nor is it the Component tool's");
+    assert_eq!(h.state().tool, Tool::WallSweep);
+}
+
+#[test]
+fn the_sweep_to_come_goes_when_the_pointer_is_on_nothing() {
+    let mut h = app(SWEPT);
+    press(&mut h, "Default 3D View");
+    let walls = ids(&h, "wall");
+    h.state_mut().set_tool(Tool::WallSweep);
+    h.run();
+    let at = hover(&mut h, [4000.0, -100.0, 1500.0]);
+    assert!(h.state().sweep_ghost().is_some(), "on the wall");
+    // The sky over the house: nothing a sweep could go on.
+    let sky = egui::pos2(at.x, 250.0);
+    for _ in 0..3 {
+        h.hover_at(sky);
+        h.run();
+    }
+    assert!(h.state().sweep_ghost().is_none(), "no sweep left painted where the pointer was");
+    click_at(&mut h, sky);
+    assert!(h.state().session.model.wall(walls[0]).is_some_and(|w| w.sweeps.is_empty()), "and a click there places none");
+    assert!(!h.state().status.error, "nor is it an error: {}", h.state().status.text);
+}
+
 /// Pictures of the sweep tools for a write-up: `BIMCRAFT_SWEEP_UI_DUMP=<folder>`.
 #[test]
 fn sweep_ui_screenshots() {

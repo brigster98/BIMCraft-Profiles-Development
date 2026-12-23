@@ -4773,6 +4773,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                     side: Some(side),
                     hosts: Vec::new(),
                     flip: false,
+                    over_stringer: false,
                     parts: Vec::new(),
                 };
                 let start = |side| stairs::railing(&m, &on(side)).first().copied();
@@ -4825,6 +4826,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                     side: None,
                     hosts: Vec::new(),
                     flip: false,
+                    over_stringer: false,
                     parts: Vec::new(),
                 }
             }

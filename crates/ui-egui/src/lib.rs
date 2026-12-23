@@ -1562,6 +1562,8 @@ pub struct BimApp {
     window_flip_facing: bool,
     /// The profile family and type Wall: Sweep places, as picked in its Options Bar.
     sweep_pick: Option<(String, String)>,
+    /// The family being loaded is Wall: Sweep's Load Profile…'s: it becomes the tool's profile (`editor/exists.rs`).
+    sweep_load: bool,
     /// The fascia Roof: Fascia's clicks go on with (its roof and GUID) until Restart Fascia; none, the next click starts one.
     fascia_current: Option<(Id, bimcraft_core::ids::Guid)>,
     /// Whether Wall: Sweep places Vertical (up the wall where the cursor is) rather than Horizontal.
@@ -2777,6 +2779,7 @@ impl BimApp {
             rehost: None,
             window_flip_facing: false,
             sweep_pick: None,
+            sweep_load: false,
             fascia_current: None,
             sweep_vertical: false,
             sweep_sel: None,

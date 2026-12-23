@@ -173,6 +173,25 @@ fn edit_railing_profile_screenshots() {
 }
 
 #[test]
+fn a_stairs_railing_says_whether_it_stands_over_the_stringer_and_a_tick_moves_it() {
+    let mut h = app(&format!("{BOX}\nstair {{\"start\": [2000, 1000], \"angle\": 90}}"));
+    let stair = ids(&h, "stair")[0];
+    assert!(h.state_mut().run("railing", json!({"host": stair, "side": "left"})).is_some());
+    let railing = ids(&h, "railing")[0];
+    let over = |h: &Harness<BimApp>| match h.state().session.model.elements.get(&railing) {
+        Some(Element::Railing(r)) => r.over_stringer,
+        _ => panic!("the railing"),
+    };
+    assert!(over(&h), "a new one stands over the stringer");
+    h.state_mut().selection = vec![railing];
+    h.run();
+    h.get_by_role_and_label(Role::CheckBox, "Over Stringer").scroll_to_me();
+    h.run();
+    pick(&mut h, Role::CheckBox, "Over Stringer");
+    assert!(!over(&h), "unticked, it stands in from the stair's edge");
+}
+
+#[test]
 fn a_railing_selected_offers_edit_path_and_edit_hosts() {
     let mut h = app(&format!("{BOX}\nstair {{\"start\": [2000, 1000], \"angle\": 90}}\nrailing {{\"path\": [[1000, 500], [1000, 5500]]}}"));
     let (stair, railing) = {

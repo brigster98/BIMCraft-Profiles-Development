@@ -25,14 +25,26 @@ impl BimApp {
         picked.cloned().or_else(|| all.into_iter().find_map(|(f, types)| types.into_iter().next().map(|t| (f, t))))
     }
 
-    /// The Wall: Sweep tool's sweep at pixel `at` of the 3D view showing `base`; none while another tool is on. Off every
-    /// wall the last one stays, so a click just off it still places it.
+    /// The Wall: Sweep tool's sweep at pixel `at` of the 3D view showing `base`; none while another tool is on. On something
+    /// that is no wall the last one stays, so a click just off it still places it; on nothing, or off the view, it goes:
+    /// a sweep left painted where the pointer was says a click would still place it.
     pub(super) fn sweep_hover(&mut self, base: &Model, at: Option<(f64, f64)>) {
         if self.tool != Tool::WallSweep {
             self.orbit.sweep = None;
             return;
         }
-        if let Some(aim) = at.and_then(|at| self.sweep_aim(base, at)) {
+        let Some(at) = at else {
+            self.orbit.sweep = None;
+            return;
+        };
+        let scene = self.orbit.scene.as_ref().map(|(_, s)| s.as_ref());
+        let on_nothing = match (self.orbit.camera, self.orbit.picker.as_ref()) {
+            (Some(cam), Some(picker)) => picker.surface(scene, &cam, at).is_none(),
+            _ => false,
+        };
+        if on_nothing {
+            self.orbit.sweep = None;
+        } else if let Some(aim) = self.sweep_aim(base, at) {
             self.orbit.sweep = Some(aim);
         }
     }
@@ -113,7 +125,8 @@ impl BimApp {
     pub(crate) fn place_sweep_3d(&mut self) {
         if self.sweep_profile().is_none() {
             self.status = Status {
-                text: t("Load or make a profile family first (Family Editor, category Profile).").into(),
+                text: t("No profile to sweep yet: press Load Profile… on the Options Bar, or make a profile family in the Family Editor.")
+                    .into(),
                 error: true,
                 folders: Vec::new(),
             };
@@ -123,7 +136,7 @@ impl BimApp {
             self.status = Status {
                 text: t("Point to a wall: the sweep follows the cursor on the face it is on, halftone. Click to place it; Esc ends.")
                     .into(),
-                error: true,
+                error: false,
                 folders: Vec::new(),
             };
             return;
@@ -160,7 +173,7 @@ impl BimApp {
         let tip = t("Load a profile family saved as a .bimf file; it joins this list");
         if ui.button(t("Load Profile…")).on_hover_text(tip).clicked() {
             let dialog = rfd::AsyncFileDialog::new().add_filter(t("BIMCraft family"), &bimcraft_core::files::FAMILIES);
-            self.ask_file(ui.ctx(), dialog, false, |app, path| app.load_family_file(&path));
+            self.ask_file(ui.ctx(), dialog, false, |app, path| app.load_sweep_profile(&path));
         }
         ui.separator();
         ui.label(t("Placement:"));
