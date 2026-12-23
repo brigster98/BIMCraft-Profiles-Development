@@ -119,15 +119,15 @@ mod tests {
 
     #[test]
     fn a_file_from_before_opens_with_its_views_where_they_were() {
-        for angle in [0.0, 90.0, 30.0] {
+        for (angle, format) in [(0.0, 22), (90.0, 23), (30.0, 22)] {
             let mut s = details();
             let id = place(&mut s, "Wall top", [150.0, 180.0], angle);
             run(&mut s, "modify", json!({"id": id, "title_visible": true}));
             let mut file: Value = serde_json::from_str(&s.model.to_json().unwrap()).unwrap();
-            file["format"] = json!(22);
+            file["format"] = json!(format);
             let (m, left_out) = Model::read(&file.to_string()).unwrap();
             assert!(left_out.is_empty(), "{left_out:?}");
-            // A build of 22 put the frame's middle at `at`, and turned it about there: that is still where the frame's middle is.
+            // A build before 24 put the frame's middle at `at`, and turned it about there: that is still where the frame's middle is.
             let (view, corner) = sheet::frame(&m, id).unwrap();
             let middle = P2(
                 f64::from(corner.0 + view.width as f32 / 2.0) / sheet::DENSITY,

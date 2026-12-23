@@ -1308,7 +1308,7 @@ shows only then. Everything the old fixed title box drew (border, lines, fills, 
 A viewport's `at` is the middle of what its view shows (`sheet::Framed`): its crop region or, uncropped, all of it. The room round
 that, for levels' heads and grids' bubbles, only makes its frame, what a click picks, larger on the side that takes it. Of that frame
 only a cropped view's crop region covers what it stands over, as white paper (an uncropped one's covers all but its heads' room): the frames' own paper goes under every view of the sheet, so a
-detail placed close by another covers none of it. The title hangs from the frame without its heads. Before FORMAT 23 a section's or
+detail placed close by another covers none of it. The title hangs from the frame without its heads. Before FORMAT 24 a section's or
 an elevation's `at` was its whole frame's middle, half its levels' names off to one side; `sheet::placed_by_middle` brings each to the new
 point as an older file is read, and moves nothing on the paper.
 

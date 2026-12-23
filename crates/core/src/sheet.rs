@@ -286,7 +286,7 @@ pub fn follow_scale(m: &mut Model, view: impl Key, scale: f64) {
     }
 }
 
-/// The viewports of `m`, a file of FORMAT 22 or before, brought to the point they are placed by since: the middle of what a section
+/// The viewports of `m`, a file of FORMAT 23 or before, brought to the point they are placed by since: the middle of what a section
 /// or an elevation shows. They were placed by the middle of its frame, which its level heads' room at one side put off it. Each
 /// drawing and its title stay where they were on the paper.
 pub(crate) fn placed_by_middle(m: &mut Model) {
