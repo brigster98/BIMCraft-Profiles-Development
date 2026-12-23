@@ -26,15 +26,17 @@ What you get is an ordinary schedule in the project's own units, to change as yo
 - The parameters it makes (Fire Rating, Hardware Set, and the four finishes) have the same GUID in every project and are named in the project's language, so an English and a Portuguese project agree on them.
 - It also fixes Insert from File: a file with a changed Door Schedule was refused by a project that had changed its own. It now comes in beside it, numbered.
 - A door family's own Fire Rating stays its doors'; the other doors have the project's, in the same column.
-- Still to come here: a button that adds a left-out column once its parameter allows it.
+- A column that had to be left out can be added later: once its parameter allows it, the note over the schedule has an Add the Column button, which puts it in its place and changes nothing else.
+- The notes over a schedule are in English for now, in every language of the window.
 - Not here: the rooms on each side of a door, subtotals by level, and typing in a schedule's cells.
 
 ## Tests
 
-The long runs are still going: the whole core library suite and the whole desktop suite. This list is updated when they finish.
+The long runs are still going on the newest commit: the whole core library suite and the whole desktop suite. This list is updated when they finish.
 
-- Its own core tests (`tests/ready_made.rs`): 11 passed. They cover feet and metric output, three languages, an insert between two projects, one undo step, and parameters already there by another kind.
-- Its own window tests and the New Schedule ones: 12 passed on the commit before the newest.
+- Its own core tests (`tests/ready_made.rs`): 12 passed. They cover feet and metric output, three languages, an insert between two projects, one undo step, and parameters already there by another kind.
+- Its own window tests and the New Schedule ones: 14 passed.
+- The whole desktop suite on this branch's first commit: 3,144 passed. One failed, `the_card_draws_a_section_box_s_caps...`, which fails the same way on main on a machine with no graphics card.
 - Clippy with Rust 1.100, `cargo fmt --check`, `cargo i18n check`: clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
