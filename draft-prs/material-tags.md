@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #PREVPR.** The diff here includes the commits under it until they merge.
+**Depends on #1083.** The diff here includes the commits under it until they merge.
 
 ## In short
 
