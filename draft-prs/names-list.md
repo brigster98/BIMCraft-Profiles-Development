@@ -8,8 +8,6 @@ This PR makes one list, `names.rs`, and all of them read it. Rename follows a ma
 
 A new tool no longer needs its own fix in five places. When someone adds a field to a type, the code doesn't compile until they say whether that field is a name.
 
-**Draft: the full test suites are still running.**
-
 ## What was wrong on main
 
 - Renaming a material was refused when a stair, beam, railing, framing, mullion or curtain panel type named it. In the sample house, 7 of the 30 materials can't be renamed.
@@ -30,7 +28,8 @@ A new tool no longer needs its own fix in five places. When someone adds a field
 ## Tests
 
 - `tests/library_names.rs` holds 19 kinds of thing that name a material, and every category of type, to rename, delete, purge, Used by, Insert from File and a round trip through a file. It names any new category that has no row.
-- `cargo fmt --check`, `cargo clippy` and `cargo i18n check` are clean. The full suites are running.
+- `cargo fmt --check`, `cargo clippy` and `cargo i18n check` are clean. The full suites pass, but for one graphics card test (`the_card_draws_a_section_box_s_caps…`), which fails without a real card, on main too.
+- Five older tests expected a refusal to say "used 1 time" or "paint of floor"; it now names what uses the entry, so their wording changed.
 - Opening the 20-storey sample and listing its assets takes the same time as on main.
 
 ## Left for later
