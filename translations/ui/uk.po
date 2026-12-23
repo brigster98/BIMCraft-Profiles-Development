@@ -980,7 +980,7 @@ msgstr "Ключ API"
 msgid "API key:"
 msgstr "Ключ API:"
 
-#: crates/core/src/sheet.rs:1972
+#: crates/core/src/sheet.rs:1963
 msgid "AS INDICATED"
 msgstr "ЯК ПОКАЗАНО"
 
@@ -2678,14 +2678,14 @@ msgid "At the wall centre line"
 msgstr "На центральній лінії стіни"
 
 #: crates/core/src/codes/checks.rs:259
-#: crates/core/src/model.rs:6292
-#: crates/core/src/model.rs:6329
+#: crates/core/src/model.rs:6295
+#: crates/core/src/model.rs:6332
 msgid "At wall centre line"
 msgstr "На центральній лінії стіни"
 
 #: crates/core/src/codes/checks.rs:260
-#: crates/core/src/model.rs:6293
-#: crates/core/src/model.rs:6330
+#: crates/core/src/model.rs:6296
+#: crates/core/src/model.rs:6333
 msgid "At wall finish"
 msgstr "При обробці стін"
 
@@ -3061,7 +3061,7 @@ msgstr ""
 msgid "Bands made for the ground as it is: six over its range"
 msgstr ""
 
-#: crates/core/src/model.rs:7293
+#: crates/core/src/model.rs:7296
 msgid "Bark"
 msgstr ""
 
@@ -3461,7 +3461,7 @@ msgstr "Панель відділення"
 msgid "Break"
 msgstr "Перерва"
 
-#: crates/core/src/model.rs:7274
+#: crates/core/src/model.rs:7277
 msgid "Brick"
 msgstr "Цегла"
 
@@ -3477,7 +3477,7 @@ msgstr "Перемикання інтервалів"
 msgid "Bring in renamed"
 msgstr "Введіть перейменований"
 
-#: crates/core/src/model.rs:8277
+#: crates/core/src/model.rs:8280
 msgid "Bringing the project up to date"
 msgstr "Доведення проєкту до актуального стану"
 
@@ -3686,7 +3686,7 @@ msgstr "За типом"
 msgid "By View"
 msgstr "За переглядом"
 
-#: crates/core/src/model.rs:6294
+#: crates/core/src/model.rs:6297
 #: crates/ui-egui/src/orbit/sweep_edit.rs:656
 msgid "By Wall"
 msgstr "Біля стіни"
@@ -4334,7 +4334,7 @@ msgstr "Ширина центральної тятиви (необовʼязко
 msgid "Centreline"
 msgstr "Центральна лінія"
 
-#: crates/core/src/model.rs:7282
+#: crates/core/src/model.rs:7285
 msgid "Ceramic tile"
 msgstr "Керамічна плитка"
 
@@ -6273,7 +6273,7 @@ msgstr "Концептуальна маса"
 msgid "Concrete"
 msgstr "Бетон"
 
-#: crates/core/src/model.rs:7276
+#: crates/core/src/model.rs:7279
 msgid "Concrete block"
 msgstr "Бетонний блок"
 
@@ -6643,7 +6643,7 @@ msgstr "Копії"
 msgid "Copies the file into the same folder, so each project has its own. It takes {} more on the disk."
 msgstr "Копіює файл в ту саму папку, тому кожен проєкт має свій власний. На диску потрібно {} більше."
 
-#: crates/core/src/model.rs:7290
+#: crates/core/src/model.rs:7293
 msgid "Copper"
 msgstr "Мідь"
 
@@ -6789,15 +6789,15 @@ msgstr "Копіювання виділення: відпустіть, щоб р
 msgid "Core"
 msgstr "Ядро"
 
-#: crates/core/src/model.rs:939
+#: crates/core/src/model.rs:942
 msgid "Core Centreline"
 msgstr "Центральна центральна лінія"
 
-#: crates/core/src/model.rs:942
+#: crates/core/src/model.rs:945
 msgid "Core Face: Exterior"
 msgstr "Основна поверхня: зовнішня"
 
-#: crates/core/src/model.rs:943
+#: crates/core/src/model.rs:946
 msgid "Core Face: Interior"
 msgstr "Основне обличчя: інтерʼєр"
 
@@ -7586,8 +7586,8 @@ msgstr "Циліндр"
 msgid "Cyrillic Upper"
 msgstr "Верхня кирилиця"
 
-#: crates/core/src/render.rs:8785
-#: crates/core/src/render.rs:9301
+#: crates/core/src/render.rs:8790
+#: crates/core/src/render.rs:9306
 msgid "DN"
 msgstr "ВНИЗ"
 
@@ -8738,11 +8738,11 @@ msgstr "Пунктирний"
 msgid "Double Door"
 msgstr "Двостулкові двері"
 
-#: crates/core/src/model.rs:5940
+#: crates/core/src/model.rs:5943
 msgid "Double Sliding"
 msgstr "Подвійне розсувне"
 
-#: crates/core/src/model.rs:5938
+#: crates/core/src/model.rs:5941
 msgid "Double Swing"
 msgstr "Подвійне навісне"
 
@@ -9199,7 +9199,7 @@ msgstr "Електрод заземлення (EG): стрижень, забит
 msgid "Earthing Electrodes"
 msgstr "Електроди заземлення"
 
-#: crates/core/src/model.rs:3583
+#: crates/core/src/model.rs:3586
 #: crates/ui-egui/src/coordinates.rs:576
 #: crates/ui-egui/src/coordinates.rs:793
 #: crates/ui-rune/src/discipline/underlayset.rs:145
@@ -10948,11 +10948,11 @@ msgstr "Завершити режим редагування: шлях, ліні
 msgid "Finish Edit Mode: the profile, closed into loops, back to the sweep"
 msgstr "Завершити режим редагування: профіль, замкнутий у петлі, назад до розгортки"
 
-#: crates/core/src/model.rs:940
+#: crates/core/src/model.rs:943
 msgid "Finish Face: Exterior"
 msgstr "Оздоблення обличчя: Зовнішнє"
 
-#: crates/core/src/model.rs:941
+#: crates/core/src/model.rs:944
 msgid "Finish Face: Interior"
 msgstr "Оздоблення обличчя: Внутрішнє"
 
@@ -11054,7 +11054,7 @@ msgstr "Вписується всередину виду"
 msgid "Fit to page"
 msgstr "За розміром сторінки"
 
-#: crates/core/src/model.rs:5942
+#: crates/core/src/model.rs:5945
 msgid "Fixed"
 msgstr "Нерухоме"
 
@@ -11395,7 +11395,7 @@ msgstr "Папка {}"
 msgid "Folder: open the scripts folder in your file manager"
 msgstr "Папка: відкрийте папку зі сценаріями у вашому файловому менеджері"
 
-#: crates/core/src/model.rs:5941
+#: crates/core/src/model.rs:5944
 msgid "Folding"
 msgstr "Складне"
 
@@ -11407,7 +11407,7 @@ msgstr ""
 msgid "Folding Marks"
 msgstr "Складні позначки"
 
-#: crates/core/src/model.rs:7292
+#: crates/core/src/model.rs:7295
 msgid "Foliage"
 msgstr ""
 
@@ -12071,13 +12071,13 @@ msgid "Graphics follow parent view {}"
 msgstr "Графіка відповідає батьківському вигляду {}"
 
 #: crates/core/src/fills.rs:401
-#: crates/core/src/model.rs:7316
-#: crates/core/src/model.rs:7445
+#: crates/core/src/model.rs:7319
+#: crates/core/src/model.rs:7448
 msgid "Grass"
 msgstr "Трава"
 
-#: crates/core/src/model.rs:7318
-#: crates/core/src/model.rs:7446
+#: crates/core/src/model.rs:7321
+#: crates/core/src/model.rs:7449
 msgid "Gravel"
 msgstr "Гравій"
 
@@ -12283,10 +12283,10 @@ msgstr "Напрямні із сіток"
 msgid "Guides from the whole model"
 msgstr "Напрямні від цілої моделі"
 
-#: crates/core/src/model.rs:7281
-#: crates/core/src/model.rs:7408
-#: crates/core/src/model.rs:7410
-#: crates/core/src/model.rs:7421
+#: crates/core/src/model.rs:7284
+#: crates/core/src/model.rs:7411
+#: crates/core/src/model.rs:7413
+#: crates/core/src/model.rs:7424
 msgid "Gypsum board"
 msgstr "Гіпсокартон"
 
@@ -15308,7 +15308,7 @@ msgstr ""
 msgid "Lowest"
 msgstr ""
 
-#: crates/core/src/model.rs:7338
+#: crates/core/src/model.rs:7341
 msgid "MDF"
 msgstr "МДФ"
 
@@ -15557,7 +15557,7 @@ msgstr "Плиток карти тут немає (поки що)"
 msgid "Map {}"
 msgstr "Map {}"
 
-#: crates/core/src/model.rs:7349
+#: crates/core/src/model.rs:7352
 msgid "Marble"
 msgstr "Мармур"
 
@@ -15566,7 +15566,7 @@ msgid "Margin"
 msgstr "Маржа"
 
 #: crates/core/src/materials.rs:21
-#: crates/core/src/model.rs:2772
+#: crates/core/src/model.rs:2775
 #: crates/ui-egui/src/orbit/fascias.rs:327
 #: crates/ui-egui/src/orbit/sweep_edit.rs:618
 #: crates/ui-egui/src/steel.rs:188
@@ -16759,11 +16759,11 @@ msgstr "Мої пресети"
 msgid "N/S"
 msgstr "N/S"
 
-#: crates/core/src/render.rs:6445
+#: crates/core/src/render.rs:6450
 msgid "NOT ENCLOSED"
 msgstr "НЕ ОГОРОДЖЕНО"
 
-#: crates/core/src/model.rs:2773
+#: crates/core/src/model.rs:2776
 #: crates/ui-egui/src/adaptive_editor.rs:672
 #: crates/ui-egui/src/adaptive_editor.rs:811
 #: crates/ui-egui/src/cad.rs:89
@@ -17548,7 +17548,7 @@ msgstr "Нормований параметр кривої"
 msgid "Normalized Segment Length"
 msgstr "Нормована довжина сегмента"
 
-#: crates/core/src/model.rs:3581
+#: crates/core/src/model.rs:3584
 #: crates/ui-egui/src/coordinates.rs:576
 #: crates/ui-egui/src/coordinates.rs:793
 #: crates/ui-rune/src/discipline/underlayset.rs:145
@@ -18012,8 +18012,8 @@ msgstr "Числовий"
 msgid "OK"
 msgstr "OK"
 
-#: crates/core/src/model.rs:7337
-#: crates/core/src/model.rs:7419
+#: crates/core/src/model.rs:7340
+#: crates/core/src/model.rs:7422
 msgid "OSB"
 msgstr "OSB"
 
@@ -19274,8 +19274,8 @@ msgstr "Візерунки зʼявляються на планах, плана�
 msgid "Patterns from a PAT file, AutoCAD's and Revit's"
 msgstr "Шаблони з файлу PAT, AutoCAD і Revit"
 
-#: crates/core/src/model.rs:7327
-#: crates/core/src/model.rs:7437
+#: crates/core/src/model.rs:7330
+#: crates/core/src/model.rs:7440
 msgid "Paving"
 msgstr "Мостіння"
 
@@ -19977,10 +19977,10 @@ msgstr "штук"
 msgid "Pin"
 msgstr "Pin"
 
-#: crates/core/src/model.rs:7336
-#: crates/core/src/model.rs:7402
-#: crates/core/src/model.rs:7409
-#: crates/core/src/model.rs:7420
+#: crates/core/src/model.rs:7339
+#: crates/core/src/model.rs:7405
+#: crates/core/src/model.rs:7412
+#: crates/core/src/model.rs:7423
 msgid "Pine"
 msgstr "Сосна"
 
@@ -21423,7 +21423,7 @@ msgstr "Запит"
 msgid "Query used"
 msgstr "Використаний запит"
 
-#: crates/core/src/render.rs:6445
+#: crates/core/src/render.rs:6450
 msgid "REDUNDANT"
 msgstr "НАДЛИШКОВИЙ"
 
@@ -21655,7 +21655,7 @@ msgstr "Компоненти читання"
 msgid "Reading doors and windows"
 msgstr "Читання дверей і вікон"
 
-#: crates/core/src/model.rs:8245
+#: crates/core/src/model.rs:8248
 msgid "Reading elements"
 msgstr "Елементи читання"
 
@@ -21709,7 +21709,7 @@ msgstr "Читання файлу"
 msgid "Reading the points"
 msgstr "Читання пунктів"
 
-#: crates/core/src/model.rs:8289
+#: crates/core/src/model.rs:8292
 msgid "Reading the project"
 msgstr "Читання проєкту"
 
@@ -22951,7 +22951,7 @@ msgstr "Роль:"
 msgid "Roll back"
 msgstr "відкотити"
 
-#: crates/core/src/model.rs:5944
+#: crates/core/src/model.rs:5947
 msgid "Roller"
 msgstr "Рулонні"
 
@@ -23005,7 +23005,7 @@ msgstr "Краї даху: вибрано {}"
 msgid "Roof slope change"
 msgstr "Зміна нахилу даху"
 
-#: crates/core/src/model.rs:7283
+#: crates/core/src/model.rs:7286
 msgid "Roof tiles"
 msgstr "Покрівельна черепиця"
 
@@ -23765,7 +23765,7 @@ msgstr "Край координатної сітки"
 msgid "Scope Box: click two opposite corners in a plan; put grids, levels and views on it in Properties, and they follow it"
 msgstr "Коробка меж: натисніть дві протилежні кути на плані; розмістіть на ній сітки, рівні та види у розділі «Властивості», і вони будуть слідувати за нею"
 
-#: crates/core/src/model.rs:7279
+#: crates/core/src/model.rs:7282
 msgid "Screed"
 msgstr "Стяжка"
 
@@ -23936,7 +23936,7 @@ msgstr "Назва типу розділу"
 msgid "Section: {}"
 msgstr "Розділ: {}"
 
-#: crates/core/src/model.rs:5943
+#: crates/core/src/model.rs:5946
 msgid "Sectional"
 msgstr "Секційні"
 
@@ -24940,9 +24940,9 @@ msgstr "Поза «69»"
 msgid "Sides:"
 msgstr "Сторони:"
 
-#: crates/core/src/model.rs:7341
-#: crates/core/src/model.rs:7407
-#: crates/core/src/model.rs:7417
+#: crates/core/src/model.rs:7344
+#: crates/core/src/model.rs:7410
+#: crates/core/src/model.rs:7420
 msgid "Siding"
 msgstr "Облицювання"
 
@@ -25195,7 +25195,7 @@ msgstr "Товщина плити"
 msgid "Slanted with Wall"
 msgstr "Настінний з стіною"
 
-#: crates/core/src/model.rs:5939
+#: crates/core/src/model.rs:5942
 msgid "Sliding"
 msgstr "Розсувне"
 
@@ -25525,7 +25525,7 @@ msgstr ""
 msgid "Sources and licences…"
 msgstr ""
 
-#: crates/core/src/model.rs:3582
+#: crates/core/src/model.rs:3585
 msgid "South"
 msgstr "Південь"
 
@@ -26513,7 +26513,7 @@ msgstr "Swept Blend: шлях однієї лінії або дуги, і про
 msgid "Swept Blends"
 msgstr "Swept суміш"
 
-#: crates/core/src/model.rs:5937
+#: crates/core/src/model.rs:5940
 msgid "Swing"
 msgstr "Навісне"
 
@@ -29749,7 +29749,7 @@ msgstr "Два {} мають назву {}."
 msgid "Two- and three-key shortcuts are typed plainly, W then A for Wall. A combination runs only as it is assigned here: Ctrl+D does nothing until it is."
 msgstr "Дво- і три клавішні ярлики бувають односторонні, потім A для стіни. Поєднання працює тільки так, як воно призначено тут: Ctrl+D нічого до цього."
 
-#: crates/core/src/model.rs:2774
+#: crates/core/src/model.rs:2777
 #: crates/core/src/takeoff.rs:318
 #: crates/ui-egui/src/adaptive_editor.rs:731
 #: crates/ui-egui/src/editor/dimensions.rs:1145
@@ -29948,8 +29948,8 @@ msgstr "Види, відокремлені комами"
 msgid "Typical Panel"
 msgstr ""
 
-#: crates/core/src/render.rs:8785
-#: crates/core/src/render.rs:9301
+#: crates/core/src/render.rs:8790
+#: crates/core/src/render.rs:9306
 msgid "UP"
 msgstr "ВГОРУ"
 
@@ -31041,7 +31041,7 @@ msgstr "Настінний (WA): кожен клік побудує стіну; 
 msgid "Wall Centre Line"
 msgstr "Настінний центр"
 
-#: crates/core/src/model.rs:938
+#: crates/core/src/model.rs:941
 msgid "Wall Centreline"
 msgstr "Настінний центр"
 
@@ -31191,7 +31191,7 @@ msgstr "Втрати (%)"
 msgid "Waste:"
 msgstr "Відходи:"
 
-#: crates/core/src/model.rs:7334
+#: crates/core/src/model.rs:7337
 #: crates/ui-egui/src/plants.rs:511
 msgid "Water"
 msgstr "Вода"
@@ -31234,7 +31234,7 @@ msgstr ""
 msgid "Weight per Metre"
 msgstr "Вага на метр"
 
-#: crates/core/src/model.rs:3584
+#: crates/core/src/model.rs:3587
 msgid "West"
 msgstr "Захід"
 
@@ -31702,7 +31702,7 @@ msgstr "Witness Line Gap до елемента"
 msgid "Witness Line Length"
 msgstr "Довжина лінії вологості"
 
-#: crates/core/src/model.rs:7325
+#: crates/core/src/model.rs:7328
 msgid "Wood"
 msgstr "Дерево"
 
