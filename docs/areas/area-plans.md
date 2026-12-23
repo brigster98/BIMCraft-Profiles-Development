@@ -2,7 +2,8 @@
 
 A building's square footage: what it covers to the outside of its studs, level by level, on plans of its own, with a
 table that adds it up. The code is `areas.rs` (the elements, their loops, rounding, lines from walls) and
-`commands/areas.rs`; the tests are `crates/core/tests/area_plans.rs`.
+`commands/areas.rs`, and `areas/look.rs` what a window asks while areas are drawn; the tests are `crates/core/tests/area_plans.rs`
+and `area_tools.rs`.
 
 ## What there is
 
@@ -47,6 +48,28 @@ warns where it can't reach. A line that goes on along its wall past the outline,
 
 The studs are the type's `structure` layer: a type whose sheathing is marked as structure is measured to its sheathing.
 
+## Editing lines
+
+`trim_extend`, `corner`, `split`, `offset` and `fillet` take area lines as they take detail lines, among the lines of one set on
+one level; `trim_extend` also trims one to a wall, a grid or a detail line on that level's plans. A line edited along its wall
+stays that wall's, an offset one as far out as it now is (`redrawn`); an arc that rounds a corner is no wall's. `flip` sends
+lines taken from walls to their walls' other faces, over the same stretch, and what they met runs on or back to meet them.
+
+## Checks and what a window asks
+
+`area_check` says what is wrong on a level: areas no loop closes round and where each loop is broken (`gaps`), second areas
+in a loop, loops inside the building with no area, and lines off their walls. It changes nothing.
+
+A window asks the same of `Look`, made once for a model and then asked by point: `at` the loop under the cursor and the area in
+it, `gaps`, `empty`. A gap runs from a line's loose end to what it would meet straight on, or to the nearest other loose end; only
+those on a loop round an open area count, and an end a little past a corner is no loose end. Empty loops are those inside the walls'
+outline: a stair opening is one on purpose, so they are an aid on screen and never printed. `WallLines` gives the line a click
+on a wall would lay, or the whole outline, and whether it is there already. `gone_together` says before lines are deleted which
+areas would end up in one loop; to keep the later one, delete the first along with the lines. `names` and `plans` list a set's names with
+their types and a level's area plans.
+
+An area's label may stand away from its point (`label`): the point alone says which loop the area is in.
+
 ## Rounding
 
 It is done in one place (`rounded`, `total`, `shown`), which the plan's labels and schedules read, so that no two disagree
@@ -76,5 +99,5 @@ To find it, open the area plans: the area that says NOT ENCLOSED has no fill, an
 A tag is refused on an area until it has its own. A schedule saved as CSV or a workbook writes m², as every schedule does.
 The summary's rows go by type, then name, not level by level from the bottom.
 
-Still to come: drawing tools, title block labels that read an area or a group's total, a styled area tag, lines that follow their walls,
+Still to come: the desktop's tools, title block labels that read an area or a group's total, a styled area tag, lines that follow their walls,
 lines along floors' edges, colour legends, and IFC.

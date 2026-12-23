@@ -807,6 +807,7 @@ fn command_category(id: &str, menu: Option<&str>) -> Category {
         | "crop"
         | "duplicate_view"
         | "area_plan"
+        | "area_check"
         | "scale"
         | "detail"
         | "visual_style"
