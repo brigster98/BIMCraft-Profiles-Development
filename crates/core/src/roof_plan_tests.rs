@@ -196,37 +196,3 @@ fn a_roof_joined_into_another_hides_its_eave() {
         assert!(ridge.iter().flatten().any(|p| p.0 < 10_300.0), "offset {offset}: the ell runs up the main roof to its valleys");
     }
 }
-
-/// A dormer's roof runs into the roof it is on, which cuts its two slopes into many pieces: the plan draws its ridge, its eaves, its
-/// gable and its valleys, and nothing across its slopes.
-#[test]
-fn a_dormers_roof_has_no_lines_across_its_slopes() {
-    let mut s = Session::new();
-    let host = json!({"boundary": [[-400, -400], [10400, -400], [10400, 8400], [-400, 8400]], "slope": 40, "gables": [1, 3],
-        "level": "Level 1", "offset": 2700});
-    let host = ids(&run(&mut s, "roof", host))[0];
-    run(&mut s, "dormer", json!({"host": host, "at": [5000, 700], "width": 2600, "height": 1300, "slope": 30}));
-    let joined = |e: &crate::model::Element| matches!(e, crate::model::Element::Roof(r) if r.join.is_some());
-    let roofs: Vec<Id> = s.model.elements.iter().filter(|(_, e)| joined(e)).map(|(id, _)| *id).collect();
-    assert_eq!(roofs.len(), 1);
-    let (level, _) = s.model.levels().into_iter().find(|(_, l)| l.name == "Level 1").unwrap();
-    let d = render::draw(&s.model, level, view());
-    let mine = lines(&d, &roofs);
-    assert!(length(&mine) > 8_000.0, "the dormer's roof shows: {}", length(&mine));
-    // The ridge, the eaves and the gable go along an axis; the two valleys rise to the ridge, the same on each side.
-    let mut slanted = 0.0;
-    for l in &mine {
-        for (a, b) in l.iter().zip(l.iter().skip(1)) {
-            let (dx, dy) = ((b.0 - a.0).abs(), (b.1 - a.1).abs());
-            if dx > 20.0 && dy > 20.0 {
-                slanted += a.dist(*b);
-                let slope = dy / dx;
-                assert!(
-                    (slope - 30f64.to_radians().tan() / 40f64.to_radians().tan()).abs() < 0.05,
-                    "a line across a slope: {a:?} to {b:?}"
-                );
-            }
-        }
-    }
-    assert!(slanted > 2_000.0, "its valleys show: {slanted}");
-}

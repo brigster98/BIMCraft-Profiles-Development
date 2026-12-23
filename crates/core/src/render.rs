@@ -9376,70 +9376,18 @@ fn roof_from_above(range: &PlanRange, (eave, ridge): (f64, f64)) -> bool {
     matches!(range.zone(eave, ridge), Some(Zone::Projection | Zone::Underlay))
 }
 
-/// The edges of `faces`, each plane's the outline of its pieces together: what two pieces of one plane share isn't an edge,
-/// though one's side may run past the other's.
-fn face_edges(faces: &[crate::model::Slope]) -> Vec<Vec<P2>> {
-    /// How far apart two lines may be, mm, and be the same.
-    const SAME: f64 = 0.05;
-    let mut planes: Vec<(walls::Plane, Vec<(P2, P2)>)> = Vec::new();
-    for (loops, plane) in faces {
-        let edges = loops.iter().flat_map(|l| geom::ring_edges(l));
-        match planes.iter_mut().find(|(p, _)| p == plane) {
-            Some((_, all)) => all.extend(edges),
-            None => planes.push((*plane, edges.collect())),
-        }
-    }
-    let mut out: Vec<Vec<P2>> = Vec::new();
-    for (_, edges) in &planes {
-        for &(a, b) in edges {
-            let (long, u) = (a.dist(b), (b - a).unit());
-            if long <= SAME {
-                continue;
-            }
-            // What the plane's other pieces have of this line, going the other way, is inside the face.
-            let mut inside: Vec<[f64; 2]> = edges
-                .iter()
-                .filter(|(p, q)| (*q - *p).dot(u) < 0.0 && (*p - a).cross(u).abs() <= SAME && (*q - a).cross(u).abs() <= SAME)
-                .map(|(p, q)| [(*q - a).dot(u).max(0.0), (*p - a).dot(u).min(long)])
-                .filter(|[from, to]| to > from)
-                .collect();
-            inside.sort_by(|x, y| x[0].total_cmp(&y[0]));
-            let mut from = 0.0;
-            for [t0, t1] in inside.into_iter().chain([[long, long]]) {
-                if t0 - from > SAME {
-                    let (p, q) = (a + u * from, a + u * t0);
-                    match out.last_mut() {
-                        Some(line) if line.last().is_some_and(|l| l.dist(p) <= SAME) => line.push(q),
-                        _ => out.push(vec![p, q]),
-                    }
-                }
-                from = f64::max(from, t1);
-            }
-        }
-    }
-    out
-}
-
 /// A roof in the plan of its level: its outline, and where its slopes meet, its ridges, hips and
 /// valleys.
 // ponytail: openings aren't drawn; a dormer's roof covers its own. Draw them for skylights.
 fn roof(d: &mut Drawing, m: &Model, id: Id, r: &Roof, no_fill: bool, omitted: Option<&std::collections::BTreeSet<Id>>) {
-    let slopes = m.roof_faces(r);
-    // A roof joined into another comes in the pieces the join cuts its faces into: a face's edge is drawn, not its pieces'.
-    let edges = slopes.as_ref().ok().filter(|_| r.join.is_some()).map(|f| face_edges(f));
-    let faces = slopes.map_or_else(|_| vec![m.roof_outline(r)], |f| f.into_iter().flat_map(|(loops, _)| loops).collect());
+    let faces = m.roof_faces(r).map_or_else(|_| vec![m.roof_outline(r)], |f| f.into_iter().flat_map(|(loops, _)| loops).collect());
     // A shaped one's creases thin, as a shaped floor's are, its outline and courtyards as any roof's.
     let shaped = !r.shape.is_empty();
     for f in faces {
         if !no_fill {
             override_patterns(d, m, std::slice::from_ref(&f), false, (P2(0.0, 0.0), 0.0));
         }
-        if edges.is_none() {
-            d.line(&f, BY_CATEGORY, if shaped { FAINT } else { INK }, true);
-        }
-    }
-    for line in edges.into_iter().flatten() {
-        d.line(&line, BY_CATEGORY, INK, false);
+        d.line(&f, BY_CATEGORY, if shaped { FAINT } else { INK }, true);
     }
     if shaped {
         for ring in std::iter::once(&r.boundary).chain(&r.courtyards) {
