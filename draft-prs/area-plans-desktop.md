@@ -8,7 +8,7 @@
 
 This adds the three tools: Area Plan, Area Line and Area. One click lays lines round the outside of the building. You then type a name, click inside a loop, and the plan shows its square footage.
 
-It also makes mistakes easy to see. A gap in an outline is marked where it is broken, and floor that nobody has counted is shaded while an area tool is in use.
+When a wall moves, its area line and the square footage go with it. Mistakes are easy to see too. A gap in an outline is marked where it is broken, and floor that nobody has counted is shaded while an area tool is in use.
 
 ![Pick Walls: the blue strip shows where the area line will go](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/area-plans-desktop/ribbon-light-2-pick-walls.png)
 
@@ -26,10 +26,11 @@ It also makes mistakes easy to see. A gap in an outline is marked where it is br
 - **Area Types** changes a set's types, colours and total groups.
 - **Editing**: Trim, Split, Offset and Fillet work on area lines as on detail lines. Space flips a selected line that came from a wall. An area's label can be dragged without the area leaving its loop. Deleting a line between two areas asks which one stays.
 - **`area_check`** is a new command that lists what is wrong on a level, changing nothing: open areas and their gaps, two areas in one loop, empty loops inside the building, lines off their walls, and the areas whose number is out of date because of it.
-- **A moved wall no longer leaves an old number unnoticed.** The command that moved it says so. The area plan and any schedule of areas show which numbers are old, with an **Update Area Lines** button that brings them up to date in one step.
+- **Area lines follow their walls.** Moving a wall, flipping it or changing its type takes the lines that came from it along, in the same step, so one undo takes both back. The command's reply lists them in `area_lines`. When a whole house is moved, turned or mirrored, the areas' names and labels go too, and so do lines drawn by hand that join it, such as a porch's. When only one wall moves, a hand-drawn line that met it is run on, or cut back, to meet it again.
+- **A line that can't follow is never silent.** The command says so, and names any area that lost its loop. The area plan and any schedule of areas show which numbers are old, with an **Update Area Lines** button. A file saved before this change can also have such lines.
 - **Area Summary** is under View > Schedules, so the square footage table is one click away.
 
-The marks and the shading are on screen only and never print. The write-up is `docs/areas/area-plans.md`; the code is `crates/core/src/areas/look.rs` and `crates/ui-egui/src/areas.rs`.
+The marks and the shading are on screen only and never print. The write-up is `docs/areas/area-plans.md`; the code is `crates/core/src/areas/look.rs`, `crates/core/src/areas/follow.rs` and `crates/ui-egui/src/areas.rs`.
 
 ## Worth a look
 
@@ -39,13 +40,13 @@ The marks and the shading are on screen only and never print. The write-up is `d
 
 ## Tests
 
-New tests: `crates/core/tests/area_tools.rs` (17) and `crates/ui-egui/src/tests/areas.rs` (31).
+New tests: `crates/core/tests/area_follow.rs` (17), `crates/core/tests/area_tools.rs` (17) and `crates/ui-egui/src/tests/areas.rs` (32).
 
-Core library: 4,889 passed, plus the hostile-parameters sweep in all 8 parts. Core integration: 367 passed. Desktop: 3,141 passed, 1 failed. The failure is `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails the same way on `main` on our machine, which has no graphics card. Clippy on Rust 1.100 and formatting are clean.
+Core library: 4,889 passed, plus the hostile-parameters sweep in all 8 parts. Core integration: 384 passed. Desktop: 3,142 passed, 1 failed. The failure is `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails the same way on `main` on our machine, which has no graphics card. These full runs are of the commit before the last. The last one, a small fix for a mirrored porch, was checked with the area tests. Clippy on Rust 1.100 and formatting are clean on the last commit.
 
 ## Not in this PR
 
-- Lines that follow their walls by themselves, with no button to press. That is being built and will be added to this draft.
+- A wall added outside the outline is not taken in by itself: All Exterior Walls does that.
 - A word at print or export while a number is old. The marks are on screen only.
 - Tidying one leftover: if a line is flipped, then deleted, and All Exterior Walls is taken again, a short joining line stays behind. No total changes.
 - A styled area tag, colour legends, and areas in IFC.
