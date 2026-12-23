@@ -3151,7 +3151,7 @@ msgstr "Балка"
 msgid "Beam (BM): click its start and its end; a chain of clicks makes a beam for each step"
 msgstr "Промінь (BM): клацніть його початок і кінець; ланцюжок клацань робить промінь для кожного кроку"
 
-#: crates/core/src/tag_types.rs:692
+#: crates/core/src/tag_types.rs:716
 msgid "Beam Tag"
 msgstr ""
 
@@ -4226,7 +4226,7 @@ msgstr "План стелі: {}"
 msgid "Ceiling Plans"
 msgstr "Плани стелі"
 
-#: crates/core/src/tag_types.rs:688
+#: crates/core/src/tag_types.rs:712
 msgid "Ceiling Tag"
 msgstr ""
 
@@ -6245,7 +6245,7 @@ msgstr "Компонент (CM): тип сімейства, де ви клаца
 msgid "Component (CM): an instance of a family loaded into this one, placed by a click in a plan or an elevation"
 msgstr "Компонент (CM): екземпляр сімейства, завантажений у цей, розміщений клацанням миші на плані чи фасаді"
 
-#: crates/core/src/tag_types.rs:690
+#: crates/core/src/tag_types.rs:714
 msgid "Component Tag"
 msgstr ""
 
@@ -8086,7 +8086,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr "Щільність: `{}` не кг/м³"
 
-#: crates/core/src/commands.rs:23391
+#: crates/core/src/commands.rs:23394
 msgid "Dependent"
 msgstr "Залежний"
 
@@ -8192,7 +8192,7 @@ msgstr "Відʼєднайте верх/основу"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr "Відʼєднайте верх/основу: вершини та основи стін і колон знову належать"
 
-#: crates/core/src/commands.rs:23184
+#: crates/core/src/commands.rs:23187
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -8695,7 +8695,7 @@ msgstr "Грубий отвір дверей: додана ширина"
 msgid "Door Schedule"
 msgstr "Відомість дверей"
 
-#: crates/core/src/tag_types.rs:683
+#: crates/core/src/tag_types.rs:707
 msgid "Door Tag"
 msgstr ""
 
@@ -11280,7 +11280,7 @@ msgstr "Плани поверхів"
 msgid "Floor Schedule"
 msgstr "Відомість підлог"
 
-#: crates/core/src/tag_types.rs:687
+#: crates/core/src/tag_types.rs:711
 msgid "Floor Tag"
 msgstr ""
 
@@ -17181,7 +17181,7 @@ msgstr "Наступна ширина прогону"
 msgid "Next Unclassified"
 msgstr "Далі Некласифіковано"
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 #: crates/ui-egui/src/properties.rs:1646
 #: crates/ui-egui/src/properties.rs:4003
 #: crates/ui-rune/src/props/panel.rs:460
@@ -23004,7 +23004,7 @@ msgstr "Дах (форма, яку надають теги OpenStreetMap, іна
 msgid "Roof Profile"
 msgstr "Профіль даху"
 
-#: crates/core/src/tag_types.rs:689
+#: crates/core/src/tag_types.rs:713
 msgid "Roof Tag"
 msgstr ""
 
@@ -23142,7 +23142,7 @@ msgstr "Перегородка для кімнати"
 msgid "Room Separator: lines that bound rooms as walls do, to split an open space; click from point to point"
 msgstr "Роздільник приміщень: лінії, які обмежують приміщення, як стіни, щоб розділити відкритий простір; натискайте від точки до точки"
 
-#: crates/core/src/tag_types.rs:685
+#: crates/core/src/tag_types.rs:709
 msgid "Room Tag"
 msgstr ""
 
@@ -26281,7 +26281,7 @@ msgstr "Структурні стовпці"
 msgid "Structural Column (CL): click where it stands"
 msgstr "Структурні стовпці (CL): натисніть, де він стоїть"
 
-#: crates/core/src/tag_types.rs:691
+#: crates/core/src/tag_types.rs:715
 msgid "Structural Column Tag"
 msgstr ""
 
@@ -30308,7 +30308,7 @@ msgstr "Розблокувати"
 msgid "Unlock alignment"
 msgstr "Розблокування"
 
-#: crates/core/src/commands.rs:23764
+#: crates/core/src/commands.rs:23767
 msgid "Unnamed"
 msgstr "Без назви"
 
@@ -31161,7 +31161,7 @@ msgstr ""
 msgid "Wall Sweeps ({})"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:686
+#: crates/core/src/tag_types.rs:710
 msgid "Wall Tag"
 msgstr ""
 
@@ -31684,7 +31684,7 @@ msgstr "Відкриття вікна: Додана ширина"
 msgid "Window Schedule"
 msgstr "Відомість вікон"
 
-#: crates/core/src/tag_types.rs:684
+#: crates/core/src/tag_types.rs:708
 msgid "Window Tag"
 msgstr ""
 
@@ -31958,7 +31958,7 @@ msgstr ""
 msgid "Years to Maturity"
 msgstr ""
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 #: crates/ui-egui/src/properties.rs:1645
 #: crates/ui-egui/src/properties.rs:4003
 #: crates/ui-rune/src/discipline/codecheck.rs:520
@@ -33503,9 +33503,9 @@ msgstr "{} (планований)"
 msgid "{} (primary)"
 msgstr "{} (приміський)"
 
-#: crates/core/src/schedule.rs:2925
-#: crates/core/src/schedule.rs:2926
-#: crates/core/src/schedule.rs:2965
+#: crates/core/src/schedule.rs:2938
+#: crates/core/src/schedule.rs:2939
+#: crates/core/src/schedule.rs:2978
 #: crates/ui-egui/src/chain.rs:73
 #: crates/ui-egui/src/steel.rs:338
 #: crates/ui-rune/src/discipline/quantities.rs:282

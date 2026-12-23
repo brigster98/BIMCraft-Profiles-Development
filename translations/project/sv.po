@@ -66,7 +66,7 @@ msgstr "Badkar"
 msgid "Beam"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:692
+#: crates/core/src/tag_types.rs:716
 msgid "Beam Tag"
 msgstr ""
 
@@ -123,7 +123,7 @@ msgstr "Takarmatur"
 msgid "Ceiling Plan"
 msgstr "Undertaksplan"
 
-#: crates/core/src/tag_types.rs:688
+#: crates/core/src/tag_types.rs:712
 msgid "Ceiling Tag"
 msgstr ""
 
@@ -181,7 +181,7 @@ msgstr ""
 msgid "Comparative"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:690
+#: crates/core/src/tag_types.rs:714
 msgid "Component Tag"
 msgstr ""
 
@@ -278,7 +278,7 @@ msgstr ""
 msgid "Density"
 msgstr ""
 
-#: crates/core/src/commands.rs:23391
+#: crates/core/src/commands.rs:23394
 msgid "Dependent"
 msgstr "Beroende"
 
@@ -296,7 +296,7 @@ msgid "Desk"
 msgstr "Skrivbord"
 
 #: crates/core/src/commands/rebar_detail.rs:163
-#: crates/core/src/commands.rs:23184
+#: crates/core/src/commands.rs:23187
 msgid "Detail"
 msgstr ""
 
@@ -328,7 +328,7 @@ msgstr ""
 msgid "Door Schedule"
 msgstr "Dörrförteckning"
 
-#: crates/core/src/tag_types.rs:683
+#: crates/core/src/tag_types.rs:707
 msgid "Door Tag"
 msgstr ""
 
@@ -377,9 +377,9 @@ msgstr "Elbelysning"
 msgid "Electrical Power"
 msgstr "Elkraft"
 
-#: crates/core/src/commands.rs:23023
-#: crates/core/src/commands.rs:23051
-#: crates/core/src/commands.rs:29643
+#: crates/core/src/commands.rs:23026
+#: crates/core/src/commands.rs:23054
+#: crates/core/src/commands.rs:29648
 #: crates/core/src/site/colours.rs:51
 msgid "Elevation"
 msgstr "Fasad"
@@ -429,7 +429,7 @@ msgstr "Golvbrunn"
 msgid "Floor Schedule"
 msgstr "Bjälklagsförteckning"
 
-#: crates/core/src/tag_types.rs:687
+#: crates/core/src/tag_types.rs:711
 msgid "Floor Tag"
 msgstr ""
 
@@ -764,7 +764,7 @@ msgid "Membrane"
 msgstr "Membran"
 
 #: crates/core/src/commands.rs:6696
-#: crates/core/src/commands.rs:27655
+#: crates/core/src/commands.rs:27660
 #: crates/core/src/curtain.rs:319
 #: crates/core/src/family.rs:4636
 #: crates/core/src/model.rs:9931
@@ -812,7 +812,7 @@ msgstr ""
 msgid "New Construction"
 msgstr "Nybyggnad"
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 msgid "No"
 msgstr "Nej"
 
@@ -1041,7 +1041,7 @@ msgstr ""
 msgid "Roller"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:689
+#: crates/core/src/tag_types.rs:713
 msgid "Roof Tag"
 msgstr ""
 
@@ -1069,7 +1069,7 @@ msgstr ""
 msgid "Room Schedule"
 msgstr "Rumsförteckning"
 
-#: crates/core/src/tag_types.rs:685
+#: crates/core/src/tag_types.rs:709
 msgid "Room Tag"
 msgstr ""
 
@@ -1095,8 +1095,8 @@ msgstr "Avjämningsmassa"
 msgid "Seat Height"
 msgstr "Sitthöjd"
 
-#: crates/core/src/commands.rs:22911
-#: crates/core/src/commands.rs:29642
+#: crates/core/src/commands.rs:22914
+#: crates/core/src/commands.rs:29647
 #: crates/core/src/schedule.rs:1489
 #: crates/core/src/schedule.rs:1508
 msgid "Section"
@@ -1280,7 +1280,7 @@ msgstr ""
 msgid "Stock Length"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:691
+#: crates/core/src/tag_types.rs:715
 msgid "Structural Column Tag"
 msgstr ""
 
@@ -1389,7 +1389,7 @@ msgstr "Obegränsad höjd"
 msgid "Unclassified"
 msgstr ""
 
-#: crates/core/src/commands.rs:23764
+#: crates/core/src/commands.rs:23767
 msgid "Unnamed"
 msgstr "Namnlös"
 
@@ -1447,7 +1447,7 @@ msgstr ""
 msgid "Wall Sweep Properties"
 msgstr ""
 
-#: crates/core/src/tag_types.rs:686
+#: crates/core/src/tag_types.rs:710
 msgid "Wall Tag"
 msgstr ""
 
@@ -1508,7 +1508,7 @@ msgstr "Bredd"
 msgid "Window Schedule"
 msgstr "Fönsterförteckning"
 
-#: crates/core/src/tag_types.rs:684
+#: crates/core/src/tag_types.rs:708
 msgid "Window Tag"
 msgstr ""
 
@@ -1524,7 +1524,7 @@ msgstr "Bänkskiva"
 msgid "Years to Maturity"
 msgstr ""
 
-#: crates/core/src/schedule.rs:3055
+#: crates/core/src/schedule.rs:3068
 msgid "Yes"
 msgstr "Ja"
 
