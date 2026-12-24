@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1111, and through it on #1109, #1096 and #1059.** The diff here includes their commits until they merge.
+**Depends on #1111, and through it on #1109, #1096 and #1059.** The diff here includes their commits until they merge. It also carries #1122's one commit, so the checks can run.
 
 ## In short
 
