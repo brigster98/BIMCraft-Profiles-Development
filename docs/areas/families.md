@@ -1680,6 +1680,11 @@ Lines, Symbolic Lines or Don't Import (a layer with lines starts as Symbolic Lin
 Lines; one with none, or hidden in its file, is left out), and its units; OK runs `import_cad` for each kind, origin to
 origin, as one step of the draft's history. Tests: `tests/profile_align.rs`.
 
+**Balusters and Newels** (category `baluster`) are what a railing type's posts and balusters are shaped by (`PostPart.family`,
+`railings/uprights.rs`, [levels, walls and roofs](levels-walls-roofs.md)), never placed as components. New Family starts one as
+a square base, a turning (a revolve) of its own length and a square top that takes up the rest of `Height`, which the railing
+sets.
+
 ### Profile templates
 
 A new profile starts from a template, as Revit's New Family offers its profile templates (`profile::PROFILE_TEMPLATES`,

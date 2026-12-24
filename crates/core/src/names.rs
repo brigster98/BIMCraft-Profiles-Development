@@ -105,6 +105,11 @@ pub(crate) fn profile(family: &mut String, type_name: &mut String, f: &mut Sink)
     family_and_type(family, type_name, &mut |k, n| f(Slot::on("profile"), k, n));
 }
 
+/// A family, placed or shaping something, and its type.
+pub(crate) fn family(family: &mut String, type_name: &mut String, f: &mut Sink) {
+    family_and_type(family, type_name, &mut |k, n| f(Slot::on("family"), k, n));
+}
+
 /// The walk over the entries: all of them, or the one asked about.
 struct Walk<'a, 'f> {
     only: Option<(&'a Kind, &'a str)>,
