@@ -19,17 +19,17 @@ Both now also work with what #1059 and #1096 add: key tables, formulas in the pr
 
 ## What comes next
 
-Each as a pull request of its own, on this one:
+Each is a pull request of its own, on this one:
 
-- typing, filling and pasting in cells (#1066)
-- Excel files written and read back (#1069)
-- checks, and comparing a schedule with an earlier one (#1075)
-- the keynote list (#1078)
-- rooms that are not placed yet (#1090) and the graphical column schedule (#1095)
+- typing, filling and pasting in cells (#1110, from #1066)
+- Excel files written and read back (#1111, from #1069)
+- checks, and comparing a schedule with an earlier one (#1112, from #1075)
+- the keynote list (#1113, from #1078)
+- rooms that are not placed yet (#1114, from #1090) and the graphical column schedule (#1116, from #1095)
 
-## Not done yet
+## Tests
 
-- It compiles, but its tests haven't run yet. New tests for the two parts together are being written.
+Run on the last pull request of the row, which holds this one and all the others: the engine's tests, the window's, the whole-program tests and clippy. What failed at first is fixed or corrected here and was run again. One window test fails on the software graphics card used, with or without this change (`the_card_draws_a_section_box_s_caps…`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
