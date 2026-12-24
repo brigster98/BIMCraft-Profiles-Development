@@ -2,7 +2,7 @@
 
 **Draft. Rebuilt on dansity's keynote list.** The list this PR used to have is gone. It now adds to dansity's (#1078, here through #1113), whose commits are in it under dansity's name.
 
-Depends on #1113 (schedules and the keynote list) and #1085 (joined windows). The diff includes their commits until they merge.
+**Depends on #1113 (schedules and the keynote list) and #1085 (joined windows).** The diff here includes their commits until they merge.
 
 Still to do before this is ready: the full test suites on this new version, a few schedule tests that come from the branch below it, and a legend that lists only the notes on its sheet or in chosen views.
 
