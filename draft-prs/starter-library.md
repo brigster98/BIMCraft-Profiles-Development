@@ -1,5 +1,13 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
+> **Being changed after review.** The Starter Library is moving into the existing Asset Manager, so there will be one window for all of it:
+>
+> - The Asset Manager gets a list of sources: this project, BIMCraft's own library, or a project file of yours. It will also list the project's families and types, and where each is used.
+> - The separate Starter Library button goes away. The Asset Manager moves out of Annotation Settings and takes its place on Insert.
+> - The library gets one plain title block, in building sheet sizes.
+>
+> The code here is still the first version, with a window of its own. The text and pictures below describe that version until the new one is pushed.
+
 ## In short
 
 A new BIMCraft project starts with families, materials and types. A project made before a tool was added doesn't have that tool's types, and there's no simple way to bring them in.
