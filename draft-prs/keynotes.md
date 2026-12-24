@@ -1,10 +1,10 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft. Rebuilt on dansity's keynote list.** The list this PR used to have is gone. It now adds to dansity's (#1078, here through #1113), whose commits are in it under dansity's name.
+**Rebuilt on dansity's keynote list.** The list this PR used to have is gone. It now adds to dansity's (#1078, here through #1113), whose commits are in it under dansity's name.
 
 **Depends on #1113 (schedules and the keynote list) and #1085 (joined windows).** The diff here includes their commits until they merge.
 
-The full test suites pass on this new version; the sweep of bad input is still running. A legend that lists only the notes on its sheet is #1119, a small PR of its own on top of this one.
+The full test suites pass on this new version, and so does the sweep of bad input over every command. A legend that lists only the notes on its sheet is #1119, a small PR of its own on top of this one.
 
 ## In short
 
@@ -44,7 +44,7 @@ On this version so far:
 - Window: the tests of keynotes, classification and schedules pass.
 - Clippy is clean.
 - Full suites, run on #1119 and #1120 merged together on top of this: the engine's 5,088 tests and its 432 in separate files pass, and the window's pass but one, a graphics card test that needs a real card.
-- Not finished yet: the sweep of bad input over every command, which the checks here run.
+- The sweep of bad input over every command passed in the checks here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
