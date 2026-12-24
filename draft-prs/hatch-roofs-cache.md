@@ -30,7 +30,12 @@ The same build with the cache off and on, 100 notes added one after another, fou
 
 New tests: what is kept is right after an edit of the roof, its level, its type and the roof it joins, and after each undo; and a plan redrawn after a note works no roof out again.
 
-Passing on this branch: the 577 engine tests on roofs, plans and patterns, Clippy 1.100 on the engine, and the translation check. Still running: the rest of the engine tests, the window tests, and the integration and command line tests.
+Passing on this branch:
+
+- Engine: 4,950 tests, the long sweep that feeds every command bad values among them.
+- Window: 3,126 tests. One fails, `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`: it needs a graphics card, which the test machine lacks, and it fails on main there too.
+- Integration, command line and translation tools: all 48 groups.
+- Clippy 1.100 on the whole workspace, and the translation check.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
