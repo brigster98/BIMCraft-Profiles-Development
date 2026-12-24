@@ -3828,8 +3828,8 @@ pub static ALL: &[Command] = &[
         ui_msg!("Starter Library"),
         &[],
         "{category?, names?: [name | {category, name}, …], path?, existing?: skip|rename} the starter library: what a new project starts with (families, \
-         materials, and the types of walls, floors, roofs, railings, curtain walls, fascias and the rest) and the starter title \
-         blocks, for a project that lacks them: an older one, a purged one, one from IFC. `path` reads another project (.bimc) or \
+         materials, and the types of walls, floors, roofs, railings, curtain walls, fascias and the rest), \
+         for a project that lacks them: an older one, a purged one, one from IFC. `path` reads another project (.bimc) or \
          template (.bimt) as the library in its place: one of your own families, types and materials; its elements stay there. With \
          neither `category` nor `names` it lists them and changes nothing: `library`, by category, each `{name, what: \
          family|type|material, have: no|same|partly|differs|other, types?: {type: have}}` (`partly`: the family, less some of its \
