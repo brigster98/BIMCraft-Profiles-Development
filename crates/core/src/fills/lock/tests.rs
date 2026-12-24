@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use super::{PatternLock, along, of, onto};
+use super::{PatternLock, Place, along, of, onto};
 use crate::engine::Session;
 use crate::geom::P2;
 use crate::model::{Element, Id, Model};
@@ -18,7 +18,7 @@ fn id_of(v: &Value) -> Id {
 }
 
 fn pattern(s: &Session, id: Id) -> (P2, f64, Option<PatternLock>) {
-    s.model.elements.get(id).and_then(of).unwrap_or_else(|| panic!("{id} has no pattern"))
+    s.model.elements.get(id).and_then(|e| of(&s.model, e, Place::Plan)).unwrap_or_else(|| panic!("{id} has no pattern"))
 }
 
 /// A floor with a tile pattern, a wall along y = 0 beside it, and the floor's pattern locked to the wall as it lies.
@@ -201,7 +201,7 @@ fn a_lock_is_saved_and_read_back() {
     let (s, floor, _) = floor_and_wall();
     let text = serde_json::to_string(&*s.model).unwrap();
     let m: Model = serde_json::from_str(&text).unwrap();
-    assert_eq!(m.elements.get(floor).and_then(of), Some(pattern(&s, floor)));
+    assert_eq!(m.elements.get(floor).and_then(|e| of(&m, e, Place::Plan)), Some(pattern(&s, floor)));
 }
 
 #[test]

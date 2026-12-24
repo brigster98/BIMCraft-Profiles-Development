@@ -1018,12 +1018,24 @@ fascias, framing members, curtain walls and curved faces show none, nor a wall s
   zero; up is up the face, from the project's zero for a wall, so courses are level round corners, and from the face's eave for a
   roof. It is then projected, so an angled wall's or a roof's is foreshortened. A plan lays a roof's pattern flat instead, so the
   two show different lines for one roof.
+- **A wall's side may say it itself** (`fills/side.rs`): `Wall::surface_patterns` holds for the exterior and the interior where the
+  pattern starts, along the wall from its start end and up from its base (either may be left to the project's zero, so a course
+  lined up says nothing of the joints), how far it is turned, and its lock. It goes with the wall when that is moved, mirrored or
+  scaled, and stays where it was on the building when the wall is stretched, flipped or split. A side never told counts from the
+  project's zero, so untouched walls line up with each other wherever they stand. Straight upright walls only.
+- **Align, Rotate and the padlock** work there as in a plan, on the side the view sees, `align_pattern` and `rotate_pattern` taking the
+  `view` and points in its terms. Align's reference (`side::reference_at`) is what a dimension measures to there, another pattern's
+  line, or a roof's slope seen edge on, its top or its underside (`side::slopes`). So the siding on a dormer's side wall is laid along
+  the main roof's slope.
+- **Locked** (`fills/lock.rs`), the line is where the reference's plane meets the wall's side (`on_side`): a roof's slope is named by its
+  footprint's edge, `{id, face: {edge}}`, and is followed when the pitch, the height or the footprint changes. A slope that becomes a
+  gable, or a roof deleted, ends the lock and the pattern stays as it lies.
 - **What hides it.** A line is cut to its face's outline exactly, then kept where the picture's pixels show that face, so an end
   behind something nearer is right to a pixel, and a post a pixel wide cuts it.
 - **When it is too fine.** Lines under a pixel apart at the view's scale, foreshortened, are left out, as in plans, and a face
   within about 10° of edge on (`FACING`) shows none. A view's faces share 50,000 lines:
-  a pattern that would pass them is on none of its faces, and one note names it and says how many elements it is left out of. A
-  drafting pattern's spacing is foreshortened like a model one's.
+  each pattern's lines are counted over all its faces, and patterns are let in from the fewest lines up. One with no room left is
+  on none of its faces, and one note names it and says how many elements it is left out of. A drafting pattern's spacing is foreshortened like a model one's.
 - **In a PNG** a level or upright line lies on whole pixels and ends square (`surfaces::on_pixels`), as the picture under it.
 - **Overrides.** An element's or a category's projection patterns (`Style::foreground`, `background`) replace the material's; one
   with no pattern hides it. They reach the same faces whose material has no pattern, or that have no material.

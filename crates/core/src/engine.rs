@@ -1057,7 +1057,8 @@ impl Session {
                     // An array's items held to it: gone ones leave places, moved ones move or respace it.
                     crate::array::keep(self, &before)?;
                     // A pattern locked to a line goes where that is now, after all that may move it.
-                    crate::fills::lock::keep(self, &before);
+                    crate::fills::side::keep(self, &before);
+                    crate::fills::lock::keep(self, &before, redrawn);
                     // A group moved is placed again from its type; one changed from inside is a conflict.
                     // What it placed has parts and members of types to give ids.
                     if crate::groups::keep(self, &before, first_new)? && !self.model.library_in_step() {

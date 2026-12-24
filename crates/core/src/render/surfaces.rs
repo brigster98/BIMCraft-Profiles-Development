@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use super::*;
+use crate::fills::FillPattern;
+use crate::fills::side::Side;
 use crate::view3d::{P3, PatternedFace, Surfaces, add, cross, dot, mul, sub};
 
 /// How square to the view a face must be to show its pattern, as the cosine of the angle between: past about 80° its lines run
@@ -181,19 +183,54 @@ pub(super) fn of_card(m: &Model, scene: &Scene, look: &Look, back: P3) -> Option
 }
 
 /// A face's own axes: across, level, to the right of whoever looks at it; up the face; and where up is measured from.
+#[derive(Clone, Copy)]
 struct Frame {
     across: P3,
     up: P3,
     normal: P3,
     from: f64,
+    /// Where across is measured from.
+    side: f64,
     off: f64,
+    /// How far its pattern is turned about where it starts, degrees.
+    angle: f64,
+}
+
+/// What a wall says of the pattern on a face of it: the point in plan and the height it starts at, either or neither, and how far
+/// it is turned, degrees.
+#[derive(Default)]
+struct Told {
+    at: Option<P2>,
+    up: Option<f64>,
+    angle: f64,
+}
+
+/// What wall `w` says of the pattern on its face of `tris`.
+fn told(m: &Model, w: &Wall, tris: &[[P3; 3]]) -> Told {
+    let Some(tri) = tris.first().filter(|_| !w.surface_patterns.is_none() && w.slant == 0.0 && w.arc == 0.0) else {
+        return Told::default();
+    };
+    let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
+    let along = (w.end - w.start).unit();
+    // Its exterior is to its left.
+    let side = if along.cross(P2(n[0], n[1])) > 0.0 { Side::Exterior } else { Side::Interior };
+    let is = w.surface_patterns.of(side);
+    Told { at: is.start.0.map(|a| w.start + along * a), up: is.start.1.map(|up| m.own_base(w) + up), angle: is.angle }
+}
+
+/// The fill pattern of lines wall `id` shows on `side`, the one in front where there are two.
+pub(crate) fn surface_pattern(m: &Model, id: Id, side: Side) -> Option<&str> {
+    let x = m.materials.get(material_of(m, id, m.elements.get(id)?, side.name())??).filter(|x| x.surface_image.is_none())?;
+    let back = x.surface_background.as_ref().and_then(|b| b.fill.as_ref());
+    x.surface_pattern.iter().chain(back).find(|n| m.fill_patterns.get(*n).is_some_and(|p| !p.is_solid())).map(String::as_str)
 }
 
 impl Frame {
     /// Where a face's pattern starts, the one place that says it: across, from the project's zero, so walls in line share their
     /// joints; up, from the project's zero too, so courses are level round corners, but for a roof from the face's eave (its
-    /// lowest point), so its first course starts there and faces with eaves at one height meet along their hips.
-    fn of(tris: &[[P3; 3]], roof: bool) -> Option<Frame> {
+    /// lowest point), so its first course starts there and faces with eaves at one height meet along their hips. A wall may say
+    /// either itself, and turn it, `told`.
+    fn of(tris: &[[P3; 3]], roof: bool, told: &Told) -> Option<Frame> {
         let tri = tris.first()?;
         let n = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
         let len = dot(n, n).sqrt();
@@ -205,17 +242,18 @@ impl Frame {
         let across = [-n[1] / level, n[0] / level, 0.0];
         let up = cross(normal, across);
         let zero = if roof { tris.iter().flatten().map(|p| p[2]).fold(f64::INFINITY, f64::min) } else { 0.0 };
+        let (at, zero) = (told.at.unwrap_or(P2(0.0, 0.0)), told.up.unwrap_or(zero));
         let from = dot(up, tri[0]) - (tri[0][2] - zero) / up[2];
-        let f = Frame { across, up, normal, from, off: dot(normal, tri[0]) };
-        [f.from, f.off].iter().all(|v| v.is_finite()).then_some(f)
+        let f = Frame { across, up, normal, from, side: across[0] * at.0 + across[1] * at.1, off: dot(normal, tri[0]), angle: told.angle };
+        [f.from, f.side, f.off].iter().all(|v| v.is_finite()).then_some(f)
     }
 
     fn flat(&self, p: P3) -> P2 {
-        P2(dot(self.across, p), dot(self.up, p) - self.from)
+        P2(dot(self.across, p) - self.side, dot(self.up, p) - self.from)
     }
 
     fn at(&self, q: P2) -> P3 {
-        add(add(mul(self.across, q.0), mul(self.up, q.1 + self.from)), mul(self.normal, self.off))
+        add(add(mul(self.across, q.0 + self.side), mul(self.up, q.1 + self.from)), mul(self.normal, self.off))
     }
 }
 
@@ -391,13 +429,15 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
     let mut under = Drawing::new(d.view);
     (under.k, under.paper, under.detail, under.weights) = (d.k, d.paper, d.detail, d.weights);
     let materials: Vec<&Material> = m.materials.values().collect();
-    // What each face draws, behind and then in front, and how much each pattern draws over all its faces: a pattern goes on all of
-    // them or, where that is more than a view holds, on none, so no building is hatched halfway up.
+    // What each face draws, behind and then in front, and how much each pattern draws over all its faces. The lines are held as
+    // they are made until they are more than a view holds; past that they are only counted, and made again for what shows.
     let mut jobs: Vec<Job> = Vec::new();
     let mut tally: BTreeMap<&str, Tally> = BTreeMap::new();
-    let mut left = MAX_LINES;
+    let (mut held, mut holds) = (0, true);
     for (at, s) in surfaces.list.iter().enumerate() {
-        let Some(frame) = Frame::of(&s.tris, matches!(m.elements.get(s.owner), Some(Element::Roof(_)))) else { continue };
+        let of = m.elements.get(s.owner);
+        let told = if let Some(Element::Wall(w)) = of { told(m, w, &s.tris) } else { Told::default() };
+        let Some(frame) = Frame::of(&s.tris, matches!(of, Some(Element::Roof(_))), &told) else { continue };
         let Some(window) = window(&frame, &cam) else { continue };
         let x = materials.get(s.material as usize);
         let style = d.pattern_styles.get(&s.owner).map(|[projection, _]| projection);
@@ -414,7 +454,7 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
             },
         ];
         let tris: Vec<[P2; 3]> = s.tris.iter().map(|t| t.map(|p| frame.flat(p))).collect();
-        let rings = crate::component_geometry::boundary(&tris);
+        let rings = Arc::new(crate::component_geometry::boundary(&tris));
         let square = dot(frame.normal, back);
         for (pattern, color) in layers.into_iter().flatten() {
             let Some(p) = m.fill_patterns.get(pattern).filter(|p| !p.is_solid()) else { continue };
@@ -431,26 +471,48 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
             if of.over {
                 continue;
             }
-            let Some(strokes) = crate::fills::strokes(p, &rings, k, window, left) else {
+            let mut job =
+                Job { at: at as u32, owner: s.owner, pattern, p, color, k, frame, window, rings: Arc::clone(&rings), strokes: None };
+            let Some(strokes) = job.lines() else {
                 of.over = true;
-                left += std::mem::take(&mut of.lines);
                 continue;
             };
-            let strokes = joined(strokes);
             of.lines += strokes.len();
-            left = left.saturating_sub(strokes.len());
-            let strokes = strokes.into_iter().map(|line| line.map(|q| cam.project(frame.at(q))).map(|(x, y, _)| (x, y))).collect();
-            jobs.push(Job { at: at as u32, owner: s.owner, pattern, color, strokes });
+            of.over = of.lines > MAX_LINES;
+            held += strokes.len();
+            if holds && held > MAX_LINES {
+                holds = false;
+                jobs.iter_mut().for_each(|j| j.strokes = None);
+            }
+            job.strokes = holds.then_some(strokes);
+            jobs.push(job);
         }
     }
+    // A pattern goes on all its faces or, where the view has no room for them, on none, so no building is hatched halfway up. The
+    // ones with the fewest lines come first, so what shows never depends on the order the faces were drawn in.
+    let mut order: Vec<&mut Tally> = tally.values_mut().filter(|of| !of.over).collect();
+    order.sort_by_key(|of| of.lines);
+    let mut total = 0;
+    for of in order {
+        total += of.lines;
+        of.over = total > MAX_LINES;
+    }
     for (pattern, of) in tally.iter().filter(|(_, of)| of.over).take(32) {
+        let on = match of.on.len() {
+            1 => "the element it is on".to_string(),
+            n => format!("all {n} elements it is on"),
+        };
         under.notes.push(format!(
-            "the surface pattern {pattern} is too fine for this view at this scale and is left out of all {} elements it is on: zoom in, or space its lines wider",
-            of.on.len()
+            "the surface pattern {pattern} is too fine for this view at this scale, which holds {MAX_LINES} pattern lines, and is left out of {on}: zoom in, or space its lines wider"
         ));
     }
     under.part = Part::Pattern;
-    for job in jobs.iter().filter(|j| !tally.get(j.pattern).is_some_and(|of| of.over)) {
+    for mut job in jobs.into_iter().filter(|j| !tally.get(j.pattern).is_some_and(|of| of.over)) {
+        let Some(strokes) = job.strokes.take().or_else(|| job.lines()) else { continue };
+        let on_view = |q: P2| {
+            let (x, y, _) = cam.project(job.frame.at(q));
+            (x, y)
+        };
         under.owner = Some(job.owner);
         let seen = |x: f64, y: f64| {
             let (x, y) = (x / size.0, y / size.1);
@@ -460,23 +522,35 @@ fn lines(d: &Drawing, m: &Model, id: Id, img: &Image) -> Option<Drawing> {
                 _ => Seen::Other,
             }
         };
-        for line in job.strokes.iter().flat_map(|stroke| stretches(stroke, size, seen)) {
+        for line in strokes.into_iter().flat_map(|line| stretches(&line.map(on_view), size, seen)) {
             under.stroke(line, Pen::FINE, job.color, None, false);
         }
     }
     Some(under)
 }
 
-/// A pattern over a face: the face, its element, and the pattern's lines there, in pixels.
+/// A pattern over a face: the face, its element, and what its lines there are made of.
 struct Job<'a> {
     at: u32,
     owner: Id,
     pattern: &'a str,
+    p: &'a FillPattern,
     color: Rgb,
-    strokes: Vec<[(f64, f64); 2]>,
+    k: f64,
+    frame: Frame,
+    window: (P2, P2),
+    rings: Arc<Vec<Vec<P2>>>,
+    strokes: Option<Vec<[P2; 2]>>,
 }
 
-/// How many lines a pattern draws in a view, on which elements, and whether that is more than the view holds.
+impl Job<'_> {
+    /// The pattern's lines on the face, in its own plane. None when they are more than a view holds.
+    fn lines(&self) -> Option<Vec<[P2; 2]>> {
+        crate::fills::strokes_placed(self.p, &self.rings, self.k, self.window, MAX_LINES, (P2(0.0, 0.0), self.frame.angle)).map(joined)
+    }
+}
+
+/// How many lines a pattern draws in a view, on which elements, and whether the view has no room for them.
 #[derive(Default)]
 struct Tally {
     lines: usize,
