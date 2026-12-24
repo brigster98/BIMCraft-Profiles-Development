@@ -13,7 +13,7 @@ mod tests {
             elevation {"facing":"south","name":"South"}
             @corner = detail_view {"view":"South","region":[[7000,0],[11000,3000]]}
             scale {"view":"@corner","scale":50}
-            sheet {"number":"A1","name":"Details","size":"A3","title_block":"none"}
+            sheet {"number":"A1","name":"Details","title_block":"none"}
             place {"sheet":"A1","view":"@corner","at":[200,150]}"#,
         )
         .unwrap();

@@ -137,9 +137,14 @@ mod tests {
             let id = id(&run(&mut s, what, p));
             assert_eq!(stands(&s, id), says, "{what}");
         }
-        // Every built category has both fields.
-        for cat in schedule::categories().into_iter().filter(|c| !matches!(*c, "level" | "sheet" | "massfloor" | "framingmember" | "rebar"))
-        {
+        // Every built category has both fields: an area is a figure on its level, never over it, and a
+        // revision is on none. A soffit, a gutter and a downspout have it to come.
+        for cat in schedule::categories().into_iter().filter(|c| {
+            !matches!(
+                *c,
+                "area" | "level" | "sheet" | "massfloor" | "framingmember" | "rebar" | "revision" | "soffit" | "gutter" | "downspout"
+            )
+        }) {
             let names: Vec<String> = schedule::fields(&s.model, cat).into_iter().map(|(n, _)| n).collect();
             for f in ["Level", "Elevation from Level"] {
                 assert_eq!(names.iter().filter(|n| *n == f).count(), 1, "{cat}: {f}");

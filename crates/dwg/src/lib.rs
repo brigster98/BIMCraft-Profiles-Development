@@ -303,23 +303,29 @@ pub fn to_dwg(dxf: &[u8], limits: Limits) -> Result<Vec<u8>, String> {
 }
 
 /// The drawing variables dictionary (`AcDbVariableDictionary`) AutoCAD writes in every drawing's named objects, with the
-/// variables of a drawing in standard styles at 1:1, when the drawing has none. A reader may take a 2004 DWG without it for
+/// variables of a drawing in standard styles at 1:1, those of them the drawing has none of. A reader may take a 2004 DWG without it for
 /// an empty drawing, as CADCraft found Vectric Aspire does.
 fn variables(doc: &mut acadrust::CadDocument) {
     use acadrust::objects::{Dictionary, DictionaryVariable, ObjectType};
     const NAME: &str = "AcDbVariableDictionary";
     let root = doc.header.named_objects_dict_handle;
-    match doc.objects.get(&root) {
-        Some(ObjectType::Dictionary(d)) if d.entries.iter().all(|(key, _)| !key.eq_ignore_ascii_case(NAME)) => {}
-        _ => return,
-    }
-    let handle = doc.allocate_handle();
-    let mut dictionary = Dictionary::new();
+    let Some(ObjectType::Dictionary(d)) = doc.objects.get(&root) else { return };
+    // The one the drawing has, as BIMCraft's own with how wipeouts show, else a new one.
+    let there = d.entries.iter().find(|(key, _)| key.eq_ignore_ascii_case(NAME)).map(|(_, h)| *h);
+    let handle = there.unwrap_or_else(|| doc.allocate_handle());
+    let mut dictionary = match there.map(|h| doc.objects.get(&h)) {
+        Some(Some(ObjectType::Dictionary(d))) => d.clone(),
+        Some(_) => return,
+        None => Dictionary::new(),
+    };
     dictionary.handle = handle;
     dictionary.owner = root;
     for (name, value) in
         [("CANNOSCALE", "1:1"), ("CMLEADERSTYLE", "Standard"), ("CTABLESTYLE", "Standard"), ("DIMASSOC", "2"), ("HIDETEXT", "1")]
     {
+        if dictionary.entries.iter().any(|(key, _)| key.eq_ignore_ascii_case(name)) {
+            continue;
+        }
         let h = doc.allocate_handle();
         let mut variable = DictionaryVariable::new(name, value);
         variable.handle = h;
@@ -328,7 +334,9 @@ fn variables(doc: &mut acadrust::CadDocument) {
         doc.objects.insert(h, ObjectType::DictionaryVariable(variable));
     }
     doc.objects.insert(handle, ObjectType::Dictionary(dictionary));
-    if let Some(ObjectType::Dictionary(r)) = doc.objects.get_mut(&root) {
+    if there.is_none()
+        && let Some(ObjectType::Dictionary(r)) = doc.objects.get_mut(&root)
+    {
         r.add_entry(NAME, handle);
     }
 }
