@@ -24,13 +24,15 @@ Now a project can hold one list of notes, and a Keynote tool that puts them on d
 
 ## Not in this PR
 
-- A key on each sheet that lists only the notes used there. It needs #1051.
+- A key on each sheet that lists only the notes used there. It waits for the schedule rows of #1051.
 - Files are format 25, the number #1059 takes too. Whichever of the two lands second takes the next one.
 
 ## Tests
 
-- The engine's tests of keynotes (20) and key tables (18), and the window's tests of keynotes, key tables and icons (37), passed.
-- **Still running:** the full engine and desktop suites, the sweep of bad input over every command, and clippy. This stays a draft until they pass.
+- The full engine suite, before the last small merge of #1059: 4,995 passed. Two failed: one was a real mistake, now fixed and passing (a type parameter was allowed on materials), and one is a time limit that passes when run alone.
+- The full desktop suite: 3,172 passed. One fails, a graphics card test that also fails on this machine without these changes.
+- The engine's tests of keynotes (21) and key tables (18) pass on the newest commit, and clippy is clean.
+- **Still running:** the sweep of bad input over every command.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
