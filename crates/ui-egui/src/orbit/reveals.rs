@@ -351,12 +351,11 @@ impl BimApp {
     /// Properties while Wall: Reveal places: the profile the next click cuts, to pick and edit, and where it would go.
     fn reveal_new_properties(&mut self, ui: &mut Ui) {
         let model = Arc::clone(&self.session.model);
-        let all = Self::reveal_choices(&model);
-        let label = |(f, ty): &(String, String)| format!("{f} : {ty}");
-        let options: Vec<String> = all.iter().map(label).collect();
-        let now = self.reveal_profile();
-        if let Some(picked) = crate::properties::selector_card(ui, Icon::WallReveal, t("Wall Reveal"), &label(&now), &options) {
-            self.reveal.pick = all.iter().find(|one| label(one) == picked).cloned();
+        let (f, ty, _) = reveals::starter(&model);
+        let all = Profiles::of(&model).leading(Choice::new(f, ty));
+        let (f, ty) = self.reveal_profile();
+        if let Some(c) = all.card(ui, Icon::WallReveal, t("Wall Reveal"), &Choice::new(f, ty)) {
+            self.reveal.pick = Some((c.family, c.type_name));
         }
         ui.horizontal(|ui| {
             ui.label(t("New Wall Reveal"));
