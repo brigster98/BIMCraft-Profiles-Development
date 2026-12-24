@@ -15,7 +15,7 @@ On a house with 22 roofs, redrawing the plan after adding a note takes about 42 
 - `derived/roofs.rs`: each roof's heights, pieces and slopes, kept with the model and shared by its copies, so an edit or an undo finds them there. In tests every kept height is compared with one worked out again.
 - Plans, and picking a roof's hatch, read what is kept.
 - The drawings are the same as before.
-- The first commit, the cache itself, is also in a draft on top of #1061, which keeps the same shapes for another part of the plan. The two are the same file for file, so they merge in either order.
+- The first commit, the cache itself, is also in #1108, on top of #1061, which keeps the same shapes for another part of the plan. The two are the same file for file, so they merge in either order.
 
 ## Times
 
