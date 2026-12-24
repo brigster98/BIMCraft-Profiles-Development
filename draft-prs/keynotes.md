@@ -4,7 +4,7 @@
 
 **Depends on #1113 (schedules and the keynote list) and #1085 (joined windows).** The diff here includes their commits until they merge.
 
-Still to do before this is ready: the full test suites on this new version. A legend that lists only the notes on its sheet is #1119, a small PR of its own on top of this one.
+The full test suites pass on this new version; the sweep of bad input is still running. A legend that lists only the notes on its sheet is #1119, a small PR of its own on top of this one.
 
 ## In short
 
@@ -43,7 +43,8 @@ On this version so far:
 - The engine's 22 keynote tests and 398 related tests pass.
 - Window: the tests of keynotes, classification and schedules pass.
 - Clippy is clean.
-- Not run yet on this version: the full suites, and the sweep of bad input over every command.
+- Full suites, run on #1119 and #1120 merged together on top of this: the engine's 5,088 tests and its 432 in separate files pass, and the window's pass but one, a graphics card test that needs a real card.
+- Not finished yet: the sweep of bad input over every command, which the checks here run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
