@@ -37,7 +37,7 @@ Six turns of the 20 storey sample tower, drawn by the command line: 3.69 s with 
 - Engine: 4,889 passed, 0 failed (without the hostile sweep and the two random-edit oracles). Separate test files: 322 passed.
 - Window: 3,113 passed, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does…`, on a software graphics driver in a box with no card; it fails there on main's code too.
 - `cargo fmt --check`, clippy on 1.100 with `-D warnings`, `cargo i18n check`: clean.
-- The hostile sweep is still running as this is written; its result will be added.
+- The hostile sweep passed (run at d33c484b; the two commits after it add no command code).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
