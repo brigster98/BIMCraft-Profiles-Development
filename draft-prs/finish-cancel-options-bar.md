@@ -33,7 +33,7 @@ The ribbon layout keeps its pair at the ribbon's right end. The Options Bar show
 - `finish_and_cancel_start_the_options_bar_where_the_ribbon_does_not_show_them`: the same place for a floor and a ceiling in the Tools layout, Cancel ends the sketch, and under the ribbon no second pair until another tab is opened. One test each for Edit Group and Edit Hosts.
 - The desktop's sketch, contour, toposolid, group, railing, title bar and smallest window tests: 203 passed.
 - `cargo fmt --check`, clippy on Rust 1.100 and `cargo i18n check`: clean.
-- The whole desktop suite on the first commit (sketches alone): 3,110 passed, 18 ignored, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software graphics driver with no card, where it fails on `main` too. **Still running** on the newest commit. The engine is unchanged.
+- The whole desktop suite: 3,112 passed, 18 ignored, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software graphics driver with no card, where it fails on `main` too. The engine is unchanged.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
