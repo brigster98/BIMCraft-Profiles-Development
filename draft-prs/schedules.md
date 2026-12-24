@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1043** (which is on #1042, #1041 and #1010). The diff here includes their commits until they merge. More commits are still coming to this one. The commits after them go one step at a time and can be read in order.
+**Depends on #1043** (which is on #1042, #1041 and #1010). The diff here includes their commits until they merge. The commits after them go one step at a time and can be read in order. It also carries #1122's one commit, so the checks can run.
 
 ## In short
 
@@ -27,7 +27,6 @@ So an occupant load, a finish schedule or a hardware set is a table, a pick and 
 - The file format goes from 22 to 25, because an older version would misread these files. Other open PRs use these numbers too, so it may change when this merges.
 - Not here: typing in a schedule's own cells, a round trip with a spreadsheet, styling by row, and turned schedules.
 - This changes what Sill Height reads where a wall's base is set above or below its level: before, it counted from the wall's base there.
-- Coming to this draft: small fixes as they are found.
 
 ## Screenshots
 
