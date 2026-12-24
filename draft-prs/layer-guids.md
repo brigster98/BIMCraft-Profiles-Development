@@ -18,7 +18,8 @@ Now each layer keeps its own when others are added, removed or moved round it. N
 ## Tests
 
 - 195 engine tests of layers, types and the library passed. A new one covers layers put in front, taken out, thickened, changed and turned inside out. A window test covers Insert in Edit Assembly.
-- **Still running:** the full suites. This stays a draft until they pass.
+- The full engine suite: 5,190 passed, none failed. The full desktop suite: 3,109 passed; one fails, a graphics card test that also fails on this machine without these changes.
+- **Still running:** the sweep of bad input over every command. This stays a draft until it passes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
