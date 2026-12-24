@@ -2158,7 +2158,7 @@ impl Orbit {
             if !drawn {
                 // As the view shown says: what it hides, and the colours it draws in.
                 let look = self.look(model);
-                let look = if reboxed.is_some() { look.with_section_box(reboxed) } else { look };
+                let look = if reboxed.is_some() { look.dragging_section_box(reboxed) } else { look };
                 // The nodes the indexes' cache holds of those the picture wants; the loaders read the rest.
                 let detail = nodes.map(|_| view3d::scan_detail(model, &cam, &look, self.nodes_most(false), false)).unwrap_or_default();
                 let mut image = scene.render_detailed_scaled(&cam, tints, &look, &detail, scale);
@@ -2652,7 +2652,8 @@ impl BimApp {
         {
             gpu.forget_mesh();
         }
-        let card_ready = self.card.ready().is_some();
+        // A view that casts shadows is the processor's picture, which draws them (`view3d/shadow.rs`).
+        let card_ready = self.card.ready().is_some() && !o.look(&model).casts_shadows();
         if !o.prepare(ui.ctx(), &model, (w, h), lens, card_ready) {
             if !self.passive {
                 self.project_tab.clear();
