@@ -4,7 +4,7 @@
 
 **Depends on #1113 (schedules and the keynote list) and #1085 (joined windows).** The diff here includes their commits until they merge.
 
-The full test suites pass on this new version, and so does the sweep of bad input over every command. A legend that lists only the notes on its sheet is #1119, a small PR of its own on top of this one.
+The full test suites pass on this new version, and so does the sweep of bad input over every command. A legend that lists only the notes on its sheet is #1119, a small PR of its own on top of this one. It also carries #1122's one commit, so the checks can run.
 
 ## In short
 
@@ -45,6 +45,7 @@ On this version so far:
 - Clippy is clean.
 - Full suites, run on #1119 and #1120 merged together on top of this: the engine's 5,088 tests and its 432 in separate files pass, and the window's pass but one, a graphics card test that needs a real card.
 - The sweep of bad input over every command passed in the checks here.
+- Both of those ran before the last merge, which brought #1122's lint fix and four fixes to the schedule grid's keys. After it Clippy 1.101 is clean, and the 118 window tests of keynotes, tags and the schedule grid pass, run on #1119.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
