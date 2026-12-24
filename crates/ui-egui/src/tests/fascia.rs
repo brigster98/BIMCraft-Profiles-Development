@@ -145,7 +145,7 @@ type {"category": "fascia", "name": "Board 1x8", "profile": "Board", "profile_ty
     press(&mut h, "Edit Type");
     assert!(h.query_by_label("Profile").is_some() && h.query_by_label("Material").is_some(), "the type's Profile and Material");
     let d = h.state_mut().type_dialog.as_mut().expect("Type Properties");
-    d.fascia_profile = Some("Cornice : Small".into());
+    d.fascia_profile = Some(Some(bimcraft_core::family::profile::Choice::new("Cornice", "Small")));
     press(&mut h, "OK");
     let t = &h.state().session.model.types.fascia["Board 1x8"];
     assert_eq!((t.profile.as_str(), t.profile_type.as_str()), ("Cornice", "Small"), "{}", h.state().status.text);
@@ -478,8 +478,9 @@ fn picking_a_loaded_profile_in_the_type_selector_makes_its_fascia_type() {
     let at = south_eave(&mut h);
     click_at(&mut h, at);
     assert_eq!(the_roof(&h).1.fascias[0].type_name, "Cornice : Small", "{}", h.state().status.text);
-    // Carried by a type now, it is offered as one no more.
-    assert!(h.state().fascia_profiles().is_empty());
+    // Carried by a type now, it is offered as one no more; the starter gutters' shapes still are, as any profile is.
+    let left = h.state().fascia_profiles();
+    assert!(!left.is_empty() && left.iter().all(|p| p.contains("Gutter")), "{left:?}");
 }
 
 #[test]

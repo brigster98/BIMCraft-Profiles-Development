@@ -14,6 +14,7 @@
 //! it off.
 
 use super::*;
+use bimcraft_core::family::profile::{self, Choice};
 use bimcraft_core::fascia::{self, Fascia, FasciaAt};
 use serde_json::Value;
 
@@ -71,26 +72,36 @@ impl BimApp {
         self.tool == Tool::Fascia && self.session.model.types.fascia.is_empty()
     }
 
-    /// The loaded profiles no fascia type carries yet, each `Family : Type`: picked where a fascia type is, one makes its type.
-    /// A gutter type's profile is left out: Fascia would start with a gutter's shape once the starter gutters are in.
-    pub(crate) fn fascia_profiles(&self) -> Vec<String> {
+    /// The loaded profiles no fascia type carries yet, of the one list every tool has (`family::profile::choices`), and how
+    /// many of them no gutter type carries, which come first. Any profile may be a fascia's, a gutter's shape too.
+    fn fascia_choices(&self) -> (Vec<Choice>, usize) {
         let m = &self.session.model;
-        let carried = |f: &str, ty: &str| m.types.fascia.values().any(|t| t.profile == f && t.profile_type == ty);
-        let gutter = |f: &str| m.types.gutter.values().any(|t| t.profile == f);
-        bimcraft_core::walls::sweeps::profiles(m)
-            .into_iter()
-            .filter(|(f, _)| !gutter(f))
-            .flat_map(|(f, types)| types.into_iter().map(move |ty| (f.clone(), ty)))
-            // One with no outline drawn yet has nothing to carry.
-            .filter(|(f, ty)| !carried(f, ty) && m.families.get(f).is_some_and(|x| !x.profile.is_empty()))
-            .map(|(f, ty)| format!("{f} : {ty}"))
-            .collect()
+        let carried = |c: &Choice| m.types.fascia.values().any(|t| t.profile == c.family && t.profile_type == c.type_name);
+        let gutter = |c: &Choice| m.types.gutter.values().any(|t| t.profile == c.family);
+        // One with no outline drawn yet has nothing to carry.
+        let free = |c: &Choice| !carried(c) && m.families.get(&c.family).is_some_and(|x| !x.profile.is_empty());
+        let (last, mut all): (Vec<Choice>, Vec<Choice>) = profile::choices(m).into_iter().filter(free).partition(gutter);
+        let own = all.len();
+        all.extend(last);
+        (all, own)
+    }
+
+    /// Those profiles, each `Family : Type`: picked where a fascia type is, one makes its type.
+    pub(crate) fn fascia_profiles(&self) -> Vec<String> {
+        self.fascia_choices().0.iter().map(Choice::label).collect()
+    }
+
+    /// The profile Fascia starts with in a project with no fascia type: the first no gutter type carries, so it never
+    /// starts with a gutter's shape by itself (every project has the starter gutters'); none sends it to the starter boards.
+    pub(crate) fn fascia_first_profile(&self) -> Option<String> {
+        let (all, own) = self.fascia_choices();
+        all.first().filter(|_| own > 0).map(Choice::label)
     }
 
     /// The fascia type a loaded profile `label` (as [`Self::fascia_profiles`] names it) makes: named as it, with a number after
     /// where another type has the name; with what `type` is given for it.
     fn fascia_type_of(&self, label: &str) -> Option<(String, Value)> {
-        let (family, ty) = label.split_once(" : ")?;
+        let Choice { family, type_name: ty } = profile::named(&self.session.model, label)?;
         let taken = &self.session.model.types.fascia;
         let name = std::iter::once(label.to_string())
             .chain((2..).map(|n| format!("{label} {n}")))
@@ -111,7 +122,7 @@ impl BimApp {
         if !self.session.model.types.fascia.is_empty() {
             return true;
         }
-        match self.fascia_profiles().first().cloned() {
+        match self.fascia_first_profile() {
             Some(profile) => self.fascia_type_from(&profile).is_some(),
             None => self.run("fascia_starters", json!({})).is_some(),
         }
@@ -119,7 +130,7 @@ impl BimApp {
 
     /// Says what Roof: Fascia needs in a project with no fascia type: when the tool starts, and again where a click asks.
     pub(crate) fn say_fascia_wants_type(&mut self) {
-        let text = match self.fascia_profiles().first() {
+        let text = match &self.fascia_first_profile() {
             None => {
                 t("This project has no fascia type yet. Click Add 1x6 and 1x8 on the Options Bar to start with plain boards.").to_string()
             }
@@ -258,7 +269,7 @@ impl BimApp {
     /// where it can't be.
     pub(crate) fn place_fascia_3d(&mut self) {
         // With no fascia type, the click makes one of the project's first loaded profile; with none loaded, says what to do.
-        let first = if self.fascia_wants_type() { self.fascia_profiles().first().and_then(|p| self.fascia_type_of(p)) } else { None };
+        let first = if self.fascia_wants_type() { self.fascia_first_profile().and_then(|p| self.fascia_type_of(&p)) } else { None };
         if self.fascia_wants_type() && first.is_none() {
             self.say_fascia_wants_type();
             return;

@@ -60,6 +60,7 @@ mod plugin_form;
 mod plugin_panels;
 mod printsets;
 mod profile;
+mod profile_pick;
 mod publisher;
 mod railingtype;
 mod rehost;
@@ -1600,7 +1601,7 @@ pub struct BimApp {
     /// Face for this run of the Window tool, over the one the pointer's side picks.
     window_flip_facing: bool,
     /// The profile family and type Wall: Sweep places, as picked in its Options Bar.
-    sweep_pick: Option<(String, String)>,
+    sweep_pick: Option<bimcraft_core::family::profile::Choice>,
     /// The fascia Roof: Fascia's clicks go on with (its roof and GUID) until Restart Fascia; none, the next click starts one.
     fascia_current: Option<(Id, bimcraft_core::ids::Guid)>,
     /// The gutter Roof: Gutter's clicks go on with (its roof and GUID) until Restart Gutter; none, the next click starts one.

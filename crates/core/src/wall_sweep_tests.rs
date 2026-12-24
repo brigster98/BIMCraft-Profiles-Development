@@ -243,8 +243,8 @@ fn a_free_end_returns_into_the_wall_mitred_on_itself_and_stays_within_its_end() 
     // One wall on its own, west to east: its exterior is north (left of its way), its sweep's run east to west.
     let w = run(&mut s, "wall", json!({"points": [[0, 0], [5000, 0]], "height": 3000}))["ids"][0].as_u64().unwrap() as Id;
     // What the tool shows before the click is what the click makes.
-    let profiles = crate::walls::sweeps::profiles(&s.model);
-    assert!(profiles.contains(&("Band".to_string(), vec!["Large".to_string(), "Small".to_string()])), "{profiles:?}");
+    let listed: Vec<String> = crate::family::profile::choices(&s.model).iter().map(|c| c.label()).collect();
+    assert!(["Band : Large", "Band : Small"].iter().all(|l| listed.iter().any(|x| x == l)), "{listed:?}");
     let ghost = crate::walls::sweeps::WallSweep {
         id: 0,
         guid: Default::default(),

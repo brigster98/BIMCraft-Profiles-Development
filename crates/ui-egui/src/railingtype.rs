@@ -286,10 +286,11 @@ impl RailingEditor {
         let materials: Vec<(String, String)> =
             std::iter::once((String::new(), none.clone())).chain(m.materials.keys().map(|k| (k.clone(), k.clone()))).collect();
         let shapes = [(PartShape::Rectangle, t("Rectangle").to_string()), (PartShape::Circle, t("Circle").to_string())];
-        // A rail's profile: none (its own shape), or each type of each profile family the project has, as Revit lists them.
+        // A rail's profile: none (its own shape), or one of the project's profiles, the list every tool has.
         let profiles: Vec<(Option<RailProfile>, String)> = std::iter::once((None, none.clone()))
-            .chain(m.families.iter().filter(|(_, f)| f.is_profile()).flat_map(|(name, f)| {
-                f.types.keys().map(move |ty| (Some(RailProfile { family: name.clone(), type_name: ty.clone() }), format!("{name} : {ty}")))
+            .chain(bimcraft_core::family::profile::choices(m).into_iter().map(|c| {
+                let label = c.label();
+                (Some(RailProfile { family: c.family, type_name: c.type_name }), label)
             }))
             .collect();
         let names: Vec<String> = self.rails.iter().map(|r| r.name.clone()).collect();
