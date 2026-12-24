@@ -19,11 +19,11 @@ This is dansity's work, brought together with ours as dansity suggested, so that
 - A key table's pick is chosen from the table's rows, in the table's order. A key the table doesn't have is refused, with the keys there are.
 - What a picked row says can't be typed over in the schedule: it is the table's, and the cell says so.
 - A door's or a window's level is typed, and its sill counts from that level.
-- Comments and marks are typed in every category, and in a schedule of several categories too.
+- Comments and marks are typed in every category, and in a schedule of several categories too. The first one typed makes its parameter, so a new project's Comments column can be filled at once.
 
-## Not done yet
+## Tests
 
-- It builds. Its tests have not run yet.
+Run on the last pull request of the row, which holds this one and all the others: the engine's tests, the window's, the whole-program tests and clippy. What failed at first is fixed or corrected here and was run again. One window test fails on the software graphics card used, with or without this change (`the_card_draws_a_section_box_s_caps…`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
