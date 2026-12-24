@@ -32,7 +32,7 @@ Now a project can hold one list of notes, and a Keynote tool that puts them on d
 - The full engine suite, before the last small merge of #1059: 4,995 passed. Two failed: one was a real mistake, now fixed and passing (a type parameter was allowed on materials), and one is a time limit that passes when run alone.
 - The full desktop suite: 3,172 passed. One fails, a graphics card test that also fails on this machine without these changes.
 - The engine's tests of keynotes (21) and key tables (18) pass on the newest commit, and clippy is clean.
-- **Still running:** the sweep of bad input over every command.
+- The sweep of bad input over every command passed in this PR's checks here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
