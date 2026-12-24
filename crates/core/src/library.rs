@@ -63,6 +63,8 @@ pub enum Kind {
     SpotElevationType,
     /// A level type: how a level's label reads and draws.
     LevelType,
+    /// A tag type: what a tag says and how it is drawn.
+    TagType,
     /// A section type: the marks, heading and numbering of sections.
     SectionType,
     /// An elevation type: the mark, heading and numbering of elevations.
@@ -98,6 +100,10 @@ pub enum Kind {
     Plant,
     /// A classification table loaded into the project.
     Classification,
+    /// A key table, and a column and a row of one, each named `table: name`.
+    KeyTable,
+    KeyColumn,
+    KeyRow,
 }
 
 impl Kind {
@@ -131,6 +137,7 @@ impl Kind {
             Kind::SpotCoordinateType => "spot coordinate type".into(),
             Kind::SpotElevationType => "spot elevation type".into(),
             Kind::LevelType => "level type".into(),
+            Kind::TagType => "tag type".into(),
             Kind::SectionType => "section type".into(),
             Kind::ElevationType => "elevation type".into(),
             Kind::GridType => "grid type".into(),
@@ -149,6 +156,9 @@ impl Kind {
             Kind::PlantDatabase => "plant database".into(),
             Kind::Plant => "plant".into(),
             Kind::Classification => "classification table".into(),
+            Kind::KeyTable => "key table".into(),
+            Kind::KeyColumn => "key table column".into(),
+            Kind::KeyRow => "key".into(),
         }
     }
 
@@ -182,6 +192,7 @@ impl Kind {
             "spot-coordinate-type" => Kind::SpotCoordinateType,
             "spot-elevation-type" => Kind::SpotElevationType,
             "level-type" => Kind::LevelType,
+            "tag-type" => Kind::TagType,
             "section-type" => Kind::SectionType,
             "elevation-type" => Kind::ElevationType,
             "grid-type" => Kind::GridType,
@@ -198,6 +209,9 @@ impl Kind {
             "publish-set" => Kind::PublishSet,
             "plant-database" => Kind::PlantDatabase,
             "plant" => Kind::Plant,
+            "key-table" => Kind::KeyTable,
+            "key-column" => Kind::KeyColumn,
+            "key-row" => Kind::KeyRow,
             _ => Kind::Type(s.strip_prefix("type:")?.to_string()),
         })
     }
@@ -233,6 +247,7 @@ impl fmt::Display for Kind {
             Kind::SpotCoordinateType => f.write_str("spot-coordinate-type"),
             Kind::SpotElevationType => f.write_str("spot-elevation-type"),
             Kind::LevelType => f.write_str("level-type"),
+            Kind::TagType => f.write_str("tag-type"),
             Kind::SectionType => f.write_str("section-type"),
             Kind::ElevationType => f.write_str("elevation-type"),
             Kind::GridType => f.write_str("grid-type"),
@@ -251,6 +266,9 @@ impl fmt::Display for Kind {
             Kind::PlantDatabase => f.write_str("plant-database"),
             Kind::Plant => f.write_str("plant"),
             Kind::Classification => f.write_str("classification"),
+            Kind::KeyTable => f.write_str("key-table"),
+            Kind::KeyColumn => f.write_str("key-column"),
+            Kind::KeyRow => f.write_str("key-row"),
         }
     }
 }
@@ -813,6 +831,13 @@ impl Library {
         self.renamed(&Kind::Family, old, new);
     }
 
+    /// The columns and the rows of key table `old` are of table `new` now.
+    pub fn key_table_renamed(&mut self, old: &str, new: &str) {
+        self.owner_renamed(&Kind::KeyColumn, old, new);
+        self.owner_renamed(&Kind::KeyRow, old, new);
+        self.renamed(&Kind::KeyTable, old, new);
+    }
+
     /// The entries of `kind` named `old: …` are named `new: …` now.
     fn owner_renamed(&mut self, kind: &Kind, old: &str, new: &str) {
         let prefix = format!("{old}: ");
@@ -1065,6 +1090,11 @@ impl Model {
         add(Kind::Parameter, &mut self.parameters.keys());
         add(Kind::Dictionary, &mut self.dictionaries.keys());
         add(Kind::Classification, &mut self.classification.tables.keys());
+        add(Kind::KeyTable, &mut self.key_tables.keys());
+        for (n, t) in &self.key_tables {
+            add(Kind::KeyColumn, &mut t.columns.iter().map(|c| format!("{n}: {}", c.name)).collect::<Vec<_>>().iter());
+            add(Kind::KeyRow, &mut t.rows.keys().map(|k| format!("{n}: {k}")).collect::<Vec<_>>().iter());
+        }
         add(Kind::ViewFilter, &mut self.view_filters.keys());
         add(Kind::ViewTemplate, &mut self.view_templates.keys());
         add(Kind::Phase, &mut self.phases.iter());
@@ -1090,6 +1120,7 @@ impl Model {
         add(Kind::SpotCoordinateType, &mut self.spot_coordinate_types.keys());
         add(Kind::SpotElevationType, &mut self.spot_elevation_types.keys());
         add(Kind::LevelType, &mut self.level_types.keys());
+        add(Kind::TagType, &mut self.tag_types.keys());
         add(Kind::SectionType, &mut self.section_types.keys());
         add(Kind::ElevationType, &mut self.elevation_types.keys());
         add(Kind::GridType, &mut self.grid_types.keys());
@@ -1688,6 +1719,9 @@ pub(crate) fn graphics_refs(g: &mut crate::graphics::Graphics, f: &mut dyn FnMut
     if let Some(p) = &mut g.phase_filter {
         f(&Kind::PhaseFilter, p);
     }
+    for name in g.tag_new.values_mut().flatten() {
+        f(&Kind::TagType, name);
+    }
     for l in &mut g.linework {
         if let Some(s) = &mut l.style {
             f(&Kind::LineStyle, s);
@@ -1950,6 +1984,9 @@ impl crate::model::Element {
                 if let Some(label) = &mut t.label {
                     f(&Kind::Parameter, label);
                 }
+                if let Some(name) = &mut t.type_name {
+                    f(&Kind::TagType, name);
+                }
             }
             Element::DetailLine(l) => f(&Kind::LineStyle, &mut l.style),
             Element::DetailGroup(g) => f(&Kind::DetailGroup, &mut g.type_name),
@@ -2131,6 +2168,8 @@ impl Model {
         m.rekey_family_params(&|family, n| lib.guid(&Kind::FamilyParameter, &format!("{family}: {n}")).map(|g| g.to_string()), &|name| {
             lib.guid(&Kind::Material, name).map(|g| g.to_string())
         });
+        // While the tables have theirs: what each pick says, by its row's.
+        m.rekey_picks(&|table, key| lib.guid(&Kind::KeyRow, &format!("{table}: {key}")).map(|g| g.to_string()));
         m.names_mut(&mut |_, slot, kind, name| {
             if slot.written == crate::names::Written::Guid
                 && let Some(g) = lib.guid(kind, name)
@@ -2161,6 +2200,7 @@ impl Model {
             &|family, k| name(&Kind::FamilyParameter, k).and_then(|n| n.strip_prefix(&format!("{family}: ")).map(String::from)),
             &|m| name(&Kind::Material, m),
         );
+        self.rekey_picks(&|table, k| name(&Kind::KeyRow, k).and_then(|n| n.strip_prefix(&format!("{table}: ")).map(String::from)));
         self.sync_library();
     }
 }

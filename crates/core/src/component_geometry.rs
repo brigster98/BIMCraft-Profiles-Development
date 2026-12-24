@@ -519,6 +519,12 @@ impl DefaultShape {
     }
 }
 
+    /// The box about its triangles, in its own axes.
+    pub(crate) fn bounds(&self) -> Option<[[f64; 3]; 2]> {
+        self.bounds
+    }
+}
+
 impl<'a> Components<'a> {
     pub(crate) fn new(model: &'a Model) -> Self {
         Self {

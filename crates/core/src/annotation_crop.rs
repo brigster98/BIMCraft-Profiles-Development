@@ -273,9 +273,12 @@ impl Shown {
 
     /// Whether plan tag `t` shows: its head where it is taken, and past the crop region only when what it names is in it.
     pub(crate) fn tag(&self, m: &Model, t: &Tag) -> bool {
-        let Some(at) = m.anchor(t.host) else { return false };
-        let head = at + t.offset;
-        self.takes(head) && (self.in_model(head) || m.elements.id(t.host).is_some_and(|h| self.reaches(m, h)))
+        let Some((_, head)) = m.tag_head(t) else { return false };
+        let seen = || match &t.note {
+            Some(note) => self.in_model(note.at),
+            None => m.elements.id(t.host).is_some_and(|h| self.reaches(m, h)),
+        };
+        self.takes(head) && (self.in_model(head) || seen())
     }
 
     /// Whether plan dimension `d` shows: its line where it is taken, and past the crop region only when something it measures to

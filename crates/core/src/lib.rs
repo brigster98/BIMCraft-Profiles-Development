@@ -292,6 +292,8 @@ pub mod insert;
 mod join_cleanup_tests;
 #[cfg(test)]
 mod join_geometry_tests;
+pub mod key_tables;
+pub mod keynotes;
 #[cfg(test)]
 mod landscape_tests;
 #[cfg(test)]
@@ -470,6 +472,7 @@ pub mod shortcuts;
 pub mod site;
 #[cfg(test)]
 mod site_tests;
+pub mod size_text;
 pub mod skeleton;
 pub mod sketch;
 pub mod snap;
@@ -512,6 +515,9 @@ mod title_block_sheet_tests;
 mod toposurface_tests;
 pub mod triad;
 pub mod triangulation;
+pub mod type_mark;
+#[cfg(test)]
+mod type_mark_tests;
 pub mod underlay;
 #[cfg(test)]
 mod underlay_tests;
@@ -542,6 +548,9 @@ mod wall_sweep_tests;
 mod wall_top_offset_tests;
 pub mod walls;
 pub mod water;
+pub mod window_units;
+#[cfg(test)]
+mod window_units_tests;
 #[cfg(test)]
 mod work_plane_dialog_tests;
 #[cfg(test)]
@@ -553,8 +562,8 @@ pub mod world;
 pub mod xlsx;
 
 pub use commands::{
-    command_of, element_json, element_json_with, floor_outline, floor_outline_faces, floor_outline_faces_of, floor_outline_only,
-    opening_of, roof_footprint, run_category_of, runs_of, stood_of,
+    command_of, element_exact, element_json, element_json_with, floor_outline, floor_outline_faces, floor_outline_faces_of,
+    floor_outline_only, opening_of, roof_footprint, run_category_of, runs_of, stood_of,
 };
 
 #[cfg(test)]
@@ -589,10 +598,25 @@ mod structure_tests;
 pub mod survey;
 #[cfg(test)]
 mod survey_tests;
+pub mod tag_drawn;
+#[cfg(test)]
+mod tag_drawn_tests;
+pub(crate) mod tag_hosts;
+#[cfg(test)]
+mod tag_hosts_tests;
 #[cfg(test)]
 mod tag_orientation_tests;
+pub mod tag_parts;
+#[cfg(test)]
+mod tag_parts_tests;
 #[cfg(test)]
 mod tag_section_tests;
+pub mod tag_spots;
+#[cfg(test)]
+mod tag_spots_tests;
+pub mod tag_types;
+#[cfg(test)]
+mod tag_types_tests;
 #[cfg(test)]
 mod takeoff_tests;
 #[cfg(test)]

@@ -1426,12 +1426,12 @@ fn a_tag_names_any_element_by_a_field_of_it() {
     // A field its category hasn't is refused, naming the ones it has.
     let e = s.execute("tag", &json!({"ids": [ids[0]], "label": "Colour"})).unwrap_err();
     assert!(e.contains("Colour") && e.contains("Height") && e.contains("Type"), "{e}");
-    // A floor's is where its outline is centred; a room's, its name; a level or a grid isn't a host.
+    // A floor's is where its outline is centred; a room's says what its label did; a level or a grid isn't a host.
     let floor = run(&mut s, "floor", json!({}))["id"].as_u64().unwrap();
     let room = run(&mut s, "room", json!({"point": [4000, 3000], "name": "Living"}))["id"].as_u64().unwrap();
     let both = run(&mut s, "tag", json!({"ids": [floor, room]}))["ids"].clone();
     let [on_floor, on_room] = [0, 1].map(|i| element(&mut s, both[i].as_u64().unwrap()));
-    assert_eq!((on_floor["at"].clone(), on_room["text"].clone()), (json!([4400.0, 3400.0]), json!("Living")));
+    assert_eq!((on_floor["at"].clone(), on_room["text"].clone()), (json!([4400.0, 3400.0]), json!("Living\n1\n48.00 m²")));
     let level = s.model.levels()[0].0;
     assert!(s.execute("tag", &json!({"ids": [level]})).unwrap_err().contains("level"));
     // Tag All takes a category: its elements on the level not tagged yet (the first wall has two tags already).
@@ -3297,6 +3297,7 @@ fn hostile_params_never_panic_or_break_the_model() {
     // that name them.
     targeted.extend(crate::work_plane_tests::sweep_payloads(&mut base));
     targeted.extend(crate::rehost_tests::sweep_payloads(&mut base));
+    targeted.extend(crate::key_tables::tests::sweep_payloads(&mut base));
     // A profile family and two joined walls, and the payloads that sweep them.
     targeted.extend(crate::wall_sweep_tests::sweep_payloads(&mut base));
     targeted.extend(crate::wall_reveal_tests::sweep_payloads(&mut base));
@@ -5055,8 +5056,10 @@ fn a_project_in_portuguese_names_what_it_makes_in_portuguese() {
     // A schedule placed by its name in either language is named in the project's.
     let vp = run(&mut s, "place", json!({"sheet": "A101", "view": "Room Schedule"}))["id"].as_u64().unwrap();
     assert_eq!(element(&mut s, vp)["title"], "Tabela de ambientes");
+    // On another sheet too, but once on each.
     run(&mut s, "sheet", json!({}));
-    assert!(s.execute("place", &json!({"sheet": "A102", "view": "Tabela de ambientes"})).unwrap_err().contains("A101"));
+    run(&mut s, "place", json!({"sheet": "A102", "view": "Tabela de ambientes"}));
+    assert!(s.execute("place", &json!({"sheet": "A102", "view": "Tabela de ambientes"})).unwrap_err().contains("A102"));
     // What's named stays named; what comes next follows the language.
     run(&mut s, "language", json!({"code": "en"}));
     assert_eq!(run(&mut s, "level", json!({"elevation": 6000}))["name"], "Level 3");
@@ -7689,7 +7692,8 @@ fn a_file_of_the_family_editors_unreleased_formats_past_this_one_up_to_32_is_ref
     // 23 sheet types (its title block its type's); 24 a family's region a sketch. The Site tab's toposolids,
     // toposurfaces, exterior floors, a view's stormwater flow, planting and plant databases are 22's.
     // 25 is areas: area sets, types, lines, areas and area plans, and a schedule's group totals.
-    assert_eq!(FORMAT, 25);
+    // 26 is a schedule's formula units and the numbers it calculates with.
+    assert_eq!(FORMAT, 26);
     let mut s = Session::new();
     house(&mut s);
     let v = serde_json::to_value(&*s.model).unwrap();

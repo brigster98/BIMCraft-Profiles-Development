@@ -246,6 +246,8 @@ impl Model {
             classification,
             view_filters,
             view_templates,
+            tag_types,
+            tag_defaults,
             schedule_styles,
             phase_overrides,
             option_sets,
@@ -299,6 +301,7 @@ impl Model {
             line_patterns: _,
             fill_patterns: _,
             text_types: _,
+            key_tables: _,
             dimension_types: _,
             spot_coordinate_types: _,
             title_values: _,
@@ -370,7 +373,15 @@ impl Model {
             }
         }
         w.plain(Kind::ViewFilter, view_filters, |x, f| rules_refs(&mut [], &mut x.rules, f));
-        w.plain(Kind::Parameter, parameters, |x, f| x.dictionary.iter_mut().for_each(|d| f(&Kind::Dictionary, d)));
+        w.plain(Kind::Parameter, parameters, |x, f| {
+            x.dictionary.iter_mut().for_each(|d| f(&Kind::Dictionary, d));
+            x.table.iter_mut().for_each(|t| f(&Kind::KeyTable, t));
+        });
+        w.plain(Kind::TagType, tag_types, |x, f| {
+            x.parts.iter_mut().for_each(|p| f(&Kind::Parameter, &mut p.parameter));
+            x.parts.iter_mut().filter_map(|p| p.text_type.as_mut()).chain(x.text_type.as_mut()).for_each(|n| f(&Kind::TextType, n));
+        });
+        w.project("tag types", |f| tag_defaults.values_mut().for_each(|n| f(&Kind::TagType, n)));
         w.plain(Kind::PublishSet, publish_sets, |x, f| {
             let entries = x.folders.iter_mut().flat_map(|x| &mut x.entries);
             entries.for_each(|e| f(&Kind::PrintSet, &mut e.print_set));
