@@ -5372,6 +5372,7 @@ impl BimApp {
                 Some(Element::Wall(w)) => pts.extend([w.start, w.end]),
                 Some(Element::Grid(g)) => pts.extend([g.start, g.end]),
                 Some(Element::Floor(f)) => pts.extend(&f.boundary),
+                Some(Element::Ceiling(c)) => pts.extend(&c.boundary),
                 Some(Element::Room(r)) => pts.push(r.point),
                 Some(Element::Door(_) | Element::Window(_)) => pts.extend(m.anchor(*id)),
                 Some(Element::Dimension(d)) => pts.push(d.at),
