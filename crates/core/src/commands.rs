@@ -44,7 +44,7 @@ use crate::units::Units;
 use crate::walls::sweeps::reveals::WallReveal;
 use crate::walls::{self, Axis, Face as WallFace, stacked};
 use crate::workplane::{Surface, WorkPlane};
-use crate::{pdf, render, schedule, sheet, snap, stairs, view3d};
+use crate::{pdf, ready_made, render, schedule, sheet, snap, stairs, view3d};
 
 mod areas;
 pub(crate) use areas::follow as follow_area_lines;
@@ -5267,7 +5267,7 @@ pub static ALL: &[Command] = &[
         "schedule",
         ui_msg!("Schedule"),
         &[],
-        "{name?, category?, categories?, fields?, filters?, sort?, grouped?, by_unit?, text_type?, border_pen?, border_line_style?, border_weight_mm?, suppress_zero?, show_zero?, appearance?, conditional?, total_label?, style?, save_style?, template?, host?, level?, show?, path?, units?: project|metric, calculate?: shown|exact, visible_in?: \"sheet\"|[view id]|null, sheet?} a schedule view, as Revit's View > Schedules makes one, \
+        "{name?, category?, categories?, fields?, filters?, sort?, grouped?, by_unit?, text_type?, border_pen?, border_line_style?, border_weight_mm?, suppress_zero?, show_zero?, appearance?, conditional?, total_label?, style?, save_style?, template?, templates?, host?, level?, show?, path?, units?: project|metric, calculate?: shown|exact, visible_in?: \"sheet\"|[view id]|null, sheet?} a schedule view, as Revit's View > Schedules makes one, \
          and its table: columns, rows, the `elements` each row lists, and totals (and a .csv file with a path, or an .xlsx workbook for a path ending .xlsx, its numbers in the project's units with the \
          unit in the heading, or in mm, m² and m³ with `units: \"metric\"`; the reply is always in those). A new one needs `name` and `category`: rooms, \
          doors, windows, walls, floors, ceilings, roofs, columns, structural columns, footings, beams, strip footings, components, \
@@ -5373,7 +5373,12 @@ pub static ALL: &[Command] = &[
          which `quantities` with `by` does. `template` \"area_summary\" lists the areas of area set `set` (the one sheets read unless \
          told another), a row for each name and a total for each group, which add areas each rounded to the whole square foot (the \
          hundredth of a square metre), as their labels read. A sort field with `footer: true` ends each run of its value in a row \
-         of totals; `grand_total: false` leaves the totals row out",
+         of totals; `grand_total: false` leaves the totals row out. \
+         `template` \"door_schedule\", \"window_schedule\" (a row for each size, counted), \
+         \"room_finish_schedule\" or \"room_areas\" makes that schedule whole: it fills the Door or Window Schedule every project has \
+         while the project hasn't changed it, else makes a new one with a number after its name (`name` says otherwise, \
+         and one there is of that name is filled), the reply saying which, `filled` or `made`. The parameters its columns read are made where there are none \
+         (`parameters_added`), or given to its category (`parameters_widened`), and a column it can't have is left out, `notes` saying why. `templates: true`, alone, lists them all",
         schedule,
         Files::Write,
     ),
@@ -9428,9 +9433,35 @@ fn schedule(s: &mut Session, p: &Value) -> R {
     let meant = if multi { std::borrow::Cow::Borrowed(p) } else { crate::type_mark::read(&s.model, p) };
     let p = &*meant;
     // A steel template is this same call, a schedule of bars, with its fields, filters and sort filled in where the call gives none.
-    let template = choice(c, p, "template", &["steel_list", "steel_summary", "materials_summary", "plant_list", "area_summary"], "")?;
+    if flag(c, p, "templates")? {
+        if let Some(k) = p.as_object().and_then(|o| o.keys().find(|k| *k != "templates")) {
+            return Err(bad(c, format!("`templates` lists the ready-made schedules and takes nothing beside it, not `{k}`")));
+        }
+        let word = |english| s.model.language.word(english);
+        let list: Vec<Value> = ready_made::ALL
+            .iter()
+            .map(|r| json!({"template": r.key, "name": word(r.name), "category": r.category, "says": r.says}))
+            .collect();
+        return Ok(json!({"templates": list}));
+    }
+    let keys: Vec<&str> = ready_made::ALL.iter().map(|r| r.key).collect();
+    let template = choice(c, p, "template", &keys, "")?;
     if template == "area_summary" {
         return areas::area_summary(s, p);
+    }
+    if let Some(ready) = ready_made::of(template) {
+        if string(c, p, "category")?.is_some_and(|k| category(&k) != ready.category) {
+            return Err(bad(c, format!("`{template}` is a schedule of {}s", ready.category)));
+        }
+        if let Some(k) = ["host", "level", "show"].into_iter().find(|k| !absent(p.get(k))) {
+            return Err(bad(c, format!("`{template}` doesn't take `{k}`; `filters` keep some of its rows")));
+        }
+        let (q, says) = ready_made::fill(s.model_mut(), ready, p).map_err(|e| bad(c, e))?;
+        let mut reply = schedule(s, &q)?;
+        if let Some(reply) = reply.as_object_mut() {
+            reply.extend(says);
+        }
+        return Ok(reply);
     }
     if template == "materials_summary" {
         return quantities::materials_summary(s, p);

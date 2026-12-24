@@ -7925,6 +7925,7 @@ mod purge;
 mod pyaddins;
 mod qol;
 mod railing;
+mod ready_made;
 mod rebar_detail;
 mod reinforce;
 mod renovation;

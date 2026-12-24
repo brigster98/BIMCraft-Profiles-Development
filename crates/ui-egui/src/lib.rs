@@ -1632,6 +1632,10 @@ pub struct BimApp {
     /// the view, as the tools always have. The window's, not the project's: `made_in` gives it to each command.
     pub(crate) drawn_as: Option<bimcraft_core::phasing::Status>,
     new_schedule: Option<properties::NewSchedule>,
+    /// New Schedule, to open again as it was once the Project Parameters it opened close.
+    new_schedule_after: Option<properties::NewSchedule>,
+    /// What the ready-made schedules made had to leave out, each over its table until it is dismissed.
+    schedule_notes: Vec<properties::ScheduleNote>,
     /// The Material Takeoff dialog, while it's open.
     new_takeoff: Option<takeoff::NewTakeoff>,
     /// The material the Paint tool lays; the first of the library's while it isn't one it has.
@@ -2946,6 +2950,8 @@ impl BimApp {
             active_option: None,
             drawn_as: None,
             new_schedule: None,
+            new_schedule_after: None,
+            schedule_notes: Vec::new(),
             new_takeoff: None,
             component: None,
             component_angle: 0.0,
@@ -7943,7 +7949,7 @@ impl BimApp {
             let r = big_button(ui, Icon::Schedule, "Schedules", false, "Make a schedule, or open one");
             ribbon::choices(ui, &r, false, |ui| {
                 if ui.button(t("Schedule/Quantities…")).clicked() {
-                    self.new_schedule = Some(properties::NewSchedule::default());
+                    self.new_schedule = Some(properties::NewSchedule::new(&self.session.model));
                 }
                 if ui.button(t("Material Takeoff…")).clicked() {
                     self.new_takeoff = Some(takeoff::NewTakeoff::new(&self.session.model));
@@ -10823,6 +10829,9 @@ impl BimApp {
             if sc.visible_in.as_ref().is_some_and(schedule::VisibleIn::is_sheet) {
                 ui.label(RichText::new(t("On a sheet, this lists only what that sheet's plans show.")).color(pal().muted));
             }
+            // A column just added is in the table drawn now: the table kept for this state of the project is this frame's.
+            let added = self.schedule_note(ui, &sc);
+            let sc = added.then(|| self.shown_schedule()).flatten().map_or(sc, |(_, sc)| sc);
             ui.add_space(8.0);
             // A schedule of areas whose walls moved since says so before its numbers are read.
             if sc.of == "area" {
