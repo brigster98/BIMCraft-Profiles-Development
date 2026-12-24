@@ -4,7 +4,7 @@
 
 A new BIMCraft project starts with families, materials and types. A project made before a tool was added doesn't have that tool's types, and there's no simple way to bring them in.
 
-This adds one Starter Library, on Manage and on Insert. It lists what a new project starts with, by category and with a small picture of each, and brings what you tick into the open project along with whatever it needs. Any project or template of your own can be opened as a library in the same window, so an office can keep its windows, doors and trim in one file.
+This adds one Starter Library, on the Insert tab. It lists what a new project starts with, by category and with a small picture of each, and brings what you tick into the open project along with whatever it needs. Any project or template of your own can be opened as a library in the same window, so an office can keep its windows, doors and trim in one file.
 
 This could be a first step towards ready-made project templates. BIMCraft already opens `.bimt` templates but doesn't come with any of its own. Later there could be a few, each with starter families that suit that kind of project. This PR doesn't add any. It is the part that lists starter content and moves it between projects, which templates could use too.
 
@@ -31,7 +31,8 @@ No file format change. How it works is in `docs/areas/starter-library.md`, inclu
 
 - [x] `cargo fmt --check`, clippy and `cargo i18n check`
 - [x] The 8 new window tests
-- [ ] The full test suite, with the 18 new engine tests, is still running. This stays a draft until it passes.
+- [x] The 18 new engine tests
+- [ ] The full test suite. Everything has passed except one long test, `hostile_params_never_panic_or_break_the_model`, which is still running. This stays a draft until it passes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
