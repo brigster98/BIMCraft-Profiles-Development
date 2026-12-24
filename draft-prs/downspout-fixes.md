@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1040.** The diff here includes its commits until it merges.
+**Depends on #1040.** The diff here includes its commits until it merges. It also carries #1122's one commit, so the checks can run.
 
 ## In short
 
@@ -42,11 +42,11 @@ A picked gutter, with its type card in Properties:
 
 New tests cover a downspout letting go of a wall that a lock moves away, one asked for past a wall's end, one with no room, and the hovers working no outline out again.
 
-On cb9c4b8a:
+On cb9c4b8a. The one merge after it, 6dfb6e3a, brings in #1122's Clippy fixes only:
 
 - Engine (`cargo test -p bimcraft-core`): 4,941 library tests and 322 integration tests passed, none failed. That includes `hostile_params_never_panic_or_break_the_model`. A timing test, `a_drain_as_long_as_a_query_takes_is_checked_in_time`, ran over its time in the full run on a loaded machine and passed by itself.
 - Desktop (`cargo test -p bimcraft-ui-egui`): 3,117 passed. One of them, `an_edit_on_the_card_is_a_patch_over_the_mesh_kept_until_editing_pauses`, depends on elapsed time: it failed in the loaded run and passed by itself. One fails here, `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, because the cloud machine has no real graphics card. It fails there on `main` too.
-- `cargo fmt --check`, `cargo +1.100 clippy --workspace --all-targets -- -D warnings` and `cargo i18n check` are clean. Rust 1.101's Clippy flags 15 lines, all of them already in `main`.
+- `cargo fmt --check`, `cargo +1.100 clippy --workspace --all-targets -- -D warnings` and `cargo i18n check` are clean. With #1122's commit merged in, `cargo +1.101 clippy` is clean too.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
