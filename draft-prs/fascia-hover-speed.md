@@ -30,8 +30,10 @@ A third pair ran while the machine was slower: 36.5 ms before, 26.2 after. The f
 ## Tests
 
 - New: pointing at gabled roofs works their lines out once until an edit, and an edit makes again only the roofs near it.
-- Passed on this tip: the engine's fascia, roof and 3D update tests (207), the window's fascia and roof tests (59), clippy on Rust 1.100, `cargo fmt --check` and `cargo i18n check`.
-- Still running: the full engine, integration and window suites. This stays a draft until they pass.
+- Passed on this tip: all 4,967 core library tests that run by default and all 322 in `crates/core/tests`, clippy on Rust 1.100, `cargo fmt --check` and `cargo i18n check`.
+- In the window, 3,129 pass and one fails: `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`. This machine has only a software graphics driver, and a build from before the change fails that test the same way.
+- The hostile-input sweep over every command passes, all 12 parts.
+- Clippy on Rust 1.101, released 2026-12-24, flags nothing in the lines this adds.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
