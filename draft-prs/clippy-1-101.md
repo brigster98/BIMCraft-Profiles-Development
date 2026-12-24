@@ -21,7 +21,7 @@ Lines that open pull requests add themselves and 1.101 flags. Those are for each
 ## Tests
 
 - Clippy 1.101 passes on the whole workspace, `cargo fmt --check` and `cargo i18n check` too.
-- The test suites haven't been run here. They run in this pull request's checks.
+- The test suites pass in this pull request's checks.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
