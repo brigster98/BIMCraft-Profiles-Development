@@ -100,6 +100,8 @@ pub struct Drawing {
     pub align_lock: Option<AlignLock>,
     /// In a section or an elevation, what Align's reference is a line of, for a lock to follow: none of a pattern's own line.
     pub pattern_to: Option<bimcraft_core::model::Reference>,
+    /// The pattern whose own line is that reference.
+    pub pattern_from: Option<(Id, bimcraft_core::fills::lock::Place)>,
     /// The pattern Align laid last, and what it can be locked to: that line.
     pub pattern_offer: Option<(Id, bimcraft_core::model::Reference, (P2, P2))>,
     /// The Options Bar's Show Centre: new detail arcs and circles take a centre mark.
@@ -132,6 +134,7 @@ impl Default for Drawing {
             align_reference: None,
             align_lock: None,
             pattern_to: None,
+            pattern_from: None,
             pattern_offer: None,
             insulation: None,
             cloud: None,
@@ -679,6 +682,7 @@ impl BimApp {
         self.drawing.align_reference = None;
         self.drawing.align_lock = None;
         self.drawing.pattern_to = None;
+        self.drawing.pattern_from = None;
         self.drawing.pattern_offer = None;
     }
 

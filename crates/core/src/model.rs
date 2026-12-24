@@ -394,7 +394,7 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// 22 also: a view may say what of its annotation shows past its crop region (`annotation_crop` on a level, a plan view, a
 /// section, an elevation and a detail). An earlier build of 22 lists it as left out and draws the view's annotation as it did; a file
 /// without it draws as before and needs no step.
-/// 22 also: a wall may say how the patterns on its sides lie (`Wall::surface_patterns`), and a floor's, a toposolid's or a filled region's pattern may be locked to a line (`pattern_lock`), a ceiling's laid and locked as theirs. An earlier build of 22
+/// 22 also: a wall may say how the patterns on its sides lie (`Wall::surface_patterns`), and a floor's, a toposolid's or a filled region's pattern may be locked to a line (`pattern_lock`), a ceiling's laid and locked as theirs, and a roof say how those on its slopes lie (`Roof::surface_patterns`). An earlier build of 22
 /// would leave these out, the pattern staying where it lies; a file without one needs no step.
 pub const FORMAT: u32 = 25;
 /// How far past the model a level reaches without an extent of its own, mm.
@@ -3580,6 +3580,9 @@ pub struct Roof {
     /// Its gutters (Revit's Roof: Gutter): profile families hung off its fascias along its level eaves ([`crate::gutter`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gutters: Vec<crate::gutter::Gutter>,
+    /// How the patterns on its slopes lie, of those told ([`crate::fills::slope`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub surface_patterns: Vec<crate::fills::slope::SlopePattern>,
 }
 
 impl Element {
@@ -17457,6 +17460,7 @@ impl Model {
                 level_ok(r.level)?;
                 crate::fascia::check(self, r, &who)?;
                 crate::gutter::check(self, r, &who)?;
+                crate::fills::slope::check(r, &who)?;
                 coord(&format!("{who} overhang"), r.overhang)?;
                 coord(&format!("{who} offset"), r.offset)?;
                 match &r.extrusion {

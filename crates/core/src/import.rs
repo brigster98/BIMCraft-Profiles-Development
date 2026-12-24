@@ -3483,6 +3483,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                 let roof = Roof {
                     fascias: Vec::new(),
                     gutters: Vec::new(),
+                    surface_patterns: Vec::new(),
                     imported: None,
                     params: Default::default(),
                     sketch: Vec::new(),
@@ -3555,6 +3556,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                 let roof = Roof {
                     fascias: Vec::new(),
                     gutters: Vec::new(),
+                    surface_patterns: Vec::new(),
                     imported: None,
                     params: Default::default(),
                     sketch: Vec::new(),
