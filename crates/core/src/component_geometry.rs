@@ -517,7 +517,6 @@ impl DefaultShape {
     pub(crate) fn shared(&self) -> Arc<Vec<Piece>> {
         Arc::clone(&self.pieces)
     }
-}
 
     /// The box about its triangles, in its own axes.
     pub(crate) fn bounds(&self) -> Option<[[f64; 3]; 2]> {

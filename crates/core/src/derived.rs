@@ -784,6 +784,9 @@ pub struct Derived {
     /// Walls with their reveals cut out ([`Derived::grooved`]), by what went into the cut: shared by the model's copies, so a
     /// view drawn again, or an edit elsewhere, cuts no groove again.
     grooved: Arc<Mutex<KeptGrooved>>,
+    /// Stairs' meshes ([`crate::stairs::treads::shaped`]) by what they are made of, and how many bytes they are: shared by the
+    /// model's copies, so a section drawn again, a snap over a stair and another stair's edit make none again.
+    treads: Arc<Mutex<KeptTreads>>,
 }
 
 /// Wall solids with reveals cut out of them, or none where the cut fails.
@@ -808,10 +811,6 @@ struct KeptGrooved {
 /// The most triangles kept of grooved walls and their grooves with a model's copies (about 70 MB, a house's being a few); past that
 /// they are let go, all at once.
 const GROOVED_TRIANGLES: usize = 1_000_000;
-    /// Stairs' meshes ([`crate::stairs::treads::shaped`]) by what they are made of, and how many bytes they are: shared by the
-    /// model's copies, so a section drawn again, a snap over a stair and another stair's edit make none again.
-    treads: Arc<Mutex<KeptTreads>>,
-}
 
 /// Stairs' meshes kept ([`Derived::treads`]) by what they are made of, and how many bytes they are.
 #[derive(Default)]

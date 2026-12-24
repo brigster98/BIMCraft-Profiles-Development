@@ -433,6 +433,7 @@ impl Model {
             hardscape: None,
             pattern_origin: P2::default(),
             pattern_angle: 0.0,
+            pattern_lock: None,
             sketch: Vec::new(),
             shape: Default::default(),
             framing: None,

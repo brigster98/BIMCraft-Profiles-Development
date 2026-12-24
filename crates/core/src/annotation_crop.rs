@@ -150,7 +150,7 @@ fn point(m: &Model, plan: bool, e: &Element) -> Option<P2> {
         Element::Spot(sp) if plan => Some(sp.at),
         Element::Spot(sp) if !sp.slope => Some(P2(sp.at.0, m.spot_value(sp).unwrap_or(sp.at.1))),
         Element::Dimension(d) => Some(d.at),
-        Element::Tag(t) => m.anchor(t.host).map(|a| a + t.offset),
+        Element::Tag(t) => m.tag_head(t).map(|(_, head)| head),
         _ => None,
     }
 }

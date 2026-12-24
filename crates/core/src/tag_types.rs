@@ -523,7 +523,7 @@ impl TagType {
         if types.iter().all(Option::is_none) {
             types.clear();
         }
-        Words { text: lines.join("\n"), types }
+        Words { text: lines.join("\n"), types, ..Words::default() }
     }
 
     /// The names of the text types it letters in.
@@ -581,7 +581,7 @@ impl TagType {
         for mark in annotation::marks(family, values).ok()? {
             match &mark {
                 PaperMark::Line { pts, .. } => points.extend(pts),
-                PaperMark::Fill { rings, .. } => points.extend(rings.iter().flatten()),
+                PaperMark::Fill { shape, .. } => points.extend(shape.rings().flatten()),
                 PaperMark::Dot { centre, radius } => {
                     let way = |k: usize| crate::model::heading(k as f64 * 15.0);
                     points.extend((0..24).map(|k| *centre + way(k) * *radius));
@@ -723,7 +723,7 @@ pub fn fields(m: &Model, of: &str) -> Vec<(String, crate::schedule::Kind)> {
             }
         };
         for (name, p) in m.parameters.iter().filter(|(_, p)| p.categories.iter().any(|c| tagged(c))) {
-            add(name, crate::schedule::kind_of(p.kind));
+            add(name, crate::schedule::held(p.kind));
         }
         if CATEGORIES.iter().any(|c| crate::type_mark::unset(m, c, crate::type_mark::TYPE_MARK)) {
             add(crate::type_mark::TYPE_MARK, crate::schedule::Kind::Text);
@@ -979,7 +979,7 @@ impl Model {
             sides.sort_by(|a, b| at(*a, ty.gap).length().total_cmp(&at(*b, ty.gap).length()));
             let two = [at(sides[0], ty.gap), at(sides[1], ty.gap)];
             // Never so far that its words pass the wall's end and read as the next one's.
-            let room = 0.5 - self.tag_along(t, ty, &words, run.unit()) / run.length();
+            let room = 0.5 - self.words_along(t, ty, &words, run.unit()) / run.length();
             let slides = [0.25, -0.25, room.min(0.375), -room.min(0.375), 0.125, -0.125].into_iter().filter(|f: &f64| f.abs() <= room);
             slid = slides.flat_map(|f| two.map(|p| p + run * f)).collect();
         }
@@ -1004,7 +1004,7 @@ impl Model {
     }
 
     /// How far tag `t`'s words `words` reach either way from their middle along `way`, mm in the model.
-    fn tag_along(&self, t: &Tag, ty: &TagType, words: &Words, way: P2) -> f64 {
+    fn words_along(&self, t: &Tag, ty: &TagType, words: &Words, way: P2) -> f64 {
         let Some((view, scale, _)) = self.tag_surroundings(t) else { return 0.0 };
         let half = ty.size(self, words) * scale;
         let right = heading(crate::render::tag_turn(self, t, view) - view);

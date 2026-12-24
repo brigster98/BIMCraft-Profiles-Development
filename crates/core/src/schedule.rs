@@ -3519,7 +3519,7 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
             }
             last = Some(keys);
         }
-        let ids = groups.iter().map(|(_, ids)| ids.clone()).collect();
+        let ids: Vec<Vec<Id>> = groups.iter().map(|(_, ids)| ids.clone()).collect();
         let kinds: Vec<Option<Kind>> = fields.iter().map(|f| kind_of(&f.name)).collect();
         let rows: Vec<Vec<Value>> = groups
             .into_iter()
@@ -3573,7 +3573,7 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
     };
     // A revision's row picks its clouds.
     let ids: Vec<Vec<Id>> = if cat == crate::revisions::LIST {
-        let clouds = |id: &Id| m.revisions.iter().find(|r| r.id == *id).map_or_else(Vec::new, |r| m.clouds_of(r.guid, on));
+        let clouds = |id: &Id| m.revisions.iter().find(|r| r.id == *id).map_or_else(Vec::new, |r| m.clouds_of(r.guid, on.map(|i| m.guid(i))));
         ids.iter().map(|row: &Vec<Id>| row.iter().flat_map(clouds).collect()).collect()
     } else {
         ids
@@ -3586,7 +3586,7 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
         for &i in areas.iter().filter(|i| fields.get(**i).is_some_and(|f| f.total)) {
             if let Some(v) = totals.get_mut(i) {
                 let column = || rows.iter().filter_map(|r: &Vec<Value>| r.get(i));
-                *v = open_area(m, column()).unwrap_or_else(|| sum(column()));
+                *v = open_area(m, column()).unwrap_or_else(|| sum(column().cloned()));
             }
         }
     }
@@ -3683,7 +3683,7 @@ fn sum_known<'a>(m: &Model, values: impl Iterator<Item = &'a Value>) -> Value {
         return word;
     }
     let numbers: Vec<&Value> = values.into_iter().filter(|v| v.is_number()).collect();
-    if numbers.is_empty() { Value::Null } else { sum(numbers.into_iter()) }
+    if numbers.is_empty() { Value::Null } else { sum(numbers.into_iter().cloned()) }
 }
 
 /// The arithmetic mean of the numbers among `values`; null when there are none.

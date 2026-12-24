@@ -243,6 +243,7 @@ impl RevisionTable {
             text_type: self.text_type.clone(),
             valign: VAlign::Middle,
             wrap: None,
+            box_height: None,
             angle: 0.0,
         }
     }
