@@ -201,10 +201,10 @@ fn select_title_block_takes_what_was_added_and_comes_back() {
     lib.execute("save", &json!({"path": path})).unwrap();
     let mut h = app("");
     let ctx = h.ctx.clone();
+    h.state_mut().add_library_file(&ctx, path);
     h.state_mut().open_select_title_block(None);
     h.run();
     press(&mut h, "Starter Library…");
-    h.state_mut().add_library_file(&ctx, path);
     settle(&mut h);
     assert!(h.state().select_title_block.is_none());
     let d = h.state().starter_library.as_ref().unwrap();

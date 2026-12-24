@@ -373,13 +373,12 @@ fn an_entry_is_pictured_by_what_it_looks_like() {
     // A window stands on the canvas, clear round it, and is not blank.
     let own = starters::own(Language::English);
     let items = starters::list(&own, &Model::new("P"));
-    for (category, on) in [("window", starters::On::Canvas)] {
-        let i = items.iter().find(|i| i.category == category).unwrap();
-        let p = starters::picture(&own, i, 48).unwrap_or_else(|| panic!("{}", i.name));
-        let clear = p.rgba.chunks_exact(4).filter(|c| c[3] == 0).count();
-        assert!(p.on == on && clear > 48 && clear < 48 * 44, "{}: {clear}", i.name);
-        assert!(p.rgba.chunks_exact(4).any(|c| c[3] == 255 && c[..3] != [255; 3]), "{}", i.name);
-    }
+    let i = items.iter().find(|i| i.category == "window").unwrap();
+    let p = starters::picture(&own, i, 48).unwrap_or_else(|| panic!("{}", i.name));
+    let pixels = p.rgba.as_chunks::<4>().0;
+    let clear = pixels.iter().filter(|c| c[3] == 0).count();
+    assert!(p.on == starters::On::Canvas && clear > 48 && clear < 48 * 44, "{}: {clear}", i.name);
+    assert!(pixels.iter().any(|c| c[3] == 255 && c[..3] != [255; 3]), "{}", i.name);
 }
 
 #[test]

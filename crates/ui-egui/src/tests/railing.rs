@@ -128,21 +128,22 @@ fn edit_railing_shapes_a_rail_by_a_profile_family() {
     let other = if own == "Circle" { "Rectangle" } else { "Circle" };
     shapes(&mut h, own);
     // Under the starter fascias' and gutters' profiles, where the list has to be scrolled to it.
-    let shoe = |h: &mut Harness<BimApp>| {
-        h.get_all_by_label("Shoe : Std").last().expect("the profile's type").click_accesskit();
+    let take = |h: &mut Harness<BimApp>, shape: &str| {
+        h.get_all_by_label(shape).last().expect("the shape in the list").scroll_to_me();
         h.run();
+        press(h, shape);
     };
-    shoe(&mut h);
+    take(&mut h, "Shoe : Std");
     assert!(h.query_by_label("Width").is_none() && h.query_by_label("Diameter").is_none(), "the profile takes the shape's place");
     // The height is its origin's now, not its top's.
     assert!(h.query_by_label("Height of its origin").is_some() && h.query_by_label("Height of its top").is_none());
     // The other plain shape, and the profile again.
     shapes(&mut h, "Shoe : Std");
-    press(&mut h, other);
+    take(&mut h, other);
     assert_eq!(h.query_by_label("Diameter").is_some(), other == "Circle");
     assert!(h.query_by_label("Height of its top").is_some());
     shapes(&mut h, other);
-    shoe(&mut h);
+    take(&mut h, "Shoe : Std");
     press(&mut h, "OK");
     let t = h.state().session.model.types.railing.get("Railing - 1000mm").cloned().unwrap();
     let p = t.rails[0].profile.clone().expect("the rail's profile");

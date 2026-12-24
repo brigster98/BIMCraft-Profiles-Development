@@ -70,10 +70,7 @@ fn a_type_whose_tags_lie_along_what_they_name_goes_back_to_level() {
     h.state_mut().selection = vec![first];
     h.run();
     press(&mut h, "Edit Type");
-    h.get_by_label("Orientation of New Tags").click();
-    h.run();
-    h.get_by_label("Horizontal").click();
-    h.run();
+    choose(&mut h, "Orientation of New Tags", "Horizontal");
     press(&mut h, "OK");
     assert_eq!(h.state().session.model.tag_types["Along"].orientation, bimcraft_core::model::TagOrientation::Horizontal);
 }

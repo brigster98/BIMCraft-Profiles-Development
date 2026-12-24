@@ -37,8 +37,10 @@ fn place_view_fits_a_large_3d_view_above_the_sheet_title_block() {
 #[test]
 fn place_view_says_when_the_view_is_past_the_papers_edge() {
     let mut h = app_at(
-        r#"wall {"points": [[0,0],[20000,0],[20000,14000],[0,14000]], "closed": true}
-        sheet {"number": "A1", "name": "Plans", "size": "A3", "title_block": "none"}"#,
+        &format!(
+            "{}\nwall {{\"points\": [[0,0],[20000,0],[20000,14000],[0,14000]], \"closed\": true}}\nsheet {{\"number\": \"A1\", \"name\": \"Plans\", \"title_block\": \"Test Title Block: A3\"}}",
+            title_block_family()
+        ),
         0.05,
     );
     let page = ids(&h, "sheet")[0];
