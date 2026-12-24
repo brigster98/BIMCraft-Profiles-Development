@@ -32,7 +32,7 @@ No file format change. How it works is in `docs/areas/starter-library.md`, inclu
 - [x] `cargo fmt --check`, clippy and `cargo i18n check`
 - [x] The 8 new window tests
 - [x] The 18 new engine tests
-- [ ] The full test suite. Everything has passed except one long test, `hostile_params_never_panic_or_break_the_model`, which is still running. This stays a draft until it passes.
+- [x] The full test suite, with no failures. The window tests that touch the ribbon and Insert were rerun after the last commit, not the whole window suite.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
