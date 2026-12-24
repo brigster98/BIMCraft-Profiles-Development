@@ -189,10 +189,22 @@ fn a_search_counts_its_hits_by_category_and_a_click_on_one_keeps_it() {
 
 #[test]
 fn select_title_block_takes_what_was_added_and_comes_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut lib = Session::new();
+    lib.execute(
+        "family",
+        &json!({"name": "Our Sheet", "category": "title_block", "types": {"A3": {}}, "parameters": [
+            {"name": "Sheet Width", "kind": "length", "value": 420.0}, {"name": "Sheet Height", "kind": "length", "value": 297.0}]}),
+    )
+    .unwrap();
+    let path = dir.path().join("Our Library.bimc");
+    lib.execute("save", &json!({"path": path})).unwrap();
     let mut h = app("");
+    let ctx = h.ctx.clone();
     h.state_mut().open_select_title_block(None);
     h.run();
     press(&mut h, "Starter Library…");
+    h.state_mut().add_library_file(&ctx, path);
     settle(&mut h);
     assert!(h.state().select_title_block.is_none());
     let d = h.state().starter_library.as_ref().unwrap();
@@ -202,7 +214,7 @@ fn select_title_block_takes_what_was_added_and_comes_back() {
     press(&mut h, "Add to Project");
     assert!(h.state().starter_library.is_none());
     let picked = h.state().select_title_block.as_ref().unwrap().picked.clone().unwrap();
-    assert!(picked.starts_with(&format!("{name}: ")), "{picked}");
+    assert_eq!(picked, crate::select_title_block::Pick::TitleBlock(format!("{name}: A3")));
     press(&mut h, "OK");
     assert!(h.state().session.model.families.contains_key(&name));
 }

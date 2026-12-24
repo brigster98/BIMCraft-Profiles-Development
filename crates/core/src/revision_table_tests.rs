@@ -46,7 +46,6 @@ fn a_schedule_lists_the_projects_revisions_in_order_and_each_sheets_own() {
     );
     let filters = json!([{"field": "Issued To", "op": "has-value"}]);
     assert_eq!(rows(&mut s, json!({"category": "revision", "fields": ["Description"], "filters": filters})), json!([["b"]]));
-    assert!(refused(&mut s, "schedule", json!({"category": "walls", "sheet": "A1"})).contains("revisions"));
 }
 
 #[test]
@@ -63,9 +62,10 @@ fn a_revision_schedule_goes_on_every_sheet_once_and_is_as_tall_as_its_revisions(
     };
     assert_eq!(tall(&s, one), tall(&s, two), "two revisions each");
     assert!(tall(&s, none) < tall(&s, one), "none on A3");
-    // Any other schedule still goes on one.
+    // So does any other schedule.
     run(&mut s, "place", json!({"sheet": "A1", "view": "Wall Schedule"}));
-    assert!(refused(&mut s, "place", json!({"sheet": "A2", "view": "Wall Schedule"})).contains("one sheet"));
+    run(&mut s, "place", json!({"sheet": "A2", "view": "Wall Schedule"}));
+    assert!(refused(&mut s, "place", json!({"sheet": "A2", "view": "Wall Schedule"})).contains("A2 already"));
     // Saved and read, and each sheet draws.
     let m = read(&s.model);
     m.check().expect("sound");

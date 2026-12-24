@@ -818,7 +818,6 @@ fn the_keynote_tool_in_two_looks() {
 }
 
 #[test]
-#[test]
 fn tags_of_two_kinds_share_a_multi_category_type_by_the_type_selector() {
     let mut h = app(WALL);
     h.state_mut().run(

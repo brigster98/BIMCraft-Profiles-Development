@@ -349,9 +349,10 @@ fn bring_library(to: &mut Model, from: &Model, bring: bool, wanted: Option<&Want
         out.library.push(format!("{}: {}", e.kind.label(), name));
         copied.push((e.kind.clone(), name));
     }
-    // Toposolid types aren't entries of the library yet, so they come by name alone.
+    // Toposolid types aren't entries of the library yet, so they come by name alone, with a whole file: none is asked for by
+    // name.
     let toposolid = Kind::Type("toposolid".into());
-    for name in from.types.toposolid.keys() {
+    for name in from.types.toposolid.keys().filter(|_| wanted.is_none()) {
         if !to.types.toposolid.contains_key(name) && copy_definition(to, from, &toposolid, name, name) {
             out.library.push(format!("{}: {name}", toposolid.label()));
             copied.push((toposolid.clone(), name.clone()));
