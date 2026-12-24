@@ -27,7 +27,7 @@ Now the background goes with the drawing, so the words stay readable in their fi
 - The full desktop suite: 3,140 passed. One fails, a graphics card test that also fails on this machine without these changes.
 - The DWG tests pass (11), with a check that a DWG keeps its own drawing variables beside the one that hides mask frames.
 - The DXF files were read back and audited with ezdxf: no errors, and drawn beside the program's own picture they hide the same things.
-- **Still running:** the sweep of bad input over every command, in this PR's own checks. This stays a draft until they pass.
+- The sweep of bad input over every command passed in this PR's checks here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
