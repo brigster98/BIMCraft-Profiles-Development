@@ -23,9 +23,10 @@ Now the background goes with the drawing, so the words stay readable in their fi
 
 ## Tests
 
-- 99 engine tests of DXF, tags and fills passed, and 43 window tests of tags. Clippy is clean.
+- The full engine suite passed: 5,320 tests. Clippy is clean.
+- The full desktop suite: 3,140 passed. One fails, a graphics card test that also fails on this machine without these changes.
 - The DXF files were read back and audited with ezdxf: no errors, and drawn beside the program's own picture they hide the same things.
-- **Still running:** the full suites. This stays a draft until they pass.
+- **Still running:** the sweep of bad input over every command. This stays a draft until it passes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
