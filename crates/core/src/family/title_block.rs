@@ -177,6 +177,11 @@ pub const SHEET: &[&str] = &[
     msg!("Scale Override"),
     msg!("Sheet Index"),
     msg!("Sheet Count"),
+    msg!("Current Revision"),
+    msg!("Current Revision Date"),
+    msg!("Current Revision Description"),
+    msg!("Current Revision Issued To"),
+    msg!("Current Revision Issued By"),
 ];
 
 /// The project's information every title block reads without having it: the project's name and each field of
@@ -231,6 +236,13 @@ pub fn built_in_values(m: &Model, sheet: crate::ids::Guid) -> BTreeMap<String, S
     let index = numbers.iter().position(|n| *n == sh.number).map_or(0, |i| i + 1);
     out.insert(msg!("Sheet Index").into(), format!("{index:02}"));
     out.insert(msg!("Sheet Count").into(), format!("{:02}", numbers.len()));
+    let latest = m.revisions_on(sheet).last().and_then(|i| m.revisions.get(*i));
+    let said = |f: &dyn Fn(&crate::revisions::Revision) -> String| latest.map(f).unwrap_or_default();
+    out.insert(msg!("Current Revision").into(), said(&|r| m.revision_number(r.guid, sheet).unwrap_or_default()));
+    out.insert(msg!("Current Revision Date").into(), said(&|r| r.date.clone()));
+    out.insert(msg!("Current Revision Description").into(), said(&|r| r.description.clone()));
+    out.insert(msg!("Current Revision Issued To").into(), said(&|r| r.issued_to.clone()));
+    out.insert(msg!("Current Revision Issued By").into(), said(&|r| r.issued_by.clone()));
     out.insert(PROJECT_NAME.into(), m.name.clone());
     let info = m.project_info().map(|(_, i)| i);
     for (key, name) in crate::project_info::FIELDS {
@@ -253,6 +265,7 @@ pub fn values_on(m: &Model, a: &crate::model::Annotation, f: &Family) -> Result<
     for (name, v) in built_in_values(m, a.view) {
         values.insert(name, Val::Text(v));
     }
+    super::revision_table::tell(m, a.view, f, &mut values);
     let info = m.project_info().map(|(_, i)| i);
     for (name, pp) in m.parameters.iter() {
         let is = |c: &str| pp.categories.iter().any(|x| x == c);

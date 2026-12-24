@@ -248,6 +248,7 @@ impl Model {
             view_templates,
             tag_types,
             tag_defaults,
+            revisions,
             schedule_styles,
             phase_overrides,
             option_sets,
@@ -286,6 +287,9 @@ impl Model {
             images: _,
             pdfs: _,
             clouds: _,
+            revision_numberings: _,
+            cloud_arc: _,
+            revisions_by_sheet: _,
             cads: _,
             dictionaries: _,
             parameter_map: _,
@@ -380,7 +384,9 @@ impl Model {
         w.plain(Kind::TagType, tag_types, |x, f| {
             x.parts.iter_mut().for_each(|p| f(&Kind::Parameter, &mut p.parameter));
             x.parts.iter_mut().filter_map(|p| p.text_type.as_mut()).chain(x.text_type.as_mut()).for_each(|n| f(&Kind::TextType, n));
+            x.family.iter_mut().for_each(|h| f(&Kind::Family, &mut h.family));
         });
+        w.project("revisions", |f| revisions.iter_mut().filter_map(|r| r.numbering.as_mut()).for_each(|n| f(&Kind::RevisionNumbering, n)));
         w.project("tag types", |f| tag_defaults.values_mut().for_each(|n| f(&Kind::TagType, n)));
         w.plain(Kind::PublishSet, publish_sets, |x, f| {
             let entries = x.folders.iter_mut().flat_map(|x| &mut x.entries);

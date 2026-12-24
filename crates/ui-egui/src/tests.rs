@@ -5306,7 +5306,7 @@ fn every_schedule_category_starts_with_a_capital_in_every_interface_language() {
 #[test]
 fn the_core_category_list_keeps_the_models_order_and_keys() {
     let categories = bimcraft_core::schedule::categories();
-    assert_eq!(categories.len(), 46, "with Areas, Downspouts, Fascias, Gutters, Soffits and Wall Sweeps");
+    assert_eq!(categories.len(), 47, "with Areas, Downspouts, Fascias, Gutters, Revisions, Soffits and Wall Sweeps");
     assert!(categories.contains(&"wallsweep"));
     assert_eq!(categories.first().copied(), Some("area"));
     assert_eq!(&categories[..5], ["area", "propertyline", "room", "door", "window"]);
@@ -7930,6 +7930,7 @@ mod rebar_detail;
 mod reinforce;
 mod renovation;
 mod repeat;
+mod revisions;
 mod revit;
 mod ribbon_fit;
 mod rooms;

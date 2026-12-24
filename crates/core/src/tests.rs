@@ -7693,7 +7693,8 @@ fn a_file_of_the_family_editors_unreleased_formats_past_this_one_up_to_32_is_ref
     // toposurfaces, exterior floors, a view's stormwater flow, planting and plant databases are 22's.
     // 25 is areas: area sets, types, lines, areas and area plans, and a schedule's group totals.
     // 26 is a schedule's formula units and the numbers it calculates with.
-    assert_eq!(FORMAT, 26);
+    // 27 is the project's list of revisions.
+    assert_eq!(FORMAT, 27);
     let mut s = Session::new();
     house(&mut s);
     let v = serde_json::to_value(&*s.model).unwrap();

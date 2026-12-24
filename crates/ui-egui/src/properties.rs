@@ -81,6 +81,10 @@ enum Kind {
     /// A length, or nothing, which its hint names when blank (a plan's top at the level above, a
     /// view with no far clip): typed, or cleared.
     Limit(&'static str),
+    /// A revision cloud's arcs: a length, or blank for the project's length on paper.
+    CloudArc,
+    /// The revision a cloud is of, one of the project's list.
+    OfRevision,
     /// Whether a view is cropped: on crops it to what it shows (`crop`), off uncrops it.
     Crop,
     /// A plan's view range: Edit… opens the View Range dialog.
@@ -484,8 +488,13 @@ fn rows(category: &str) -> &'static [Row] {
             ("Dimensions", "length", "Length", LengthShown),
             ("Graphics", "centre_mark", msg!("Center Mark Visible"), Flag),
             ("Dimensions", "insulation", msg!("Insulation Width"), LengthIf),
-            ("Dimensions", "cloud", msg!("Arc Length"), LengthIf),
-            ("Identity Data", "revision", msg!("Revision"), Text),
+            ("Other", "shape", "Shape", Shown),
+        ],
+        "revisioncloud" => &[
+            ("Identity Data", "revision", msg!("Revision"), OfRevision),
+            ("Graphics", "style", "Line Style", LineStyle),
+            ("Dimensions", "cloud", msg!("Arc Length"), CloudArc),
+            ("Dimensions", "length", "Length", LengthShown),
             ("Other", "shape", "Shape", Shown),
         ],
         "region" => &[
@@ -1043,6 +1052,7 @@ fn icon(category: &str) -> Icon {
         "railing" => Icon::Railing,
         "text" => Icon::Text,
         "line" => Icon::Line,
+        "revisioncloud" => Icon::RevisionCloud,
         "region" => Icon::FilledRegion,
         "spot" => Icon::Spot,
         "spotcoordinate" => Icon::SpotCoordinate,
@@ -1420,7 +1430,7 @@ fn shown(kind: Kind, v: &Value, f: &Format) -> String {
             }
             _ => String::new(),
         },
-        Length | LengthIf | Height | Limit(_) | Point => each(&length),
+        Length | LengthIf | Height | Limit(_) | CloudArc | Point => each(&length),
         Paper => each(&|x| paper_text(f.units, x)),
         LengthShown => each(&read_length),
         MetresShown => each(&|x| read_length(x * 1000.0)),
@@ -1486,6 +1496,8 @@ fn parse(kind: Kind, s: &str, units: Units) -> Result<Value, String> {
         Length | LengthIf | Height => length(s).map(|x| json!(x)),
         Paper => paper_parsed(s, units).map(|x| json!(x)).ok_or_else(|| tf("`{}` is not a length", &[s.trim()])),
         Limit(_) if s.trim().is_empty() => Ok(Value::Null),
+        CloudArc if s.trim().is_empty() => Ok(json!(bimcraft_core::revisions::PAPER)),
+        CloudArc => length(s).map(|x| json!(x)),
         Limit(_) => length(s).map(|x| json!(x)),
         NumberOr(_) if s.trim().is_empty() => Ok(Value::Null),
         NumberOr(_) => parse(Number, s, units),
@@ -1661,13 +1673,14 @@ impl crate::textformat::FormatSink for TitleFormatSink<'_> {
         self.ui.end_row();
     }
 
-    fn number(&mut self, field: &bimcraft_core::text::TextTypeField, value: &mut f64) {
+    fn number(&mut self, field: &bimcraft_core::text::TextTypeField, value: &mut f64, units: Units) {
         let label = field.label;
-        let current = format!("{value}");
+        let current = if field.mm { units.paper(*value) } else { format!("{value}") };
         let id = self.ui.make_persistent_id(("title-format-number", label));
-        if let Some(typed) = palette_format_field(self.ui, label, &current, id, if field.mm { "mm" } else { "" }) {
-            match typed.trim().parse::<f64>() {
-                Ok(v) if v.is_finite() && v >= field.min && v <= field.max => {
+        if let Some(typed) = palette_format_field(self.ui, label, &current, id, "") {
+            let read = if field.mm { units.parse_paper(&typed) } else { typed.trim().parse::<f64>().ok() };
+            match read {
+                Some(v) if v.is_finite() && v >= field.min && v <= field.max => {
                     *value = v;
                     self.changed = true;
                 }
@@ -4441,6 +4454,12 @@ impl BimApp {
                                 }
                             });
                         }
+                        OfRevision => {
+                            let now = val.as_str().and_then(Guid::parse);
+                            if let Some(to) = crate::revisions::combo(ui, (id, key), name.id, model, now) {
+                                change = Some((key, Ok(to)));
+                            }
+                        }
                         LineStyle => {
                             let options: Vec<String> = model.line_styles.keys().cloned().collect();
                             if let Some(s) = style_combo(ui, (id, key), name.id, val.as_str().unwrap_or_default(), &options, model) {
@@ -4558,10 +4577,12 @@ impl BimApp {
                             }
                         }
                         Text | Number | Angle | Slope | Length | LengthIf | Point | PaperPoint | Paper | Outline | Height | Limit(_)
-                        | NumberOr(_) => {
+                        | NumberOr(_) | CloudArc => {
                             // Blank across a selection may be values that differ, not nothing.
+                            let paper_arc = crate::revisions::paper_arc(model);
                             let hint = match kind {
                                 Limit(hint) | NumberOr(hint) if ids.len() == 1 => t(hint),
+                                CloudArc if ids.len() == 1 => paper_arc.as_str(),
                                 _ => "",
                             };
                             if let Some(typed) = self.field(ui, id, key, shown(kind, val, &f), name.id, hint) {
@@ -5786,7 +5807,7 @@ impl BimApp {
             ui.add_enabled_ui(!locked, |ui| {
                 grid(ui, ("viewport-title-format", first_id), |ui| {
                     let mut sink = TitleFormatSink { ui, changed: false, error: None };
-                    crate::textformat::text_format_controls(&mut sink, &mut edited, &fonts, &mut find);
+                    crate::textformat::text_format_controls(&mut sink, &mut edited, &fonts, &mut find, model.units);
                     changed_format = sink.changed;
                     format_error = sink.error;
                 });
