@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft. Depends on #1091 (the 3D view's light).** The diff here includes its commits until it merges. The graphics card's half is in, and the suites have run on it.
+**Depends on #1091 (the 3D view's light).** The diff here includes its commits until it merges.
 
 ## In short
 
@@ -8,7 +8,7 @@ A 3D view can be lit by a fixed light or the sun (#1091), but nothing casts a sh
 
 With this PR, Graphic Display Options has a Cast Shadows tick. What stands between the view's light and a face darkens it, in Shaded and in Hidden Line, in the window, in a picture and on a sheet. Each view keeps its own tick, light, date and time.
 
-This is a draft on top of #1091. The processor's painter and the graphics card's draw the same shadows from one kept map, so turning the view costs nothing extra and an edit redraws only the part of the map it touched.
+The processor's painter and the graphics card's draw the same shadows from one kept map, so turning the view costs nothing extra and an edit redraws only the part of the map it touched.
 
 ![The sample house in a yard, the sun on 21 June at 16:00: its shadow and a garden wall's on the ground](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/3d-shadows/2-sun-shadows-16h.png?v=2)
 
