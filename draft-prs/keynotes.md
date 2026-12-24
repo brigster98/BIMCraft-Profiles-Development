@@ -1,6 +1,14 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft. Depends on #1085 (joined windows) and #1059 (schedules).** The diff here includes the commits under it until they merge.
+**Draft, being rebuilt on dansity's keynote list from #1078.** This PR has a keynote list of its own today. That list is going away. What will be left is what #1078 doesn't have, connected to its list:
+
+- a Keynote tool that places notes in a view,
+- tags that read the number of a wall layer or a material,
+- adding and editing notes inside BIMCraft, beside loading them from a file.
+
+The legend stays #1078's. dansity's commits will come in under dansity's name, with the rest of their schedule work.
+
+Until the new commits are here, the code and the text below still describe the first version. It depends on #1085 (joined windows) and #1059 (schedules), and the diff includes their commits until they merge.
 
 ## In short
 
