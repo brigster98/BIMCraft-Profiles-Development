@@ -65,6 +65,13 @@ impl WallReveal {
         WallReveal::of(&WallSweep::named(profile, type_name))
     }
 
+    /// Whether this and `o`, both of one wall, are the same groove in the same place.
+    pub fn same_place(&self, o: &WallReveal) -> bool {
+        let apart = if self.vertical { self.along - o.along } else { self.height - o.height };
+        let alike = self.face == o.face && self.vertical == o.vertical && self.profile == o.profile && self.type_name == o.type_name;
+        alike && apart.abs() <= TOL
+    }
+
     /// The sweep that runs where it does, whose path and checks it takes.
     pub fn as_sweep(&self) -> WallSweep {
         WallSweep {
@@ -363,11 +370,7 @@ pub(crate) fn meshes(m: &Model, id: Id, index: Option<&Index>) -> Vec<Vec<Tri>> 
 /// Why wall `id` can't take reveal `s` were it added, if it can't: what lets a tool cut the others of several walls.
 pub fn refusal(m: &Model, id: Id, s: &WallReveal) -> Option<String> {
     let w = m.wall(id)?;
-    let at = |r: &WallReveal| if s.vertical { r.along - s.along } else { r.height - s.height };
-    if w.reveals
-        .iter()
-        .any(|r| r.face == s.face && r.vertical == s.vertical && r.profile == s.profile && r.type_name == s.type_name && at(r).abs() <= TOL)
-    {
+    if w.reveals.iter().any(|r| r.same_place(s)) {
         return Some("it has that reveal there".into());
     }
     cutter(m, id, w, s, None).err()
@@ -387,6 +390,16 @@ pub fn step(m: &Model, reach: f64) -> f64 {
         _ => 8.0,
     };
     25.4 / part
+}
+
+/// The horizontal reveal nearest `z` in the model, within `reach` mm of it, on a wall `shown` other than `id`: its wall and its
+/// height in the model. What a tool snaps to, so a groove lines up with the next wall's.
+pub fn level_with(m: &Model, id: Id, z: f64, reach: f64, shown: &dyn Fn(Id) -> bool) -> Option<(Id, f64)> {
+    let lookup = m.lookup();
+    let near = lookup.walls_between(z - reach, z + reach).into_iter().filter(|o| *o != id);
+    let grooved = near.filter_map(|o| m.wall(o).filter(|w| !w.reveals.is_empty() && shown(o)).map(|w| (o, w)));
+    let heights = grooved.flat_map(|(o, w)| w.reveals.iter().filter(|r| !r.vertical).map(move |r| (o, m.base_z(w) + r.height)));
+    heights.filter(|(_, h)| (h - z).abs() <= reach).min_by(|(_, a), (_, b)| (a - z).abs().total_cmp(&(b - z).abs()))
 }
 
 /// The reveals not cut, each in a sentence: a wall made thinner, lower or shorter than its reveal needs, and a wall whose

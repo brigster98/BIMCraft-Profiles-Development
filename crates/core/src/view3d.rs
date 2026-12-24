@@ -832,6 +832,16 @@ fn plan(face: &[P3]) -> Vec<P2> {
 }
 
 impl Solid {
+    /// About how many triangles' room it takes kept, as [`crate::derived::Derived::grooved`] counts them.
+    pub(crate) fn kept_size(&self) -> usize {
+        match self {
+            Solid::Mesh { tris, .. } => tris.len(),
+            Solid::Prism { ring: points, .. } => points.len(),
+            Solid::Slab { face, .. } => face.len(),
+            Solid::Box { .. } => 1,
+        }
+    }
+
     pub(crate) fn owner(&self) -> Id {
         match self {
             Solid::Box { owner, .. } | Solid::Slab { owner, .. } | Solid::Prism { owner, .. } | Solid::Mesh { owner, .. } => *owner,
@@ -1848,7 +1858,12 @@ fn wall_solids(m: &Model, id: Id, index: Option<&walls::Index>) -> Vec<Solid> {
 /// Wall solids `body` with wall `id`'s reveals cut out of them; none where it has none that can be cut, or the cut fails.
 fn grooved(m: &Model, id: Id, body: &[Solid], index: Option<&walls::Index>) -> Option<Vec<Solid>> {
     let grooves = walls::sweeps::reveals::meshes(m, id, index);
-    if grooves.is_empty() { None } else { cut_by_voids(m, id, WALL, body.to_vec(), &grooves) }
+    if grooves.is_empty() {
+        return None;
+    }
+    let straight = m.wall(id).is_some_and(|w| w.arc == 0.0);
+    let cut = |grooves: &[Vec<[P3; 3]>]| cut_by_voids(m, id, WALL, body.to_vec(), grooves);
+    m.derived.grooved(id, straight, body, grooves, cut).as_ref().clone()
 }
 
 /// Whether cutting wall `id`'s reveals fails, so that it is drawn without them ([`wall_solids`]).
@@ -2509,6 +2524,9 @@ pub(crate) fn meets(m: &Model, a: Id, b: Id, index: Option<&walls::Index>) -> bo
 /// Cut the solids each void reaches into meshes, keeping the others as they are. None if cutting exceeds the face budget.
 /// A long edge can meet several shorter edges after a cut. Keep straight walls numbered by plane so those splits draw no lines;
 /// a curved wall's strips, each cut by itself, keep which of its faces, or of a void's curved surfaces, each triangle is on.
+///
+/// [`crate::derived::Derived::grooved`] keeps its answers for a wall by `solids`, `voids` and whether the wall is straight: whatever
+/// else it comes to read of the model goes into what that compares.
 fn cut_by_voids(m: &Model, owner: Id, color: Rgb, solids: Vec<Solid>, voids: &[Vec<[P3; 3]>]) -> Option<Vec<Solid>> {
     let shared = m.wall(owner).is_some_and(|w| w.arc == 0.0);
     let boxes: Vec<(P3, P3)> = voids.iter().map(|v| tri_box(v)).collect();

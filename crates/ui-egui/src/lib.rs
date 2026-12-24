@@ -4720,11 +4720,19 @@ impl BimApp {
         Some(self.paint_material.clone()).filter(|n| m.materials.contains_key(n)).or_else(|| m.materials.keys().next().cloned())
     }
 
+    /// Wall: Reveal's note that this view isn't one it places in goes once another view or tool is taken up.
+    fn forget_reveal_elsewhere(&mut self) {
+        if self.status.text == t(orbit::reveals::REVEAL_ELSEWHERE) {
+            self.status = Status::default();
+        }
+    }
+
     pub(crate) fn set_tool(&mut self, mut tool: Tool) {
         self.project_tab.clear();
         if self.status.text == t(SOFFIT_IN_PLAN) {
             self.status = Status::default();
         }
+        self.forget_reveal_elsewhere();
         if tool == Tool::NorthArrow && self.plan_key().is_none() {
             self.status = Status { text: t("Open a plan to place a north arrow").into(), error: true, folders: Vec::new() };
             return;
@@ -4921,6 +4929,9 @@ impl BimApp {
         }
         if self.tool == Tool::Soffit && self.sketch.is_none() {
             self.status = Status { text: t(SOFFIT_IN_PLAN).into(), error: true, folders: Vec::new() };
+        }
+        if self.tool == Tool::WallReveal && !matches!(self.sheet, Sheet::View3D | Sheet::Section(_)) {
+            self.status = Status { text: t(orbit::reveals::REVEAL_ELSEWHERE).into(), error: true, folders: Vec::new() };
         }
         // In the 3D view the tools that sketch an outline sketch it on the work plane at once.
         if self.sheet == Sheet::View3D
@@ -5800,6 +5811,9 @@ impl BimApp {
 
     /// Open a view in a tab, or bring its tab forward.
     pub(crate) fn open_sheet(&mut self, sheet: Sheet) {
+        if matches!(sheet, Sheet::View3D | Sheet::Section(_)) {
+            self.forget_reveal_elsewhere();
+        }
         if sheet != self.sheet {
             self.project_tab.clear();
         }
@@ -5873,7 +5887,10 @@ impl BimApp {
         let works = match sheet {
             Sheet::Plan(_) | Sheet::Ceiling(_) => true,
             Sheet::Section(_) => {
-                matches!(self.tool, Tool::Text | Tool::Spot | Tool::Demolish | Tool::CurtainGrid { .. } | Tool::CurtainSegment { .. })
+                matches!(
+                    self.tool,
+                    Tool::Text | Tool::Spot | Tool::Demolish | Tool::CurtainGrid { .. } | Tool::CurtainSegment { .. } | Tool::WallReveal
+                )
             }
             Sheet::View3D => matches!(
                 self.tool,
@@ -5882,6 +5899,7 @@ impl BimApp {
                     | Tool::Unpaint
                     | Tool::CurtainGrid { .. }
                     | Tool::CurtainSegment { .. }
+                    | Tool::WallReveal
                     | Tool::Door
                     | Tool::Window
                     | Tool::Move(_)
@@ -5906,6 +5924,13 @@ impl BimApp {
                 *start = None
             }
             Tool::Grade(_, start) => *start = None,
+            // What it aimed at was the other view's; the run's height goes on.
+            Tool::WallReveal => {
+                self.reveal.aim = None;
+                if matches!(sheet, Sheet::Plan(_) | Sheet::Ceiling(_)) {
+                    self.status = Status { text: t(orbit::reveals::REVEAL_ELSEWHERE).into(), error: true, folders: Vec::new() };
+                }
+            }
             Tool::InterpolatePoint(_, picked) => picked.clear(),
             Tool::Stair(pts)
             | Tool::Ramp(pts)

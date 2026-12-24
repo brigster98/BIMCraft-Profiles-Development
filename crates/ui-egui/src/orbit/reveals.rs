@@ -11,6 +11,9 @@ use bimcraft_core::walls::{self, Axis};
 use egui::ComboBox;
 use serde_json::Value;
 
+/// Said in a view the tool can't place in, at the start of it and at each click.
+pub(crate) const REVEAL_ELSEWHERE: &str = msg!("Wall: Reveal places in a 3D view, a section or an elevation: open one and click a wall.");
+
 /// The reveal a click would cut: what `wall_reveal` would be given, the walls it names, its strip on each, and its origin's
 /// height in the model (none for a vertical one).
 pub(crate) struct RevealAim {
@@ -19,6 +22,10 @@ pub(crate) struct RevealAim {
     z: Option<f64>,
     /// Of the walls selected, how many can't take it, the first of them and why.
     left: Option<(usize, Id, String)>,
+    /// The wall under the pointer and why it can't take it, if it can't.
+    why: Option<(Id, String)>,
+    /// The wall whose groove it lines up with, where that is what set its height.
+    level: Option<Id>,
     /// Where the pointer is on the face, and the height (or the distance along the wall) shown there.
     at: P3,
     label: String,
@@ -33,9 +40,10 @@ pub(crate) struct RevealUi {
     /// The height typed in the Options Bar, as typed and in mm over each wall's base; none, the cursor's.
     height_text: String,
     height: Option<f64>,
-    /// The height in the model of the last one placed, which the next ones keep until Restart, so their corners meet.
+    /// The height in the model of the last one placed, which the next ones keep until Restart, so their corners meet; on a wall
+    /// that has that groove already the next is at the cursor's.
     lock: Option<f64>,
-    aim: Option<RevealAim>,
+    pub(crate) aim: Option<RevealAim>,
     /// The reveal selected: its wall (the selection) and its index in the wall's reveals.
     pub(crate) sel: Option<(Id, usize)>,
     /// The one under the pointer in Modify, and the one Tab went on from, to its wall.
@@ -106,14 +114,23 @@ impl BimApp {
         self.reveal.aim = hit.and_then(|(h, _, reach)| {
             let w = base.wall(h.id)?;
             let exterior = Axis::of(w).project(P2(h.at[0], h.at[1])).1 >= walls::centre(base, w);
-            self.reveal_aim_on(base, h.id, h.at, exterior, reach)
+            let look = self.orbit.look(base);
+            self.reveal_aim_on(base, h.id, h.at, exterior, reach, &|w| look.shows(w))
         });
     }
 
-    /// The tool in a section or an elevation: the face the ray from `a` through `b` meets first, a snap's pixels `reach` mm.
-    pub(crate) fn reveal_hover_ray(&mut self, base: &Model, ray: Option<(P3, P3)>, reach: f64, shown: &dyn Fn(Id) -> bool) {
-        let hit = ray.and_then(|(a, b)| sweeps::wall_on_ray(base, a, b, shown));
-        self.reveal.aim = hit.and_then(|(id, at, exterior)| self.reveal_aim_on(base, id, at, exterior, reach));
+    /// The tool in a section or an elevation: the face the ray from `a` through `b` meets first of the walls
+    /// `under` the cursor, a snap's pixels `reach` mm, in a view that draws the walls `shown`.
+    pub(crate) fn reveal_hover_ray(
+        &mut self,
+        base: &Model,
+        ray: Option<(P3, P3)>,
+        reach: f64,
+        under: &dyn Fn(Id) -> bool,
+        shown: &dyn Fn(Id) -> bool,
+    ) {
+        let hit = ray.and_then(|(a, b)| sweeps::wall_on_ray(base, a, b, under));
+        self.reveal.aim = hit.and_then(|(id, at, exterior)| self.reveal_aim_on(base, id, at, exterior, reach, shown));
     }
 
     /// Modify in a section or an elevation, the pointer on wall `hovered`: the reveal the ray from `a` through `b` meets on it,
@@ -127,8 +144,9 @@ impl BimApp {
         self.reveal.light(hovered, true)
     }
 
-    /// What a click at `at` on wall `id`'s exterior or interior face would cut, where a snap's pixels are `reach` mm.
-    fn reveal_aim_on(&self, base: &Model, id: Id, at: P3, exterior: bool, reach: f64) -> Option<RevealAim> {
+    /// What a click at `at` on wall `id`'s exterior or interior face would cut, where a snap's pixels are `reach` mm and the
+    /// view draws the walls `shown`.
+    fn reveal_aim_on(&self, base: &Model, id: Id, at: P3, exterior: bool, reach: f64, shown: &dyn Fn(Id) -> bool) -> Option<RevealAim> {
         let w = base.wall(id)?;
         if w.slant != 0.0 || bimcraft_core::curtain::pattern(base, w).is_some() {
             return None;
@@ -140,14 +158,33 @@ impl BimApp {
         let along = round(axis.project(P2(at[0], at[1])).0).clamp(0.0, axis.length());
         let base_z = base.base_z(w);
         let vertical = self.reveal.vertical;
-        let height = self.reveal.height.unwrap_or_else(|| self.reveal.lock.map_or_else(|| round(at[2] - base_z), |z| z - base_z));
-        let reveal = WallReveal {
+        let groove = |height: f64| WallReveal {
             face: if exterior { SweepFace::Exterior } else { SweepFace::Interior },
             height: if vertical { 0.0 } else { height },
             vertical,
             along: if vertical { along } else { 0.0 },
             ..WallReveal::named(&profile, &type_name)
         };
+        // The cursor's height: on this very groove, where a click would cut one beside it by a hair, the groove's own; near
+        // another wall's that this one can take, that one's.
+        let cursor = || {
+            let near = reach * f64::from(crate::canvas::PICK) / crate::canvas::SNAP;
+            let on = reveals::which(base, id, at, near).and_then(|i| w.reveals.get(i)).filter(|o| o.same_place(&groove(o.height)));
+            if let Some(o) = on {
+                return (o.height, None);
+            }
+            let level = reveals::level_with(base, id, at[2], reach, shown).map(|(o, z)| (z - base_z, Some(o)));
+            level.filter(|(h, _)| reveals::refusal(base, id, &groove(*h)).is_none()).unwrap_or_else(|| (round(at[2] - base_z), None))
+        };
+        // The run goes on at the last one's height, till this wall has a groove there.
+        let there = |z: &f64| w.reveals.iter().any(|o| !o.vertical && o.face == groove(*z).face && (o.height - z).abs() <= TOL);
+        let last = self.reveal.lock.map(|z| z - base_z).filter(|z| !there(z));
+        let (height, level) = match self.reveal.height.or(last) {
+            _ if vertical => (0.0, None),
+            Some(held) => (held, None),
+            None => cursor(),
+        };
+        let reveal = groove(height);
         // With this wall one of several selected, every one of them that can take it. This one stays, so that a click on it says
         // why it can't.
         let (mut on, mut left) = (vec![id], None);
@@ -173,10 +210,11 @@ impl BimApp {
         } else {
             params["height"] = json!(height);
         }
-        let cut = reveals::reach_of(base, &profile, &type_name).filter(|_| reveals::refusal(base, id, &reveal).is_none());
+        let why = reveals::refusal(base, id, &reveal);
+        let cut = reveals::reach_of(base, &profile, &type_name).filter(|_| why.is_none());
         let strip = cut.map_or_else(Vec::new, |r| on.iter().flat_map(|o| reveals::strip(base, *o, &reveal, r)).collect());
         let label = base.with_unit(if vertical { along } else { height });
-        Some(RevealAim { params, strip, z: (!vertical).then_some(base_z + height), left, at, label })
+        Some(RevealAim { params, strip, z: (!vertical).then_some(base_z + height), left, why: why.map(|why| (id, why)), level, at, label })
     }
 
     /// The strip a click would cut, or the one under the pointer and the one selected, over the picture.
@@ -189,7 +227,11 @@ impl BimApp {
             // Where a click can't cut, the height still says which one was held or typed.
             if at.is_finite() {
                 let ink = if aim.strip.is_empty() { pal.muted } else { pal.text };
-                let text = p.layout_no_wrap(aim.label.clone(), egui::FontId::proportional(12.0), ink);
+                let label = match aim.level {
+                    Some(wall) => tf("{} · level with Wall {}", &[&aim.label, &wall.to_string()]),
+                    None => aim.label.clone(),
+                };
+                let text = p.layout_no_wrap(label, egui::FontId::proportional(12.0), ink);
                 let place = egui::Rect::from_min_size(at + egui::vec2(18.0, 14.0), text.size()).expand2(egui::vec2(5.0, 3.0));
                 p.rect_filled(place, 4.0, pal.panel);
                 p.galley(place.min + egui::vec2(5.0, 3.0), text, ink);
@@ -213,6 +255,11 @@ impl BimApp {
             self.set_tool(Tool::Modify);
             return;
         };
+        if let Some((wall, why)) = aim.why {
+            let text = tf("Wall {} can't take the groove there: {}", &[&wall.to_string(), &why]);
+            self.status = Status { text, error: true, folders: Vec::new() };
+            return;
+        }
         let before = self.session.history().len();
         let cut = aim.params["walls"].as_array().map_or(0, Vec::len);
         self.run("wall_reveal", aim.params);
@@ -232,18 +279,24 @@ impl BimApp {
         self.reveal.sel = self.reveal.under.filter(|(id, _)| free && picked == [*id] && self.selection == [*id]);
     }
 
-    /// Wall: Reveal's Options Bar: its profile and type, the starter groove first, and the height.
-    pub(crate) fn reveal_options(&mut self, ui: &mut Ui) {
-        let model = Arc::clone(&self.session.model);
-        let (f, ty, _) = reveals::starter(&model);
+    /// The profiles and types Wall: Reveal offers, the starter groove first.
+    fn reveal_choices(model: &Model) -> Vec<(String, String)> {
+        let (f, ty, _) = reveals::starter(model);
         let mut all = vec![(f, ty.to_string())];
-        for (f, types) in sweeps::profiles(&model) {
+        for (f, types) in sweeps::profiles(model) {
             for ty in types {
                 if !all.contains(&(f.clone(), ty.clone())) {
                     all.push((f.clone(), ty));
                 }
             }
         }
+        all
+    }
+
+    /// Wall: Reveal's Options Bar: its profile and type, the starter groove first, and the height.
+    pub(crate) fn reveal_options(&mut self, ui: &mut Ui) {
+        let model = Arc::clone(&self.session.model);
+        let all = Self::reveal_choices(&model);
         let now = self.reveal_profile();
         let label = |(f, ty): &(String, String)| format!("{f} : {ty}");
         let l = ui.label(t("Profile:"));
@@ -261,10 +314,13 @@ impl BimApp {
             return;
         }
         ui.separator();
-        let l = ui.label(t("Height:"));
+        let l = ui.add(egui::Label::new(t("Height:")).selectable(false).sense(egui::Sense::click()));
         let hint = if self.reveal.lock.is_some() { t("As the last") } else { t("At cursor") };
         let edit = egui::TextEdit::singleline(&mut self.reveal.height_text).desired_width(80.0).hint_text(hint);
         let r = ui.add(edit).labelled_by(l.id);
+        if l.clicked() {
+            r.request_focus();
+        }
         if r.changed() {
             self.reveal.height = model.units.parse(&self.reveal.height_text);
         }
@@ -311,8 +367,45 @@ impl BimApp {
         Some(tf("Wall Reveal · {} : {}, in Wall {}", &[&r.profile, &r.type_name, &id.to_string()]))
     }
 
-    /// The selected reveal's Properties, laid out as a wall sweep's; each change one `wall_reveal_set`. False while none is.
+    /// Properties while Wall: Reveal places: the profile the next click cuts, to pick and edit, and where it would go.
+    fn reveal_new_properties(&mut self, ui: &mut Ui) {
+        let model = Arc::clone(&self.session.model);
+        let all = Self::reveal_choices(&model);
+        let label = |(f, ty): &(String, String)| format!("{f} : {ty}");
+        let options: Vec<String> = all.iter().map(label).collect();
+        let now = self.reveal_profile();
+        if let Some(picked) = crate::properties::selector_card(ui, Icon::WallReveal, t("Wall Reveal"), &label(&now), &options) {
+            self.reveal.pick = all.iter().find(|one| label(one) == picked).cloned();
+        }
+        ui.horizontal(|ui| {
+            ui.label(t("New Wall Reveal"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                // The starter groove is a family once the first click has cut it.
+                let made = model.families.contains_key(&now.0);
+                if ui.add_enabled(made, egui::Button::new(t("Edit Type"))).clicked() {
+                    let (f, ty) = now.clone();
+                    self.family_dialog = Some(crate::properties::FamilyDialog::new(&model, f, ty, Vec::new(), self.show_units));
+                }
+            });
+        });
+        ui.add_space(4.0);
+        crate::properties::group_header(ui, t("Constraints"), true);
+        crate::properties::grid(ui, "reveal-new", |ui| {
+            let name = if self.reveal.vertical { t("Distance Along Wall") } else { t("Offset From Level") };
+            let label = ui.label(name);
+            let mut value = self.reveal.aim.as_ref().map(|a| a.label.clone()).unwrap_or_default();
+            ui.add_enabled(false, egui::TextEdit::singleline(&mut value).desired_width(f32::INFINITY)).labelled_by(label.id);
+            ui.end_row();
+        });
+    }
+
+    /// The selected reveal's Properties, laid out as a wall sweep's; each change one `wall_reveal_set`. While Wall: Reveal
+    /// places, the new one's. False while there is neither.
     pub(crate) fn reveal_properties(&mut self, ui: &mut Ui) -> bool {
+        if self.tool == Tool::WallReveal {
+            self.reveal_new_properties(ui);
+            return true;
+        }
         let Some((wall, n)) = self.reveal.sel else { return false };
         let model = Arc::clone(&self.session.model);
         let Some(w) = model.wall(wall) else { return false };
@@ -405,6 +498,12 @@ impl BimApp {
     #[cfg(test)]
     pub(crate) fn reveal_strip(&self) -> usize {
         self.reveal.aim.as_ref().map_or(0, |a| a.strip.len())
+    }
+
+    /// The wall whose groove the next one lines up with.
+    #[cfg(test)]
+    pub(crate) fn reveal_level(&self) -> Option<Id> {
+        self.reveal.aim.as_ref()?.level
     }
 
     #[cfg(test)]
