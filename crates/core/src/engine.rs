@@ -1075,6 +1075,8 @@ impl Session {
                     if crate::groups::keep(self, &before, first_new)? && !self.model.library_in_step() {
                         self.model_mut().sync_library();
                     }
+                    // Area lines go where the walls they were taken from went.
+                    v = crate::commands::follow_area_lines(self, &before, v);
                     // A sheet's title block is its sheet type's: placed, changed or taken off as the command changed either.
                     let unkept = crate::sheet::title_blocks_unkept(&self.model, &before);
                     if !unkept.is_empty() {
@@ -1178,6 +1180,8 @@ impl Session {
                         let redrawn = redraws(cmd.id, params);
                         if cmd.undoable { crate::fills::slope::say_dropped(v, &self.model, &before, redrawn) } else { v }
                     })
+                    // An area whose wall this moved keeps the number it had: said, never left to be found.
+                    .map(|v| if cmd.undoable { crate::areas::warn_of_left(v, &self.model, &before) } else { v })
             });
         match result {
             Err(e) => {

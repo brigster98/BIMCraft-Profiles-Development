@@ -7743,6 +7743,7 @@ mod adaptive_modelling;
 mod align;
 mod annotation_crop;
 mod annotation_views;
+mod areas;
 mod arrays;
 mod asset_manager;
 mod assistant;
