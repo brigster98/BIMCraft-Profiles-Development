@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-> **Draft: the long tests are still running.** After review, the Starter Library is no longer a window of its own. It is now part of the Asset Manager.
+> After review, the Starter Library is no longer a window of its own. It is now part of the Asset Manager.
 
 ## In short
 
@@ -10,13 +10,13 @@ The Asset Manager can now do that. It still lists what the open project has, and
 
 This could be a first step towards ready-made project templates. BIMCraft already opens `.bimt` templates but doesn't come with any of its own. Later there could be a few, each with starter families that suit that kind of project. This PR doesn't add any. It is the part that lists starter content and moves it between projects, which templates could use too.
 
-![This project's wall types, and what uses the one picked](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/starter-library/light-project-walls.png)
+![This project's wall types, and what uses the one picked](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/starter-library/light-project-walls.png?v=2)
 
 ![The title blocks a project lacks, ready to tick](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/starter-library/dark-bimcraft-title-blocks.png)
 
 ## What it does
 
-- **One window.** The source is This Project, BIMCraft, or a file of yours. Categories are at the left, the entries in the middle, and the details of the one picked at the right. Search goes through every category.
+- **One window.** The source is This Project, BIMCraft, or a file of yours. Categories are at the left, the entries in the middle, and the details of the one picked at the right. Search goes through every category. Line styles are shown at their own weight and colour.
 - **This Project** is the Asset Manager as it was, with import, export and delete, plus the project's families and types. Those two are listed with their uses but can't be exported or deleted from here yet.
 - **A library** says what the project already has. The details say what else comes in with an entry. They also say when it would use a material of the project's own that differs from the library's.
 - **What the project has is never written over.** It is skipped, or with `existing: rename` the library's comes in beside it as `name 2`.
@@ -40,9 +40,11 @@ No file format change. How it works is in `docs/areas/assets.md` and `docs/areas
 
 ## Checks
 
-- [x] `cargo fmt --check`, clippy (Rust 1.100, also without LAZ) and `cargo i18n check`
-- [x] The new and changed tests of the Asset Manager's window
-- [ ] The full test suite
+- [x] `cargo fmt --check`, clippy (Rust 1.100, also without LAZ) and `cargo i18n check`. Clippy 1.101 names only lines already on main.
+- [x] The engine: 4,912 tests and the 322 in `crates/core/tests`
+- [x] The desktop: 3,122 tests, and the Asset Manager's and line styles' again after their last small changes. One more, the graphics card's section box caps, fails here on a software renderer.
+- [x] The other crates: 737 tests
+- [x] The hostile-params sweep: every command before the merge into the Asset Manager, and since then the shards with the two commands it changed (`assets`, `starters`)
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
