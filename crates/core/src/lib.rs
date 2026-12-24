@@ -414,6 +414,8 @@ mod roof_follow_tests;
 #[cfg(test)]
 mod roof_plate_tests;
 #[cfg(test)]
+mod roof_plan_tests;
+#[cfg(test)]
 mod roof_slopes_tests;
 #[cfg(test)]
 mod room_area_tests;
