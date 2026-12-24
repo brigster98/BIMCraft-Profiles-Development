@@ -4,7 +4,7 @@
 
 **Depends on #1113 (schedules and the keynote list) and #1085 (joined windows).** The diff here includes their commits until they merge.
 
-Still to do before this is ready: the full test suites on this new version. A legend that lists only the notes on its sheet is a small PR of its own, on top of this one.
+Still to do before this is ready: the full test suites on this new version. A legend that lists only the notes on its sheet is #1119, a small PR of its own on top of this one.
 
 ## In short
 
