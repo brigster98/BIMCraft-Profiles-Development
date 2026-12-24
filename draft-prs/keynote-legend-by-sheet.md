@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-Built and working. The full test suites pass, and so does the sweep of bad input over every command.
+Built and working. The full test suites pass, and so does the sweep of bad input over every command. It also carries #1122's one commit, so the checks can run.
 
 **Depends on #1089 (keynotes on the drawing).** The diff here includes its commits, and those under it, until they merge. Its own change is the commits "A keynote legend lists the notes tagged on its sheet" and after.
 
@@ -32,6 +32,7 @@ The notes in use are found once for a state of the project, and every sheet that
 - Related tests: 67 in the window and the engine's keynote, classification and schedule tests pass.
 - Full suites, run on #1119 and #1120 merged together: the engine's 5,088 tests and its 432 in separate files pass, and the window's pass but one, a graphics card test that needs a real card.
 - The sweep of bad input over every command passed in the checks here.
+- Both of those ran before the last merge, which brought #1122's lint fix and four fixes to the schedule grid's keys. After it Clippy 1.101 is clean, and the 118 window tests of keynotes, tags and the schedule grid pass.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
