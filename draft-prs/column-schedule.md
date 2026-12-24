@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on the pull request for rooms not placed yet, and through it on #1109, #1096 and #1059.** The diff here includes their commits until they merge.
+**Depends on #1114, and through it on #1109, #1096 and #1059.** The diff here includes their commits until they merge.
 
 ## In short
 
@@ -16,9 +16,9 @@ This is dansity's work, brought together with ours as dansity suggested, so that
 
 It is the last of dansity's schedule pull requests that are open; nothing in it met ours.
 
-## Not done yet
+## Tests
 
-- It builds. Its tests have not run yet.
+Run on the last pull request of the row, which holds this one and all the others: the engine's tests, the window's, the whole-program tests and clippy. What failed at first is fixed or corrected here and was run again. One window test fails on the software graphics card used, with or without this change (`the_card_draws_a_section_box_s_caps…`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
