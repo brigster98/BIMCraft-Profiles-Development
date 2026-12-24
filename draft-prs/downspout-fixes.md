@@ -40,7 +40,7 @@ A picked gutter, with its type card in Properties:
 
 ## Tests
 
-New tests cover a downspout staying in place when its wall moves, one asked for past a wall's end, and the hovers working no outline out again.
+New tests cover a downspout letting go of a wall that a lock moves away, one asked for past a wall's end, one with no room, and the hovers working no outline out again.
 
 Still running on this commit: the full engine and window suites. This stays a draft until they pass.
 
