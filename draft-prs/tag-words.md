@@ -1,8 +1,8 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-Built and working. The full test suites pass, and so does the sweep of bad input over every command.
+Built and working. The full test suites pass, and so does the sweep of bad input over every command. It also carries #1122's one commit, so the checks can run.
 
-**Depends on #1089 (keynotes on the drawing).** The diff here includes its commits, and those under it, until they merge. Its own change is the last three commits, from "A tag may have words of its own round what it says".
+**Depends on #1089 (keynotes on the drawing).** The diff here includes its commits, and those under it, until they merge. Its own change is the commits from "A tag may have words of its own round what it says" on.
 
 ## In short
 
@@ -29,6 +29,7 @@ With this, any one tag can have its own words around what it says. The number st
 - Related: 141 tag, keynote and classification tests in the engine pass.
 - Full suites, run on #1119 and #1120 merged together: the engine's 5,088 tests and its 432 in separate files pass, and the window's pass but one, a graphics card test that needs a real card.
 - The sweep of bad input over every command passed in the checks here.
+- Both of those ran before the last merge, which brought #1122's lint fix and four fixes to the schedule grid's keys. After it Clippy 1.101 is clean, and the 118 window tests of keynotes, tags and the schedule grid pass, run on #1119.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
