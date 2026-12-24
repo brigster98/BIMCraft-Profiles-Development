@@ -1,26 +1,21 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft, being rebuilt on dansity's keynote list from #1078.** This PR has a keynote list of its own today. That list is going away. What will be left is what #1078 doesn't have, connected to its list:
+**Draft. Rebuilt on dansity's keynote list.** The list this PR used to have is gone. It now adds to dansity's (#1078, here through #1113), whose commits are in it under dansity's name.
 
-- a Keynote tool that places notes in a view,
-- tags that read the number of a wall layer or a material,
-- adding and editing notes inside BIMCraft, beside loading them from a file.
+Depends on #1113 (schedules and the keynote list) and #1085 (joined windows). The diff includes their commits until they merge.
 
-The legend stays #1078's. dansity's commits will come in under dansity's name, with the rest of their schedule work.
-
-Until the new commits are here, the code and the text below still describe the first version. It depends on #1085 (joined windows) and #1059 (schedules), and the diff includes their commits until they merge.
+Still to do before this is ready: the full test suites on this new version, a few schedule tests that come from the branch below it, and a legend that lists only the notes on its sheet or in chosen views.
 
 ## In short
 
-Many offices number their notes. A detail says `W-01` with a leader, and one list says what W-01 means. Today each note is typed by hand, so the same note ends up worded three ways.
+Many offices number their notes. A detail says `W-01` with a leader, and one list says what W-01 means. #1078 brings that list into a project, gives numbers to types, and makes the legend.
 
-Now a project can hold one list of notes, and a Keynote tool that puts them on drawings. Click a layer in a wall section and the tag reads the number and the words from the list. Change the list and every tag follows.
+This PR puts the notes on the drawing. Click a layer in a wall section and the tag reads its number and its words. The notes can also be written and changed inside BIMCraft, so a separate text file becomes optional.
 
 ![The Keynote tool in a section](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/keynotes/keynote-tool.png)
 
 ## What it does
 
-- The list is a key table named Keynotes: a number and its text. It can be written in the app or imported from a spreadsheet, or from the tab-separated text file many offices already keep.
 - Annotate > Tag > Keynote tags the layer under the pointer, or the whole element with Tab. A layer's number is its material's. An element's is its type's, or its material's while the type has none.
 - Where there is no number yet, the tool asks for one, and says whether it goes to every tag of that material or type, or to this place only.
 
@@ -28,19 +23,28 @@ Now a project can hold one list of notes, and a Keynote tool that puts them on d
 
 - A note can also stand on a place with nothing to number, such as "patch to match" over drawn detail.
 - Double click a keynote to change its number.
-- Commands: `tag {keynote}`, `tag {note, at}` and `keynote {id, key, here}`.
+- The Classification Manager's System tab has the keynotes as a table to type in, in the same grid as Key Tables. Notes sit under the note they are grouped under. Changing a number or its words changes everything that has it. Deleting a note that is in use asks first, and what has it keeps its number and words.
 
-## Not in this PR
+![Keynotes typed in the Classification Manager](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/keynotes/keynote-list.png)
 
-- A key on each sheet that lists only the notes used there. It waits for the schedule rows of #1051.
-- Files are format 25, the number #1059 takes too. Whichever of the two lands second takes the next one.
+- The legend and the keynote check count materials, layers and noted places too.
+- Commands: `tag {keynote}`, `tag {note, at}`, `keynote {id, key, here}`, and `rows` and `remove_rows` in `classification_table`.
+
+## What changes in #1078's code
+
+- Materials can hold Keynote Number and Keynote Title, in the same two parameters as types.
+- A legend has rows for keynotes tagged on layers, trims and places. Its other rows are as they were.
+- Published classification tables still can't be edited. Only the office's own keynotes can.
 
 ## Tests
 
-- The full engine suite, before the last small merge of #1059: 4,995 passed. Two failed: one was a real mistake, now fixed and passing (a type parameter was allowed on materials), and one is a time limit that passes when run alone.
-- The full desktop suite: 3,172 passed. One fails, a graphics card test that also fails on this machine without these changes.
-- The engine's tests of keynotes (21) and key tables (18) pass on the newest commit, and clippy is clean.
-- The sweep of bad input over every command passed in this PR's checks here.
+On this version so far:
+
+- Keynotes: the engine's 22 tests. After the last run one expected value was corrected, and that one hasn't been run again.
+- Key tables: 18 passed.
+- Window: 156 tests of keynotes, classification, key tables, tags, schedules and materials passed.
+- Engine: 385 of 392 related tests passed. The other seven are tests of the schedules branch below. They are being looked at there.
+- Not run yet on this version: the full suites, clippy, and the sweep of bad input over every command.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
