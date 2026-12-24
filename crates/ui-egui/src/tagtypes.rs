@@ -8,9 +8,7 @@ use bimcraft_core::model::{Element, Id, Model, Tag, TagOrientation};
 use bimcraft_core::rooms::Rooms;
 use bimcraft_core::spots::Arrowhead;
 use bimcraft_core::tag_parts;
-use bimcraft_core::tag_types::{
-    MAX_GAP, MAX_HEAD, MAX_WIDTH, MIN_WIDTH, TagBackground, TagLeader, TagPosition, TagShape, TagType, part,
-};
+use bimcraft_core::tag_types::{MAX_GAP, MAX_HEAD, MAX_WIDTH, MIN_WIDTH, TagBackground, TagLeader, TagPosition, TagShape, TagType, part};
 use bimcraft_i18n::msg;
 use egui::{Align, Checkbox, ComboBox, Context, DragValue, Id as UiId, Layout, Role, TextEdit, TextStyle, Ui, WidgetInfo, vec2};
 use serde_json::{Value, json};
@@ -568,7 +566,8 @@ impl BimApp {
                             let wide = DragValue::new(width).range(MIN_WIDTH..=MAX_WIDTH).speed(0.5).max_decimals(1).suffix(" mm");
                             tb.drag(t("Width on Paper"), wide);
                         }
-                        let stand = [(TextAlign::Left, msg!("Left")), (TextAlign::Center, msg!("Center")), (TextAlign::Right, msg!("Right"))];
+                        let stand =
+                            [(TextAlign::Left, msg!("Left")), (TextAlign::Center, msg!("Center")), (TextAlign::Right, msg!("Right"))];
                         one_of(tb, msg!("Text Alignment"), &mut d.t.align, &stand);
                         let mut clear = d.t.background == TagBackground::Clear;
                         tb.check(t("Transparent Background"), &mut clear);

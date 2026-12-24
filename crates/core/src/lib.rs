@@ -428,9 +428,9 @@ mod roof_bearing_tests;
 #[cfg(test)]
 mod roof_follow_tests;
 #[cfg(test)]
-mod roof_plate_tests;
-#[cfg(test)]
 mod roof_plan_tests;
+#[cfg(test)]
+mod roof_plate_tests;
 #[cfg(test)]
 mod roof_slopes_tests;
 #[cfg(test)]
@@ -541,9 +541,9 @@ pub mod view3d;
 #[cfg(test)]
 mod view3d_duplicate_tests;
 #[cfg(test)]
-mod view3d_pivot_tests;
-#[cfg(test)]
 mod view3d_light_tests;
+#[cfg(test)]
+mod view3d_pivot_tests;
 #[cfg(test)]
 mod view3d_shadow_tests;
 pub mod view_range;

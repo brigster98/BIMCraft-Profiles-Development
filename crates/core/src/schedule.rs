@@ -3445,7 +3445,9 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
     let mut rows: Vec<Listed> = Vec::new();
     let only = listed_only(m, sc, on);
     // A row that is a part of an element (a curtain wall's panel, a roof's fascia) is listed with it.
-    for (id, e, json) in sources(m, sc, &cat, on.map(|i| m.guid(i))).into_iter().filter(|(id, ..)| only.as_ref().is_none_or(|o| o.contains(id))) {
+    for (id, e, json) in
+        sources(m, sc, &cat, on.map(|i| m.guid(i))).into_iter().filter(|(id, ..)| only.as_ref().is_none_or(|o| o.contains(id)))
+    {
         let mut row = Row { m, e, cat: &cat, json, by: &by, done: BTreeMap::new() };
         if sc.filters.iter().all(|f| keeps(f, &row.get(&f.field), kind_of(&f.field), m.units)) {
             let mut cells: Vec<Value> = fields.iter().map(|f| row.get(&f.name)).collect();
@@ -3573,7 +3575,8 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
     };
     // A revision's row picks its clouds.
     let ids: Vec<Vec<Id>> = if cat == crate::revisions::LIST {
-        let clouds = |id: &Id| m.revisions.iter().find(|r| r.id == *id).map_or_else(Vec::new, |r| m.clouds_of(r.guid, on.map(|i| m.guid(i))));
+        let clouds =
+            |id: &Id| m.revisions.iter().find(|r| r.id == *id).map_or_else(Vec::new, |r| m.clouds_of(r.guid, on.map(|i| m.guid(i))));
         ids.iter().map(|row: &Vec<Id>| row.iter().flat_map(clouds).collect()).collect()
     } else {
         ids

@@ -353,8 +353,8 @@ impl BimApp {
         let model = Arc::clone(&self.session.model);
         let (f, ty, _) = reveals::starter(&model);
         let all = Profiles::of(&model).leading(Choice::new(f, ty));
-        let (f, ty) = self.reveal_profile();
-        if let Some(c) = all.card(ui, Icon::WallReveal, t("Wall Reveal"), &Choice::new(f, ty)) {
+        let now = self.reveal_profile();
+        if let Some(c) = all.card(ui, Icon::WallReveal, t("Wall Reveal"), &Choice::new(now.0.clone(), now.1.clone())) {
             self.reveal.pick = Some((c.family, c.type_name));
         }
         ui.horizontal(|ui| {

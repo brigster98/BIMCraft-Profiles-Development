@@ -114,7 +114,7 @@ fn a_moved_tags_leader_ends_on_the_cloud() {
     let m = &s.model;
     let end = m.anchor(c).unwrap() + m.tag_leader_end(&tag(&s, t), P2(4000.0, 0.0));
     assert!((1000.0..1200.0).contains(&end.0) && (0.0..=1000.0).contains(&end.1), "{end:?}");
-    assert!(m.tag_leads(&tag(&s, t), P2(4000.0, 0.0), "1"));
+    assert!(m.tag_leads(&tag(&s, t), P2(4000.0, 0.0), &"1".to_string().into()));
     // Taken along by the cloud.
     run(&mut s, "move", json!({"ids": [c], "by": [100, 0]}));
     assert_eq!(s.model.tag_head(&tag(&s, t)).unwrap().1, P2(4600.0, 500.0));

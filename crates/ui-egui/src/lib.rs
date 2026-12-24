@@ -3102,7 +3102,13 @@ impl BimApp {
                 // Downspouts the command left other than as asked, or as they were: into their wall, or straight down.
                 let said = v["downspouts"].as_array().into_iter().flatten();
                 let said = said.filter_map(|d| Some(tf("Downspout {}: {}", &[&d["id"].as_u64()?.to_string(), d["note"].as_str()?])));
-                self.status.text = said.take(4).chain(tags).chain(pattern_pick::unlocked(&self.session.model, &v)).chain(areas::left_behind(&self.session.model, &v)).collect::<Vec<_>>().join("\n");
+                self.status.text = said
+                    .take(4)
+                    .chain(tags)
+                    .chain(pattern_pick::unlocked(&self.session.model, &v))
+                    .chain(areas::left_behind(&self.session.model, &v))
+                    .collect::<Vec<_>>()
+                    .join("\n");
                 if self.annotation_hidden(id, &params, &v) {
                     self.status = Status { text: t(ANNOTATION_HIDDEN).into(), error: false, folders: Vec::new() };
                 }

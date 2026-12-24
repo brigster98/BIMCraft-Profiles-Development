@@ -56,7 +56,7 @@ fn on(s: &mut Session, sheet: &str) -> Vec<String> {
 
 fn field(s: &Session, sheet: &str, key: &str) -> String {
     let id = s.model.sheet_numbered(sheet).expect("a sheet");
-    crate::titleblock::values(&s.model, id, "")[key].clone()
+    crate::family::title_block::built_in_values(&s.model, s.model.guid(id))[key].clone()
 }
 
 pub(crate) fn read(m: &Model) -> Model {
@@ -75,7 +75,7 @@ pub(crate) fn sheets() -> (Session, Id) {
     let level = *s.model.elements.iter().find(|(_, e)| matches!(e, Element::Level(_))).expect("a level").0;
     run(&mut s, "wall", json!({"points": [[0, 0], [8000, 0], [8000, 6000], [0, 6000]], "closed": true}));
     for n in ["A1", "A2"] {
-        run(&mut s, "sheet", json!({"number": n, "name": n, "size": "A3"}));
+        run(&mut s, "sheet", json!({"number": n, "name": n}));
     }
     run(&mut s, "place", json!({"sheet": "A1", "view": level}));
     (s, level)
@@ -220,9 +220,9 @@ fn a_sheet_has_the_revisions_of_the_clouds_it_shows_and_those_ticked_for_it() {
     cloud(&mut s, json!("A2"), 50.0, 50.0, json!({"revision": a}));
     run(&mut s, "revision", json!({"id": c, "add_to": ["A2"], "date": "3/4/26", "issued_by": "RT"}));
     assert_eq!((on(&mut s, "A1"), on(&mut s, "A2")), (vec!["b".to_string()], vec!["a".to_string(), "c".to_string()]));
-    assert_eq!((field(&s, "A1", "REVISION"), field(&s, "A2", "REVISION")), ("2".to_string(), "3".to_string()));
-    assert_eq!((field(&s, "A2", "REVISION_DATE"), field(&s, "A2", "REVISION_ISSUED_BY")), ("3/4/26".into(), "RT".into()));
-    assert_eq!(field(&s, "A1", "REVISION_DESCRIPTION"), "b");
+    assert_eq!((field(&s, "A1", "Current Revision"), field(&s, "A2", "Current Revision")), ("2".to_string(), "3".to_string()));
+    assert_eq!((field(&s, "A2", "Current Revision Date"), field(&s, "A2", "Current Revision Issued By")), ("3/4/26".into(), "RT".into()));
+    assert_eq!(field(&s, "A1", "Current Revision Description"), "b");
     // Cropped away it isn't on the sheet; hidden by its revision it still is.
     let far = cloud(&mut s, json!(level), 50_000.0, 0.0, json!({"revision": a}));
     assert_eq!(on(&mut s, "A1"), ["a", "b"]);
@@ -329,7 +329,7 @@ fn a_file_from_before_the_list_gets_a_revision_for_each_text() {
     m.check().unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(m.revision_numbers(), ["Rev 2", "Rev 9", "Rev 10"]);
     let mut s = session(m);
-    assert_eq!(field(&s, "A1", "REVISION"), "Rev 10", "as its title block lettered it");
+    assert_eq!(field(&s, "A1", "Current Revision"), "Rev 10", "as its title block lettered it");
     assert_eq!(ids.iter().filter(|id| line(&s, **id).revision.is_none()).count(), 1);
     assert!(s.model.detail_groups["Grp"].members.iter().all(|m| match &m.element {
         Element::DetailLine(l) => l.revision == Some(RevisionRef::Of(s.model.revisions[0].guid)),

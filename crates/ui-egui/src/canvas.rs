@@ -3161,10 +3161,9 @@ impl BimApp {
                     d.pick_all(q, PICK).into_iter().find(|id| draw::element_curve(&model, *id).is_some())
                 }
                 // Not the boundary itself, which what is trimmed may run over.
-                Tool::TrimTo { boundary: Some(first), .. } => d
-                    .pick_all(q, PICK)
-                    .into_iter()
-                    .find(|id| id != first && (draw::drafted(&model, *id) || model.wall(*id).is_some())),
+                Tool::TrimTo { boundary: Some(first), .. } => {
+                    d.pick_all(q, PICK).into_iter().find(|id| id != first && (draw::drafted(&model, *id) || model.wall(*id).is_some()))
+                }
                 Tool::PickNewHost => d.pick_all(q, PICK).into_iter().find(|id| model.wall(*id).is_some()),
                 Tool::Door | Tool::Window => d.pick(q, PICK).filter(|id| model.wall(*id).is_some()),
                 Tool::Demolish | Tool::Linework => d.pick(q, PICK),

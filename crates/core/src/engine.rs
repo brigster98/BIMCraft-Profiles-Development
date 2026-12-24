@@ -1228,7 +1228,12 @@ impl Session {
                         checked
                     })
                     .and_then(|()| crate::cowork::leased(self, &before))
-                    .map(|()| crate::paint::say_dropped(warn(crate::curtain::warned(crate::curtain::warn_of_lost(v, &lost), retyped), &layer_notes), dropped))
+                    .map(|()| {
+                        crate::paint::say_dropped(
+                            warn(crate::curtain::warned(crate::curtain::warn_of_lost(v, &lost), retyped), &layer_notes),
+                            dropped,
+                        )
+                    })
                     .map(|v| if cmd.undoable { crate::fills::lock::say_unlocked(v, &self.model, &before) } else { v })
                     .map(|v| {
                         let redrawn = redraws(cmd.id, params);

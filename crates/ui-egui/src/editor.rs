@@ -1553,7 +1553,7 @@ pub(super) fn ghosted(f: &Family, values: &BTreeMap<String, bimcraft_core::famil
 }
 
 /// The categories a family may be of, in the order they're offered.
-pub(crate) const CATEGORIES: [Category; 25] = [
+pub(crate) const CATEGORIES: [Category; 26] = [
     Category::Furniture,
     Category::Casework,
     Category::Plumbing,
@@ -2143,6 +2143,7 @@ impl FamilyEditor {
                 Part::Text if !y.parts.is_empty() => t("Label").to_string(),
                 Part::Text => t("Text").to_string(),
                 Part::Dot => t("Dot").to_string(),
+                Part::Revisions => t("Revision Table").to_string(),
             };
             out.entry(key).or_default().push(i);
         }

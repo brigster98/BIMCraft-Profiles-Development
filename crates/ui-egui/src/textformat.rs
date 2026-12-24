@@ -50,7 +50,7 @@ pub(crate) fn text_format_controls<S: FormatSink + ?Sized>(
             TextTypeFieldKind::LeaderArrowhead | TextTypeFieldKind::ArrowheadSize if !sink.leaders() => {}
             TextTypeFieldKind::LeaderArrowhead => sink.arrowhead(field.label, &mut tt.leader_arrowhead),
             TextTypeFieldKind::ArrowheadSize if tt.leader_arrowhead == Arrowhead::None => {}
-            TextTypeFieldKind::ArrowheadSize => sink.number(field, &mut tt.arrowhead_size),
+            TextTypeFieldKind::ArrowheadSize => sink.number(field, &mut tt.arrowhead_size, units),
             TextTypeFieldKind::Color => sink.color(field.label, &mut tt.color),
             TextTypeFieldKind::BorderPen => sink.pen(field.label, &mut tt.border_pen.0),
             TextTypeFieldKind::Border => sink.check(field.label, &mut tt.border),

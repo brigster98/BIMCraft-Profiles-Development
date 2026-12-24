@@ -52,7 +52,7 @@ fn a_schedule_lists_the_projects_revisions_in_order_and_each_sheets_own() {
 #[test]
 fn a_revision_schedule_goes_on_every_sheet_once_and_is_as_tall_as_its_revisions() {
     let (mut s, _, _) = three();
-    run(&mut s, "sheet", json!({"number": "A3", "name": "A3", "size": "A3"}));
+    run(&mut s, "sheet", json!({"number": "A3", "name": "A3"}));
     let [one, two, none] =
         ["A1", "A2", "A3"].map(|n| id_of(&run(&mut s, "place", json!({"sheet": n, "view": "Revision Schedule", "at": [300, 200]}))));
     let e = refused(&mut s, "place", json!({"sheet": "A2", "view": "Revision Schedule"}));
