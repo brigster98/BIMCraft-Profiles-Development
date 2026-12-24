@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-> After review, the Starter Library is no longer a window of its own. It is now part of the Asset Manager.
+> After review, the Starter Library is no longer a window of its own. It is now part of the Asset Manager. It also carries #1122's one commit, so the checks can run.
 
 ## In short
 
@@ -40,7 +40,7 @@ No file format change. How it works is in `docs/areas/assets.md` and `docs/areas
 
 ## Checks
 
-- [x] `cargo fmt --check`, clippy (Rust 1.100, also without LAZ) and `cargo i18n check`. Clippy 1.101 names only lines already on main.
+- [x] `cargo fmt --check`, clippy (Rust 1.101, also without LAZ) and `cargo i18n check`
 - [x] The engine: 4,912 tests and the 322 in `crates/core/tests`
 - [x] The desktop: 3,122 tests, and the Asset Manager's and line styles' again after their last small changes. One more, the graphics card's section box caps, fails here on a software renderer.
 - [x] The other crates: 737 tests
