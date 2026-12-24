@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1059** (which is on #1043, #1042, #1041 and #1010). The diff here includes their commits until they merge; this one's own are the last. More commits may still come to this one.
+**Depends on #1059** (which is on #1043, #1042, #1041 and #1010). The diff here includes their commits until they merge; this one's own are the last. It also carries #1122's one commit, so the checks can run.
 
 ## In short
 
