@@ -38,6 +38,7 @@ Six turns of the 20 storey sample tower, drawn by the command line: 3.69 s with 
 - Window: 3,113 passed, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does…`, on a software graphics driver in a box with no card; it fails there on main's code too.
 - `cargo fmt --check`, clippy on 1.100 with `-D warnings`, `cargo i18n check`: clean.
 - The hostile sweep passed (run at d33c484b; the two commits after it add no command code).
+- ca46e1e5 adds one fix to the card and its test (`another_light_draws_the_surfaces_again_though_mesh_and_camera_stay`, seen to fail before the fix): a light handed to the card with the mesh and the camera it had already drawn left the surfaces lit by the light before until the camera moved. The card's light tests and the dialog's pass on it, and clippy, fmt and i18n are clean; the whole suites were run at the commit before.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
