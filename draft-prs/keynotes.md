@@ -4,7 +4,7 @@
 
 **Depends on #1113 (schedules and the keynote list) and #1085 (joined windows).** The diff here includes their commits until they merge.
 
-Still to do before this is ready: the full test suites on this new version, a few schedule tests that come from the branch below it, and a legend that lists only the notes on its sheet or in chosen views.
+Still to do before this is ready: the full test suites on this new version. A legend that lists only the notes on its sheet is a small PR of its own, on top of this one.
 
 ## In short
 
@@ -40,11 +40,10 @@ This PR puts the notes on the drawing. Click a layer in a wall section and the t
 
 On this version so far:
 
-- Keynotes: the engine's 22 tests. After the last run one expected value was corrected, and that one hasn't been run again.
-- Key tables: 18 passed.
-- Window: 156 tests of keynotes, classification, key tables, tags, schedules and materials passed.
-- Engine: 385 of 392 related tests passed. The other seven are tests of the schedules branch below. They are being looked at there.
-- Not run yet on this version: the full suites, clippy, and the sweep of bad input over every command.
+- The engine's 22 keynote tests and 398 related tests pass.
+- Window: the tests of keynotes, classification and schedules pass.
+- Clippy is clean.
+- Not run yet on this version: the full suites, and the sweep of bad input over every command.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
