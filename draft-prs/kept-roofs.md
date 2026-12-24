@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1061.** The diff here includes its commits until it merges. The last two commits are this PR's.
+**Depends on #1061.** The diff here includes its commits until it merges. The two commits about roofs are this PR's. It also carries #1122's one commit, so the checks can run.
 
 ## In short
 
