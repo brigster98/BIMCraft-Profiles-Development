@@ -5,10 +5,11 @@
 //! wall; a click then selects it, with its own Properties, and Delete takes it off, never the wall.
 
 use super::*;
+use crate::profile_pick::Profiles;
+use bimcraft_core::family::profile::Choice;
 use bimcraft_core::walls::sweeps::reveals::{self, WallReveal};
 use bimcraft_core::walls::sweeps::{self, SweepFace};
 use bimcraft_core::walls::{self, Axis};
-use egui::ComboBox;
 use serde_json::Value;
 
 /// Said in a view the tool can't place in, at the start of it and at each click.
@@ -279,37 +280,17 @@ impl BimApp {
         self.reveal.sel = self.reveal.under.filter(|(id, _)| free && picked == [*id] && self.selection == [*id]);
     }
 
-    /// The profiles and types Wall: Reveal offers, the starter groove first.
-    fn reveal_choices(model: &Model) -> Vec<(String, String)> {
-        let (f, ty, _) = reveals::starter(model);
-        let mut all = vec![(f, ty.to_string())];
-        for (f, types) in sweeps::profiles(model) {
-            for ty in types {
-                if !all.contains(&(f.clone(), ty.clone())) {
-                    all.push((f.clone(), ty));
-                }
-            }
-        }
-        all
-    }
-
     /// Wall: Reveal's Options Bar: its profile and type, the starter groove first, and the height.
     pub(crate) fn reveal_options(&mut self, ui: &mut Ui) {
         let model = Arc::clone(&self.session.model);
-        let all = Self::reveal_choices(&model);
-        let now = self.reveal_profile();
-        let label = |(f, ty): &(String, String)| format!("{f} : {ty}");
-        let l = ui.label(t("Profile:"));
-        let c = ComboBox::from_id_salt("reveal-profile").selected_text(label(&now)).width(160.0).truncate().show_ui(ui, |ui| {
-            // Real profiles have long names: the list is as wide as they are, and the button says its own in full.
-            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-            for one in &all {
-                if ui.selectable_label(*one == now, label(one)).clicked() {
-                    self.reveal.pick = Some(one.clone());
-                }
-            }
-        });
-        c.response.labelled_by(l.id).on_hover_text(label(&now));
+        let (f, ty, _) = reveals::starter(&model);
+        // Every profile the project has, the starter groove first.
+        let all = Profiles::of(&model).leading(Choice::new(f, ty));
+        let (f, ty) = self.reveal_profile();
+        let now = Choice::new(f, ty);
+        if let Some(c) = all.bar(ui, "reveal-profile", Some(&now)) {
+            self.reveal.pick = Some((c.family, c.type_name));
+        }
         if self.reveal.vertical {
             return;
         }
@@ -413,15 +394,9 @@ impl BimApp {
         let show_units = self.show_units;
         let length_text = |mm: f64| crate::properties::length_text(&model, mm, show_units);
         let mut change: Option<Value> = None;
-        let label = |f: &str, ty: &str| format!("{f} : {ty}");
-        let profiles: Vec<(String, String)> =
-            sweeps::profiles(&model).into_iter().flat_map(|(f, types)| types.into_iter().map(move |ty| (f.clone(), ty))).collect();
-        let options: Vec<String> = profiles.iter().map(|(f, ty)| label(f, ty)).collect();
-        let now = label(&r.profile, &r.type_name);
-        if let Some(picked) = crate::properties::selector_card(ui, Icon::WallReveal, t("Wall Reveal"), &now, &options)
-            && let Some((f, ty)) = profiles.iter().find(|(f, ty)| label(f, ty) == picked)
-        {
-            change = Some(json!({"profile": f, "type": ty}));
+        let now = Choice::new(r.profile.as_str(), r.type_name.as_str());
+        if let Some(c) = Profiles::of(&model).card(ui, Icon::WallReveal, t("Wall Reveal"), &now) {
+            change = Some(json!({"profile": c.family, "type": c.type_name}));
         }
         ui.horizontal(|ui| {
             ui.label(tf("Wall Reveals ({})", &["1"]));

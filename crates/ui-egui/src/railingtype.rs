@@ -303,11 +303,9 @@ impl RailingEditor {
         let rail_shapes: Vec<((PartShape, Option<RailProfile>), String)> = shapes
             .iter()
             .map(|(s, label)| ((*s, None), label.clone()))
-            .chain(m.families.iter().filter(|(_, f)| f.is_profile()).flat_map(|(name, f)| {
-                f.types.keys().map(move |ty| {
-                    let of = RailProfile { family: name.clone(), type_name: ty.clone() };
-                    ((PartShape::Rectangle, Some(of)), format!("{name} : {ty}"))
-                })
+            .chain(bimcraft_core::family::profile::choices(m).into_iter().map(|c| {
+                let label = c.label();
+                ((PartShape::Rectangle, Some(RailProfile { family: c.family, type_name: c.type_name })), label)
             }))
             .collect();
         let names: Vec<String> = self.rails.iter().map(|r| r.name.clone()).collect();
