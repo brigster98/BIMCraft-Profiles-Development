@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft.** Built and working. The full test suites pass; the sweep of bad input is still running.
+Built and working. The full test suites pass, and so does the sweep of bad input over every command.
 
 **Depends on #1089 (keynotes on the drawing).** The diff here includes its commits, and those under it, until they merge. Its own change is the commits "A keynote legend lists the notes tagged on its sheet" and after.
 
@@ -31,7 +31,7 @@ The notes in use are found once for a state of the project, and every sheet that
 - New: each sheet lists its own notes; crop and hiding; plain labels and tags with the number among other words; naming a section; what a legend counts as shown is what the drawing letters, for a plan and a section; ten sheets find the notes once.
 - Related tests: 67 in the window and the engine's keynote, classification and schedule tests pass.
 - Full suites, run on #1119 and #1120 merged together: the engine's 5,088 tests and its 432 in separate files pass, and the window's pass but one, a graphics card test that needs a real card.
-- Not finished yet: the sweep of bad input over every command, which the checks here run.
+- The sweep of bad input over every command passed in the checks here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
