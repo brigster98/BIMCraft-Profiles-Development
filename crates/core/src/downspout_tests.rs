@@ -487,3 +487,80 @@ fn gutter_starters_gives_a_project_without_them_the_starter_gutters_and_keeps_wh
     assert!(err(&mut s, "gutter_starters", json!({})).contains("K-Style Gutter"));
     assert!(err(&mut s, "gutter_starters", json!({"x": 1})).contains('x'));
 }
+
+/// A 10 by 8 m house drawn clockwise, its walls west, north, east and south, under a hip roof picked on their outside faces 450
+/// out, with a gutter all round it and a downspout on its south eave at x 3000.
+fn picked_house() -> (Session, Vec<Id>, Id, Id) {
+    let mut s = Session::new();
+    let r = run(&mut s, "wall", json!({"points": [[0, 0], [0, 8000], [10000, 8000], [10000, 0]], "closed": true, "height": 3000}));
+    let walls: Vec<Id> = r["ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as Id).collect();
+    let sketch: Vec<Value> = walls.iter().rev().map(|w| json!({"picked": {"wall": w, "face": "exterior-finish", "offset": 450}})).collect();
+    let roof = id_of(&run(
+        &mut s,
+        "roof",
+        json!({"sketch": sketch, "level": "Level 2", "slope": 30, "rafter_or_truss": "rafter", "rafter_cut": "two_cut_plumb", "fascia_depth": 140}),
+    ));
+    run(&mut s, "gutter", json!({"roof": roof, "type": "Half Round 5 in"}));
+    let id = id_of(&run(&mut s, "downspout", json!({"roof": roof, "at": [3000, -550]})));
+    assert_eq!(s.model.guid(walls[3]), spout(&s, id).wall.unwrap());
+    (s, walls, roof, id)
+}
+
+/// Downspout `id` stands at x `x` on roof `roof`'s south eave as it is now, against `wall`.
+fn stands(s: &Session, id: Id, roof: Id, x: f64, wall: Id) {
+    let Some(Element::Roof(r)) = s.model.elements.get(roof) else { panic!("no roof") };
+    let eave = r.boundary.iter().map(|p| p.1).fold(f64::MAX, f64::min);
+    assert!(spout(s, id).at.dist(P2(x, eave)) < 1e-6, "{:?}, not ({x}, {eave})", spout(s, id).at);
+    assert_eq!(spout(s, id).wall, Some(s.model.guid(wall)));
+}
+
+#[test]
+fn a_downspout_stays_where_it_is_along_its_eave_when_the_roof_follows_a_wall() {
+    let (s, walls, roof, id) = picked_house();
+    let south = walls[3];
+    stands(&s, id, roof, 3000.0, south);
+    let mut a = s.clone();
+    for _ in 0..3 {
+        run(&mut a, "move", json!({"ids": [south], "by": [0, -300]}));
+        stands(&a, id, roof, 3000.0, south);
+    }
+    let mut a = s.clone();
+    let r = run(&mut a, "move", json!({"ids": [south], "by": [0, -1000]}));
+    assert!(r.get("downspouts").is_none(), "{r}");
+    stands(&a, id, roof, 3000.0, south);
+    let mut a = s.clone();
+    run(&mut a, "type", json!({"category": "wall", "name": "Stone", "thickness": 400}));
+    run(&mut a, "modify", json!({"id": south, "type": "Stone"}));
+    stands(&a, id, roof, 3000.0, south);
+    let mut a = s.clone();
+    run(&mut a, "flip", json!({"ids": [south]}));
+    stands(&a, id, roof, 3000.0, south);
+    // Its wall gone, the eave reaches less far: the pipe stays, and runs straight down.
+    let mut a = s.clone();
+    run(&mut a, "delete", json!({"ids": [south]}));
+    assert_eq!((spout(&a, id).at.0, spout(&a, id).wall), (3000.0, None));
+    // The house moved, by its walls alone: the pipe goes with it.
+    let mut a = s.clone();
+    run(&mut a, "move", json!({"ids": walls, "by": [1000, 0]}));
+    stands(&a, id, roof, 4000.0, south);
+}
+
+#[test]
+fn a_downspout_stays_where_it_is_when_its_eave_comes_to_reach_less_far() {
+    // Raised over its neighbours, an eave stops short of its corners, and the gutter with it.
+    let (mut s, _, roof, id) = picked_house();
+    let run_of = |s: &Session| {
+        let Some(Element::Roof(r)) = s.model.elements.get(roof) else { panic!("no roof") };
+        let k = r.edges().position(|(a, b)| a.1 < 0.0 && b.1 < 0.0).unwrap();
+        (k, crate::fascia::edge_runs(&s.model, r)[k].unwrap())
+    };
+    let (k, (a, b)) = run_of(&s);
+    let mut offsets = [0.0; 4];
+    offsets[k] = 600.0;
+    run(&mut s, "modify", json!({"id": roof, "plate_offsets": offsets}));
+    let (_, (c, d)) = run_of(&s);
+    assert!(a.dist(b) - c.dist(d) > 1000.0, "the eave stops short of its corners");
+    assert_eq!(spout(&s, id).at.0, 3000.0);
+    run(&mut s, "modify", json!({"id": roof, "plate_offsets": [0, 0, 0, 0]}));
+    assert_eq!(spout(&s, id).at.0, 3000.0);
+}

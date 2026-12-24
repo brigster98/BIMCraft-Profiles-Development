@@ -200,15 +200,25 @@ pub fn eaves(m: &Model, r: &Roof) -> Vec<usize> {
     (0..r.edges().count()).filter(|k| not_an_eave(m, r, *k).is_none()).collect()
 }
 
+/// Edge `k` of roof `r`'s footprint from corner to corner, the way its eave's run goes ([`edge_runs`]), however far its slope
+/// reaches.
+pub(crate) fn edge_run(r: &Roof, k: usize) -> Option<(P2, P2)> {
+    let edge = r.edges().nth(k)?;
+    Some(if turned(r).nth(k)? { (edge.1, edge.0) } else { edge })
+}
+
+/// Which edges of roof `r` run the other way as given, by their numbers. The roof is inside its boundary and outside its
+/// courtyards: on the left of a boundary turning counter-clockwise and of a courtyard turning clockwise.
+fn turned(r: &Roof) -> impl Iterator<Item = bool> + '_ {
+    std::iter::once((&r.boundary, true))
+        .chain(r.courtyards.iter().map(|c| (c, false)))
+        .flat_map(|(ring, outer)| std::iter::repeat_n((crate::geom::area(ring) < 0.0) == outer, ring.len()))
+}
+
 /// The eaves of roof `r`, by its edges' numbers, each the way a fascia runs along it: the roof on its left, so the profile's +x
 /// (out from the roof) is to its right. As far along its edge as its own slope reaches (`Model::eave_extents`).
 pub(crate) fn edge_runs(m: &Model, r: &Roof) -> Vec<Option<(P2, P2)>> {
-    // The roof is inside its boundary and outside its courtyards: on the left of a boundary turning counter-clockwise and of
-    // a courtyard turning clockwise.
-    let turned = std::iter::once((&r.boundary, true))
-        .chain(r.courtyards.iter().map(|c| (c, false)))
-        .flat_map(|(ring, outer)| std::iter::repeat_n((crate::geom::area(ring) < 0.0) == outer, ring.len()));
-    m.eave_extents(r).into_iter().zip(turned).map(|(run, turned)| run.map(|(a, b)| if turned { (b, a) } else { (a, b) })).collect()
+    m.eave_extents(r).into_iter().zip(turned(r)).map(|(run, turned)| run.map(|(a, b)| if turned { (b, a) } else { (a, b) })).collect()
 }
 
 /// Where on a roof's eave the profile of a fascia (or anything else hung along it) has its origin, before its own offsets.
