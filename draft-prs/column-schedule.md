@@ -18,7 +18,7 @@ It is the last of dansity's schedule pull requests that are open; nothing in it 
 
 ## Tests
 
-Run on the last pull request of the row, which holds this one and all the others: the engine's tests, the window's, the whole-program tests and clippy. What failed at first is fixed or corrected here and was run again. One window test fails on the software graphics card used, with or without this change (`the_card_draws_a_section_box_s_caps…`).
+Run on the last pull request of the row, which holds this one and all the others: the engine's tests, the window's, the whole-program tests and clippy. What failed at first is fixed or corrected here and was run again. A few small fixes to undo, find and Tab in the grid came after that run; the window's schedule, key and undo tests pass with them, and the checks here run everything on the final commits. One window test fails on the software graphics card used, with or without this change (`the_card_draws_a_section_box_s_caps…`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
