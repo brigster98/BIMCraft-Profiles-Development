@@ -1033,6 +1033,7 @@ impl Session {
                     {
                         o.insert("downspouts".into(), Value::Array(drained));
                     }
+                    crate::fills::lock::by_hand(self, &before);
                     crate::constraints::keep(self, &before)?;
                     // A floor's Pick Walls lines follow the walls the command changed, the locks' moves too, in its step (#680).
                     layer_notes.extend(crate::pick_walls::follow(self, &before)?);
@@ -1055,6 +1056,8 @@ impl Session {
                     }
                     // An array's items held to it: gone ones leave places, moved ones move or respace it.
                     crate::array::keep(self, &before)?;
+                    // A pattern locked to a line goes where that is now, after all that may move it.
+                    crate::fills::lock::keep(self, &before);
                     // A group moved is placed again from its type; one changed from inside is a conflict.
                     // What it placed has parts and members of types to give ids.
                     if crate::groups::keep(self, &before, first_new)? && !self.model.library_in_step() {
@@ -1139,6 +1142,7 @@ impl Session {
                     })
                     .and_then(|()| crate::cowork::leased(self, &before))
                     .map(|()| crate::paint::say_dropped(warn(crate::curtain::warn_of_lost(v, &lost), &layer_notes), dropped))
+                    .map(|v| if cmd.undoable { crate::fills::lock::say_unlocked(v, &self.model, &before) } else { v })
             });
         match result {
             Err(e) => {
