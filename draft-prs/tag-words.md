@@ -2,7 +2,7 @@
 
 **Draft.** Built and working. The full test suites are still to run.
 
-**Depends on #1089 (keynotes on the drawing).** The diff here includes its commits, and those under it, until they merge. Its own change is the last commit, "A tag may have words of its own round what it says".
+**Depends on #1089 (keynotes on the drawing).** The diff here includes its commits, and those under it, until they merge. Its own change is the last two commits, from "A tag may have words of its own round what it says".
 
 ## In short
 
@@ -10,12 +10,13 @@ A tag says what its type says. To write "TYP." after one keynote you had to make
 
 With this, any one tag can have its own words around what it says. The number still comes from the model and still updates. Only the added words are typed.
 
-![A keynote with TYP. after it and VERIFY IN FIELD under it](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/keynotes/tag-words.png)
+![Door tags with (E), TYP. and VERIFY IN FIELD outside their shapes](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/keynotes/tag-words.png?v=2)
 
 ## What it does
 
 - Select a tag, and Properties has Before, After, Above and Below, the same four that a dimension has.
-- Before and After go on the tag's own line. Above and Below are lines of their own. The tag's shape grows to hold them.
+- The added words stand outside the tag's shape, which keeps its size, so a mark reads the same across a sheet. A tag with no shape has them in its own lines.
+- The leader keeps clear of them: it leaves another side of the shape, or turns a corner past them. A tag that stands by itself moves out far enough for words under it to clear the door.
 - It works for every kind of tag: doors, windows, rooms, walls, materials and keynotes.
 - Other tags of the same type stay as they are.
 - A tag with nothing to say is still flagged as empty, and the added words don't hide that.
@@ -24,8 +25,8 @@ With this, any one tag can have its own words around what it says. The number st
 
 ## Tests
 
-- New: the words on one tag and not on its neighbour, with a type and without, the shape around them, a file saved and read, bad input refused, and typing them in Properties.
-- Related: 139 tag, keynote and classification tests in the engine and 177 tag and Properties tests in the window pass.
+- New: the words on one tag and not on its neighbour, with a type and without, the shape staying its size, leaders clear of the words for each shape, the tag clear of its door, a file saved and read, bad input refused, and typing them in Properties.
+- Related: 141 tag, keynote and classification tests in the engine pass.
 - Not run yet: the full suites and the sweep of bad input over every command.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
