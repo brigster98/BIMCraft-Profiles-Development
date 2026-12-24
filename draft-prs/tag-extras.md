@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft. Depends on #1085 (joined windows).** The diff here includes the commits under it until they merge.
+**Depends on #1085 (joined windows).** The diff here includes the commits under it until they merge.
 
 ## In short
 
