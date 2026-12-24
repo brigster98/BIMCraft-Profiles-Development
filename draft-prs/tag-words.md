@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft.** Built and working. The full test suites are still to run.
+**Draft.** Built and working. The full test suites pass; the sweep of bad input is still running.
 
 **Depends on #1089 (keynotes on the drawing).** The diff here includes its commits, and those under it, until they merge. Its own change is the last three commits, from "A tag may have words of its own round what it says".
 
@@ -27,7 +27,8 @@ With this, any one tag can have its own words around what it says. The number st
 
 - New: the words on one tag and not on its neighbour, with a type and without, the shape staying its size, leaders clear of the words for each shape, the tag clear of its door, a file saved and read, bad input refused, and typing them in Properties.
 - Related: 141 tag, keynote and classification tests in the engine pass.
-- Not run yet: the full suites and the sweep of bad input over every command.
+- Full suites, run on #1119 and #1120 merged together: the engine's 5,088 tests and its 432 in separate files pass, and the window's pass but one, a graphics card test that needs a real card.
+- Not finished yet: the sweep of bad input over every command, which the checks here run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
