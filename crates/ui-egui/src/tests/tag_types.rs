@@ -816,3 +816,24 @@ fn the_keynote_tool_in_two_looks() {
         h.render().unwrap().save(std::path::Path::new(&folder).join(format!("keynote-number-{name}.png"))).unwrap();
     }
 }
+
+#[test]
+#[test]
+fn tags_of_two_kinds_share_a_multi_category_type_by_the_type_selector() {
+    let mut h = app(WALL);
+    h.state_mut().run(
+        "tag_type",
+        json!({"name": "Any", "of": "multicategory", "parts": [{"parameter": "Category", "break": true}, {"parameter": "Mark"}]}),
+    );
+    let wall = ids(&h, "wall")[0];
+    h.state_mut().run("tag", json!({"ids": [wall]}));
+    let tags = ids(&h, "tag");
+    let (door, wall_tag) = (tags[0], *tags.last().unwrap());
+    h.state_mut().selection = vec![door, wall_tag];
+    h.run();
+    press(&mut h, "Type Selector");
+    assert!(h.query_by_label("Door Tag").is_none(), "a type of one kind alone");
+    h.get_by_label("Any").click();
+    h.run();
+    assert_eq!([door, wall_tag].map(|t| type_of(&h, t)), [Some("Any".to_string()), Some("Any".to_string())], "{}", h.state().status.text);
+}

@@ -2939,7 +2939,7 @@ pub static ALL: &[Command] = &[
         &[],
         "{name?, of?, like?, rename?, delete?: true, parts?, text_type?, shape?, background?, position?, gap?, orientation?, leader?, leader_arrowhead?, arrowhead_size?, whole_unit?, width?, align?, default?, starters?: true} a tag type of \
          the project's: `of` the kind its tags name (door, window, wall, room, floor, component…, or component/plumbing and the \
-         other family categories for components of those families alone), `parts` what they say, in order: \
+         other family categories for components of those families alone, or multicategory for all of them, with the fields of a multi-category schedule and any project parameter one of them has), `parts` what they say, in order: \
          [{parameter, prefix?, suffix?, break?, text_type?}], each a field a schedule of `of` has or a project parameter, the words before \
          and after it, whether the next starts a line (one without a value is left out, its words with it) and, on the one that \
          starts a line, the text type that line alone is lettered in, `text_type` a text \
@@ -20757,7 +20757,8 @@ fn tag_type(s: &mut Session, p: &Value) -> R {
     let Some(name) = name_param(c, p, "name")? else {
         let m = &s.model;
         let tags: BTreeMap<&String, usize> = m.tag_types.keys().map(|n| (n, m.tags_of_type(n).count())).collect();
-        return Ok(json!({"types": m.tag_types, "tags": tags, "defaults": m.tag_defaults, "kinds": crate::tag_types::kinds()}));
+        let kinds: Vec<String> = crate::tag_types::kinds().into_iter().chain([schedule::MULTI.to_string()]).collect();
+        return Ok(json!({"types": m.tag_types, "tags": tags, "defaults": m.tag_defaults, "kinds": kinds}));
     };
     let of = name_param(c, p, "of")?.map(|n| tag_kind(&n));
     let default = if absent(p.get("default")) { None } else { Some(flag(c, p, "default")?) };
@@ -20783,7 +20784,14 @@ fn tag_type(s: &mut Session, p: &Value) -> R {
         }
         (None, None) => {
             let of = of.as_deref().ok_or_else(|| {
-                bad(c, format!("a new tag type needs `of`, the category it is for: {}", crate::tag_types::CATEGORIES.join(", ")))
+                bad(
+                    c,
+                    format!(
+                        "a new tag type needs `of`, the category it is for: {}, or {} for any",
+                        crate::tag_types::CATEGORIES.join(", "),
+                        schedule::MULTI
+                    ),
+                )
             })?;
             TagType::new(of)
         }
@@ -20818,6 +20826,16 @@ fn tag_type(s: &mut Session, p: &Value) -> R {
     if let Some(of) = of.filter(|of| *of != t.of) {
         if m.tags_of_type(&name).next().is_some() {
             return Err(bad(c, format!("tags are of `{name}`, so it stays for a {}; make another type for a {of}", t.of)));
+        }
+        if default.is_none()
+            && let Some((kind, _)) = m.tag_defaults.iter().find(|(_, n)| **n == name)
+        {
+            return Err(bad(
+                c,
+                format!(
+                    "`{name}` is the default for {kind}; make another type for {of}, or give `default`: whether it is the default for {of}, no longer for {kind}"
+                ),
+            ));
         }
         m.tag_defaults.retain(|_, n| *n != name);
         crate::tag_drawn::forget_type(m, &name);
@@ -27408,7 +27426,11 @@ pub(crate) fn parameter(s: &mut Session, p: &Value) -> R {
                     x.parameters.insert(to.clone(), v);
                 }
             }
-            for t in m.tag_types.values_mut().filter(|t| param.categories.iter().any(|k| k == crate::tag_types::category_of(&t.of))) {
+            for t in m
+                .tag_types
+                .values_mut()
+                .filter(|t| t.of == schedule::MULTI || param.categories.iter().any(|k| k == crate::tag_types::category_of(&t.of)))
+            {
                 t.parts.iter_mut().filter(|p| p.parameter == name).for_each(|p| p.parameter = to.clone());
             }
             for e in m.elements.values_mut() {
