@@ -59,7 +59,7 @@ Run on Linux at 61f24b02:
 - Clippy on Rust 1.101 and the catalog check: clean.
 - Engine: 4,899 passed, none failed. The 8 slowest (the bad-input sweep, the random-edit oracles and a tower) were left to the checks here.
 - Window: 3,137 passed, 1 failed, two commits earlier; the 667 family tests again at the tip, all passing. `the_card_draws_a_section_box_s_caps…` fails on that machine on main too, as it has no graphics card.
-- The engine's and the command line's integration tests pass. The Rune front end was last built at ab919164.
+- The engine's and the command line's integration tests pass. The Rune front end's own 1,227 tests and Clippy pass at 5903b323, which changes only one of those tests.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
