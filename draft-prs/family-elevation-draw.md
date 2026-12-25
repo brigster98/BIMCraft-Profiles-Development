@@ -20,7 +20,8 @@ A new Model Line button on Create does the same for model lines, which the engin
 
 - Symbolic Line in an elevation draws on the view's work plane, or on the centre plane it looks at when the work plane is seen edge on. Drawn from the back, the lines land where they were clicked.
 - Create > Model Line has the straight shapes (line, rectangle, polygons, Pick Lines), in the plan and the elevations. A click or a box picks a model line; a drag moves it along its plane, Ctrl and a drag copies it, Delete removes it. Properties shows its Work Plane, Length and Subcategory.
-- An elevation keeps showing the family while a tool draws in it. Before, only the plan did.
+- An elevation keeps showing the family while a tool draws in it. Before, only the plan did. It also holds still while lines are drawn past the family's edge, so a chain joins and stays under the pointer.
+- The line tool and the others (Align, Measure, Move and the rest) put each other down.
 - No change to the engine's commands or the file format beyond #1125's.
 
 ## Not in this PR
@@ -31,7 +32,7 @@ A new Model Line button on Create does the same for model lines, which the engin
 ## Tests
 
 - New window tests: a symbolic line drawn from all four sides, and where the work plane is edge on; model lines drawn, picked, dragged, copied and deleted, and the drawing staying in sight while the tool is on.
-- Engine: 4,954 pass, and 313 in the separate test files. Window: 3,186 pass. One graphics card test (a section box's caps) fails on the software driver of the machine used. The runs also found 13 translations lost in merging the two branches; they are back, and the two tests that caught it pass again. Clippy 1.101 is clean, and Clippy and fmt are clean in Rune's front end too, which names the new kind of selection.
+- Engine: 4,954 pass, and 313 in the separate test files. Window: 3,190 pass. One graphics card test (a section box's caps) fails on the software driver of the machine used. The runs also found 13 translations lost in merging the two branches; they are back, and the two tests that caught it pass again. Clippy 1.101 is clean, and Clippy and fmt are clean in Rune's front end too, which names the new kind of selection.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
