@@ -8,7 +8,7 @@ With this PR a symbolic line or arc can be drawn on an upright plane of its fami
 
 It stays notation: 3D views, plans, IFC and quantities never have it.
 
-**Draft: the engine and window suites pass; the hostile-parameter sweep is still running. Drawing these lines by clicking in the elevation comes right after, on top of #939's line tool.**
+**Draft: the engine and window suites pass. Drawing these lines by clicking in the elevation is #1133, on top of #939's line tool.**
 
 It also carries #1122's one commit, so the checks can run.
 
@@ -34,13 +34,13 @@ A shape's lines, and how far they move for a way of looking, are kept with the s
 
 ## Not in this PR
 
-- An arc or a line is placed by its numbers and then dragged; drawing it by clicks builds on #939's line tool.
+- An arc or a line is placed by its numbers and then dragged; drawing it by clicks is #1133.
 - Text, dots and fills stay in plan.
 - A line is one pixel wide in the picture, as an elevation's other lines are; its style's pen doesn't thicken it.
 
 ## Tests
 
-- New: 14 engine tests (`family_elevation_tests.rs`) and 5 in the window (`tests/family_elevation_lines.rs`).
+- New: 15 engine tests (`family_elevation_tests.rs`, and one in `family/elevation.rs`) and 5 in the window (`tests/family_elevation_lines.rs`).
 - Engine: 4,903 pass, and 322 in the separate test files. Window: 3,113 pass. One graphics card test (a section box's caps) fails on the software driver of the machine used, which has no graphics card.
 - After those runs, one of the new window tests was corrected and two types were given names for the lint; all 704 window tests of families pass on the final code. Clippy 1.101, formatting and translation catalogs are clean.
 
