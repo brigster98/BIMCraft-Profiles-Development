@@ -47,3 +47,11 @@ A swept blend along an edge, from one size of a profile family to another, dark 
 - The rim a void cuts, such as a sunk panel's: only a form's own edges have names that hold from size to size. It is refused with that reason.
 - Drawing a path's own lines on several planes in the window. The engine takes them.
 - A raking profile, worked out to meet a level one on a slope.
+
+## Tests
+
+510 engine tests of families pass, 15 of them new, and 36 window tests of sweeps, 8 of them new. The catalog check passes too. The full suites and Clippy are still running.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01L6rqF9f98yUeRY7Zq2UecR
