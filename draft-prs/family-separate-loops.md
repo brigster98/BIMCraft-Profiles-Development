@@ -24,8 +24,8 @@ Fixes #1140.
 ## Tests
 
 - Two new tests, both failing without the fix: separate shapes with nothing drawn between them, and a hole with what shows through it.
-- The engine's 4,891 tests and its 45 integration files pass, and so do the 744 Family Editor and family tests of the window. Clippy (Rust 1.101), formatting and the translation check are clean.
-- The rest of the window's tests and the every-command sweep are still running, so this is a draft.
+- The engine's 4,891 tests and its 45 integration files pass, and so does the every-command sweep. Of the window's tests, 3,109 pass; the section box caps test for the graphics card fails on the software driver used here, with and without this change. Clippy (Rust 1.101), formatting and the translation check are clean.
+- These ran before #1122's lint commit was merged in; clippy, formatting and the translation check ran after.
 
 It also carries #1122's one commit, so the checks can run.
 
