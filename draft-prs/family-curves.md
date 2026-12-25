@@ -30,7 +30,7 @@ An elliptical arch over its opening:
 
 ![An arched opening in 3D](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-curves/arch-3d.png)
 
-A scrolled bracket with an oval hole:
+A scrolled bracket with a raised oval on its face:
 
 ![A scrolled bracket in 3D](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-curves/bracket-3d.png)
 
