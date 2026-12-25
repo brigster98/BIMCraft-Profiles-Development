@@ -33,7 +33,11 @@ Symbols and 3D parts in one group, an array along a path, and leaving the copies
 
 ## Tests
 
-The array's own tests pass in the engine and the desktop, and Clippy 1.101 finds nothing. A made-up house of 100 windows with 60 shared bars each takes as long to place and edit with the bars arrayed as with them placed one by one. The full suites are running on this version, so this is a draft.
+- The engine's full suite: 4,951 pass. Its 43 separate test files pass.
+- The desktop's full suite: 3,182 pass. One graphics card test (`the_card_draws_a_section_box_s_caps…`) fails on the software renderer it ran on, and does the same on main.
+- The sweep of hostile values over every command passes, and a new test gives them to every field of an array of 3D parts.
+- Clippy 1.101 finds nothing.
+- A made-up house of 100 windows with 60 shared bars each takes as long to place and edit with the bars arrayed as with them placed one by one.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
