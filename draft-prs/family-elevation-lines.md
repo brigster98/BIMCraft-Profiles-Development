@@ -8,7 +8,7 @@ With this PR a symbolic line or arc can be drawn on an upright plane of its fami
 
 It stays notation: 3D views, plans, IFC and quantities never have it.
 
-**Draft: the engine and window suites pass. Drawing these lines by clicking in the elevation is #1133, on top of #939's line tool.**
+Drawing these lines by clicking in the elevation is #1133, on top of #939's line tool.
 
 It also carries #1122's one commit, so the checks can run.
 
