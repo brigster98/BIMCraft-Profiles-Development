@@ -46,7 +46,15 @@ Its sketch, dark theme:
 
 ## Tests
 
-The long test runs are still going, so this is a draft. So far the new tests pass, 21 of the engine and 4 of the window, and so does everything in the engine about families.
+Run on Linux:
+
+- Clippy on Rust 1.101 and the catalog check: clean.
+- Engine: 4,910 passed, none failed.
+- Window: 3,113 passed. One fails there on main too, as that machine has no graphics card: `the_card_draws_a_section_box_s_caps…`.
+- The other crates: 737 passed, none failed, and the Rune front end builds.
+- The sweep of bad input over every command is left to the checks here.
+
+21 engine tests and 4 window tests are new.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
