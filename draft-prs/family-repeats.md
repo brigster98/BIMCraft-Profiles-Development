@@ -1,5 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
-**Depends on #939** (groups and arrays of symbols in a family), so its commits show here until it merges.
+**Depends on #939** (groups and arrays of symbols in a family), so its commits show here until it merges. It also carries #1122's one commit, so the checks can run.
 
 ## In short
 
@@ -16,7 +16,7 @@ The payoff: draw one muntin, say "evenly between the two stiles", and every size
 
 - **Array** on forms or nested families takes its two points in a plan or an elevation, on that view's work plane: linear, radial or in rows and columns.
 - **Between** is a new method: the parts divide the distance evenly and neither end is taken. The part you drew stays visible, faint, so it can be edited.
-- **Count By** in Properties is a number (or a parameter), a maximum spacing or a minimum spacing, center to center. **Reach** is a length or a formula such as `Width`.
+- **Count By** in Properties is a number (or a parameter), a maximum spacing or a minimum spacing, center to center. The spacing is kept as a setting of its own (`spacing`), so it holds when the reach or the method changes, from the window or from a command. **Reach** is a length or a formula such as `Width`.
 - The count may be 0, so one type can have no bars.
 - An arrayed void cuts at every place, a door's or a window's wall included.
 - Clicking any copy, in any view, selects the group.
@@ -25,17 +25,15 @@ The payoff: draw one muntin, say "evenly between the two stiles", and every size
 
 Limits: 2,000 copies of parts and 100,000 cuts in a family.
 
-Also here: renaming a parameter now renames it in an array's count and reach, and `roundup` and `rounddown` take a number within a billionth of a whole one as that whole one, as `=` already does. In millimetres, 48" over 16" came to 3.0000000000000004, which rounded up to 4.
+Also here: renaming a parameter now renames it in an array's count and reach (this mends #939's symbol arrays too), and `roundup` and `rounddown` take a number within a billionth of a whole one as that whole one, as `=` already does. In millimetres, 48" over 16" came to 3.0000000000000004, which rounded up to 4.
 
 ## Not in it yet
 
-Being changed next on this draft: a spacing kept as a setting of its own instead of inside the count's formula, so scripts keep it true too.
-
-Symbols and 3D parts in one group, an array along a path, and Ungroup leaving the copies behind for 3D parts (it leaves the one drawn).
+Symbols and 3D parts in one group, an array along a path, and leaving the copies behind when an array of 3D parts is taken apart: its button is named Remove Array, and the part you drew stays.
 
 ## Tests
 
-The 607 family tests of the engine and the array's own tests in the desktop pass, and Clippy finds nothing in the lines added. The full suites are still running, so this is a draft.
+The array's own tests pass in the engine and the desktop, and Clippy 1.101 finds nothing. A made-up house of 100 windows with 60 shared bars each takes as long to place and edit with the bars arrayed as with them placed one by one. The full suites are running on this version, so this is a draft.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
