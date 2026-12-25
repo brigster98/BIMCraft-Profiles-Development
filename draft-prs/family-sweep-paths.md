@@ -2,8 +2,6 @@
 
 **Depends on #1030**. It also carries #1122's one commit, so the checks can run.
 
-_Draft: it works and its own tests pass; the long test suites are still running._
-
 ## In short
 
 A sweep in the Family Editor pushes a shape along a path: a moulding round a cabinet, a nosing round a countertop. Today that path is drawn by hand on one flat plane, so it can't turn down a corner, and when the cabinet changes size the path stays where it was drawn.
@@ -50,7 +48,14 @@ A swept blend along an edge, from one size of a profile family to another, dark 
 
 ## Tests
 
-510 engine tests of families pass, 15 of them new, and 36 window tests of sweeps, 8 of them new. The catalog check passes too. The full suites and Clippy are still running.
+Run on Linux at e3353804:
+
+- Clippy on Rust 1.101 and the catalog check: clean.
+- Engine: 4,904 passed, none failed. `hostile_params_never_panic_or_break_the_model` was stopped after 40 minutes without a failure, still moving; the sweeps job here runs it in four parts.
+- Window: 3,133 passed, 2 failed. `the_card_draws_a_section_box_s_caps…` fails on that machine on main too, as it has no graphics card. `an_edit_on_the_card_is_a_patch…` is timed and slipped on a busy machine; it passes alone.
+- The other crates pass, and the Rune front end builds.
+
+15 engine tests and 9 window tests are new.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
