@@ -10,7 +10,7 @@ With this PR they are drawn: open the family's Front elevation, choose Symbolic 
 
 A new Model Line button on Create does the same for model lines, which the engine already had but the window could not make.
 
-**Draft: the full test runs are still going.**
+**Draft: it waits for #939 and #1125.**
 
 ![The Front elevation of a door family, its last panel being drawn with Symbolic Line](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-elevation-draw/symbolic.png)
 
@@ -31,7 +31,7 @@ A new Model Line button on Create does the same for model lines, which the engin
 ## Tests
 
 - New window tests: a symbolic line drawn from all four sides, and where the work plane is edge on; model lines drawn, picked, dragged, copied and deleted, and the drawing staying in sight while the tool is on.
-- FULL SUITES: running; counts to follow. Clippy and fmt are clean in Rune's front end too, which names the new kind of selection.
+- Engine: 4,954 pass, and 313 in the separate test files. Window: 3,186 pass. One graphics card test (a section box's caps) fails on the software driver of the machine used. The runs also found 13 translations lost in merging the two branches; they are back, and the two tests that caught it pass again. Clippy 1.101 is clean, and Clippy and fmt are clean in Rune's front end too, which names the new kind of selection.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
