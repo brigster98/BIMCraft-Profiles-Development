@@ -42,7 +42,7 @@ A shape's lines, and how far they move for a way of looking, are kept with the s
 
 - New: 15 engine tests (`family_elevation_tests.rs`, and one in `family/elevation.rs`) and 5 in the window (`tests/family_elevation_lines.rs`).
 - Engine: 4,903 pass, and 322 in the separate test files. Window: 3,113 pass. One graphics card test (a section box's caps) fails on the software driver of the machine used, which has no graphics card.
-- After those runs, one of the new window tests was corrected and two types were given names for the lint; all 704 window tests of families pass on the final code. Clippy 1.101, formatting and translation catalogs are clean.
+- After those runs, one of the new window tests was corrected and two types were given names for the lint; all 704 window tests of families pass with those. The last commit, a small fix for a line under more than 128 faces, came later: its own test passes, and the checks here run everything on it. Clippy 1.101, formatting and translation catalogs are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
