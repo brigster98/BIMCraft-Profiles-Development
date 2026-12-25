@@ -1,14 +1,12 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1122** (its one commit is here so the checks can run).
-
-**Draft again:** what is here is finished and its checks pass. Editing these curves is being added: handles to drag, Trim/Extend, and using them in linework.
+**Depends on #844 and #939** (both are merged in here, with #1122's one commit so the checks can run).
 
 ## In short
 
 A solid in the Family Editor is drawn as an outline of lines and arcs. An oval window, an elliptical arch or a scrolled bracket has to be faked with many small arcs, and those come apart when the family changes size.
 
-With this PR an outline can also have ellipses, parts of ellipses and splines, the same curves detail lines and floor sketches already have.
+With this PR an outline can also have ellipses, parts of ellipses and splines, the same curves detail lines and floor sketches already have. Plan linework can have them too, and they can be dragged, trimmed and extended.
 
 They resize with the family: an oval held to its four planes fills them in every type, an arch widens with its opening and keeps its rise, and a scroll stretches between its ends.
 
@@ -18,13 +16,18 @@ They resize with the family: an oval held to its four planes fills them in every
 - Profile families take them too, so a crown or a handrail can have a true curve.
 - Align, dimensions and locks reach an ellipse's centre and the four ends of its axes, and a spline's two ends. A spline's inner points take no dimension.
 - Part of an ellipse keeps its angles, so half of one keeps its springing points level. A type that asks otherwise is refused, with a message saying why.
-- For scripts and agents: `radii`, `angle` and `span`, or `control` and `knots`, or `fit` and its tangents, on a line of a sketch in the `family` command. Each number may be a formula.
+- **Handles.** A finished oval, arch or scroll shows handles on the curve: an ellipse at the ends of its axes, a spline at its points. In a sketch, dragging an arch's end widens it and the jamb goes with it.
+- **Trim/Extend** works on ellipses and splines, in form sketches, floor sketches and detail lines. Part of an ellipse extends round its ellipse, a spline straight on. A whole ellipse has no end to trim, and the message says so.
+- **On top of #844's line tool:** Line and Symbolic Line get the same four shapes in their Draw panel, and there is no second way to draw them. The curves go into groups and arrays, are snapped to and offset as lines are, and can outline a filled region.
+- **Edit Lines** is new: it sketches the selected symbolic lines again, together, with handles and Trim/Extend. A line that isn't moved keeps its formulas.
+- The status bar asks for each shape's next point, in the words the project's own line tools use.
+- For scripts and agents: `radii`, `angle` and `span`, or `control` and `knots`, or `fit` and its tangents, on a line of a sketch or in a symbol's `curve` in the `family` command. Each number may be a formula.
 
 The curves are cut into chords where arcs are, more for a finer view, and kept with the family's other solids. Turning the camera builds nothing. Curves the size of a moulding build too, and so do arcs under about 5 mm in radius, which a sketch used to refuse.
 
 ## File format
 
-New fields of format 22, which hasn't been released. A file without these curves is unchanged.
+New fields of format 24, which hasn't been released. A file without these curves is unchanged.
 
 ## Screenshots
 
@@ -42,21 +45,20 @@ Its sketch, dark theme:
 
 ## Not in this PR
 
-- Handles on the curve itself.
+- Curved model lines: they stay straight.
 - Align to a curve's points while its sketch is still open: finish the sketch first.
-- Trim/Extend to Corner on an ellipse or a spline.
 
 ## Tests
 
 Run on Linux:
 
 - Clippy on Rust 1.101 and the catalog check: clean.
-- Engine: 4,910 passed, none failed.
-- Window: 3,113 passed. One fails there on main too, as that machine has no graphics card: `the_card_draws_a_section_box_s_caps…`.
+- Engine: 4,960 passed, none failed.
+- Window: 3,190 passed. One fails there on main too, as that machine has no graphics card: `the_card_draws_a_section_box_s_caps…`.
 - The other crates: 737 passed, none failed, and the Rune front end builds.
-- The sweep of bad input over every command is left to the checks here.
+- 17 slow engine tests, among them the sweep of bad input over every command, are left to the checks here.
 
-21 engine tests and 4 window tests are new.
+36 engine tests and 13 window tests are new.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
