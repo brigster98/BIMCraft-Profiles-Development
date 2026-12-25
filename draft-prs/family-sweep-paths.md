@@ -8,7 +8,7 @@ A sweep in the Family Editor pushes a shape along a path: a moulding round a cab
 
 With this PR you point at the edges instead. The path runs along them, over any faces, and goes with them when the form changes size.
 
-A swept blend, which changes from one shape to another along its path, can now take each of its two shapes from a profile family, as a sweep can since #1030.
+A swept blend, which changes from one shape to another along its path, can now take each of its two shapes from a profile family, as a sweep can since #1030. Its path can turn corners too, where before it was one line or one arc.
 
 ## What it does
 
@@ -17,6 +17,7 @@ A swept blend, which changes from one shape to another along its path, can now t
 - Corners are mitred in space. The profile is carried from the first edge without twisting, so it may end up turned off the faces further on, as a moulding that starts on a wall does up a rake. The Options Bar and the family's check say by how much, and the status bar says when Other Face lays it flat all the way.
 - A form can be followed while its Visible is off, so a hidden guide solid can carry mouldings.
 - **Edit Profile 1** and **Edit Profile 2** of a swept blend each have a list, Flip and Load Profile. Two sizes of one profile are paired line to line, so their corners run straight.
+- A swept blend's path can be several lines, arcs or edges. The shape changes evenly along the whole length and is mitred at each corner, at the size it has there. Each profile stays at the end it was given. A closed path is refused, since it has no ends for two profiles.
 - A form that a sweep follows can't be deleted from under it; the message says which sweep.
 - For scripts and agents: `sweep.path`, `sweep.on_face` and `sweep.end_family` in the `family` command. A path's legs may also be lines and arcs drawn on planes of their own.
 
@@ -24,7 +25,7 @@ The edges and the path are worked out once per change. Moving the pointer or tur
 
 ## File format
 
-New fields of format 22, which hasn't been released. A build that already reads 22 but not these fields lists them as left out, and would show a swept blend with a second profile family as a plain sweep.
+New fields of format 22, which hasn't been released. A build that already reads 22 but not these fields lists them as left out, and would show a swept blend with a second profile family as a plain sweep. It refuses a swept blend whose path has several lines.
 
 ## Screenshots
 
@@ -40,6 +41,10 @@ A swept blend along an edge, from one size of a profile family to another, dark 
 
 ![A swept blend with a profile family at each end](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-sweep-paths/path-edges-5-blend-dark.png?v=2)
 
+And round two corners, small at one end and large at the other:
+
+![A swept blend mitred at two corners](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-sweep-paths/path-edges-11-blend-corners-made-light.png)
+
 ## Not in this PR
 
 - The rim a void cuts, such as a sunk panel's: only a form's own edges have names that hold from size to size. It is refused with that reason.
@@ -48,14 +53,12 @@ A swept blend along an edge, from one size of a profile family to another, dark 
 
 ## Tests
 
-Run on Linux at e3353804:
+Run on Linux at ab919164:
 
 - Clippy on Rust 1.101 and the catalog check: clean.
-- Engine: 4,904 passed, none failed. `hostile_params_never_panic_or_break_the_model` was stopped after 40 minutes without a failure, still moving; the sweeps job here runs it in four parts.
-- Window: 3,133 passed, 2 failed. `the_card_draws_a_section_box_s_caps…` fails on that machine on main too, as it has no graphics card. `an_edit_on_the_card_is_a_patch…` is timed and slipped on a busy machine; it passes alone.
-- The other crates pass, and the Rune front end builds.
-
-15 engine tests and 9 window tests are new.
+- Engine: 4,888 passed, none failed. The 18 slowest (the bad-input sweep, the random-edit oracles and the towers) were left to the checks here.
+- Window: 3,135 passed, 1 failed. `the_card_draws_a_section_box_s_caps…` fails on that machine on main too, as it has no graphics card.
+- The engine's and the command line's integration tests pass, and the Rune front end builds.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
