@@ -8,7 +8,7 @@ With this PR a selected window or door shows two small arrows on the plan: one f
 
 The person who makes a family decides which arrows it has and where they sit, with a new Flip Arrow tool in the Family Editor. So a vanity or a sink base can be handed too, and a fixed window, the same left and right, can leave that arrow off.
 
-**Draft: the new tests and the 196 window tests round them pass; both whole suites are running once more on this code.**
+**Draft: the engine and window suites pass, the hostile-parameter sweep included.**
 
 It also carries #1122's one commit, so the checks can run.
 
@@ -41,7 +41,8 @@ The arrows are worked out for the one element selected and drawn over the kept p
 ## Tests
 
 - New: 5 engine tests (`flip_tests.rs`) and 10 in the window (`tests/flip_arrows.rs`). A plan's SVG, DXF, PDF and PNG are byte for byte the same with and without arrows.
-- Window: 3,107 passed on the first commit. The nine this change broke are fixed and pass; one graphics card test (a section box's caps) fails on the software driver of the machine used, on main too.
+- Engine: 4,894 pass, the hostile-parameter sweep among them, and 322 in the separate test files. One older test failed in that run: it said every starter symbol is in the Opening subcategory, and a flip arrow, never drawn, is in none. It is corrected; its new check was run by itself and passes.
+- Window: 3,119 pass. One graphics card test (a section box's caps) fails on the software driver of the machine used, on main too.
 - Clippy 1.101, formatting and translation catalogs are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
