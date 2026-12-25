@@ -8,6 +8,8 @@ With this, a family's formulas read feet and inches the way drawings write them,
 
 Nothing changes for metric projects' formulas, and every family already made works out the same.
 
+It also carries #1122's one commit, so the checks can run.
+
 ![Family Types with formulas in feet and inches](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-feet-and-inches/formulas-rev-light.png)
 
 ![A rectangle's width typed while it is drawn](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-feet-and-inches/typing-rev-light.png)
@@ -37,12 +39,11 @@ Nothing changes for metric projects' formulas, and every family already made wor
 
 ## Tests
 
-Still a draft: the long test runs are being finished on the last commit.
-
 - `family_formula_inches_tests.rs`: some 50 ways of writing feet and inches, what is refused and where, renaming a parameter, and which bare lengths get a unit, typed tight or with spaces, in feet, inches and millimetres.
 - `family_typed.rs`, `family_sketch_dimensions.rs`, `lengths.rs`, `family_types_dialog.rs`: lines, rectangles and picked lines sized by typing, and formulas typed key by key in a feet project.
-- The engine's whole suite before the last commit: 4,896 passed, none failed (the hours-long sweep of hostile parameters not yet run). The last commit's own tests pass.
-- Clippy on Rust 1.100, `cargo fmt --check` and `cargo i18n check`: clean before the last commit.
+- The engine's unit tests: 4,896 passed, none failed. The long sweep of bad input was left to the checks here.
+- The desktop's: 3,124 passed, 19 ignored, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software graphics driver with no card, where it fails on `main` too. That run was one commit before the last fixes; the family and length tests were run again after them and pass.
+- Clippy on Rust 1.101 and `cargo fmt --check`: clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
