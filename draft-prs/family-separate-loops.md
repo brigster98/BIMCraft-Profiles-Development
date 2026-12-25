@@ -1,3 +1,5 @@
+<!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
 ## In short
 
 A family can hold an extrusion drawn as several separate shapes, such as the four legs of a table. In plan, BIMCraft drew one outline round all of them, so stray lines ran from shape to shape. A hole in a shape wasn't drawn at all.
