@@ -8,7 +8,7 @@ With this PR a selected window or door shows two small arrows on the plan: one f
 
 The person who makes a family decides which arrows it has and where they sit, with a new Flip Arrow tool in the Family Editor. So a vanity or a sink base can be handed too, and a fixed window, the same left and right, can leave that arrow off.
 
-**Draft: the engine and window suites pass, the hostile-parameter sweep included.**
+The engine and window suites pass, the hostile-parameter sweep included.
 
 It also carries #1122's one commit, so the checks can run.
 
