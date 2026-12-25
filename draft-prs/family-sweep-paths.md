@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1030**
+**Depends on #1030**. It also carries #1122's one commit, so the checks can run.
 
 _Draft: it works and its own tests pass; the long test suites are still running._
 
@@ -16,9 +16,9 @@ A swept blend, which changes from one shape to another along its path, can now t
 
 - **Pick Edges** on the Sweep and Swept Blend tabs opens in 3D. The edge under the pointer lights up, a click adds it, a second click lets it go. Tab takes the whole edge of a face, then of the other face. Reference lines can be picked too, which lays a path out over several planes.
 - **Other Face** stands the profile on the other of the two faces that meet at the first edge. The profile's outline is shown there as soon as an edge is picked.
-- Corners are mitred in space. The profile is carried from the first edge without twisting, so it may end up turned off the faces further on, as a moulding that starts on a wall does up a rake. The ribbon and the family's check say by how much, and when Other Face lays it flat all the way.
+- Corners are mitred in space. The profile is carried from the first edge without twisting, so it may end up turned off the faces further on, as a moulding that starts on a wall does up a rake. The Options Bar and the family's check say by how much, and the status bar says when Other Face lays it flat all the way.
 - A form can be followed while its Visible is off, so a hidden guide solid can carry mouldings.
-- **Profile 1** and **Profile 2** of a swept blend each have the list, Flip and Load Profile. Two sizes of one profile are paired line to line, so their corners run straight.
+- **Edit Profile 1** and **Edit Profile 2** of a swept blend each have a list, Flip and Load Profile. Two sizes of one profile are paired line to line, so their corners run straight.
 - A form that a sweep follows can't be deleted from under it; the message says which sweep.
 - For scripts and agents: `sweep.path`, `sweep.on_face` and `sweep.end_family` in the `family` command. A path's legs may also be lines and arcs drawn on planes of their own.
 
@@ -32,15 +32,15 @@ New fields of format 22, which hasn't been released. A build that already reads 
 
 Tab takes the whole edge of a face at once:
 
-![Pick Edges with the top's four edges lit](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-sweep-paths/path-edges-1-tab-light.png)
+![Pick Edges with the top's four edges lit](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-sweep-paths/path-edges-1-tab-light.png?v=2)
 
 A board along an eave and up the gable, mitred where it turns:
 
-![The finished sweep on a gabled form](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-sweep-paths/path-edges-8-gable-made-light.png)
+![The finished sweep on a gabled form](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-sweep-paths/path-edges-8-gable-made-light.png?v=2)
 
 A swept blend along an edge, from one size of a profile family to another, dark theme:
 
-![A swept blend with a profile family at each end](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-sweep-paths/path-edges-5-blend-dark.png)
+![A swept blend with a profile family at each end](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-sweep-paths/path-edges-5-blend-dark.png?v=2)
 
 ## Not in this PR
 
