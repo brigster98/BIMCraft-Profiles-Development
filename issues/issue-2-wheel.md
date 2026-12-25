@@ -1,12 +1,13 @@
 ### What happened, and what did you expect?
 
-In the Family Editor's plan, the mouse wheel zooms about the middle of the view, not about the pointer. What you point at slides away as you zoom in, so you have to pan after every zoom. I expected it to stay under the pointer, as it does in a project's plan.
+In the Family Editor's plans and elevations, the mouse wheel zooms about the middle of the view, not about the pointer. What you point at slides away as you zoom in, so close work off centre needs a pan after every zoom. I expected it to stay under the pointer, as it does in a project's plans and in the family's own 3D view.
 
 ### Steps to reproduce
 
-1. New Family, and draw a small extrusion near a corner of the Ref. Level plan.
-2. Put the pointer on it and turn the wheel to zoom in.
-3. The extrusion moves toward the edge of the view and out of it.
+1. File > New > Family, Generic.
+2. Open the Ref. Level plan and put the pointer on the box's lower right corner.
+3. Turn the wheel a few notches to zoom in. The corner slides away, down and to the right.
+4. Open Front and do the same there. It slides away too.
 
 ### Where does it happen?
 
