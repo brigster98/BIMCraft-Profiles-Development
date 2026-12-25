@@ -2,6 +2,8 @@
 
 **Depends on #1122** (its one commit is here so the checks can run).
 
+**Draft again:** what is here is finished and its checks pass. Editing these curves is being added: handles to drag, Trim/Extend, and using them in linework.
+
 ## In short
 
 A solid in the Family Editor is drawn as an outline of lines and arcs. An oval window, an elliptical arch or a scrolled bracket has to be faked with many small arcs, and those come apart when the family changes size.
