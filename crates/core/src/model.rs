@@ -448,6 +448,8 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// ticked for a sheet, and clouds a category of their own (`revisioncloud`). A cloud of a file of 26 names its revision as
 /// text: each text becomes a revision of that number, and a view that hid or overrode `line` does the same to clouds. A build
 /// that reads up to 26 would leave the list out and letter a GUID.
+/// 22 also: a family's formula may say feet and inches (`Width - 3 1/2"`). An earlier build of 22 refuses such a formula; a file
+/// of 21 holds none, reads as it did and needs no step.
 pub const FORMAT: u32 = 27;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
