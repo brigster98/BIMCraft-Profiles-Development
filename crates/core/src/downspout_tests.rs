@@ -626,7 +626,6 @@ fn a_downspout_stays_where_it_is_when_its_eave_comes_to_reach_less_far() {
 }
 
 #[test]
-#[test]
 fn a_downspout_lets_go_of_a_wall_that_a_lock_takes_away_in_the_same_command() {
     let (mut s, walls, roof) = house();
     let id = id_of(&run(&mut s, "downspout", json!({"roof": roof, "at": [2000, -500]})));
