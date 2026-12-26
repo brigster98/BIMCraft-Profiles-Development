@@ -10711,6 +10711,18 @@ fn design_options(s: &mut Session, p: &Value) -> R {
         }
         let deleted = if gone.is_empty() { json!([]) } else { delete_elements(s, &gone)? };
         let m = s.model_mut();
+        // Group types follow: a member that goes leaves its type, one that stays is in no option there too.
+        let going: Vec<String> = existing.options.iter().filter(|o| keep.as_ref() != Some(o)).map(|o| format!("{set}: {o}")).collect();
+        let held = |e: &Element| e.params().and_then(|p| p.get(phasing::OPTION)).and_then(Value::as_str).map(str::to_string);
+        crate::groups::drop_members(m, |e| held(e).is_some_and(|o| going.contains(&o)));
+        if let Some(o) = &keep {
+            let primary = format!("{set}: {o}");
+            for e in crate::groups::member_elements_mut(m).filter(|e| held(e).as_ref() == Some(&primary)) {
+                if let Some(params) = e.params_mut() {
+                    params.remove(phasing::OPTION);
+                }
+            }
+        }
         for id in kept {
             if let Some(params) = m.elements.get_mut(id).and_then(Element::params_mut) {
                 params.remove(phasing::OPTION);
@@ -25950,7 +25962,7 @@ fn family(s: &mut Session, p: &Value) -> R {
     if let Some(to) = rename {
         m.families.remove(&name);
         m.library.family_renamed(&name, &to);
-        for e in m.elements.values_mut() {
+        let follow = |e: &mut Element| {
             if let Some(f) = e.family_mut()
                 && *f == name
             {
@@ -25962,7 +25974,10 @@ fn family(s: &mut Session, p: &Value) -> R {
                     sw.profile.clone_from(&to);
                 }
             }
-        }
+        };
+        m.elements.values_mut().for_each(follow);
+        // Group types' members too, so a group stays as its type has it.
+        crate::groups::member_elements_mut(m).for_each(follow);
         // So does a mullion type shaped by it.
         let types = &mut *m.types;
         for t in types.mullion.values_mut().chain(types.corner_mullion.values_mut()) {
