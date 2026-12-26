@@ -233,6 +233,9 @@ impl FamilyEditor {
             match p {
                 Picked::Plane(g) => c.planes.push(g),
                 Picked::Line(g) => c.lines.push(g),
+                Picked::ModelLine(_) => {
+                    return Err(t("A model line has no place on the clipboard yet: Copy, or Ctrl and a drag, copies it here.").to_string());
+                }
                 Picked::Form(i) => c.forms.push(i),
                 // A family takes one flip arrow a way, so there are no two of one.
                 Picked::Symbol(i) if self.is_flip_arrow(i) => {}

@@ -3642,7 +3642,7 @@ pub static ALL: &[Command] = &[
          its origin what a sweep places, the host's face along y and the shape toward +x), symbols?: [{line?: [[x, y], …] | arc?: {centre: [x, y], radius, from?, to} | text?: {at: [x, y], height, value, align?: left|center|right, valign?: top|middle|bottom, text_type?, wrap?, angle?, parts?: [{parameter, prefix?, suffix?, sample?, break?}] (a label: its value becomes their {Parameter} text)} | dot?: {centre: [x, y], radius} | fill?: {rings: [[[x, y], …], …], type?, pattern?} | revisions?: {at: [x, y], columns: [{say: number|date|description|sequence|issued_to|issued_by, \
          width, heading?, align?}], row, height, text_type?, up?, headings?, rows?, blank?} (a title block's table of its sheet's revisions, on a \
          corner that stays: `up`, from its bottom left with the latest on top, else down from its top left; `row` and `height` \
-         mm; `rows` the most it shows, 10 unless it says, the latest; `blank` rules them all) | flip?: {way: hand|facing, at: [x, y]}, style?, color?: [r, g, b], visible?, visibility?: {coarse?, medium?, fine?}}], form?: {id | guid, …a \
+         mm; `rows` the most it shows, 10 unless it says, the latest; `blank` rules them all) | flip?: {way: hand|facing, at: [x, y]}, style?, color?: [r, g, b], visible?, visibility?: {coarse?, medium?, fine?}, host?: {plane: guid} | {line: guid, face}, seen_from?: both|front|back}], form?: {id | guid, …a \
          form's fields}, text_types?: {name: {font?, size?, bold?, italic?, underline?, width_factor?, letter_spacing?, color?, border?, \
          border_offset?, border_pen?, leader_arrowhead?, arrowhead_size?}} (an annotation family's own text types, the whole map replaced: a text's `text_type` \
          names one, else the project's of that name; its size is the text's height), groups?: [{guid?, name, symbols: [guid, …], \
@@ -3826,7 +3826,10 @@ pub static ALL: &[Command] = &[
          right, `facing` front to back, by the `flip` command or a click on the arrow, which shows at `at` while the instance is \
          selected and never prints; it takes `visible` alone besides. A door's or a window's family with none has both, unless its \
          `options` `flip_arrows` is false. Symbols draw in the plan and ceiling plan of the component's level whatever height \
-         it has, and on no other level's. IFC leaves symbols out",
+         it has, and on no other level's. A `line` or an `arc` with an upright `host` (a plane of the family, or a face of one of its \
+         reference lines, by GUID or id; Center (Front/Back) is `9e3c0a10-1f0b-4d8c-8a5e-0000000000a2`) is drawn on that plane instead, its points in the plane's own axes (along it, then up), \
+         in the elevations and sections that see the plane other than edge on and never in plan or 3D: a window's opening lines, a \
+         door's panels; `seen_from` one side of the plane alone (`front`, the way it faces), or `both`, the default. Its own element never hides it; what stands in front does. IFC leaves symbols out",
         family,
         Files::Conditional,
     )

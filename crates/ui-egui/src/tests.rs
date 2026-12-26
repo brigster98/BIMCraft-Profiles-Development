@@ -9098,6 +9098,7 @@ mod family_drag_move;
 mod family_draw_snaps;
 mod family_draw_tools;
 mod family_edges_not_hull;
+mod family_elevation_lines;
 mod family_exit;
 mod family_find_replace;
 mod family_groups;
