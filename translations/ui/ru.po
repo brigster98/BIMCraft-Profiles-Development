@@ -6174,7 +6174,7 @@ msgstr ""
 msgid "Compact"
 msgstr "Компактная"
 
-#: crates/core/src/phasing.rs:133
+#: crates/core/src/phasing.rs:134
 #: crates/ui-egui/src/phasing.rs:87
 msgid "Comparative"
 msgstr "Сравнение"
@@ -7544,8 +7544,8 @@ msgstr "Цилиндр"
 msgid "Cyrillic Upper"
 msgstr "Прописные кириллические буквы"
 
-#: crates/core/src/render.rs:8712
-#: crates/core/src/render.rs:9228
+#: crates/core/src/render.rs:8732
+#: crates/core/src/render.rs:9248
 msgid "DN"
 msgstr "ВНИЗ"
 
@@ -8037,7 +8037,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr "Недопустимая плотность «{}». Введите значение в кг/м³"
 
-#: crates/core/src/commands.rs:23227
+#: crates/core/src/commands.rs:23239
 msgid "Dependent"
 msgstr "Зависимый"
 
@@ -8143,7 +8143,7 @@ msgstr "Отсоединить верх/основание"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr "Отсоединить верх и основание стен и колонн, чтобы задавать их независимо"
 
-#: crates/core/src/commands.rs:23020
+#: crates/core/src/commands.rs:23032
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -10056,7 +10056,7 @@ msgstr "Исключено"
 msgid "Excluded Members"
 msgstr "Исключённые элементы"
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "Existing"
 msgstr "Существующие"
 
@@ -16672,7 +16672,7 @@ msgstr "Мои наборы"
 msgid "N/S"
 msgstr "С/Ю"
 
-#: crates/core/src/render.rs:6372
+#: crates/core/src/render.rs:6392
 msgid "NOT ENCLOSED"
 msgstr "НЕ ЗАМКНУТО"
 
@@ -16860,7 +16860,7 @@ msgstr "Никогда"
 msgid "New"
 msgstr "Создать"
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "New Construction"
 msgstr "Новое строительство"
 
@@ -21190,7 +21190,7 @@ msgid "Properties over the Project Browser on the left, every panel and tool sho
 msgstr "Свойства над диспетчером проекта слева. Показать все панели и инструменты."
 
 #: crates/core/src/commands.rs:1007
-#: crates/core/src/commands.rs:14593
+#: crates/core/src/commands.rs:14605
 #: crates/ui-egui/src/site/toposolid.rs:111
 msgid "Property Line"
 msgstr "Граница участка"
@@ -21336,7 +21336,7 @@ msgstr "Запрос"
 msgid "Query used"
 msgstr "Использованный запрос"
 
-#: crates/core/src/render.rs:6372
+#: crates/core/src/render.rs:6392
 msgid "REDUNDANT"
 msgstr "ИЗБЫТОЧНОЕ"
 
@@ -24578,7 +24578,7 @@ msgstr "Показать"
 msgid "Show + for positive values"
 msgstr "Показывать + для положительных значений"
 
-#: crates/core/src/phasing.rs:140
+#: crates/core/src/phasing.rs:141
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show All"
 msgstr "Показать все"
@@ -24595,7 +24595,7 @@ msgstr "Показать центр"
 msgid "Show Comparative"
 msgstr "Показать сравнение"
 
-#: crates/core/src/phasing.rs:141
+#: crates/core/src/phasing.rs:142
 msgid "Show Complete"
 msgstr "Показать завершённые"
 
@@ -24628,7 +24628,7 @@ msgstr "Показать форму"
 msgid "Show Mass (MH): hides the masses in this view, or shows them again"
 msgstr "Показать формы (MH). Скрыть или снова показать формы на текущем виде"
 
-#: crates/core/src/phasing.rs:142
+#: crates/core/src/phasing.rs:143
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show New"
 msgstr "Показать новые"
@@ -24637,11 +24637,11 @@ msgstr "Показать новые"
 msgid "Show Placement Number"
 msgstr "Показать номер точки размещения"
 
-#: crates/core/src/phasing.rs:143
+#: crates/core/src/phasing.rs:144
 msgid "Show Previous + Demolished"
 msgstr "Показать предыдущие и снесённые"
 
-#: crates/core/src/phasing.rs:144
+#: crates/core/src/phasing.rs:145
 msgid "Show Previous + New"
 msgstr "Показать предыдущие и новые"
 
@@ -29308,7 +29308,7 @@ msgid "Topology: {} ({} triangles)"
 msgstr "Топология: {} (треугольников: {})"
 
 #: crates/core/src/commands.rs:1057
-#: crates/core/src/commands.rs:14676
+#: crates/core/src/commands.rs:14688
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -29832,8 +29832,8 @@ msgstr "Типы через запятую (пусто — все):"
 msgid "Typical Panel"
 msgstr ""
 
-#: crates/core/src/render.rs:8712
-#: crates/core/src/render.rs:9228
+#: crates/core/src/render.rs:8732
+#: crates/core/src/render.rs:9248
 msgid "UP"
 msgstr "ВВЕРХ"
 
@@ -30130,7 +30130,7 @@ msgstr "Разблокировать"
 msgid "Unlock alignment"
 msgstr "Снять фиксацию выравнивания"
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23633
 msgid "Unnamed"
 msgstr "Без имени"
 

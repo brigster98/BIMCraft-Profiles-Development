@@ -6173,7 +6173,7 @@ msgstr ""
 msgid "Compact"
 msgstr "Kompaktní"
 
-#: crates/core/src/phasing.rs:133
+#: crates/core/src/phasing.rs:134
 #: crates/ui-egui/src/phasing.rs:87
 msgid "Comparative"
 msgstr ""
@@ -7543,8 +7543,8 @@ msgstr "Válec"
 msgid "Cyrillic Upper"
 msgstr ""
 
-#: crates/core/src/render.rs:8712
-#: crates/core/src/render.rs:9228
+#: crates/core/src/render.rs:8732
+#: crates/core/src/render.rs:9248
 msgid "DN"
 msgstr "DOLŮ"
 
@@ -8036,7 +8036,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr ""
 
-#: crates/core/src/commands.rs:23227
+#: crates/core/src/commands.rs:23239
 msgid "Dependent"
 msgstr "Závislý"
 
@@ -8142,7 +8142,7 @@ msgstr "Odpojit horní část / základnu"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr ""
 
-#: crates/core/src/commands.rs:23020
+#: crates/core/src/commands.rs:23032
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -10055,7 +10055,7 @@ msgstr ""
 msgid "Excluded Members"
 msgstr ""
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "Existing"
 msgstr "Stávající"
 
@@ -16671,7 +16671,7 @@ msgstr ""
 msgid "N/S"
 msgstr ""
 
-#: crates/core/src/render.rs:6372
+#: crates/core/src/render.rs:6392
 msgid "NOT ENCLOSED"
 msgstr "NEUZAVŘENÝ OBVOD"
 
@@ -16859,7 +16859,7 @@ msgstr "Nikdy"
 msgid "New"
 msgstr "Nový"
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "New Construction"
 msgstr "Nová výstavba"
 
@@ -21189,7 +21189,7 @@ msgid "Properties over the Project Browser on the left, every panel and tool sho
 msgstr ""
 
 #: crates/core/src/commands.rs:1007
-#: crates/core/src/commands.rs:14593
+#: crates/core/src/commands.rs:14605
 #: crates/ui-egui/src/site/toposolid.rs:111
 msgid "Property Line"
 msgstr ""
@@ -21335,7 +21335,7 @@ msgstr ""
 msgid "Query used"
 msgstr ""
 
-#: crates/core/src/render.rs:6372
+#: crates/core/src/render.rs:6392
 msgid "REDUNDANT"
 msgstr "NADBYTEČNÁ"
 
@@ -24577,7 +24577,7 @@ msgstr ""
 msgid "Show + for positive values"
 msgstr ""
 
-#: crates/core/src/phasing.rs:140
+#: crates/core/src/phasing.rs:141
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show All"
 msgstr "Zobrazit vše"
@@ -24594,7 +24594,7 @@ msgstr "Zobrazit střed"
 msgid "Show Comparative"
 msgstr ""
 
-#: crates/core/src/phasing.rs:141
+#: crates/core/src/phasing.rs:142
 msgid "Show Complete"
 msgstr "Zobrazit dokončené"
 
@@ -24627,7 +24627,7 @@ msgstr "Zobrazit objem"
 msgid "Show Mass (MH): hides the masses in this view, or shows them again"
 msgstr "Zobrazit objem (MH): skryje objemy v tomto pohledu nebo je znovu zobrazí"
 
-#: crates/core/src/phasing.rs:142
+#: crates/core/src/phasing.rs:143
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show New"
 msgstr "Zobrazit nové"
@@ -24636,11 +24636,11 @@ msgstr "Zobrazit nové"
 msgid "Show Placement Number"
 msgstr ""
 
-#: crates/core/src/phasing.rs:143
+#: crates/core/src/phasing.rs:144
 msgid "Show Previous + Demolished"
 msgstr "Zobrazit předchozí + bourané"
 
-#: crates/core/src/phasing.rs:144
+#: crates/core/src/phasing.rs:145
 msgid "Show Previous + New"
 msgstr "Zobrazit předchozí + nové"
 
@@ -29307,7 +29307,7 @@ msgid "Topology: {} ({} triangles)"
 msgstr ""
 
 #: crates/core/src/commands.rs:1057
-#: crates/core/src/commands.rs:14676
+#: crates/core/src/commands.rs:14688
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -29831,8 +29831,8 @@ msgstr ""
 msgid "Typical Panel"
 msgstr ""
 
-#: crates/core/src/render.rs:8712
-#: crates/core/src/render.rs:9228
+#: crates/core/src/render.rs:8732
+#: crates/core/src/render.rs:9248
 msgid "UP"
 msgstr "NAHORU"
 
@@ -30129,7 +30129,7 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr "Odemknout zarovnání"
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23633
 msgid "Unnamed"
 msgstr "Nepojmenovaný"
 

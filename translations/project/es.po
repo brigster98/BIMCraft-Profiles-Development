@@ -91,7 +91,7 @@ msgstr ""
 msgid "Ceiling Luminaire"
 msgstr "Luminaria de techo"
 
-#: crates/core/src/render.rs:6721
+#: crates/core/src/render.rs:6741
 msgid "Ceiling Plan"
 msgstr "Plano de cielo raso"
 
@@ -137,7 +137,7 @@ msgstr "Columna"
 msgid "Common Name"
 msgstr ""
 
-#: crates/core/src/phasing.rs:133
+#: crates/core/src/phasing.rs:134
 msgid "Comparative"
 msgstr ""
 
@@ -194,8 +194,8 @@ msgstr ""
 msgid "Cut to Clipboard"
 msgstr ""
 
-#: crates/core/src/render.rs:8712
-#: crates/core/src/render.rs:9228
+#: crates/core/src/render.rs:8732
+#: crates/core/src/render.rs:9248
 msgid "DN"
 msgstr "BAJA"
 
@@ -234,7 +234,7 @@ msgstr ""
 msgid "Density"
 msgstr ""
 
-#: crates/core/src/commands.rs:23227
+#: crates/core/src/commands.rs:23239
 msgid "Dependent"
 msgstr "Dependiente"
 
@@ -252,7 +252,7 @@ msgid "Desk"
 msgstr "Escritorio"
 
 #: crates/core/src/commands/rebar_detail.rs:163
-#: crates/core/src/commands.rs:23020
+#: crates/core/src/commands.rs:23032
 msgid "Detail"
 msgstr "Detalle"
 
@@ -329,9 +329,9 @@ msgstr "Iluminación eléctrica"
 msgid "Electrical Power"
 msgstr "Fuerza eléctrica"
 
-#: crates/core/src/commands.rs:22859
-#: crates/core/src/commands.rs:22887
-#: crates/core/src/commands.rs:29390
+#: crates/core/src/commands.rs:22871
+#: crates/core/src/commands.rs:22899
+#: crates/core/src/commands.rs:29431
 #: crates/core/src/site/colours.rs:51
 msgid "Elevation"
 msgstr "Elevación"
@@ -345,7 +345,7 @@ msgstr ""
 msgid "Estimated Demand (VA)"
 msgstr ""
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "Existing"
 msgstr "Existente"
 
@@ -602,7 +602,7 @@ msgstr "Ancho de la pata"
 msgid "Length"
 msgstr "Longitud"
 
-#: crates/core/src/commands.rs:13163
+#: crates/core/src/commands.rs:13175
 #: crates/core/src/model.rs:7554
 #: crates/core/src/takeoff.rs:314
 msgid "Level"
@@ -661,7 +661,7 @@ msgstr "Marca"
 msgid "Masking"
 msgstr "Máscara"
 
-#: crates/core/src/commands.rs:16796
+#: crates/core/src/commands.rs:16808
 #: crates/core/src/schedule.rs:1506
 msgid "Mass"
 msgstr "Masa"
@@ -700,7 +700,7 @@ msgid "Membrane"
 msgstr "Lámina impermeable"
 
 #: crates/core/src/commands.rs:6667
-#: crates/core/src/commands.rs:27473
+#: crates/core/src/commands.rs:27509
 #: crates/core/src/curtain.rs:319
 #: crates/core/src/family.rs:4636
 #: crates/core/src/model.rs:9862
@@ -724,7 +724,7 @@ msgstr ""
 msgid "Mounting Height"
 msgstr "Altura de montaje"
 
-#: crates/core/src/render.rs:6372
+#: crates/core/src/render.rs:6392
 msgid "NOT ENCLOSED"
 msgstr "NO DELIMITADA"
 
@@ -740,7 +740,7 @@ msgstr ""
 msgid "Net Cut/Fill"
 msgstr ""
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "New Construction"
 msgstr "Nueva construcción"
 
@@ -909,11 +909,11 @@ msgstr "Proyecto"
 msgid "Project no."
 msgstr ""
 
-#: crates/core/src/commands.rs:14593
+#: crates/core/src/commands.rs:14605
 msgid "Property Line"
 msgstr ""
 
-#: crates/core/src/render.rs:6372
+#: crates/core/src/render.rs:6392
 msgid "REDUNDANT"
 msgstr "REDUNDANTE"
 
@@ -972,7 +972,7 @@ msgstr "Tejas"
 msgid "Roof: Fascia"
 msgstr ""
 
-#: crates/core/src/commands.rs:18230
+#: crates/core/src/commands.rs:18242
 msgid "Room"
 msgstr "Habitación"
 
@@ -1010,8 +1010,8 @@ msgstr "Recrecido"
 msgid "Seat Height"
 msgstr "Altura del asiento"
 
-#: crates/core/src/commands.rs:22747
-#: crates/core/src/commands.rs:29389
+#: crates/core/src/commands.rs:22759
+#: crates/core/src/commands.rs:29430
 #: crates/core/src/schedule.rs:1484
 #: crates/core/src/schedule.rs:1503
 msgid "Section"
@@ -1078,23 +1078,23 @@ msgstr ""
 msgid "Sheet title"
 msgstr ""
 
-#: crates/core/src/phasing.rs:140
+#: crates/core/src/phasing.rs:141
 msgid "Show All"
 msgstr "Mostrar todo"
 
-#: crates/core/src/phasing.rs:141
+#: crates/core/src/phasing.rs:142
 msgid "Show Complete"
 msgstr "Mostrar completo"
 
-#: crates/core/src/phasing.rs:142
+#: crates/core/src/phasing.rs:143
 msgid "Show New"
 msgstr "Mostrar nuevo"
 
-#: crates/core/src/phasing.rs:143
+#: crates/core/src/phasing.rs:144
 msgid "Show Previous + Demolished"
 msgstr "Mostrar anterior + demolido"
 
-#: crates/core/src/phasing.rs:144
+#: crates/core/src/phasing.rs:145
 msgid "Show Previous + New"
 msgstr "Mostrar anterior + nuevo"
 
@@ -1244,7 +1244,7 @@ msgstr "Madera"
 msgid "Title"
 msgstr ""
 
-#: crates/core/src/commands.rs:14676
+#: crates/core/src/commands.rs:14688
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -1282,8 +1282,8 @@ msgstr ""
 msgid "Type"
 msgstr "Tipo"
 
-#: crates/core/src/render.rs:8712
-#: crates/core/src/render.rs:9228
+#: crates/core/src/render.rs:8732
+#: crates/core/src/render.rs:9248
 msgid "UP"
 msgstr "SUBE"
 
@@ -1295,7 +1295,7 @@ msgstr "Altura no delimitada"
 msgid "Unclassified"
 msgstr ""
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23633
 msgid "Unnamed"
 msgstr "Sin nombre"
 

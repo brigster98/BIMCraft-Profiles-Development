@@ -6174,7 +6174,7 @@ msgstr ""
 msgid "Compact"
 msgstr "Thu gọn"
 
-#: crates/core/src/phasing.rs:133
+#: crates/core/src/phasing.rs:134
 #: crates/ui-egui/src/phasing.rs:87
 msgid "Comparative"
 msgstr ""
@@ -7544,8 +7544,8 @@ msgstr "Hình trụ"
 msgid "Cyrillic Upper"
 msgstr ""
 
-#: crates/core/src/render.rs:8712
-#: crates/core/src/render.rs:9228
+#: crates/core/src/render.rs:8732
+#: crates/core/src/render.rs:9248
 msgid "DN"
 msgstr "XUỐNG"
 
@@ -8037,7 +8037,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr ""
 
-#: crates/core/src/commands.rs:23227
+#: crates/core/src/commands.rs:23239
 msgid "Dependent"
 msgstr "Phụ thuộc"
 
@@ -8143,7 +8143,7 @@ msgstr "Tách đỉnh/chân"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr ""
 
-#: crates/core/src/commands.rs:23020
+#: crates/core/src/commands.rs:23032
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -10056,7 +10056,7 @@ msgstr "Đã loại trừ"
 msgid "Excluded Members"
 msgstr ""
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "Existing"
 msgstr "Hiện trạng"
 
@@ -16672,7 +16672,7 @@ msgstr ""
 msgid "N/S"
 msgstr ""
 
-#: crates/core/src/render.rs:6372
+#: crates/core/src/render.rs:6392
 msgid "NOT ENCLOSED"
 msgstr "KHÔNG KHÉP KÍN"
 
@@ -16860,7 +16860,7 @@ msgstr "Không bao giờ"
 msgid "New"
 msgstr "Mới"
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "New Construction"
 msgstr "Xây mới"
 
@@ -21190,7 +21190,7 @@ msgid "Properties over the Project Browser on the left, every panel and tool sho
 msgstr ""
 
 #: crates/core/src/commands.rs:1007
-#: crates/core/src/commands.rs:14593
+#: crates/core/src/commands.rs:14605
 #: crates/ui-egui/src/site/toposolid.rs:111
 msgid "Property Line"
 msgstr ""
@@ -21336,7 +21336,7 @@ msgstr ""
 msgid "Query used"
 msgstr ""
 
-#: crates/core/src/render.rs:6372
+#: crates/core/src/render.rs:6392
 msgid "REDUNDANT"
 msgstr "THỪA"
 
@@ -24578,7 +24578,7 @@ msgstr ""
 msgid "Show + for positive values"
 msgstr ""
 
-#: crates/core/src/phasing.rs:140
+#: crates/core/src/phasing.rs:141
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show All"
 msgstr "Hiển thị tất cả"
@@ -24595,7 +24595,7 @@ msgstr "Hiển thị tâm"
 msgid "Show Comparative"
 msgstr ""
 
-#: crates/core/src/phasing.rs:141
+#: crates/core/src/phasing.rs:142
 msgid "Show Complete"
 msgstr "Hiển thị hoàn chỉnh"
 
@@ -24628,7 +24628,7 @@ msgstr "Hiển thị khối"
 msgid "Show Mass (MH): hides the masses in this view, or shows them again"
 msgstr "Hiển thị khối (MH): ẩn các khối trong khung nhìn này, hoặc hiển thị lại"
 
-#: crates/core/src/phasing.rs:142
+#: crates/core/src/phasing.rs:143
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show New"
 msgstr "Hiển thị phần mới"
@@ -24637,11 +24637,11 @@ msgstr "Hiển thị phần mới"
 msgid "Show Placement Number"
 msgstr ""
 
-#: crates/core/src/phasing.rs:143
+#: crates/core/src/phasing.rs:144
 msgid "Show Previous + Demolished"
 msgstr "Hiển thị phần trước + phá dỡ"
 
-#: crates/core/src/phasing.rs:144
+#: crates/core/src/phasing.rs:145
 msgid "Show Previous + New"
 msgstr "Hiển thị phần trước + mới"
 
@@ -29308,7 +29308,7 @@ msgid "Topology: {} ({} triangles)"
 msgstr ""
 
 #: crates/core/src/commands.rs:1057
-#: crates/core/src/commands.rs:14676
+#: crates/core/src/commands.rs:14688
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -29832,8 +29832,8 @@ msgstr ""
 msgid "Typical Panel"
 msgstr ""
 
-#: crates/core/src/render.rs:8712
-#: crates/core/src/render.rs:9228
+#: crates/core/src/render.rs:8732
+#: crates/core/src/render.rs:9248
 msgid "UP"
 msgstr "LÊN"
 
@@ -30130,7 +30130,7 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr ""
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23633
 msgid "Unnamed"
 msgstr "Chưa đặt tên"
 
