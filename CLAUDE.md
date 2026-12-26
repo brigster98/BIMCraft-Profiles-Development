@@ -79,8 +79,8 @@ drawings, schedules and the desktop format lengths with `Units::length` and area
 lengths with `Units::parse`; files, JSON and every command stay in millimetres. A project's language (`Model::language`,
 `language.rs`) is what its drawings print and what new names come in: the core passes the English word through
 `Language::word`. The desktop's words go through `lang::t`, `lang::tf` and `lang::tc`. Translations live in
-`translations/project/*.po` and `translations/ui/*.po`, compiled into the app with English fallback. Mark indirectly
-selected English messages with `bimcraft_i18n::msg!` (`ui_msg!` for core-owned interface labels), and run `cargo i18n update`;
+`translations/project/*.po` and `translations/ui/*.po`, compiled into the app with English fallback. Mark indirect
+English messages with `bimcraft_i18n::msg!` (`ui_msg!` for core-owned interface labels), and run `cargo i18n update`;
 see [translations](docs/areas/translations.md). The core's messages stay English, because agents read them.
 The selection is the model's, not a view's: opening any view (a plan, a section, the 3D view, a sheet, a schedule) keeps it
 (`BimApp::open_sheet`), each view shows it, and a schedule's rows (`schedule::Table::ids`, `elements` in the command's output)
