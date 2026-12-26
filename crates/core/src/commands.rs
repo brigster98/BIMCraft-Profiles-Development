@@ -23278,13 +23278,21 @@ fn duplicate_view(s: &mut Session, p: &Value) -> R {
         },
     };
     // With detailing, what is annotated in the source itself (not in its parent) is copied into the new view.
-    let notes: Vec<Element> =
-        m.elements.values().filter(|e| mode == "detailing" && m.annotation_plan(e) == Some(source)).cloned().collect();
+    let notes: Vec<(Guid, Element)> = m
+        .elements
+        .with_guids()
+        .filter(|(_, _, e)| mode == "detailing" && m.annotation_plan(e) == Some(source))
+        .map(|(_, g, e)| (g, e.clone()))
+        .collect();
     let m = s.model_mut();
     let id = m.insert(Element::PlanView(new));
     let guid = m.guid(id);
     let copied = notes.len();
-    for mut e in notes {
+    // Each copy by what it is a copy of: what they say of each other (a group of its members, a dimension of the lines it
+    // measures) is of the copies.
+    let mut copy_of: BTreeMap<Guid, Guid> = BTreeMap::new();
+    let mut copies: Vec<Id> = Vec::with_capacity(copied);
+    for (was, mut e) in notes {
         match &mut e {
             Element::Dimension(d) => d.view = Some(guid),
             Element::Tag(t) => t.view = Some(guid),
@@ -23295,9 +23303,22 @@ fn duplicate_view(s: &mut Session, p: &Value) -> R {
             Element::FilledRegion(r) => r.view = guid,
             Element::DetailGroup(g) => g.view = guid,
             Element::RepeatingDetail(r) => r.view = guid,
+            Element::Annotation(a) => a.view = guid,
+            Element::Table(t) => t.view = guid,
             _ => {}
         }
-        m.insert(e);
+        let copy = m.insert(e);
+        copy_of.insert(was, m.guid(copy));
+        copies.push(copy);
+    }
+    for copy in copies {
+        if let Some(e) = m.elements.get_mut(copy) {
+            e.refs_mut(&mut |g| {
+                if let Some(to) = copy_of.get(g) {
+                    *g = *to;
+                }
+            });
+        }
     }
     Ok(json!({"id": id, "name": name, "level": m.elements.id(level), "annotations": copied}))
 }
