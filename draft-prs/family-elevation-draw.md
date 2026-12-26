@@ -10,7 +10,6 @@ With this PR they are drawn: open the family's Front elevation, choose Symbolic 
 
 A new Model Line button on Create does the same for model lines, which the engine already had but the window could not make.
 
-**Draft: it waits for #939 and #1125.**
 
 ![The Front elevation of a door family, its last panel being drawn with Symbolic Line](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/family-elevation-draw/symbolic.png)
 
