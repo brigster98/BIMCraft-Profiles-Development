@@ -23,16 +23,16 @@ Any picture can also be turned and cropped, by dragging it or by typing the angl
 - **Turning**: a round grip over the top of a selected picture turns it, stopping at every 15 degrees. Properties has its Rotation. Rotate and Mirror now work on pictures about any line; before, a turned picture stayed upright and a slanted mirror was refused.
 - **Cropping**: a bar on each edge cuts the picture back. What is left stays where it was, as large as it was. Reset Crop in the right-click menu brings all of it back, since the project still holds the whole picture.
 - A placed PDF page turns and crops too, still drawn as sharp lines, and what is cropped off isn't snapped to.
+- **At the edges**: a turned picture stops at its view's frame on a sheet, at a crop region and at a printed region. A section that isn't cropped takes in the pictures beside and over the building, as a plan now does.
 
 ## Limits
 
 - A build from before this one refuses to open a file with a picture in a section, saying which picture and view. A turned or cropped picture in a plan or on a sheet opens there square and whole, and is listed as left out.
-- In a PDF/A-1 file, which allows nothing see-through, a section's paper hides the picture behind it. This is being changed.
-- On a sheet, a turned picture larger than its view's frame still runs past it. This is being fixed too.
+- In a PDF/A-1 file, which allows nothing see-through, a picture behind a section is printed as finely as the section's own shading, not at 300 dpi.
 
 ## Tests
 
-New tests cover a picture behind and in front of a wall, in the section and on a sheet; a section with none drawn as before; a detail's own picture; turning and mirroring about any line; cropping and showing whole again; and, in the window, pasting, dragging, cropping and turning by hand. The long test runs are still going.
+New tests cover a picture behind and in front of a wall, in the section and on a sheet; a section with none drawn as before; a detail's own picture; turning and mirroring about any line; a turned picture stopping at its view's frame; cropping and showing whole again; and, in the window, pasting, dragging, cropping and turning by hand. The long test runs are still going.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
