@@ -287,6 +287,8 @@ impl Model {
             images: _,
             pdfs: _,
             clouds: _,
+            // What it said, not what it names.
+            schedule_snapshots: _,
             revision_numberings: _,
             cloud_arc: _,
             revisions_by_sheet: _,

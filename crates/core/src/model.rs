@@ -13568,10 +13568,7 @@ impl Model {
                 (Some(key), None) => crate::framing::tags::member(&f, key).map(|mem| crate::framing::tags::member_text(self, &f, mem)),
                 (None, None) => None,
             });
-            return match text {
-                Some(text) if t.member.is_some() => t.with_own(text.into(), false),
-                text => text.unwrap_or_else(|| "?".into()).into(),
-            };
+            return text.map_or_else(|| "?".to_string().into(), |text| t.with_own(text.into(), false));
         }
         if let Some(ty) = self.tag_type(t) {
             return self.typed_tag(t, ty, Some(rooms)).0.clone();

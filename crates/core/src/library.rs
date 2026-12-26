@@ -2106,6 +2106,7 @@ impl crate::model::Element {
             | Element::DetailView(_)
             | Element::Link(_)
             | Element::PanelSchedule(_)
+            | Element::ColumnSchedule(_)
             | Element::RebarDetail(_)
             | Element::ProjectInfo(_)
             | Element::ScopeBox(_) => {}

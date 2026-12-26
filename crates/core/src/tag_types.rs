@@ -831,11 +831,6 @@ impl TagType {
     }
 }
 
-/// The fields a tag type for `kind` may say, with what each holds.
-pub fn fields(m: &Model, kind: &str) -> Vec<(String, crate::schedule::Kind)> {
-    if kind == keynotes::KIND { keynotes::fields() } else { crate::schedule::fields(m, category_of(kind)) }
-}
-
 /// The category of kind `kind`: what is before its slash.
 pub fn category_of(kind: &str) -> &str {
     kind.split_once('/').map_or(kind, |(c, _)| c)
@@ -853,6 +848,9 @@ pub fn component_kind(category: Category) -> Option<String> {
 /// The fields a tag type for `of` may show: its kind's; for any kind, those all share and the project's parameters that some have,
 /// which a tag of one that lacks them leaves out.
 pub fn fields(m: &Model, of: &str) -> Vec<(String, crate::schedule::Kind)> {
+    if of == keynotes::KIND {
+        return keynotes::fields();
+    }
     let mut out = crate::schedule::fields(m, category_of(of));
     if of == MULTI {
         let tagged = |c: &str| c != crate::tag_parts::KIND && CATEGORIES.contains(&c);

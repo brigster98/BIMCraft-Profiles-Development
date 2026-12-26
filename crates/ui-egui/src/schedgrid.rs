@@ -966,7 +966,16 @@ impl BimApp {
                 let color = if hidden { dim } else { look.text_color.map_or(text, ink) };
                 let can = shown.can(r, c);
                 let color = if can.is_err() && !view.dressed && !footer { edit::muted(color) } else { color };
-                let whole = write(ui, cell, sight, &said, size, color, if footer { column.total_alignment } else { column.alignment }, look.bold || picked || footer);
+                let whole = write(
+                    ui,
+                    cell,
+                    sight,
+                    &said,
+                    size,
+                    color,
+                    if footer { column.total_alignment } else { column.alignment },
+                    look.bold || picked || footer,
+                );
                 ui.painter().vline(area.right(), area.y_range(), rule);
                 ui.painter().hline(area.x_range(), area.bottom(), rule);
                 let about = ui.interact(area, ui.scope_id().with(("cell", r, c)), Sense::hover());

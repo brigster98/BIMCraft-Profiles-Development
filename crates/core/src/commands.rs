@@ -21447,6 +21447,10 @@ fn framing_tag(
         label,
         member,
         span,
+        prefix: String::new(),
+        suffix: String::new(),
+        above: String::new(),
+        below: String::new(),
         attach,
         orientation,
     })
@@ -21587,6 +21591,10 @@ fn framing_tag_all(
                 label: label.clone(),
                 member: Some(mem.key.clone()),
                 span: None,
+                prefix: String::new(),
+                suffix: String::new(),
+                above: String::new(),
+                below: String::new(),
                 attach,
                 orientation,
             });
@@ -39169,6 +39177,10 @@ fn new_cloud_tag(m: &Model, cloud: Id, type_name: String) -> Tag {
         label: None,
         member: None,
         span: None,
+        prefix: String::new(),
+        suffix: String::new(),
+        above: String::new(),
+        below: String::new(),
         attach: Default::default(),
     }
 }

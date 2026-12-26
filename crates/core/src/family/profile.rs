@@ -245,6 +245,18 @@ impl Family {
                     y.arc =
                         Some(Curve { centre: centre.clone(), radius: radius.clone(), from: Expr::Number(0.0), to: Expr::Number(360.0) });
                 }
+                sketch::FormCurve::Ellipse { .. } => {
+                    return Err(format!(
+                        "its line {} is an ellipse, which a symbolic line can't be: only a line, an arc or a circle",
+                        l.guid
+                    ));
+                }
+                sketch::FormCurve::Spline { .. } | sketch::FormCurve::Fit { .. } => {
+                    return Err(format!(
+                        "its line {} is a spline, which a symbolic line can't be: only a line, an arc or a circle",
+                        l.guid
+                    ));
+                }
             }
             made_symbols.push(y);
         }
@@ -336,12 +348,17 @@ impl Family {
         let ends = |lines: &[sketch::FormLine]| -> Vec<(Guid, P2, P2)> {
             lines
                 .iter()
-                .filter_map(|l| match &l.curve {
-                    sketch::FormCurve::Line { start, end, .. } => {
-                        let n = |e: &Expr| number(e, values, &mut HashMap::new()).ok();
-                        Some((l.guid, P2(n(&start[0])?, n(&start[1])?), P2(n(&end[0])?, n(&end[1])?)))
-                    }
-                    sketch::FormCurve::Circle { .. } => None,
+                .filter_map(|l| {
+                    let (start, end) = match &l.curve {
+                        sketch::FormCurve::Line { start, end, .. } => (start, end),
+                        // A spline starts and ends on the first and last of its points.
+                        sketch::FormCurve::Spline { control: points, .. } | sketch::FormCurve::Fit { points, .. } => {
+                            (points.first()?, points.last()?)
+                        }
+                        sketch::FormCurve::Circle { .. } | sketch::FormCurve::Ellipse { .. } => return None,
+                    };
+                    let n = |e: &Expr| number(e, values, &mut HashMap::new()).ok();
+                    Some((l.guid, P2(n(&start[0])?, n(&start[1])?), P2(n(&end[0])?, n(&end[1])?)))
                 })
                 .collect()
         };

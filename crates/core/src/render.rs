@@ -10154,7 +10154,8 @@ type RoofTop = (Id, std::sync::Arc<Vec<crate::derived::RoofPrism>>);
 /// The tops of the roofs that the plan of `level` of range `range` shows from above, to hide the patterns of those under them; none where
 /// it shows but one, which nothing hides.
 fn roof_tops_seen(m: &Model, level: Guid, range: &PlanRange, shown: impl Fn(Id) -> bool) -> Vec<RoofTop> {
-    let above = |id: Id| matches!(m.elements.get(id), Some(Element::Roof(r)) if r.level == level || roof_from_above(range, m.roof_heights(id)));
+    let above =
+        |id: Id| matches!(m.elements.get(id), Some(Element::Roof(r)) if r.level == level || roof_from_above(range, m.roof_heights(id)));
     let seen: Vec<Id> = m.rare("roof").into_iter().filter(|id| shown(*id) && above(*id)).collect();
     if seen.len() < 2 {
         return Vec::new();

@@ -2807,7 +2807,7 @@ impl FamilyEditor {
             && !picked_lines.is_empty()
             && let Some(sketch) = drawn.as_ref().and_then(|d| d.forms.first()).map(|f| &f.sketch)
         {
-            shapes.retain(|h| sketch.get(h.line).is_some_and(|l| picked_lines.contains(&l.guid)));
+            shapes.retain(|h| sketch.get(h.side.line).is_some_and(|l| picked_lines.contains(&l.guid)));
         }
         // The handle under the pointer that a drag takes, lit; a greyed one never is.
         let hover = response.hover_pos();

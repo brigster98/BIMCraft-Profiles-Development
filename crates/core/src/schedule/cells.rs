@@ -411,7 +411,8 @@ fn write(s: &mut Session, id: Id, name: &str, at: &Kept, value: &Value) -> Resul
         Kept::Name => run(s, "rename", &json!({"id": id, "rename": value.as_str().unwrap_or_default()})),
         // Nothing is let go of where the project has no parameter for it yet.
         Kept::Params | Kept::TypeParameter(..)
-            if value.is_null() && before.elements.get(id).is_some_and(|e| crate::type_mark::unset(&before, before.filed_category(e), name)) =>
+            if value.is_null()
+                && before.elements.get(id).is_some_and(|e| crate::type_mark::unset(&before, before.filed_category(e), name)) =>
         {
             return Ok(());
         }

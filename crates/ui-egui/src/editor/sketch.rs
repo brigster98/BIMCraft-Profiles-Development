@@ -364,6 +364,7 @@ impl FormSketch {
         }
         if self.linework.is_some() {
             return msg!("Modify | Symbolic Lines");
+        }
         // A profile's outline, edited as its twin's one form: Revit's tab for drawing a profile's lines.
         if self.guid == bimcraft_core::family::PROFILE_SKETCH {
             return msg!("Modify | Place Lines");
@@ -2198,7 +2199,11 @@ pub(crate) fn options_bar(ui: &mut Ui, ed: &mut FamilyEditor, units: bimcraft_co
         return;
     }
     // A profile's outline has no depth: it is lines.
-    if matches!(s.kind, FormKind::Extrusion | FormKind::Blend) && !s.symbolic() && s.region.is_none() && s.guid != bimcraft_core::family::PROFILE_SKETCH {
+    if matches!(s.kind, FormKind::Extrusion | FormKind::Blend)
+        && !s.symbolic()
+        && s.region.is_none()
+        && s.guid != bimcraft_core::family::PROFILE_SKETCH
+    {
         let l = ui.label(t("Depth"));
         let (from, to) =
             (crate::adaptive_editor::worth(&text_expr(&s.from), &values), crate::adaptive_editor::worth(&text_expr(&s.to), &values));

@@ -10589,7 +10589,10 @@ impl BimApp {
             Tool::Fixture(key) => mep::kinds(key).contains(&f.category),
             // A profile is swept along a wall or a path, and a baluster stands in a railing: neither is placed on its own. A column of
             // a family is the Column tool's.
-            _ => !f.is_profile() && !matches!(f.category, bimcraft_core::family::Category::Baluster | bimcraft_core::family::Category::Column),
+            _ => {
+                !f.is_profile()
+                    && !matches!(f.category, bimcraft_core::family::Category::Baluster | bimcraft_core::family::Category::Column)
+            }
         };
         self.component
             .clone()

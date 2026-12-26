@@ -481,13 +481,13 @@ fn a_symbolic_line_is_an_ellipse_or_a_spline_and_follows_its_formulas() {
     let ends: Vec<(P2, P2)> = marks
         .iter()
         .map(|m| match m {
-            Mark::Line(pts) => (pts[0], *pts.last().unwrap()),
+            Mark::Line { pts, .. } => (pts[0], *pts.last().unwrap()),
             m => panic!("{m:?}"),
         })
         .collect();
     assert!(ends[0].0.dist(P2(800.0, 0.0)) < 1e-6 && ends[0].1.dist(P2(-800.0, 0.0)) < 1e-6, "{ends:?}");
     assert_eq!((ends[1], ends[2]), ((P2(-200.0, 0.0), P2(400.0, 0.0)), (P2(0.0, 0.0), P2(100.0, 0.0))));
-    let Mark::Line(pts) = &marks[0] else { panic!() };
+    let Mark::Line { pts, .. } = &marks[0] else { panic!() };
     assert!(pts.len() > 40 && pts.iter().all(|p| ((p.0 / 800.0).powi(2) + (p.1 / 100.0).powi(2) - 1.0).abs() < 1e-9));
     // An annotation family's the same.
     let mut s = Session::new();

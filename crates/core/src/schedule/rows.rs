@@ -88,7 +88,10 @@ pub(super) struct Maker<'a> {
 
 /// Whether each row of a schedule of `cat` is one element's.
 fn plain(cat: &str) -> bool {
-    !matches!(cat, "curtainpanel" | "mullion" | "fascia" | "gutter" | "wallsweep" | "framingmember" | "planting" | "massfloor" | KEYNOTE | LIST)
+    !matches!(
+        cat,
+        "curtainpanel" | "mullion" | "fascia" | "gutter" | "wallsweep" | "framingmember" | "planting" | "massfloor" | KEYNOTE | LIST
+    )
 }
 
 /// The elements `sc` of `cat` has rows of, in order of id, before its filters: those a row is of a part of too.

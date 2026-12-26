@@ -2056,6 +2056,7 @@ fn symbol_properties(ed: &mut FamilyEditor, ui: &mut Ui, i: usize, choices: &Sty
         if y.part == Part::Curve {
             linework::rows(ui, y, &mut links, i, w);
             return;
+        }
         if let Part::Flip(way) = &mut y.part {
             ui.label(t("Flips"));
             let options: Vec<(FlipWay, &str)> = ways.iter().map(|w| (*w, flip_label(*w))).collect();
@@ -2288,7 +2289,7 @@ impl FamilyEditor {
         self.last_tool = None;
         let host = match part {
             Part::Line | Part::Arc | Part::Curve => self.symbol_plane(),
-            Part::Text | Part::Dot | Part::Fill => PlaneRef::default(),
+            Part::Text | Part::Dot | Part::Fill | Part::Revisions | Part::Flip(_) => PlaneRef::default(),
         };
         self.symbols.push(SymbolText { host, ..SymbolText::blank(part) });
         self.select_symbol(self.symbols.len() - 1);
@@ -2349,6 +2350,7 @@ impl FamilyEditor {
                 Part::Text => t("Text").to_string(),
                 Part::Dot => t("Dot").to_string(),
                 Part::Revisions => t("Revision Table").to_string(),
+                Part::Flip(_) => t("Flip Arrow").to_string(),
             };
             out.entry(key).or_default().push(i);
         }

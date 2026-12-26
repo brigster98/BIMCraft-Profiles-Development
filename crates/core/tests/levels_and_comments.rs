@@ -142,7 +142,17 @@ mod tests {
         for cat in schedule::categories().into_iter().filter(|c| {
             !matches!(
                 *c,
-                "area" | "level" | "sheet" | "massfloor" | "framingmember" | "rebar" | "keynote" | "revision" | "soffit" | "gutter" | "downspout"
+                "area"
+                    | "level"
+                    | "sheet"
+                    | "massfloor"
+                    | "framingmember"
+                    | "rebar"
+                    | "keynote"
+                    | "revision"
+                    | "soffit"
+                    | "gutter"
+                    | "downspout"
             )
         }) {
             let names: Vec<String> = schedule::fields(&s.model, cat).into_iter().map(|(n, _)| n).collect();

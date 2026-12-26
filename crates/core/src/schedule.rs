@@ -787,7 +787,7 @@ pub struct Filter {
     pub value: Value,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sort {
     pub field: String,
@@ -2188,7 +2188,12 @@ pub fn check(m: &Model, sc: &Schedule) -> Result<(), String> {
     if !sc.categories.is_empty() {
         let there: Vec<&str> = categories()
             .into_iter()
-            .filter(|c| !matches!(*c, "massfloor" | "framingmember" | "wallsweep" | "fascia" | "gutter" | "sheet" | "keynote" | crate::revisions::LIST))
+            .filter(|c| {
+                !matches!(
+                    *c,
+                    "massfloor" | "framingmember" | "wallsweep" | "fascia" | "gutter" | "sheet" | "keynote" | crate::revisions::LIST
+                )
+            })
             .collect();
         if let Some(c) = sc.categories.iter().find(|c| !there.contains(&category(c).as_str())) {
             return Err(format!("`{c}` isn't a category a multi-category schedule lists; there are: {}", there.join(", ")));
