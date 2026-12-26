@@ -577,6 +577,12 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// equipment, …). An earlier build leaves such a family out, and its components with it; a file without one needs no step.
 /// 22 also: a roof's `no_slope` edges, those that raise no slope of their own; a build that reads up to 21 would leave the
 /// field out and raise a slope from every edge, not say "saved by a newer BIMCraft".
+/// 22 also: a property line may have limits to what is built on it (`setbacks`, `edge_roles`, `max_height`, `height_base`,
+/// `max_coverage_pct`, `max_far`) and may leave out its name and area (`label`). An earlier build of 22 leaves these out.
+/// 22 also: a scan keeps what its points were classified as (`classes`); an earlier build of 22 leaves them out, listed as such.
+/// 22 also: a plant of a planting area's mix may have an age or a planted height (`PlantShare::age`, `planted_height`), and a
+/// view a season (`Graphics::season`). An earlier build of 22 leaves them out and says so: the plants full grown, the view in
+/// leaf; a file without them needs no step.
 pub const FORMAT: u32 = 27;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
@@ -709,7 +715,8 @@ pub struct RoomSeparator {
     pub end: P2,
 }
 
-/// A named, simple closed property boundary in a level's plan. Points exclude the repeated closing corner.
+/// A named, simple closed property boundary in a level's plan. Points exclude the repeated closing corner. What may be built on
+/// it is its own, or the project's code's where it says nothing ([`crate::site::limits`]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PropertyLine {
@@ -717,6 +724,44 @@ pub struct PropertyLine {
     pub name: String,
     pub level: Guid,
     pub points: Vec<P2>,
+    /// Whether plans write its name and area in its middle.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub label: bool,
+    /// How far a building stands back from its edges.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setbacks: Option<crate::site::limits::Setbacks>,
+    /// What each edge faces, in the order of the corners it starts from; none, every edge is a side.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub edge_roles: Vec<crate::site::limits::EdgeRole>,
+    /// The highest a building may stand over `height_base`, mm.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_height: Option<f64>,
+    /// The elevation its height is measured from, mm; none, its level's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height_base: Option<f64>,
+    /// The most of it a building may cover, percent, and the most floor area for each square metre of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_coverage_pct: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_far: Option<f64>,
+}
+
+impl PropertyLine {
+    /// One with no limits of its own.
+    pub fn new(name: String, level: Guid, points: Vec<P2>) -> PropertyLine {
+        PropertyLine {
+            name,
+            level,
+            points,
+            label: true,
+            setbacks: None,
+            edge_roles: Vec::new(),
+            max_height: None,
+            height_base: None,
+            max_coverage_pct: None,
+            max_far: None,
+        }
+    }
 }
 
 /// One plant of a planting area's mix: a planting family's type, and the share of the area's plants that are of it, %.
@@ -727,6 +772,11 @@ pub struct PlantShare {
     #[serde(rename = "type")]
     pub type_name: String,
     pub share: f64,
+    /// How old each is drawn, years, and the height each is planted at, mm, which wins over an age; none, full grown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub age: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planted_height: Option<f64>,
 }
 
 /// A planting area: a boundary in a level's plan planted with a mix of plants at a density. Its plants are not kept:
@@ -9581,6 +9631,26 @@ impl Model {
         crate::project_geometry::cut_pieces(self, c, &own).ok().flatten().unwrap_or(own)
     }
 
+    /// Component `c`'s solids as a 3D view shows them: [`Model::component_local_pieces`], and for a plant of the plant
+    /// family three shapes, each shown at its own detail level: the whole one at Fine, and lighter ones at Medium and Coarse
+    /// ([`crate::plants::generic::LIGHTER`]). What is exported, measured and cut is always the whole one.
+    pub(crate) fn component_shown_pieces(&self, c: &Component) -> Vec<Piece> {
+        let whole = self.component_local_pieces(c);
+        if !c.void_cuts.is_empty() || !self.families.get(&c.family).is_some_and(crate::plants::generic::draws) {
+            return whole;
+        }
+        use crate::family::visibility::Visibility;
+        let none = Visibility { coarse: false, medium: false, fine: false, ..Visibility::default() };
+        let at =
+            |pieces: Vec<Piece>, own: Visibility| pieces.into_iter().map(move |p| Piece { vis: Visibility::both(p.vis, Some(own)), ..p });
+        let [coarse, medium] =
+            crate::plants::generic::LIGHTER.map(|chords| crate::family::fineness::sparse(chords, || self.component_family_pieces(c)));
+        at(whole, Visibility { fine: true, ..none })
+            .chain(at(medium, Visibility { medium: true, ..none }))
+            .chain(at(coarse, Visibility { coarse: true, ..none }))
+            .collect()
+    }
+
     /// The shared family shape, before occurrence-specific project cuts.
     pub(crate) fn component_family_pieces(&self, c: &Component) -> Vec<Piece> {
         self.try_component_family_pieces(c).unwrap_or_default()
@@ -10943,10 +11013,13 @@ impl Model {
         })
     }
 
-    /// What a level stretches over without an extent of its own: every solid, grid and CAD drawing in plan,
+    /// What a level stretches over without an extent of its own: every solid (but what may be built on a property), grid and
+    /// CAD drawing in plan,
     /// [`LEVEL_PAST`] past them. Scans count only when those are absent (10 m each way of the origin in an empty project).
     pub fn model_extent(&self) -> [P2; 2] {
-        self.model_extent_of(crate::view3d::solids(self).iter().flat_map(|s| s.corners()).map(|p| P2(p[0], p[1])))
+        let solids = crate::view3d::solids(self);
+        let built = solids.iter().filter(|s| s.part() != crate::site::limits::VOLUME_PART);
+        self.model_extent_of(built.flat_map(|s| s.corners()).map(|p| P2(p[0], p[1])))
     }
 
     /// [`Model::model_extent`], of `corners`, in plan: those of [`crate::view3d::solids`] of this model, or the points
@@ -13573,9 +13646,9 @@ impl Model {
     /// phase's composition puts it.
     pub fn floor_faces_at(&self, f: &Floor, phase: Option<&str>) -> Vec<(Vec<P2>, walls::Plane)> {
         if !f.shape.is_empty()
-            && let Ok(planes) = self.shape_planes_at(f, phase)
+            && let Ok(planes) = self.kept_planes_at(f, phase).as_ref()
         {
-            return planes.into_iter().flat_map(|(loops, plane)| solid(&loops, &[]).into_iter().map(move |r| (r, plane))).collect();
+            return planes.iter().flat_map(|(loops, plane)| solid(loops, &[]).into_iter().map(move |r| (r, *plane))).collect();
         }
         let top = self.floor_top_at(f, phase);
         solid(&[ccw(&f.boundary)], &f.openings).into_iter().map(|ring| (ring, top)).collect()
@@ -13590,11 +13663,43 @@ impl Model {
 
     /// [`shape_planes`](Self::shape_planes) in `phase` (none: last phase).
     pub fn shape_planes_at(&self, f: &Floor, phase: Option<&str>) -> Result<Vec<Slope>, String> {
-        let (t, lifted, planes) = self.shape_mesh_at(f, &f.openings, phase)?;
-        let at = |i: usize| lifted.get(i).copied().unwrap_or_default();
-        Ok(crate::triangulation::merge(&t, &planes, &|plane: &walls::Plane, i: usize| {
-            (plane.at(P2(at(i)[0], at(i)[1])) - at(i)[2]).abs() <= 0.01
-        }))
+        self.kept_planes_at(f, phase).as_ref().clone()
+    }
+
+    /// [`shape_planes`](Self::shape_planes), kept by all they are made of ([`crate::derived::Derived::planes`]).
+    pub(crate) fn kept_planes(&self, f: &Floor) -> crate::derived::KeptPlanes {
+        self.kept_planes_at(f, None)
+    }
+
+    /// [`kept_planes`](Self::kept_planes) in `phase` (none: last phase).
+    pub(crate) fn kept_planes_at(&self, f: &Floor, phase: Option<&str>) -> crate::derived::KeptPlanes {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        let (_, plan) = Model::shape_stamp(f, &f.openings);
+        let top = self.floor_top_at(f, phase);
+        (plan, top.g.0.to_bits(), top.g.1.to_bits(), top.z.to_bits()).hash(&mut h);
+        f.shape.points.iter().for_each(|p| p.z.to_bits().hash(&mut h));
+        self.derived.planes(h.finish(), || {
+            let (t, lifted, planes) = self.shape_mesh_at(f, &f.openings, phase)?;
+            let at = |i: usize| lifted.get(i).copied().unwrap_or_default();
+            Ok(crate::triangulation::merge(&t, &planes, &|plane: &walls::Plane, i: usize| {
+                (plane.at(P2(at(i)[0], at(i)[1])) - at(i)[2]).abs() <= 0.01
+            }))
+        })
+    }
+
+    /// How high floor `f`'s top lies at places on it, for many asked in a row: at a point of its shape its own height, found
+    /// by its place, and elsewhere by the plane over it.
+    pub fn shape_tops<'a>(&'a self, f: &'a Floor) -> impl Fn(P2) -> f64 + 'a {
+        let top = self.floor_top(f);
+        let planes = self.kept_planes(f);
+        let mut points: Vec<(P2, f64)> = if planes.is_ok() { f.shape.points.iter().map(|p| (p.at, p.z)).collect() } else { Vec::new() };
+        points.sort_by(|a, b| a.0.0.total_cmp(&b.0.0));
+        move |q: P2| {
+            let from = points.partition_point(|(p, _)| p.0 < q.0 - TOL);
+            let beside = points.iter().skip(from).take_while(|(p, _)| p.0 <= q.0 + TOL).find(|(p, _)| p.dist(q) <= TOL);
+            top.at(q) + beside.map_or_else(|| self.shape_height(f, q), |(_, z)| *z)
+        }
     }
 
     /// A shaped floor's slab as one closed solid: its top's planes (`shape_planes`), under them the same planes
@@ -13758,6 +13863,23 @@ impl Model {
     /// corners and its split lines as edges), kept by what it is made of there ([`crate::derived::Derived::top_plan`]): the
     /// heights are no part of it, so a point raised or lowered triangulates nothing anew.
     pub(crate) fn triangulated(&self, f: &Floor, openings: &[Vec<P2>]) -> crate::derived::KeptPlan {
+        let (frame, plan) = Model::shape_stamp(f, openings);
+        self.derived.top_plan(plan, || {
+            let points: Vec<P2> = f.shape.points.iter().map(|p| p.at).collect();
+            let lines: Vec<(P2, P2)> = f.shape.lines.iter().map(|l| (l.a, l.b)).collect();
+            self.derived
+                .net(
+                    frame,
+                    |net| net.edited(&f.boundary, openings, &points, &lines),
+                    || crate::triangulation::Net::new(&f.boundary, openings, &points, &lines),
+                )
+                .map(|net| net.triangulation())
+        })
+    }
+
+    /// The stamps of what a shaped top's triangulation in plan is made of: its outline and `openings`, and with them its
+    /// points' places and its split lines.
+    fn shape_stamp(f: &Floor, openings: &[Vec<P2>]) -> (u64, u64) {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
         let at = |h: &mut std::collections::hash_map::DefaultHasher, q: &P2| (q.0.to_bits(), q.1.to_bits()).hash(h);
@@ -13766,6 +13888,8 @@ impl Model {
             0xB0u8.hash(&mut h);
             ring.iter().for_each(|q| at(&mut h, q));
         }
+        (f.boundary.len(), openings.len()).hash(&mut h);
+        let frame = h.finish();
         0xB1u8.hash(&mut h);
         f.shape.points.iter().for_each(|p| at(&mut h, &p.at));
         0xB2u8.hash(&mut h);
@@ -13773,12 +13897,8 @@ impl Model {
             at(&mut h, &l.a);
             at(&mut h, &l.b);
         }
-        (f.boundary.len(), openings.len(), f.shape.points.len(), f.shape.lines.len()).hash(&mut h);
-        self.derived.top_plan(h.finish(), || {
-            let points: Vec<P2> = f.shape.points.iter().map(|p| p.at).collect();
-            let lines: Vec<(P2, P2)> = f.shape.lines.iter().map(|l| (l.a, l.b)).collect();
-            crate::triangulation::constrained(&f.boundary, openings, &points, &lines)
-        })
+        (f.shape.points.len(), f.shape.lines.len()).hash(&mut h);
+        (frame, h.finish())
     }
 
     fn shape_mesh(&self, f: &Floor, openings: &[Vec<P2>]) -> Result<ShapeMesh, String> {
@@ -13788,8 +13908,13 @@ impl Model {
     fn shape_mesh_at(&self, f: &Floor, openings: &[Vec<P2>], phase: Option<&str>) -> Result<ShapeMesh, String> {
         let t = self.triangulated(f, openings).as_ref().clone()?;
         let top = self.floor_top_at(f, phase);
+        // The points west to east: a corner's is among the few beside it.
+        let mut points: Vec<(P2, f64)> = f.shape.points.iter().map(|p| (p.at, p.z)).collect();
+        points.sort_by(|a, b| a.0.0.total_cmp(&b.0.0));
         let height = |q: P2| {
-            f.shape.points.iter().filter(|p| p.at.dist(q) <= TOL).min_by(|a, b| a.at.dist(q).total_cmp(&b.at.dist(q))).map_or(0.0, |p| p.z)
+            let from = points.partition_point(|(p, _)| p.0 < q.0 - TOL);
+            let near = points.iter().skip(from).take_while(|(p, _)| p.0 <= q.0 + TOL).filter(|(p, _)| p.dist(q) <= TOL);
+            near.min_by(|a, b| a.0.dist(q).total_cmp(&b.0.dist(q))).map_or(0.0, |(_, z)| *z)
         };
         let lifted: Vec<[f64; 3]> = t.points.iter().map(|&q| [q.0, q.1, top.at(q) + height(q)]).collect();
         let at = |i: usize| lifted.get(i).copied().unwrap_or_default();
@@ -13806,10 +13931,11 @@ impl Model {
             return Vec::new();
         }
         let key = |p: [f64; 3]| [p[0], p[1], p[2]].map(|v| (v * 100.0).round() as i64);
-        let mut seen = BTreeSet::new();
+        let mut seen = std::collections::HashSet::new();
         let mut creases = Vec::new();
-        for (loops, plane) in self.shape_planes(f).unwrap_or_default() {
-            for ring in &loops {
+        let kept = self.kept_planes(f);
+        for (loops, plane) in kept.as_ref().as_deref().unwrap_or_default() {
+            for ring in loops {
                 for (a, b) in geom::ring_edges(ring) {
                     let (a, b) = ([a.0, a.1, plane.at(a)], [b.0, b.1, plane.at(b)]);
                     let k = if key(a) <= key(b) { (key(a), key(b)) } else { (key(b), key(a)) };
@@ -13842,8 +13968,13 @@ impl Model {
             return 0.0;
         }
         let top = self.floor_top(f);
-        let near = |r: &[P2]| geom::contains(r, q) || geom::ring_edges(r).any(|(a, b)| geom::dist_to_segment(q, a, b) <= TOL);
-        self.floor_faces(f).iter().find(|(r, _)| near(r)).map_or(0.0, |(_, plane)| plane.at(q) - top.at(q))
+        let edge = |r: &[P2]| geom::ring_edges(r).any(|(a, b)| geom::dist_to_segment(q, a, b) <= TOL);
+        let over = |(loops, _): &&Slope| {
+            let Some((outline, holes)) = loops.split_first() else { return false };
+            (geom::contains(outline, q) || edge(outline)) && !holes.iter().any(|h| geom::contains(h, q) && !edge(h))
+        };
+        let planes = self.kept_planes(f);
+        planes.as_ref().as_deref().unwrap_or_default().iter().find(over).map_or(0.0, |(_, plane)| plane.at(q) - top.at(q))
     }
 
     /// A shaped floor's points with the heights shape editing labels them with in plan: each above (negative, below) the
@@ -17760,6 +17891,7 @@ impl Model {
                     return Err(format!("{who}: a property line needs a name"));
                 }
                 crate::site::check(&who, &pl.points)?;
+                crate::site::limits::check(&who, pl)?;
             }
             Element::PlantingArea(a) => {
                 level_ok(a.level)?;

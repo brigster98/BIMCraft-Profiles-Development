@@ -126,6 +126,9 @@ const REBAR: Rgb = Rgb(92, 96, 104);
 const INSULATION: Rgb = Rgb(236, 224, 160);
 /// A component's form made of nothing the library has.
 const COMPONENT: Rgb = Rgb(214, 204, 188);
+/// What may be built on a property, seen through.
+const BUILDABLE: Rgb = Rgb(96, 170, 120);
+
 /// Room around a fitted model, px.
 const MARGIN: f64 = 30.0;
 
@@ -329,7 +332,11 @@ impl Tri {
             let c = Rgb(r, g, b);
             return if o.halftone || look.halftone(self.owner) { look.fade().apply(c) } else { c };
         }
-        look.surface_of(self.curtain_part(), self.owner, self.color)
+        look.surface_of(
+            self.curtain_part(),
+            self.owner,
+            look.bloom_of(self.owner, self.part).map_or(self.color, |f| crate::site::season::tint(self.color, f)),
+        )
     }
 
     /// The colour of its edges in `look`: a demolished layer's in the demolished override's line colour, under whatever
@@ -746,7 +753,7 @@ pub use patch::{Patch, Patched};
 pub use picking::{PickCandidate, PointerCandidate, PointerKind};
 mod screen;
 mod tris;
-mod update;
+pub(crate) mod update;
 pub use caps::{CapSource, CapTri, Caps};
 pub use fragments::{FragmentStats, SectionCache};
 pub(crate) use update::{Kept, Made as MadeAgain, Reach, draws, made_again};
@@ -2037,8 +2044,14 @@ fn component_solids<'m>(
         let duct = if carrier == crate::routing::Carrier::Duct { crate::family::visibility::DUCT } else { 0 };
         (i.thickness, crate::family::visibility::INSULATION | duct, insulation_skin(m, &i.material))
     });
+    let foliage = m.families.get(&c.family).and_then(|f| crate::plants::generic::foliage(f, &c.type_name));
     let (mut out, mut shells) = (Vec::new(), Vec::new());
     for piece in pieces {
+        // A form in a subcategory is drawn as the view draws that; a plant's canopy blooms in the view's season.
+        let part = match piece.sub.map_or(0, crate::subcategory::tag) {
+            0 => crate::site::season::part(foliage, &piece.material, 0),
+            sub => sub,
+        };
         let (color, tex) = match system {
             Some([r, g, b]) => (Rgb(r, g, b), skin(m, &piece.material) & !TEXTURE | SYSTEM),
             None => {
@@ -2073,7 +2086,7 @@ fn component_solids<'m>(
             shared: false,
             cut,
             vis: crate::family::visibility::packed(piece.vis, x),
-            part: piece.sub.map_or(0, crate::subcategory::tag),
+            part,
             flat_top: false,
             details: skins,
         });
@@ -3855,13 +3868,29 @@ fn solids_in_capturing(
                 });
             }
             Element::Mass(ms) => out.push(slab(id, MASS, &ms.footprint(), m.span(ms.level, ms.base_offset, ms.top_level, ms.height))),
+            // What its setbacks leave to build on, up to its height limit: hidden unless a view shows it.
+            Element::PropertyLine(pl) => {
+                if let (regions, Some((base, top))) = crate::site::limits::volume(m, pl) {
+                    out.extend(regions.into_iter().map(|r| Solid::Prism {
+                        owner: id,
+                        color: BUILDABLE,
+                        tex: 60 << 24,
+                        ring: r.outer,
+                        bottom: Plane::flat(base),
+                        top: Plane::flat(top),
+                        curve: None,
+                        part: crate::site::limits::VOLUME_PART,
+                        vis: 0,
+                    }));
+                }
+            }
             // A planting area's plants, each as the component it would be; a bed of more than a 3D view shows one by one
             // is one mass, as tall as its plants and in the first one's foliage.
             Element::PlantingArea(a) => {
                 let plants = crate::site::planting::plants(m, a);
                 if plants.len() > crate::site::planting::MAX_SHAPES {
                     let first = a.mix.first().and_then(|s| Some((m.families.get(&s.family)?, s)));
-                    let height = first.map_or(300.0, |(f, s)| crate::plants::generic::mature(m, f, &s.type_name).0.0);
+                    let height = first.and_then(|(_, s)| crate::site::planting::size(m, a, s)).map_or(300.0, |s| s.0);
                     let foliage = first
                         .and_then(|(f, s)| f.types.get(&s.type_name)?.get(crate::plants::generic::FOLIAGE)?.as_str().map(str::to_string));
                     let color = foliage.and_then(|n| m.materials.get(&n)).map_or(COMPONENT, |x| Rgb(x.color[0], x.color[1], x.color[2]));
@@ -3869,9 +3898,11 @@ fn solids_in_capturing(
                     let base = m.elevation(a.level);
                     out.push(slab(id, color, &a.boundary, (base + lo.min(hi), base + hi.max(lo) + height)));
                 } else {
-                    for c in &plants {
+                    for (c, place) in plants.iter().zip(crate::site::planting::places(a).iter()) {
                         let x = m.component_placement(c).axes[0];
+                        let foliage = m.families.get(&c.family).and_then(|f| crate::plants::generic::foliage(f, &c.type_name));
                         for piece in components.solids(c) {
+                            let part = crate::site::season::part(foliage, &piece.material, place.of);
                             let color = m.materials.get(&piece.material).map_or(COMPONENT, |x| Rgb(x.color[0], x.color[1], x.color[2]));
                             out.push(Solid::Mesh {
                                 owner: id,
@@ -3883,7 +3914,7 @@ fn solids_in_capturing(
                                 shared: false,
                                 cut: false,
                                 vis: crate::family::visibility::packed(piece.vis, P2(x[0], x[1])),
-                                part: 0,
+                                part,
                                 flat_top: false,
                                 details: None,
                             });
@@ -4561,6 +4592,14 @@ pub(crate) fn coloured(m: &Model, id: Id) -> Vec<([P3; 3], Rgb)> {
         solid.tris(&mut tris);
     }
     tris.into_iter().map(|t| (t.p, t.color)).collect()
+}
+
+#[cfg(test)]
+impl Scene {
+    /// The colour each triangle of element `id` that `look` draws is shaded in.
+    pub(crate) fn shaded_of(&self, id: Id, look: &Look) -> Vec<Rgb> {
+        self.tris.iter().filter(|t| t.owner == id && t.seen_in(look)).map(|t| t.surface(look)).collect()
+    }
 }
 
 /// The model's solids split into their material layers, used by the layer oracle tests.
@@ -6487,7 +6526,11 @@ pub(crate) fn grounds_of(m: &Model) -> BTreeSet<Id> {
 fn whole_model(m: &Model, spans: &[Span]) -> (BTreeSet<Id>, Vec<(Id, String, [P3; 4])>, Vec<Scan>) {
     let masses = m.elements.iter().filter(|(_, e)| matches!(e, Element::Mass(_))).map(|(id, _)| *id).collect();
     let default = std::cell::OnceCell::new();
-    let extent = || m.model_extent_of(spans.iter().flat_map(|s| [P2(s.bounds[0][0], s.bounds[0][1]), P2(s.bounds[1][0], s.bounds[1][1])]));
+    // What may be built on a property is no building: it stretches no level.
+    let built = |s: &&Span| !matches!(m.elements.get(s.id), Some(Element::PropertyLine(_)));
+    let extent = || {
+        m.model_extent_of(spans.iter().filter(built).flat_map(|s| [P2(s.bounds[0][0], s.bounds[0][1]), P2(s.bounds[1][0], s.bounds[1][1])]))
+    };
     let levels = m
         .levels()
         .into_iter()
@@ -10417,18 +10460,21 @@ pub type ShapeHandles = (Vec<(P2, P3)>, Vec<(P2, P2)>);
 /// A floor's shape as the 3D view edits it: each of its shape's points and its outline's and openings' corners, in plan and
 /// where its top is there; and the edges between them (split lines, the outline's and the openings'), as pairs of those.
 pub fn shape_handles(m: &Model, f: &crate::model::Floor) -> ShapeHandles {
-    let faces = m.floor_faces(f);
-    let top = |q: P2| {
-        let near = |r: &[P2]| geom::contains(r, q) || geom::ring_edges(r).any(|(a, b)| geom::dist_to_segment(q, a, b) <= crate::model::TOL);
-        faces.iter().find(|(r, _)| near(r)).map_or_else(|| m.floor_top(f).at(q), |(_, plane)| plane.at(q))
-    };
+    let top = m.shape_tops(f);
     let rings = || std::iter::once(&f.boundary).chain(&f.openings);
-    let mut handles: Vec<(P2, P3)> = Vec::new();
-    for q in f.shape.points.iter().map(|p| p.at).chain(rings().flatten().copied()) {
-        if !handles.iter().any(|(h, _)| h.dist(q) <= crate::model::TOL) {
-            handles.push((q, [q.0, q.1, top(q)]));
+    // No two points of a shape are within a millimetre of each other: only a corner may stand where one does.
+    let mut by_x: Vec<P2> = f.shape.points.iter().map(|p| p.at).collect();
+    by_x.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut handles: Vec<(P2, P3)> = f.shape.points.iter().map(|p| (p.at, [p.at.0, p.at.1, top(p.at)])).collect();
+    let mut corners: Vec<P2> = Vec::new();
+    for &q in rings().flatten() {
+        let from = by_x.partition_point(|p| p.0 < q.0 - crate::model::TOL);
+        let taken = by_x.iter().skip(from).take_while(|p| p.0 <= q.0 + crate::model::TOL).chain(&corners);
+        if !taken.into_iter().any(|h| h.dist(q) <= crate::model::TOL) {
+            corners.push(q);
         }
     }
+    handles.extend(corners.into_iter().map(|q| (q, [q.0, q.1, top(q)])));
     let edges = f.shape.lines.iter().map(|l| (l.a, l.b)).chain(rings().flat_map(|r| geom::ring_edges(r))).collect();
     (handles, edges)
 }
@@ -13054,3 +13100,36 @@ mod projected_edges;
 pub(crate) use projected_edges::TraceError;
 #[cfg(model_provider)]
 include!(concat!(env!("BIMCRAFT_PROVIDER_ROOT"), "/meshes.rs"));
+
+#[cfg(test)]
+mod buildable_tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn what_may_be_built_is_a_see_through_volume_only_where_a_view_shows_it() {
+        let mut s = crate::engine::Session::new();
+        s.execute("wall", &json!({"points": [[4000, 6000], [9000, 6000]]})).unwrap();
+        let bare = Scene::new(&s.model).fit_in(30.0, 30.0, 400, 300, &Look::of_3d(&s.model));
+        let plot = json!({"points": [[0, 0], [20000, 0], [20000, 30000], [0, 30000]], "setbacks": {"side": 3000}, "max_height": 9000});
+        let id = s.execute("property_line", &plot).unwrap()["id"].as_u64().unwrap();
+        let scene = Scene::new(&s.model);
+        let look = Look::of_3d(&s.model);
+        assert_eq!(scene.fit_in(30.0, 30.0, 400, 300, &look), bare, "hidden, it moves no camera");
+        let picture = |s: &crate::engine::Session| {
+            let look = Look::of_3d(&s.model);
+            let scene = Scene::new(&s.model);
+            scene.render_in(&scene.fit_in(30.0, 30.0, 400, 300, &look), &[], &look).shows()
+        };
+        assert!(!picture(&s).contains(&id));
+        s.execute("graphics", &json!({"view": "{3D}", "buildable": true})).unwrap();
+        assert!(picture(&s).contains(&id));
+        let own: Vec<Tri> = scene.tris_list().into_iter().filter(|t| t.owner == id).collect();
+        let top = own.iter().flat_map(|t| t.p).fold(f64::MIN, |z, p| z.max(p[2]));
+        assert!(own.len() >= 12 && top == 9000.0 && own.iter().all(|t| t.part == crate::site::limits::VOLUME_PART));
+        // No height limit, no volume.
+        s.execute("modify", &json!({"id": id, "max_height": null})).unwrap();
+        assert!(!picture(&s).contains(&id));
+    }
+}

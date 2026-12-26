@@ -234,6 +234,10 @@ pub const SUBCATEGORIES: &[Sub] = &[
     Sub { key: "toposurfaceprimary", parent: "toposurface", name: ui_msg!("Primary Contours"), off: false },
     Sub { key: "toposurfacesecondary", parent: "toposurface", name: ui_msg!("Secondary Contours"), off: false },
     Sub { key: "toposurfacefolding", parent: "toposurface", name: ui_msg!("Triangle Edges"), off: true },
+    // A property line's name and area, and what its setbacks and its height limit leave to build on: dashed in plans, a
+    // see-through volume in 3D, hidden unless a view shows it.
+    Sub { key: "propertylabel", parent: "propertyline", name: ui_msg!("Name and Area"), off: false },
+    Sub { key: "propertybuildable", parent: "propertyline", name: ui_msg!("Buildable Area"), off: true },
     // A plant's parts: its canopy's outline in plan, its trunk, and its name beside it.
     Sub { key: "plantingcanopy", parent: "planting", name: ui_msg!("Canopy"), off: false },
     Sub { key: "plantingtrunk", parent: "planting", name: ui_msg!("Trunk"), off: false },
@@ -920,6 +924,9 @@ pub struct Graphics {
     /// What it colours its irrigation by, in place of the systems' colours: the view's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub irrigation_colors: Option<crate::irrigation::colours::By>,
+    /// The month (1 to 12) its plants are drawn in: what blooms in it has its flowers' colour. None, all are in leaf.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub season: Option<u8>,
 }
 
 /// Which north a plan has up, as Revit's view Orientation: Project North (the model's y), or True North (the active
@@ -1067,6 +1074,9 @@ impl Graphics {
         }
         if let Some(f) = &self.flow {
             f.check()?;
+        }
+        if self.season.is_some_and(|m| !(1..=12).contains(&m)) {
+            return Err("its season is a month, 1 to 12".into());
         }
         if self.categories.len() > MAX_ENTRIES || self.elements.len() > MAX_ENTRIES {
             return Err(format!("it has more than {MAX_ENTRIES} overrides"));
@@ -1614,6 +1624,8 @@ pub struct Look {
     /// override where it draws by category. A floor layer demolished in the view's phase is
     /// drawn with this, as a demolished element is.
     demolished: Option<Override>,
+    /// The canopies in bloom in the view's season, by element and part ([`crate::site::season`]), and their colour.
+    bloom: Arc<BTreeMap<(Id, u8), Rgb>>,
 }
 
 impl Default for Look {
@@ -1647,6 +1659,7 @@ impl Default for Look {
             gutters_hidden: false,
             subs_hidden: Default::default(),
             tint: Default::default(),
+            bloom: Default::default(),
             demolished: Some(Override::default()),
         }
     }
@@ -1654,7 +1667,10 @@ impl Default for Look {
 
 /// The bits of the stair parts graphics `g` hides; with none, those off unless shown.
 fn parts_mask(g: Option<&Graphics>) -> u16 {
-    STAIR_SUBS.iter().chain(RAILING_SUBS.iter()).enumerate().fold(0u16, |mask, (i, key)| {
+    // A property line's buildable volume has the last bit.
+    let volume = g.is_none_or(|g| g.hides(crate::site::limits::BUILDABLE));
+    let first = if volume { 1u16 << crate::site::limits::VOLUME_PART } else { 0 };
+    STAIR_SUBS.iter().chain(RAILING_SUBS.iter()).enumerate().fold(first, |mask, (i, key)| {
         let hidden = g.map_or_else(|| off_unless_shown(key), |g| g.hides(key));
         if hidden { mask | (1 << (i + 1)) } else { mask }
     })
@@ -1799,7 +1815,9 @@ impl Look {
             _ => Seen::ThreeD,
         };
         let forms = crate::family::visibility::FormView { seen, ..look.forms };
-        Look { section: m.section_box(view), display, lit: display.light.lit(m), forms, fade: Fade::of(m), ..look }
+        let bloom =
+            graphics_of(m, view).and_then(|g| g.season).map(|month| Arc::new(crate::site::season::of(m, month))).unwrap_or_default();
+        Look { section: m.section_box(view), display, lit: display.light.lit(m), forms, fade: Fade::of(m), bloom, ..look }
     }
 
     /// How it looks at a family's forms, and at what detail (F8).
@@ -2120,6 +2138,9 @@ impl Look {
     /// Whether the view draws part `part` of element `id` (a stair's, by its tag; a family's form drawn in a subcategory, by
     /// that subcategory's tag, [`crate::subcategory::tag`]; 0, the whole of it).
     pub fn shows_part(&self, id: Id, part: u8) -> bool {
+        if part >= crate::site::season::CANOPY {
+            return self.shows(id);
+        }
         if part >= crate::subcategory::FIRST_TAG {
             return self.shows(id) && (self.subs_hidden.is_empty() || crate::subcategory::of_tag(part).is_none_or(|k| self.shows_sub(k)));
         }
@@ -2149,6 +2170,11 @@ impl Look {
         let base = if self.pattern_style(id, true).is_some() { crate::render::PAPER } else { default };
         let c = o.cut.fill.map_or(base, |[r, g, b]| Rgb(r, g, b));
         if o.halftone { self.fade.apply(c) } else { c }
+    }
+
+    /// The colour of the flowers of the canopy that is part `part` of element `id`, in bloom in the view's season.
+    pub(crate) fn bloom_of(&self, id: Id, part: u8) -> Option<Rgb> {
+        if part < crate::site::season::CANOPY { None } else { self.bloom.get(&(id, part)).copied() }
     }
 
     /// The colour a 3D view shades element `id` in, `base` unless it says otherwise.
@@ -2210,6 +2236,7 @@ impl Look {
     pub fn is_plain(&self) -> bool {
         self.hidden.is_empty()
             && self.paint.is_empty()
+            && self.bloom.is_empty()
             && !self.linked
             && self.parts_hidden.unwrap_or_else(|| parts_mask(None)) == 0
             && self.subs_hidden.is_empty()
