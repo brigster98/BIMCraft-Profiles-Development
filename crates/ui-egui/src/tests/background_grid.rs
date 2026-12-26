@@ -212,7 +212,7 @@ fn grid_snapping_is_shared_between_manage_snaps_and_the_bottom_menu() {
     let mut h = app_tall("");
     let model = h.state().session.model.to_json().unwrap();
     press(&mut h, "Manage");
-    press(&mut h, "Snaps");
+    from_list(&mut h, "Settings", "Snaps");
     pick(&mut h, Role::CheckBox, "Grid snapping");
     assert!(h.state().grid_snapping);
     press(&mut h, "Close");
@@ -221,7 +221,7 @@ fn grid_snapping_is_shared_between_manage_snaps_and_the_bottom_menu() {
     pick(&mut h, Role::CheckBox, "Grid snapping");
     assert!(!h.state().grid_snapping);
     key(&mut h, Key::Escape);
-    press(&mut h, "Snaps");
+    from_list(&mut h, "Settings", "Snaps");
     assert_eq!(h.get_by_label("Grid snapping").accesskit_node().toggled(), Some(egui::accesskit::Toggled::False));
     press(&mut h, "Close");
     assert_eq!(h.state().session.model.to_json().unwrap(), model);

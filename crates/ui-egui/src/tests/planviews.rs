@@ -263,7 +263,7 @@ fn a_wall_drawn_over_a_scan_snaps_to_where_the_plan_cuts_it_unless_manage_snaps_
     assert_eq!((f.kind, f.at), (Kind::Point, P2(4000.0, -1000.0)));
     key(&mut h, egui::Key::Escape);
     press(&mut h, "Manage");
-    press(&mut h, "Snaps");
+    from_list(&mut h, "Settings", "Snaps");
     pick(&mut h, Role::CheckBox, "Point Cloud");
     press(&mut h, "Close");
     assert!(!h.state().snaps.cloud);

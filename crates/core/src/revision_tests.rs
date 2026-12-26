@@ -612,7 +612,7 @@ fn a_cloud_hidden_by_itself_leaves_the_sheet_and_one_hidden_with_its_category_st
     let two = cloud(&mut s, json!(level), 3000.0, 0.0, json!({"revision": b}));
     run(&mut s, "graphics", json!({"view": level, "hide_elements": [one]}));
     assert_eq!(on(&mut s, "A1"), ["b"], "Hide in View > Elements");
-    assert_eq!(field(&s, "A1", "REVISION"), "2");
+    assert_eq!(field(&s, "A1", "Current Revision"), "2");
     run(&mut s, "graphics", json!({"view": level, "show_elements": [one], "hide": ["revisioncloud"]}));
     assert_eq!(on(&mut s, "A1"), ["a", "b"], "Hide in View > Category keeps the record");
     // Issued with a sheet, a revision stays on it whatever is done to its clouds.

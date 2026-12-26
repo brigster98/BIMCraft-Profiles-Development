@@ -163,7 +163,7 @@ fn a_narrow_dimension_moves_its_number_past_the_outer_witness_line() {
     let along = |s: &Session, id: Id| {
         let Some(Element::Dimension(d)) = s.model.elements.get(id) else { panic!("no dimension {id}") };
         let (n, _) = s.model.crossings(d);
-        crate::render::dimension_text_places(&s.model, d).first().map(|p| (p.at - d.at).dot(n))
+        crate::render::dimension_text_places(&s.model, d).first().map(|p| p.at.dot(n))
     };
     let narrow_s = along(&s, narrow).unwrap_or(f64::MIN);
     assert!(narrow_s > 350.0, "the narrow number is past the outer witness line: {narrow_s}");

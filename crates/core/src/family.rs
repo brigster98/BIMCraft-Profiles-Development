@@ -4258,6 +4258,22 @@ impl Family {
                     }
                     f.lines(&mut n)?.into_iter().map(|l| SnapShape::Curve(l.curve)).collect()
                 }
+                // A title block's revision table: its rules, by their ends and along them.
+                None if let Some(t) = &sym.revisions => {
+                    let mut n = |e: &'a Expr| number(e, values, &mut read).map_err(said);
+                    if let Some(v) = &sym.visible
+                        && n(v)? == 0.0
+                    {
+                        continue;
+                    }
+                    let rule = |m: annotation::PaperMark| match m {
+                        annotation::PaperMark::Line { pts, .. } if pts.len() >= 2 => {
+                            vec![SnapShape::Curve(Curve::Poly { points: pts, arcs: Vec::new(), closed: false })]
+                        }
+                        _ => Vec::new(),
+                    };
+                    t.marks(self, values, None, &mut n)?.into_iter().flat_map(rule).collect()
+                }
                 None => continue,
             };
             if let Some(motions) = copies.get(&sym.guid) {
@@ -4641,7 +4657,12 @@ impl Family {
                         sub: None,
                     }
                 }
-                None => return Family::extruded(form, &regions, &edges, (from, to), &frame, &material),
+                None => {
+                    let mut solids = Family::extruded(form, &regions, &edges, (from, to), &frame, &material)?;
+                    let sub = form.subcategory.as_deref().filter(|_| !form.void).and_then(|n| self.subcategory_key(n));
+                    solids.iter_mut().for_each(|p| p.sub = sub);
+                    return Ok(solids);
+                }
             }
         };
         let sub = form.subcategory.as_deref().filter(|_| !form.void).and_then(|n| self.subcategory_key(n));

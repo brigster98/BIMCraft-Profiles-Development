@@ -90,7 +90,7 @@ fn manage_snaps_switches_each_snap_and_the_angle_steps() {
     use bimcraft_core::snap::Kind;
     let mut h = app(BOX);
     press(&mut h, "Manage");
-    press(&mut h, "Snaps");
+    from_list(&mut h, "Settings", "Snaps");
     // The window takes the keys while it's open: a shortcut typed does nothing.
     assert!(h.state().show_snaps && h.query_by_label("Object Snaps").is_some());
     shortcut(&mut h, "WA");
@@ -102,7 +102,7 @@ fn manage_snaps_switches_each_snap_and_the_angle_steps() {
     assert_eq!(hover(&mut h, P2(4030.0, 20.0)).map(|f| f.kind), Some(Kind::Nearest), "no middle to stick to now");
     // The angle steps: off, a drawn wall goes where the cursor does.
     press(&mut h, "Manage");
-    press(&mut h, "Snaps");
+    from_list(&mut h, "Settings", "Snaps");
     pick(&mut h, Role::ComboBox, "Angle steps");
     press(&mut h, "Off");
     press(&mut h, "Close");
@@ -197,7 +197,7 @@ fn manage_snaps_toggles_alignment_guides() {
     let mut h = app("");
     assert!(h.state().snaps.alignment_guides);
     press(&mut h, "Manage");
-    press(&mut h, "Snaps");
+    from_list(&mut h, "Settings", "Snaps");
     assert!(h.query_by_label("Alignment Guides").is_some());
     pick(&mut h, Role::CheckBox, "Alignment Guides");
     press(&mut h, "Close");
@@ -816,7 +816,7 @@ fn manage_snaps_picks_the_guide_style() {
     let mut h = app("");
     assert_eq!(h.state().guide_style, GuideStyle::Refined, "the refined look is the one to see");
     press(&mut h, "Manage");
-    press(&mut h, "Snaps");
+    from_list(&mut h, "Settings", "Snaps");
     assert!(h.query_by_label("Guide style").is_some());
     choose(&mut h, "Guide style", "Classic");
     assert_eq!(h.state().guide_style, GuideStyle::Classic);

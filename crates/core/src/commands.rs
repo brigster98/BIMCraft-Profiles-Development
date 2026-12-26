@@ -32715,6 +32715,13 @@ fn family_body(s: &mut Session, p: &Value) -> R {
         for t in m.types.fascia.values_mut().filter(|t| t.profile == name) {
             t.profile.clone_from(&to);
         }
+        for t in m.types.gutter.values_mut().filter(|t| t.profile == name) {
+            t.profile.clone_from(&to);
+        }
+        // A sheet type, its title block's family.
+        for b in m.types.sheet.values_mut().filter_map(|t| t.title_block.as_mut()).filter(|b| b.family == name) {
+            b.family.clone_from(&to);
+        }
         // So do a stair type's nosing and cove.
         for t in m.types.stair.values_mut() {
             for p in [&mut t.nosing_profile, &mut t.cove_profile].into_iter().flatten().filter(|p| p.family == name) {

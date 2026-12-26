@@ -932,8 +932,9 @@ pub(crate) fn chorded(l: &SketchLine) -> SketchLine {
 }
 
 /// The shortest chord a curve is cut into, mm: past a sketch's tolerance (`crate::sketch::TOL`, 1 mm), so a small arc or circle
-/// (a CAD detail's 1/16" eased edge, a 1/8" hole) isn't refused as a polyline with points too close to tell apart.
-const MIN_CHORD: f64 = 1.5;
+/// (a CAD detail's 1/16" eased edge, a 1/8" hole) isn't refused as a polyline with points too close to tell apart. No longer than
+/// that takes, so a small arc stays round.
+const MIN_CHORD: f64 = 1.1 * TOL;
 
 /// The most chords a curve `length` mm long is cut into, none shorter than [`MIN_CHORD`], and never fewer than `least`.
 fn most_chords(length: f64, least: usize) -> usize {

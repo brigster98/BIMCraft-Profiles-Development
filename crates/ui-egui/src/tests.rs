@@ -4018,7 +4018,7 @@ fn place_view_puts_schedules_and_the_3d_view_on_sheets() {
 fn project_units_show_and_read_lengths_in_feet_and_inches() {
     let mut h = app(BOX);
     press(&mut h, "Manage");
-    press(&mut h, "Project Units");
+    from_list(&mut h, "Settings", "Project Units");
     assert!(h.state().project_units.is_some(), "the Project Units dialog is open");
     press(&mut h, "OK");
     h.state_mut().run("units", json!({"length": "ft-in"})).unwrap();
@@ -4037,7 +4037,7 @@ fn project_units_offer_the_decimals_their_units_allow_and_the_project_keeps_the_
     use egui::accesskit::Role;
     let mut h = app(&format!("{BOX}\nunits {}", json!({"length": "m"})));
     press(&mut h, "Manage");
-    press(&mut h, "Project Units");
+    from_list(&mut h, "Settings", "Project Units");
     // The Length row's Format opens its own dialog: units and rounding.
     press(&mut h, "1.24 m");
     h.get_all_by_role(Role::ComboBox).find(|n| n.value().as_deref() == Some("0.00 m")).expect("the rounding list").click_accesskit();
@@ -4050,7 +4050,7 @@ fn project_units_offer_the_decimals_their_units_allow_and_the_project_keeps_the_
     assert_eq!(h.state().session.model.length(3.0), "0.003");
     // Inches and feet-inches show fractions of an inch, so their rounding list is 1" to 1/16".
     press(&mut h, "Manage");
-    press(&mut h, "Project Units");
+    from_list(&mut h, "Settings", "Project Units");
     press(&mut h, "1.235 m");
     h.get_all_by_role(Role::ComboBox).find(|n| n.value().as_deref() == Some("Metres")).expect("the units list").click_accesskit();
     h.run();
@@ -4059,7 +4059,7 @@ fn project_units_offer_the_decimals_their_units_allow_and_the_project_keeps_the_
     press(&mut h, "OK");
     assert_eq!(h.state().session.model.units.name(), "ft-in");
     press(&mut h, "Manage");
-    press(&mut h, "Project Units");
+    from_list(&mut h, "Settings", "Project Units");
     press(&mut h, "4'-1\"");
     h.get_all_by_role(Role::ComboBox).find(|n| n.value().as_deref() == Some("1\"")).expect("the rounding list").click_accesskit();
     h.run();
@@ -4075,7 +4075,7 @@ fn a_format_writes_the_sign_after_the_number_with_its_text() {
     use egui_kittest::kittest::NodeT;
     let mut h = app(&format!("{BOX}\nunits {}", json!({"length": "m", "decimals": 3})));
     press(&mut h, "Manage");
-    press(&mut h, "Project Units");
+    from_list(&mut h, "Settings", "Project Units");
     press(&mut h, "1.235 m");
     press(&mut h, "Show + for positive values");
     // The zero box keeps its own state: a plus on positives does not turn it on.
@@ -4836,7 +4836,7 @@ fn manage_snaps_has_annotation_anchors() {
     let mut h = app(BOX);
     assert!(h.state().snaps.annotation);
     press(&mut h, "Manage");
-    press(&mut h, "Snaps");
+    from_list(&mut h, "Settings", "Snaps");
     assert!(h.query_by_label("Annotation Anchor").is_some());
     pick(&mut h, Role::CheckBox, "Annotation Anchor");
     press(&mut h, "Close");

@@ -8,7 +8,7 @@ use bimcraft_core::styles::ObjectStyle;
 fn object_styles_set_each_categorys_pens_in_one_step() {
     let mut h = app(BOX);
     press(&mut h, "Manage");
-    press(&mut h, "Object Styles");
+    from_list(&mut h, "Settings", "Object Styles");
     assert!(h.state().object_styles_dialog.is_some());
     // A row for each model category, its pens as a project starts with them; nothing is the project's until OK.
     assert!(h.query_by_label("Walls: Cut").is_some() && h.query_by_label("Railings: Projection").is_some());
@@ -25,11 +25,11 @@ fn object_styles_set_each_categorys_pens_in_one_step() {
     assert_eq!(h.state().session.history().len(), steps + 1, "one undo step");
     assert_eq!(h.state().session.history().last(), Some(&"Object Styles"));
     // Cancel drops what was edited; Reset, applied, is the project's start again.
-    press(&mut h, "Object Styles");
+    from_list(&mut h, "Settings", "Object Styles");
     choose(&mut h, "Floors: Cut", "1 · 0.10 mm");
     press(&mut h, "Cancel");
     assert_eq!(h.state().session.model.object_style("floor").cut, Pen(10));
-    press(&mut h, "Object Styles");
+    from_list(&mut h, "Settings", "Object Styles");
     press(&mut h, "Reset");
     press(&mut h, "OK");
     assert!(h.state().session.model.object_styles.is_empty());
