@@ -232,6 +232,9 @@ fn filed_rows(m: &Model, ids: &[Id], category: &str) -> &'static [Row] {
     rows(if of_family { COLUMN_OF_FAMILY } else { category })
 }
 
+/// What a room not placed yet has: no level, no size and no place.
+const UNPLACED_ROOM: &[Row] = &[("Identity Data", "number", "Number", Text), ("Identity Data", "name", "Name", Text)];
+
 fn rows(category: &str) -> &'static [Row] {
     match category {
         "wall" => &[
@@ -3378,6 +3381,7 @@ impl BimApp {
                     match e {
                         _ if camera_view => &[][..],
                         Element::Toposolid(t) if t.host.is_some() => SUBDIVISION,
+                        Element::UnplacedRoom(_) => UNPLACED_ROOM,
                         _ => filed_rows(&model, &[id], model.filed_category(e)),
                     },
                 ),
@@ -6000,6 +6004,11 @@ impl BimApp {
         }
     }
 
+    /// Schedule Properties of the schedule on screen, at its `tab`, with its field `field` picked.
+    pub(crate) fn open_schedule_properties(&mut self, tab: usize, field: Option<usize>) {
+        self.schedule_dialog = Some(ScheduleDialog { tab, scheduled: field, ..ScheduleDialog::default() });
+    }
+
     /// The Type Properties dialog, while it's open: the type's parameters, Duplicate, and OK,
     /// Cancel and Apply. Changing a type changes every element of it.
     pub(crate) fn type_properties(&mut self, ctx: &Context) {
@@ -7274,7 +7283,10 @@ impl NewSchedule {
     fn pick_category(&mut self, model: &Model, cat: &'static str) {
         (self.category, self.ready) = (Some(cat), None);
         // Named after it, as one of its kind there isn't yet.
-        let base = tf("{} Schedule", &[&lang::category(cat, false)]);
+        let base = match cat {
+            "keynote" => t("Keynote Legend").to_string(),
+            _ => tf("{} Schedule", &[&lang::category(cat, false)]),
+        };
         self.name = std::iter::once(base.clone())
             .chain((2..).map(|n| format!("{base} {n}")))
             .find(|n| {

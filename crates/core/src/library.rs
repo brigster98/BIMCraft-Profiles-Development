@@ -1878,7 +1878,13 @@ fn schedule_refs(sc: &mut crate::model::Schedule, f: &mut dyn FnMut(&Kind, &mut 
             f(&Kind::LineStyle, s);
         }
     }
-    let mut fields: Vec<&mut String> = sc.fields.iter_mut().map(|x| &mut x.name).chain(sc.sort.iter_mut().map(|x| &mut x.field)).collect();
+    let mut fields: Vec<&mut String> = sc
+        .fields
+        .iter_mut()
+        .map(|x| &mut x.name)
+        .chain(sc.sort.iter_mut().map(|x| &mut x.field))
+        .chain(sc.checks.iter_mut().map(|x| &mut x.field))
+        .collect();
     rules_refs(&mut fields, &mut sc.filters, f);
     // A schedule of areas keeps to its set, and to the types it lists, by name.
     if sc.category() == "area" {
@@ -1978,6 +1984,7 @@ impl crate::model::Element {
                     f(&Kind::AreaSet, set);
                 }
             }
+            Element::UnplacedRoom(x) => f(&Kind::Type(category), &mut x.type_name),
             // A stair of no type names none.
             Element::Stair(x) if !x.type_name.is_empty() => f(&Kind::Type(category), &mut x.type_name),
             Element::Ramp(x) if !x.type_name.is_empty() => f(&Kind::Type(category), &mut x.type_name),

@@ -61,6 +61,9 @@ pub mod cloud;
 #[cfg(test)]
 mod cloud_tests;
 pub mod codes;
+pub mod column_schedule;
+#[cfg(test)]
+mod column_schedule_tests;
 // Its tests of file sizes stand beside what they test.
 #[allow(clippy::items_after_test_module)]
 mod commands;
@@ -308,6 +311,8 @@ mod join_geometry_tests;
 pub mod key_tables;
 pub mod keynotes;
 #[cfg(test)]
+mod keynote_tests;
+#[cfg(test)]
 mod landscape_tests;
 #[cfg(test)]
 mod landxml_tests;
@@ -548,6 +553,8 @@ mod underlay_tests;
 pub mod units;
 #[cfg(test)]
 mod units_tests;
+#[cfg(test)]
+mod unplaced_room_tests;
 #[cfg(test)]
 mod vertical_tools_tests;
 pub mod view3d;

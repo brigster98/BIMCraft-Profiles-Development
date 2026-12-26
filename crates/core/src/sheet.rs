@@ -18,6 +18,7 @@ use crate::pen::Pen;
 use crate::render::{self, Drawing, PAPER, Part, Prim, Rgb, View};
 use crate::{font, schedule, table, view3d};
 
+mod columns;
 pub(crate) mod detail;
 mod panel;
 
@@ -82,6 +83,10 @@ fn framing_in(m: &Model, work: &Work, view: impl Key, scale: f64, on: Option<Id>
         // A rebar detail draws its own picture, at the scale it is placed at.
         Element::RebarDetail(rd) => {
             let (width, height) = detail::size(m, rd, k)?;
+            return Some(View { angle: 0.0, scale: k, cx: 0.0, cy: 0.0, width, height });
+        }
+        Element::ColumnSchedule(cs) => {
+            let (width, height) = columns::size(m, cs, k)?;
             return Some(View { angle: 0.0, scale: k, cx: 0.0, cy: 0.0, width, height });
         }
         Element::View3D(v) => {
@@ -1388,12 +1393,13 @@ fn table_of(m: &Model, view: Option<Id>, sc: &Schedule, on: Option<Id>) -> Table
         rows.push(row);
         totals.push(true);
     }
-    let looks: Vec<Vec<schedule::CellLook>> = t
+    let mut looks: Vec<Vec<schedule::CellLook>> = t
         .rows
         .iter()
         .chain(t.totals.iter())
         .map(|row| row.iter().zip(&t.columns).map(|(v, c)| schedule::cell_look(&sc.conditional, &c.field, c.kind, v, m.units)).collect())
         .collect();
+    schedule::snapshot::mark(m, view, sc, t, &mut looks);
     let mut headings: Vec<String> = t
         .columns
         .iter()
@@ -2238,6 +2244,10 @@ fn view_into(
         // Its name and its scale go under it, as any scaled view's do.
         Some(Element::RebarDetail(rd)) => {
             detail::draw(d, m, rd, view.scale, (ox, oy));
+            return Some(true);
+        }
+        Some(Element::ColumnSchedule(cs)) => {
+            columns::draw(d, m, cs, view.scale, (ox, oy), drawn);
             return Some(true);
         }
         Some(Element::View3D(v)) => {

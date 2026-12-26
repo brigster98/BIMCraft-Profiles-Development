@@ -13,6 +13,7 @@ use serde_json::{Map, Value, json};
 use crate::annotation_crop::{self, AnnotationCrop};
 use crate::areas::AreaLine;
 use crate::cad::{Cad, Colors};
+use crate::classification::keynotes;
 use crate::cloud::{self, Cloud};
 use crate::engine::{Command, Files, Run, Session, same_file};
 use crate::favorites::{self, FamilyEntry, Favorites, MaterialEntry};
@@ -37,6 +38,7 @@ use crate::model::{
 use crate::paint;
 use crate::phasing;
 use crate::rebar;
+use crate::rooms::unplaced;
 use crate::sketch::{self, SketchLine};
 use crate::table::{Cell, Column as TableColumn, Merge, Table as TableAnnotation, TableKind, TableStyle};
 use crate::texture::{self, Kind, Picture, Texture};
@@ -51,6 +53,7 @@ pub(crate) use areas::follow as follow_area_lines;
 mod bars;
 mod carrier;
 mod catalogue;
+mod column_schedule;
 mod cut_geometry;
 mod join_geometry;
 mod model_by_code;
@@ -1028,7 +1031,7 @@ pub static ALL: &[Command] = &[
         "room",
         ui_msg!("Room"),
         &["RM"],
-        "{point: [x,y], level?, type?, name?, number?, top_level?, limit_offset?, base_offset?, frozen?} bounded by the walls and the \
+        "{point: [x,y], level?, place?, type?, name?, number?, top_level?, limit_offset?, base_offset?, frozen?} bounded by the walls and the \
          room separation lines around the point (walls the level's `computation_height` cuts; separation lines whatever their \
          height). Placed where nothing encloses it, or in a space another room has (two rooms can't share one; the first \
          keeps it), it is placed unbounded, a 1000 mm square, and the reply has a `warning`. Its height is Revit's: from \
@@ -1038,10 +1041,28 @@ pub static ALL: &[Command] = &[
          times that height. \
          `frozen` (a yes or no; also `modify {id, frozen}`) keeps the boundary the room has now: it keeps its size whatever \
          the walls do, and the walls are never searched for it again, which saves time in a project of many rooms. Unfrozen, \
-         it follows the walls again. Only an enclosed room can be frozen",
+         it follows the walls again. Only an enclosed room can be frozen. `place` puts a room not placed yet there \
+         (`room_add`; its id, GUID or number), the same element with its name, number, type and values",
         room,
     )
     .menu("Architecture > Room"),
+    edit(
+        "room_add",
+        ui_msg!("Add Unplaced Rooms"),
+        &[],
+        "{rooms: [{number?, name?, type?, params?}, …]} rooms of the building's programme, not placed yet: a room schedule lists them \
+         (Placed says no; no level, no area) and they are drawn nowhere, until `room {point, level?, place}` puts one between walls. \
+         A number not given is the next free one. Up to 2000 at once",
+        unplaced::add,
+    ),
+    edit(
+        "room_unplace",
+        ui_msg!("Unplace Room"),
+        &[],
+        "{ids | id, keep_finishes?} rooms taken off their plans and kept in the project, not placed: their number, name, type and \
+         values stay, their tags go, and the floor and ceiling made for them go too unless `keep_finishes`",
+        unplaced::unplace,
+    ),
     edit(
         "property_line",
         ui_msg!("Property Line"),
@@ -1916,6 +1937,86 @@ pub static ALL: &[Command] = &[
         menu: None,
         files: Files::Conditional,
     },
+    edit(
+        "schedule_edit",
+        ui_msg!("Edit Schedule Cells"),
+        &[],
+        "{schedule, set: [{ids | id, field, value}, …], dry_run?: bool} writes cells of a schedule, as typing in it does: `schedule` by \
+         name, id or category; each of `set` writes `value` in `field` (a field's name, scheduled or not) of the elements `ids`, those \
+         of a row. A value is a number in mm, m² or m³, true or false, or a text read as typed in the window (`900`, `2.1 m`, `Yes`); \
+         null or an empty text lets go of it. It goes where the value is kept: the element, its type (every element of the type \
+         changes: `types` says which and how many), its family's type, or a parameter. A cell that can't be written (worked out from \
+         the model, a formula's, read from a key table, set by a level) is left out and said in `refused` with its reason, the rest are written, all in one \
+         undo step; with none written it fails and changes nothing. `dry_run` answers the same and changes nothing. Returns schedule, \
+         changed: [{id, field, value}], types: [{type, elements}], refused: [{set, id, field, reason}], dry_run",
+        schedule::cells::schedule_edit,
+    ),
+    other_files(
+        "schedule_export",
+        ui_msg!("Export Schedules to a Spreadsheet"),
+        "{path, schedules: name | id | category | [..], separator?: comma|semicolon|tab|space|bar, quotes?: needed|all|none, headings?: bool, \
+         title?: bool, totals?: bool, guids?: bool, values?: exact|shown, decimal_comma?: bool} writes schedules to be worked on in a \
+         spreadsheet and brought back by `schedule_import`. A path ending .xlsx: a sheet for each, its numbers in the project's units, \
+         what can't be typed in shaded and locked (no password), drop-downs where there are choices, and out of sight which element each \
+         row is and what each cell said. A path ending .csv or .txt: one schedule, as the other parameters say; the first column is \
+         the elements' GUIDs unless `guids` is false, and without them it can't be brought back. Returns path, \
+         schedules: [{schedule, rows}]",
+        schedule::exchange::schedule_export,
+        Files::Write,
+    ),
+    edit_files(
+        "schedule_import",
+        ui_msg!("Import Schedules from a Spreadsheet"),
+        &[],
+        "{path, schedule?, dry_run?: bool, resolve?: project|file, take?: [cells], leave?: [cells]} brings back what was typed in a file of \
+         `schedule_export` (.xlsx, or a .csv or .txt with its GUID column and the `schedule` it is of): each cell that differs from what the \
+         file was written with goes where `schedule_edit` writes it, all in one undo step. Rows go by their element, so they may be \
+         sorted, moved or taken out, and columns moved. A cell the project changed too since then is a conflict and stays as the project \
+         has it, unless `resolve` is `file` or `take` names it; `leave` names cells not to write (`Doors!C5`, as `at` says them). `dry_run` \
+         answers the same and changes nothing. No row makes or deletes an element. Returns sheets, changed and conflicts and left: \
+         [{at, row, elements, field, kind, was, file, now}] (in mm, m², m³), refused: [{at, row, field, file, reason}], types: [{type, \
+         elements}], gone (rows whose elements are no more), new_rows, absent_rows, unchanged, left_out",
+        schedule::exchange::schedule_import,
+        Files::Read,
+    ),
+    edit(
+        "schedule_check",
+        ui_msg!("Check Schedule"),
+        &[],
+        "{schedule, checks?: [{field, rule: required|unique|range|one_of|formula, min?, max?, values?: [..], formula?, message?}] | null, \
+         on_sheet?: bool} what in a schedule is missing or wrong. `checks` replaces those the schedule keeps (null or [] clears them); \
+         without it the ones it has are run. `field` is any field of its category, scheduled or not, or one of its calculated ones: \
+         `required`, it has a value; `unique`, no other element has the same (a value its type keeps, no other type); `range`, `min` to \
+         `max`, either, in mm, m² or m³; `one_of`, one of `values`; `formula`, a yes or no as calculated fields write one (`Width >= 800`) \
+         holds. An empty value fails only `required`. `message` is what is said of a cell that fails. The window marks the cells; `on_sheet` \
+         marks them on sheets too. Returns schedule, checks, count, problems: [{check, rule, field, row, elements, value, message}] \
+         (the first 1,000)",
+        schedule::check::schedule_check,
+    ),
+    edit(
+        "schedule_snapshot",
+        ui_msg!("Snapshot of Schedules"),
+        &[],
+        "{name?, schedules?: name | id | category | [..], note?, replace?: bool, rename?, delete?: bool} keeps what schedules say now under \
+         `name` (an issue's, `Tender`), to compare with later: every schedule of the project's own unless `schedules` says which. \
+         `replace` takes it anew where there is one of the name, `rename` and `delete` do that. Without `name`, lists them: snapshots: \
+         [{name, guid, taken, note, schedules: [{schedule, rows}]}]",
+        schedule::snapshot::schedule_snapshot,
+    ),
+    edit_files(
+        "schedule_compare",
+        ui_msg!("Compare Schedules"),
+        &[],
+        "{schedule, snapshot? | path?, to?, mark?: none|screen|sheet} what changed in a schedule since `snapshot`, or from the same \
+         schedule of the project file at `path` (.bimc), up to now, or up to the snapshot `to`. Rows go by their elements' GUIDs, however \
+         they are sorted; a value that reads the same as the schedule shows it has not changed. `mark` keeps the comparison with \
+         `snapshot` on the schedule: its changed cells and new rows are marked in the window (`screen`), and on sheets too (`sheet`), until \
+         `none`. Returns schedule, from, to, counts: {added, removed, changed, unchanged}, added: [{row, elements}], removed: [{row, \
+         elements}], changed: [{row, elements, field, kind, was, now}] (the first 1,000 of each; elements by GUID), columns_added, \
+         columns_removed",
+        schedule::snapshot::schedule_compare,
+        Files::Read,
+    ),
     edit_files(
         "takeoff",
         ui_msg!("Material Takeoff"),
@@ -2009,6 +2110,23 @@ pub static ALL: &[Command] = &[
          `reinforce` it first. Returns views (id, name, host, scale, stations, list, sets: mark, layer, diameter, grade, count, spacing, \
          length, tag, ids) and, with `sheet`, viewports",
         rebar_detail::rebar_detail,
+    ),
+    edit(
+        "column_schedule",
+        ui_msg!("Graphical Column Schedule"),
+        &[],
+        "{name?, scale?, kinds?: structural|architectural|both, from?, to?, hidden_levels?, group?, off_grid?, per_row?} makes a \
+         graphical column schedule: a view that draws the project's columns side by side against its levels, listed in the Project \
+         Browser, which goes on a sheet with `place` and prints with it. Each place where columns stand is drawn once, its stretches \
+         from the bottom up with their types, over its location: the two grid lines nearest it that cross, `A-1`, with how far off each \
+         it stands where it isn't on them, `B(-200)-1(300)` (positive to the north and the east); with no grid lines, its point. \
+         `scale` is the heights' 1 : n (100). `from` and `to` are the levels it starts and ends at (none: as far as the columns go); \
+         `hidden_levels` get no line. `group` (false) draws places with the same types and heights once, with their locations listed; \
+         `off_grid` false leaves out the columns off the grid lines; `per_row` (12, up to 200) is how many stand side by side before \
+         it goes on in another row. It is drawn from the model as it is, so it follows a column that changes. {id, ...the same} \
+         changes it (null clears `from`, `to` or `hidden_levels`); {id} alone reads it. Returns id, its choices, levels, columns \
+         (locations, pieces: type, base, top, ids) and left_out, how many places it leaves out",
+        column_schedule::column_schedule,
     ),
     edit(
         "demand_factors",
@@ -3501,7 +3619,7 @@ pub static ALL: &[Command] = &[
     other(
         "classification_systems",
         ui_msg!("Classification Systems"),
-        "{system?: uniclass|omniclass|uniformat|masterformat|nbr15965|coclass|cci|nlsfb|cobie} the classification systems BIMCraft \
+        "{system?: uniclass|omniclass|uniformat|masterformat|nbr15965|coclass|cci|nlsfb|keynote|cobie} the classification systems BIMCraft \
          knows: their tables, which parameters each fills, whether those are each element's or each type's and why, how a code is \
          written; COBie's fields. No table is shipped: the user loads the edition they hold with `classification_table`. Also \
          answers the tables loaded and the parameters bound to them",
@@ -3513,7 +3631,8 @@ pub static ALL: &[Command] = &[
         &[],
         "{path, system, table?, name?, edition?, prefix?, dry_run?} a classification table read into the project from its .csv or \
          .xlsx (columns by heading: Code or Number, Title or Description, Parent optional; or the first two), kept in the project. \
-         `table` is the system's key (Ss, Pr, 23, 3E…); `system` custom with a `name` loads a table of your own. A file holding \
+         `table` is the system's key (Ss, Pr, 23, 3E…); `system` custom with a `name` loads a table of your own, and `system` keynote the office's keynotes \
+         (a text file of key, text and the key above parted by tabs; or .csv, .xlsx). A file holding \
          several tables is cut to the one asked (`prefix`, by default the key when its codes begin with it). Again with a newer \
          edition replaces it: `dry_run` says what it adds, removes and retitles. {name, remove: true} takes it out",
         crate::classification::load_table,
@@ -5388,7 +5507,8 @@ pub static ALL: &[Command] = &[
          model of its own, in a wall `wall_thickness` mm thick (200) if it's a door's or a window's, nothing of this project's \
          touched or left behind: `3d` (as seen from the south-east), `plan` (what its symbols draw) or `elevation` (front-on, \
          as seen from the north), a PNG as `pngBase64` or at `path`. Without it: a level's floor plan (with `ceiling`, its \
-         reflected ceiling plan, looking up from 2300 mm), a section, an elevation, a sheet (at 5 px a paper mm), or the 3D view seen from \
+         reflected ceiling plan, looking up from 2300 mm), a section, an elevation, a sheet (at 5 px a paper mm), a rebar detail or a column schedule (the same, made smaller to fit \
+         `width` and `height`), or the 3D view seen from \
          `azimuth` degrees round from east (counter-clockwise) and `elevation` degrees up (by default from the south-east, \
          30° up), fitted; in perspective (see `perspective`) through its lens, and with `eye_elevation` from an eye that high \
          (mm) looking at the same point, as a PNG (pngBase64), or written to a path: .png, .svg for a plan, .pdf for a sheet. A plan, section, \
@@ -5410,7 +5530,9 @@ pub static ALL: &[Command] = &[
          id, reads it as that sheet shows it); `structuralframing`, a row for each framing member a plugin materialized \
          (`framing_members`), with Host, Host Type, System, Role, Section, Length, Volume, Mass, Key, Level and Count; `framingmembers`, a row for each member of every framed wall (Host, Host Type, \
          Framing Rule, Role, Section as `38 x 89` or `2 x 38 x 184`, Length cut to the mm, Stock Length, 0 when spliced; Level, \
-         Key, Count; grouped by Role, Section and Length it is the cut list); or `multicategory`, as Revit's Multi-Category \
+         Key, Count; grouped by Role, Section and Length it is the cut list); `keynotes`, a keynote legend: the keynotes on the types \
+         in use, by key, each with its text (Key Value, Keynote Text, Keynote Group, Tagged, Category, Type, Level, Count; filter \
+         Tagged equals true for those a tag shows); or `multicategory`, as Revit's Multi-Category \
          Schedule: a row for each element of \
          `categories` ([\"walls\", \"doors\"…]; none, every built one but rooms, levels, masses and sheets), with the fields they share \
          (Category, Family, Type, Level, Count, Width, Height, Length, Thickness, Area: a wall's length by its height, a door's \
@@ -6982,10 +7104,7 @@ pub(crate) fn next_mark(m: &Model, door: bool) -> String {
 
 /// The next free room number.
 pub(crate) fn next_room_number(m: &Model) -> String {
-    next_number(m.elements.values().filter_map(|e| match e {
-        Element::Room(r) => Some(r.number.as_str()),
-        _ => None,
-    }))
+    next_number(m.elements.values().filter_map(unplaced::number))
 }
 
 pub(crate) fn next_number<'a>(taken: impl Iterator<Item = &'a str>) -> String {
@@ -7106,6 +7225,21 @@ pub fn element_exact(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Value {
 
 /// [`element_json_with`], and its measures unrounded under [`EXACT`]: what a schedule's row is made of.
 pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Value {
+    element_facts_of(m, id, rooms, Parts { told: true, quantities: true })
+}
+
+/// What [`element_facts_of`] works out that costs more than reading the element: a schedule asks only for what it lists.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Parts {
+    /// What only a reader of the one element is told: its code check, what its board carries, how high it stands and its
+    /// connectors.
+    pub(crate) told: bool,
+    /// Its areas and volume, measured from its solid, and what it takes of concrete, formwork and bars.
+    pub(crate) quantities: bool,
+}
+
+/// [`element_facts`], of `parts` alone; the rest of its costly values are left out.
+pub(crate) fn element_facts_of(m: &Model, id: Id, rooms: &crate::rooms::Rooms, parts: Parts) -> Value {
     let Some(e) = m.elements.get(id) else { return Value::Null };
     let mut extra = Map::new();
     extra.insert("id".into(), json!(id));
@@ -7141,7 +7275,7 @@ pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> V
         extra.insert("pinned".into(), json!(true));
     }
     // A ramp, a door or a room held to the project's building code: in short, and each finding (a stair's are below).
-    if matches!(e, Element::Ramp(_) | Element::Door(_) | Element::Room(_)) {
+    if parts.told && matches!(e, Element::Ramp(_) | Element::Door(_) | Element::Room(_)) {
         let outside = crate::codes::findings(m, id, e);
         let said = match outside.len() {
             0 => "Inside the rules".to_string(),
@@ -7196,7 +7330,9 @@ pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> V
         extra.insert("years_estimated".into(), json!(shown.years_estimated));
     }
     // What a board's circuits load: worked out from them, never saved.
-    if let Some(t) = crate::electrical::board_totals(m, id) {
+    if parts.told
+        && let Some(t) = crate::electrical::board_totals(m, id)
+    {
         extra.insert("installed_va".into(), json!(t.installed_va));
         extra.insert("demand_va".into(), json!(t.demand_va));
         if let Some(a) = t.current_a {
@@ -7407,7 +7543,9 @@ pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> V
             if !shows.is_empty() {
                 extra.insert("shows_patterns".into(), Value::Object(shows));
             }
-            planar_quantities(m, id, &mut extra);
+            if parts.quantities {
+                planar_quantities(m, id, &mut extra);
+            }
         }
         Element::Door(o) | Element::Window(o) => {
             if let (Some(t), Some(w)) = (m.opening_type(e), m.wall(o.host)) {
@@ -7458,14 +7596,16 @@ pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> V
             }
             // What it draws and where it joins a system, as its family's connectors say for its type, placed where it
             // stands: none for a family with none.
-            let cs = m.component_connectors(cp);
-            if !cs.is_empty() {
-                extra.insert("connectors".into(), Value::Array(cs.iter().map(connector_json).collect()));
-            }
             let base = m.elevation(cp.level) + cp.offset;
-            // Its shape, kept for all like it: a tag of each of many copies asks this at every draw.
-            let top = crate::component_geometry::Components::new(m).pieces(cp).iter().map(|p| p.top).fold(base, f64::max);
-            extra.insert("height".into(), json!(hundredth(top - base)));
+            if parts.told {
+                let cs = m.component_connectors(cp);
+                if !cs.is_empty() {
+                    extra.insert("connectors".into(), Value::Array(cs.iter().map(connector_json).collect()));
+                }
+                // Its shape, kept for all like it: a tag of each of many copies asks this at every draw.
+                let top = crate::component_geometry::Components::new(m).pieces(cp).iter().map(|p| p.top).fold(base, f64::max);
+                extra.insert("height".into(), json!(hundredth(top - base)));
+            }
             if m.is_column(cp) {
                 column_sizes(m, cp, &mut extra);
             }
@@ -7599,7 +7739,9 @@ pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> V
             // Its framing type's name, its own or its type's.
             extra.insert("framing".into(), json!(m.roof_framing(r)));
             extra.insert("thickness".into(), json!(m.types.roof.get(&r.type_name).map_or(0.0, |t| t.thickness)));
-            planar_quantities(m, id, &mut extra);
+            if parts.quantities {
+                planar_quantities(m, id, &mut extra);
+            }
             extra.insert("outline".into(), json!(outline.into_iter().map(micron).collect::<Vec<_>>()));
             // Each gutter with its Length, as Revit's Properties show it.
             if !r.gutters.is_empty() {
@@ -7731,7 +7873,9 @@ pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> V
         }
         // Areas less the openings and shafts through them.
         Element::Floor(f) => {
-            planar_quantities(m, id, &mut extra);
+            if parts.quantities {
+                planar_quantities(m, id, &mut extra);
+            }
             extra.insert("thickness".into(), json!(m.types.floor.get(&f.type_name).map_or(0.0, |t| t.thickness)));
             // A hardscape: the ground it lies on, how far over it, and the line it was drawn by.
             if let Some(h) = &f.hardscape {
@@ -7769,7 +7913,9 @@ pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> V
             extra.insert("volume_m3".into(), json!((net * rise / 1e6).round() / 1e3));
         }
         Element::Ceiling(cl) => {
-            planar_quantities(m, id, &mut extra);
+            if parts.quantities {
+                planar_quantities(m, id, &mut extra);
+            }
             if let Some(t) = m.types.ceiling.get(&cl.type_name) {
                 extra.insert("thickness".into(), json!(t.thickness));
                 extra.insert("grid".into(), json!(t.grid));
@@ -8033,13 +8179,17 @@ pub(crate) fn element_facts(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> V
         | Element::Schedule(_)
         | Element::View3D(_)
         | Element::PlanView(_)
+        | Element::UnplacedRoom(_)
+        | Element::ColumnSchedule(_)
         | Element::ProjectInfo(_) => {}
     }
     // What a member comes to in concrete and in formwork, where it has them (`quantities`).
-    for (key, v, exact) in crate::quantities::fields(m, rooms, id, e) {
-        extra.insert(key.into(), v);
-        if let (Some(x), Value::Object(all)) = (exact, extra.entry(EXACT).or_insert_with(|| json!({}))) {
-            all.insert(key.into(), json!(x));
+    if parts.quantities {
+        for (key, v, exact) in crate::quantities::fields(m, rooms, id, e) {
+            extra.insert(key.into(), v);
+            if let (Some(x), Value::Object(all)) = (exact, extra.entry(EXACT).or_insert_with(|| json!({}))) {
+                all.insert(key.into(), json!(x));
+            }
         }
     }
     // A toposurface's numbers are not serialised only to be replaced by their counts.
@@ -9225,6 +9375,14 @@ fn png_reply(c: &str, p: &Value, png: Vec<u8>, mut info: Value) -> R {
     Ok(info)
 }
 
+/// The picture of a view that is as large as its scale makes it: whole, no wider than `width` and no taller than `height` where
+/// they are asked for, and never more than [`render::png_within`] makes.
+fn on_its_paper(c: &str, p: &Value, d: &render::Drawing, name: &str, kind: &str) -> R {
+    let asked = |key: &str| p.get(key).and_then(Value::as_u64).map(|n| n.clamp(16, 8192) as u32);
+    let (png, [width, height]) = render::png_within(d, asked("width"), asked("height")).map_err(|e| bad(c, e))?;
+    png_reply(c, p, png, with_notes(json!({"width": width, "height": height, "view": name, "kind": kind}), &d.notes))
+}
+
 /// A family drawn on its own: its `type` standing in a model of its own — in a wall `wall_thickness`
 /// mm thick if it's a door's or a window's, on a floor of its own footprint if it isn't — and that
 /// model drawn by [`render_view`]. Nothing of this project's is touched and nothing is left in it:
@@ -9525,8 +9683,20 @@ fn render_view(s: &mut Session, p: &Value) -> R {
     });
     if let Some((id, name, scale)) = detail {
         let d = sheet::draw_view(m, id, scale).ok_or_else(|| bad(c, format!("{name} has nothing to draw")))?;
-        let info = with_notes(json!({"width": d.view.width, "height": d.view.height, "view": name, "kind": "rebar detail"}), &d.notes);
-        return png_reply(c, p, render::png(&d)?, info);
+        return on_its_paper(c, p, &d, &name, "rebar detail");
+    }
+    // A graphical column schedule, the same way.
+    let columns = m.elements.iter().find_map(|(id, e)| match e {
+        Element::ColumnSchedule(cs)
+            if view.and_then(Value::as_str) == Some(cs.name.as_str()) || view.and_then(Value::as_u64) == Some(*id) =>
+        {
+            Some((*id, cs.name.clone(), cs.scale))
+        }
+        _ => None,
+    });
+    if let Some((id, name, scale)) = columns {
+        let d = sheet::draw_view(m, id, scale).ok_or_else(|| bad(c, format!("{name} has no column to draw")))?;
+        return on_its_paper(c, p, &d, &name, "column schedule");
     }
     // A detail view, by name or id: a fragment of a plan, a section or an elevation.
     let callout = m.elements.iter().find_map(|(id, e)| match e {
@@ -9715,6 +9885,7 @@ fn schedule(s: &mut Session, p: &Value) -> R {
             _ => return Err(bad(c, format!("element {id} isn't a schedule"))),
         },
         (None, Some((of, n)), _, _) => Schedule { name: m.language.word(n).to_string(), of: of.to_string(), ..Schedule::default() },
+        (None, None, Some(n), Some(k)) if k == keynotes::KEYNOTE => keynotes::legend(n.clone()),
         // A new one calculates with the numbers it shows, unless `calculate` says.
         (None, None, Some(n), Some(k)) => {
             Schedule { name: n.clone(), of: k.clone(), calculate: schedule::Calculate::Shown, ..Schedule::default() }
@@ -19894,16 +20065,23 @@ fn room(s: &mut Session, p: &Value) -> R {
     let m = &s.model;
     let point = point_req(c, p, "point")?;
     let level = level_param(c, m, p, "level")?;
+    let place = unplaced::named(c, m, p)?;
+    if place.is_some()
+        && let Some(k) = ["name", "number", "type"].into_iter().find(|k| !absent(p.get(*k)))
+    {
+        return Err(bad(c, format!("the room to place has its own `{k}`: change it with `modify`")));
+    }
     let name = string(c, p, "name")?.unwrap_or_else(|| m.language.word("Room").into());
     let number = match string(c, p, "number")? {
         Some(n) => n,
-        None => next_number(m.elements.values().filter_map(|e| match e {
-            Element::Room(r) => Some(r.number.as_str()),
-            _ => None,
-        })),
+        None => next_room_number(m),
     };
-    let mut r = Room::new(level, point, name, number.clone());
+    let mut r = Room::new(level, point, name, number);
     r.type_name = type_param(c, p, m, "room")?;
+    if let Some(id) = place {
+        r = unplaced::placing(m, id, r).map_err(|e| bad(c, e))?;
+    }
+    let number = r.number.clone();
     if !m.types.room.contains_key(&r.type_name) {
         let names: Vec<&str> = m.types.room.keys().map(String::as_str).collect();
         return Err(bad(c, format!("there is no room type `{}` (there are: {}); `type` makes one", r.type_name, names.join(", "))));
@@ -19954,7 +20132,17 @@ fn room(s: &mut Session, p: &Value) -> R {
             )),
         ),
     };
-    let id = s.model_mut().insert(Element::Room(r));
+    let m = s.model_mut();
+    let id = match place {
+        // The same element, now with a place.
+        Some(id) => {
+            if let Some(e) = m.elements.get_mut(id) {
+                *e = Element::Room(r);
+            }
+            id
+        }
+        None => m.insert(Element::Room(r)),
+    };
     let mut out = json!({"id": id, "number": number, "area_m2": area});
     if let Some(w) = warning {
         out["warning"] = json!(w);
@@ -27678,6 +27866,7 @@ pub(crate) fn parameter(s: &mut Session, p: &Value) -> R {
                     sc.filters.retain(|f| f.field != name);
                     sc.sort.retain(|s| s.field != name);
                     sc.conditional.retain(|c| c.field != name);
+                    schedule::check::forget(sc, name);
                 }
                 continue;
             }
@@ -27895,6 +28084,7 @@ pub(crate) fn parameter(s: &mut Session, p: &Value) -> R {
                         sc.filters.iter_mut().for_each(|f| swap(&mut f.field));
                         sc.sort.iter_mut().for_each(|s| swap(&mut s.field));
                         sc.conditional.iter_mut().for_each(|c| swap(&mut c.field));
+                        schedule::check::renamed(sc, &name, &to);
                     }
                     continue;
                 }
@@ -32086,7 +32276,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
     match &mut e {
         Element::Level(_) => return Err(bad(c, format!("level {id} has no place in plan; change its elevation, or add a level"))),
         Element::Sheet(_) => return Err(bad(c, format!("sheet {id} has no place in plan; move the views on it"))),
-        Element::Schedule(_) | Element::PanelSchedule(_) | Element::RebarDetail(_) | Element::PlanView(_) => {
+        Element::Schedule(_) | Element::PanelSchedule(_) | Element::RebarDetail(_) | Element::ColumnSchedule(_) | Element::PlanView(_) => {
             return Err(bad(c, format!("{category} {id} has no place in plan; move its viewport on its sheet")));
         }
         // A callout moves with its fragment: its boundary, its mark and the region its view shows, together.
@@ -32099,6 +32289,7 @@ pub(crate) fn transform(c: &str, m: &Model, mut e: Element, id: Id, mo: &Motion,
             v.region = [v.region[0] + o, v.region[1] + o];
             v.mark = v.mark.map(|m| m + o);
         }
+        Element::UnplacedRoom(_) => return Err(bad(c, format!("room {id} isn't placed yet: `room` with `place` puts it on a plan"))),
         Element::ProjectInfo(_) => {
             return Err(bad(c, format!("{id} is the project's information, which has no place in plan; a project has one")));
         }
@@ -33348,10 +33539,7 @@ pub(crate) fn duplicate(c: &str, s: &mut Session, ids: &[Id], mo: &Motion) -> R 
             Element::Section(v) => v.name = m.free_view_name(m.language.word("Section"), true),
             Element::Elevation(v) => v.name = m.free_view_name(m.language.word("Elevation"), true),
             Element::Room(r) => {
-                r.number = next_number(m.elements.values().filter_map(|e| match e {
-                    Element::Room(r) => Some(r.number.as_str()),
-                    _ => None,
-                }))
+                r.number = next_room_number(m);
             }
             Element::Railing(r) => {
                 r.host = r.host.map(|h| hosts.get(&h).copied().unwrap_or(h));
@@ -36447,6 +36635,7 @@ fn rename_of_element(c: &str, m: &Model, id: Id) -> Result<(RenameTarget, &'stat
         Some(Element::View3D(v)) => ("view", v.name.clone()),
         Some(Element::PanelSchedule(v)) => ("view", v.name.clone()),
         Some(Element::RebarDetail(v)) => ("view", v.name.clone()),
+        Some(Element::ColumnSchedule(v)) => ("view", v.name.clone()),
         Some(e) => return Err(bad(c, format!("{} {id} can't be renamed", e.category()))),
         None => return Err(bad(c, format!("no element {id}"))),
     };
@@ -37028,6 +37217,8 @@ fn delete_indexed(s: &mut Session, p: &Value) -> R {
                 col.attach_top.is_some_and(|g| gone.contains(&g)) || col.attach_base.is_some_and(|g| gone.contains(&g))
             }
             Some(Element::Roof(r)) => r.join.is_some_and(|g| gone.contains(&g)),
+            // A graphical column schedule loses the levels it names.
+            Some(Element::ColumnSchedule(cs)) => cs.names(&gone),
             // A railing loses the hosts that go, beyond the one it is made along.
             Some(Element::Railing(r)) => r.hosts.iter().any(|g| gone.contains(g)),
             // A schedule forgets a plan that goes, of those it lists what they show of.
@@ -37177,6 +37368,7 @@ fn delete_indexed(s: &mut Session, p: &Value) -> R {
             // A system loses the members that go; a member gone directly leaves its system.
             Some(Element::FramingSystem(sys)) => sys.members.retain(|g| !gone.contains(g)),
             Some(Element::Railing(r)) => r.hosts.retain(|g| !gone.contains(g)),
+            Some(Element::ColumnSchedule(cs)) => cs.forget(&gone),
             _ => {}
         }
     }
@@ -37399,6 +37591,10 @@ fn delete_from_scratch(s: &mut Session, p: &Value) -> R {
             Element::Door(o) | Element::Window(o) => vec![&mut o.level],
             Element::Railing(r) => {
                 r.hosts.retain(|g| !gone.contains(g));
+                Vec::new()
+            }
+            Element::ColumnSchedule(cs) => {
+                cs.forget(&gone);
                 Vec::new()
             }
             _ => Vec::new(),

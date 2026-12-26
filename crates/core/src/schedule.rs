@@ -15,13 +15,30 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::commands::{EXACT, category, element_facts};
+use self::rows::Key;
+use crate::classification::keynotes;
+use crate::commands::{EXACT, Parts, category, element_facts_of};
 use crate::family::{self, MAX_FORMULA};
 use crate::language::Language;
 use crate::model::{Element, Id, MAX_COORD, MAX_TEXT, Model, ParameterKind, Schedule};
 use crate::phasing;
 use crate::rooms::Rooms;
 use crate::units::Units;
+
+pub mod cells;
+#[cfg(test)]
+mod cells_tests;
+pub mod check;
+#[cfg(test)]
+mod check_tests;
+mod depends;
+pub mod exchange;
+#[cfg(test)]
+mod exchange_tests;
+pub(crate) mod rows;
+pub mod snapshot;
+#[cfg(test)]
+mod snapshot_tests;
 
 /// What a field holds, and so how a schedule shows it and a formula reads it: text, a number, a
 /// length (mm), an area (m²), a volume (m³), or yes or no (1 or 0 to a formula).
@@ -851,6 +868,10 @@ pub(crate) enum TableKey {
     OnSheet(crate::ids::Guid, crate::ids::Guid),
     /// One every project has, by its category ([`VIEWS`]), while it is not the project's own.
     Builtin(String),
+    /// Either, with the columns it hides ([`table_with_hidden`]).
+    WithHidden(Box<TableKey>),
+    /// Either, as what its checks read of each element ([`check`]).
+    Checked(Box<TableKey>),
 }
 
 /// The schedules every project has, as views: each one's category, and its name. Each is the
@@ -932,6 +953,8 @@ enum From {
     Count,
     /// A yes or no in the element's JSON under a key (no where it has none).
     Flag(&'static str),
+    /// Whether a room has a place, or is only in the schedule.
+    Placed,
     /// A value among the element's parameters, under the field's own name (its phases, its design option).
     Param,
     /// A family's value, under a key of its `values`, mm²: an area shown in m².
@@ -1069,6 +1092,7 @@ const OWN: &[(&str, usize, &[Own])] = &[
             COUNT,
             (msg!("Unbounded Height"), Kind::Length, From::Key("unbounded_height")),
             VOLUME,
+            (msg!("Placed"), Kind::YesNo, From::Placed),
             PHASE_CREATED,
             PHASE_DEMOLISHED,
             DESIGN_OPTION,
@@ -1103,6 +1127,21 @@ const OWN: &[(&str, usize, &[Own])] = &[
         "wall",
         6,
         &[ID, TYPE, LEVEL, LENGTH, HEIGHT, THICKNESS, AREA, OPENINGS_AREA, VOLUME, COUNT, PHASE_CREATED, PHASE_DEMOLISHED, DESIGN_OPTION],
+    ),
+    // A keynote legend: a row for each element whose type has a keynote, grouped by its key.
+    (
+        keynotes::KEYNOTE,
+        2,
+        &[
+            (keynotes::KEY, Kind::Text, From::Key("key")),
+            (keynotes::TEXT, Kind::Text, From::Key("text")),
+            (keynotes::GROUP, Kind::Text, From::Key("group")),
+            (keynotes::TAGGED, Kind::YesNo, From::Flag("tagged")),
+            ("Category", Kind::Text, From::Category),
+            TYPE,
+            LEVEL,
+            COUNT,
+        ],
     ),
     ("wallsweep", 6, &[HOST_WALL, PROFILE, TYPE, LEVEL, LENGTH, VOLUME, ID, COUNT]),
     // The project's revisions, a row each in the list's order; on a sheet, that sheet's.
@@ -1736,6 +1775,7 @@ pub fn built() -> Vec<&'static str> {
                     | "planting"
                     | "sheet"
                     | crate::revisions::LIST
+                    | "keynote"
             )
         })
         .collect()
@@ -1966,7 +2006,8 @@ pub(crate) fn field_value_with(m: &Model, id: impl crate::ids::Key, name: &str, 
         None => (MULTI, of(MULTI)?),
     };
     let by = Reckoning::default();
-    let mut row = Row { m, e, cat, json: element_facts(m, id, rooms), by: &by, done: BTreeMap::new() };
+    let parts = Parts { told: false, quantities: measured(name) };
+    let mut row = Row { m, e, cat, json: element_facts_of(m, id, rooms, parts), by: &by, done: BTreeMap::new() };
     match row.get(name) {
         Value::Null => None,
         v => Some((kind, v)),
@@ -2097,6 +2138,7 @@ fn check_visible_in(m: &Model, sc: &Schedule, v: &VisibleIn) -> Result<(), Strin
 /// totals of numbers; filtering and sorting by its fields, filters comparing what the field holds;
 /// its formatting a text type the project has and a border pen or width it draws with.
 pub fn check(m: &Model, sc: &Schedule) -> Result<(), String> {
+    check::sound(m, sc)?;
     if let Some(name) = &sc.text_type
         && !m.text_types.contains_key(name)
     {
@@ -2140,7 +2182,7 @@ pub fn check(m: &Model, sc: &Schedule) -> Result<(), String> {
     if !sc.categories.is_empty() {
         let there: Vec<&str> = categories()
             .into_iter()
-            .filter(|c| !matches!(*c, "massfloor" | "framingmember" | "wallsweep" | "fascia" | "gutter" | "sheet" | crate::revisions::LIST))
+            .filter(|c| !matches!(*c, "massfloor" | "framingmember" | "wallsweep" | "fascia" | "gutter" | "sheet" | "keynote" | crate::revisions::LIST))
             .collect();
         if let Some(c) = sc.categories.iter().find(|c| !there.contains(&category(c).as_str())) {
             return Err(format!("`{c}` isn't a category a multi-category schedule lists; there are: {}", there.join(", ")));
@@ -2635,10 +2677,11 @@ pub fn picks(m: &Model, cats: &[String], rules: &[Filter]) -> BTreeSet<Id> {
     let by = Reckoning::default();
     let mut out = BTreeSet::new();
     let rooms = Rooms::new(m);
+    let parts = Parts { told: false, quantities: rules.iter().any(|f| measured(&f.field)) };
     for (&id, e) in &m.elements {
         let cat = m.filed_category(e);
         let Some(of) = kinds.get(cat) else { continue };
-        let mut row = Row { m, e, cat, json: element_facts(m, id, &rooms), by: &by, done: BTreeMap::new() };
+        let mut row = Row { m, e, cat, json: element_facts_of(m, id, &rooms, parts), by: &by, done: BTreeMap::new() };
         if rules.iter().all(|f| keeps(f, &row.get(&f.field), of.get(&f.field).copied(), m.units)) {
             out.insert(id);
         }
@@ -2834,7 +2877,13 @@ impl Row<'_> {
                 Some(x) if exact => finer(x),
                 _ => number(j.get(k)),
             };
+            // A room without a place has no size, rather than one of zero.
+            let unplaced = matches!(self.e, Element::UnplacedRoom(_));
+            if unplaced && *kind != Kind::Text && matches!(from, From::Key(_) | From::Metres(_)) {
+                return Value::Null;
+            }
             return match *from {
+                From::Placed => Value::Bool(!unplaced),
                 From::Key(k) if matches!(kind, Kind::Text) => match j.get(k) {
                     Some(Value::String(s)) if s.is_empty() => Value::Null,
                     Some(v) => v.clone(),
@@ -3023,7 +3072,7 @@ fn alike(kind: Option<Kind>, v: &Value) -> Value {
 /// What schedule `sc` of category `cat` has a row for, each with its JSON: an element of the category, or of the categories
 /// a multi-category one lists. Of mass floors, a mass at each level it crosses, with its floor area there, its perimeter
 /// and the volume up to the next such level or its top.
-fn sources<'a>(m: &'a Model, sc: &Schedule, cat: &str, on: Option<crate::ids::Guid>) -> Vec<(Id, &'a Element, Value)> {
+fn sources<'a>(m: &'a Model, cat: &str, on: Option<crate::ids::Guid>) -> Vec<(Id, &'a Element, Value)> {
     if cat == crate::revisions::LIST {
         return revisions(m, on);
     }
@@ -3036,28 +3085,17 @@ fn sources<'a>(m: &'a Model, sc: &Schedule, cat: &str, on: Option<crate::ids::Gu
     if cat == "gutter" {
         return gutters(m);
     }
+    if cat == keynotes::KEYNOTE {
+        return keynotes::rows(m);
+    }
     if cat == "wallsweep" {
         return wall_sweeps(m);
-    }
-    if cat == MULTI {
-        let cats = listed(sc);
-        let rooms = Rooms::new(m);
-        return m
-            .elements
-            .iter()
-            .filter(|(_, e)| cats.iter().any(|c| c == m.filed_category(e)))
-            .map(|(id, e)| (*id, e, element_facts(m, *id, &rooms)))
-            .collect();
     }
     if cat == "framingmember" {
         return framing_members(m);
     }
     if cat == "planting" {
         return crate::plants::schedule::rows(m);
-    }
-    if cat != "massfloor" {
-        let rooms = Rooms::new(m);
-        return m.elements.iter().filter(|(_, e)| m.filed_category(e) == cat).map(|(id, e)| (*id, e, element_facts(m, *id, &rooms))).collect();
     }
     let mut out = Vec::new();
     for (&id, e) in &m.elements {
@@ -3196,27 +3234,68 @@ pub fn table_kept_on(m: &Model, view: Option<Id>, sc: &Schedule, on: Option<Id>)
     if sc.by_sheet() {
         return table_on(m, sc, on).map(Arc::new);
     }
-    // A takeoff reads the materials' densities and the types' layers, which an edit to them doesn't reach through the
-    // elements' state the cache is kept by: it is worked out each time.
-    if let Some(t) = &sc.takeoff {
-        return crate::takeoff::table(m, t).map(Arc::new);
-    }
-    // An area's type, its set and its group are the project's, no elements.
-    // The sweep's profile family and its wall type, a fascia's profile family and type, can change without an element
-    // revision.
-    if matches!(category(&sc.of).as_str(), "wallsweep" | "fascia" | "area") {
-        return table_on(m, sc, on).map(Arc::new);
-    }
     let on = on.filter(|_| sc.visible_in.as_ref().is_some_and(VisibleIn::is_sheet));
+    // Its rows are the schedule's, whatever sheet asks: what the sheet's plans don't show is left out of them after.
+    let own = key_of(m, view, sc);
     let key = match (view, on) {
         (Some(id), Some(sheet)) => TableKey::OnSheet(m.guid(id), m.guid(sheet)),
-        (Some(id), None) => TableKey::Element(m.guid(id)),
         // One that isn't in the model yet is nobody's to keep by sheet.
         (None, Some(_)) => return table_on(m, sc, on).map(Arc::new),
-        (None, None) => TableKey::Builtin(sc.of.clone()),
+        (_, None) => own.clone(),
     };
-    m.derived.kept_table(&m.elements, key, || table_on(m, sc, on))
+    if reads_types(sc) {
+        return rows::settled(m, &key, sc, on);
+    }
+    m.derived.kept_table(&m.elements, key, || rows::table(m, &own, sc, on))
 }
+
+/// Whether an edit of a type or a material reaches schedule `sc` other than through the elements' state its table is kept by: a
+/// takeoff reads the materials' densities and the types' layers, a sweep, a fascia and a gutter their profile's family and
+/// their type, an area its type, its set and its group,
+/// a keynote legend its table and the tags.
+/// [`rows::settled`] is told of it.
+fn reads_types(sc: &Schedule) -> bool {
+    sc.takeoff.is_some() || matches!(category(&sc.of).as_str(), "wallsweep" | "fascia" | "gutter" | "area" | keynotes::KEYNOTE)
+}
+
+fn key_of(m: &Model, view: Option<Id>, sc: &Schedule) -> TableKey {
+    match view {
+        Some(id) => TableKey::Element(m.guid(id)),
+        None => TableKey::Builtin(sc.of.clone()),
+    }
+}
+
+/// [`table_kept`] with the columns its hidden fields would have, a column for each of [`fields_of`] in turn: what a window shows
+/// while the schedule is worked on, the hidden ones dimmed. No sheet or file has them.
+pub fn table_with_hidden(m: &Model, view: Option<Id>, sc: &Schedule) -> Result<Arc<Table>, String> {
+    if sc.takeoff.is_some() || !sc.fields.iter().any(|f| f.hidden) {
+        return table_kept(m, view, sc);
+    }
+    let mut all = sc.clone();
+    all.fields.iter_mut().for_each(|f| f.hidden = false);
+    if sc.by_sheet() {
+        return table_on(m, &all, None).map(Arc::new);
+    }
+    let key = TableKey::WithHidden(Box::new(key_of(m, view, sc)));
+    if reads_types(sc) {
+        return rows::settled(m, &key, &all, None);
+    }
+    m.derived.kept_table(&m.elements, key.clone(), || rows::table(m, &key, &all, None))
+}
+
+/// The fields of schedule `sc`, hidden ones too: those it chose, or its category's.
+pub fn fields_of(sc: &Schedule) -> Vec<Field> {
+    chosen(sc, &category(&sc.of))
+}
+
+/// Whether field `name` is measured from solids or from the bars and members round its element ([`crate::commands::Parts`]).
+fn measured(name: &str) -> bool {
+    let from = |own: &[Own]| own.iter().any(|(n, _, from)| *n == name && matches!(from, From::Key(k) if MEASURED.contains(k)));
+    from(SHARED.2) || OWN.iter().any(|(_, _, own)| from(own))
+}
+
+/// The values of an element's JSON [`measured`] says.
+const MEASURED: &[&str] = &["area_m2", "openings_area_m2", "plan_area_m2", "volume_m3", "formwork_m2", "rebar_kg", "rebar_ratio"];
 
 /// A row for each member of each framed wall, floor and roof, each its host's: what the member is, its section as sawn (`38 x 89`,
 /// a header of two plies `2 x 38 x 184`, in mm whatever the project's units), its cut length to the millimetre and the stock
@@ -3347,7 +3426,7 @@ fn listed_only(m: &Model, sc: &Schedule, on: Option<Id>) -> Option<BTreeSet<Id>>
 pub fn nothing_shown(m: &Model, sc: &Schedule, on: Option<Id>) -> Option<String> {
     let only = listed_only(m, sc, on)?;
     let cat = category(&sc.of);
-    if sources(m, sc, &cat, on.map(|i| m.guid(i))).iter().any(|(id, ..)| only.contains(id)) {
+    if rows::stand_for(m, sc, &cat, on.map(|i| m.guid(i))).iter().any(|id| only.contains(id)) {
         return None;
     }
     let said = &sc.name;
@@ -3359,6 +3438,11 @@ pub fn nothing_shown(m: &Model, sc: &Schedule, on: Option<Id>) -> Option<String>
 
 /// [`table`] as sheet `on` has it, where it lists only what the sheet's plans show.
 pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, String> {
+    table_of(m, sc, on, &mut |maker| maker.all())
+}
+
+/// [`table_on`], of the rows `made` gives, sorted: every one made now, or those kept from before an edit ([`rows`]).
+fn table_of(m: &Model, sc: &Schedule, on: Option<Id>, made: &mut dyn FnMut(&rows::Maker) -> Vec<Arc<rows::Made>>) -> Result<Table, String> {
     if let Some(t) = &sc.takeoff {
         return crate::takeoff::table(m, t);
     }
@@ -3457,42 +3541,19 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
         _ => sc.sort.iter().map(|s| (s.field.as_str(), s.descending)).collect(),
     };
     // Each element its filters keep: its cells, its sort fields' values, and itself.
-    let mut rows: Vec<Listed> = Vec::new();
-    let only = listed_only(m, sc, on);
+    let mut rows = made(&rows::Maker { m, sc, cat: &cat, on: on.map(|i| m.guid(i)), fields: &fields, by: &by, sort: &sort });
     // A row that is a part of an element (a curtain wall's panel, a roof's fascia) is listed with it.
-    for (id, e, json) in
-        sources(m, sc, &cat, on.map(|i| m.guid(i))).into_iter().filter(|(id, ..)| only.as_ref().is_none_or(|o| o.contains(id)))
-    {
-        let mut row = Row { m, e, cat: &cat, json, by: &by, done: BTreeMap::new() };
-        if sc.filters.iter().all(|f| keeps(f, &row.get(&f.field), kind_of(&f.field), m.units)) {
-            let mut cells: Vec<Value> = fields.iter().map(|f| row.get(&f.name)).collect();
-            // An area with no loop round it says so, and so does each total it would be in. A second area in a loop counts nothing.
-            if matches!(e, Element::Area(_)) && row.json.get("shares_loop_with").is_none() {
-                for &i in &areas {
-                    if let Some(v) = cells.get_mut(i).filter(|v| v.is_null()) {
-                        *v = Value::String(crate::areas::open_word(m));
-                    }
-                }
-            }
-            rows.push((cells, sort.iter().map(|(n, _)| alike(kind_of(n), &sorts_as(m, &cat, n, row.get(n)))).collect(), vec![id]));
-        }
+    if let Some(only) = listed_only(m, sc, on) {
+        rows.retain(|r| only.contains(&r.id));
     }
     if sc.by_unit {
-        rows = by_unit(m, &fields, rows, |f, v| by.counted(m, &f.name, v.clone()));
+        rows = by_unit(m, &fields, &rows, |f, v| by.counted(m, &f.name, v.clone()));
+        rows.sort_by(|a, b| rows::order(&sort, a, b));
     }
-    rows.sort_by(|(_, a, _), (_, b, _)| {
-        for ((_, down), (x, y)) in sort.iter().zip(a.iter().zip(b)) {
-            let o = natural(x, y);
-            if o != Ordering::Equal {
-                return if *down { o.reverse() } else { o };
-            }
-        }
-        Ordering::Equal
-    });
     let summed = |f: &Field| f.total || (f.formula.is_none() && f.name == "Count");
     let counted = |f: &Field, v: &Value| by.counted(m, &f.name, v.clone());
     // What each row sorts by, to know where a group of rows ends.
-    let mut keyed: Vec<Vec<Value>> = Vec::new();
+    let mut keyed: Vec<Vec<rows::Key>> = Vec::new();
     let footed = sc.sort.iter().any(|s| s.footer);
     // Areas in m², added as areas are: each rounded, as its label reads.
     let area_total = |column: &mut dyn Iterator<Item = &Value>| -> Value {
@@ -3509,9 +3570,9 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
             .enumerate()
             .map(|(i, f)| {
                 if f.total {
-                    sum(rows.iter().map(|(cells, ..)| counted(f, &cells[i])))
+                    sum(rows.iter().filter_map(|r| r.cells.get(i)).map(|v| counted(f, v)))
                 } else if f.middle {
-                    average(rows.iter().map(|(cells, ..)| counted(f, &cells[i])))
+                    average(rows.iter().filter_map(|r| r.cells.get(i)).map(|v| counted(f, v)))
                 } else {
                     Value::Null
                 }
@@ -3519,33 +3580,28 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
             .collect()
     });
     let (rows, ids) = if sc.grouped {
-        let mut groups: Vec<(Vec<Vec<Value>>, Vec<Id>)> = Vec::new();
-        let mut last: Option<&Vec<Value>> = None;
-        for (cells, keys, of) in &rows {
-            match (groups.last_mut(), last) {
-                (Some((g, ids)), Some(k)) if k.iter().zip(keys).all(|(a, b)| natural(a, b) == Ordering::Equal) => {
-                    g.push(cells.clone());
-                    ids.extend(of);
-                }
+        let mut groups: Vec<Vec<&rows::Made>> = Vec::new();
+        for made in &rows {
+            match groups.last_mut() {
+                Some(g) if g.last().is_some_and(|last| last.groups_with(made)) => g.push(made),
                 _ => {
-                    groups.push((vec![cells.clone()], of.clone()));
+                    groups.push(vec![made]);
                     if footed {
-                        keyed.push(keys.clone());
+                        keyed.push(made.keys.clone());
                     }
                 }
             }
-            last = Some(keys);
         }
-        let ids: Vec<Vec<Id>> = groups.iter().map(|(_, ids)| ids.clone()).collect();
+        let ids: Vec<Vec<Id>> = groups.iter().map(|g| g.iter().flat_map(|r| r.ids()).collect()).collect();
         let kinds: Vec<Option<Kind>> = fields.iter().map(|f| kind_of(&f.name)).collect();
         let rows: Vec<Vec<Value>> = groups
             .into_iter()
-            .map(|(g, _)| {
+            .map(|g| {
                 fields
                     .iter()
                     .enumerate()
                     .map(|(i, f)| {
-                        let column = g.iter().filter_map(|cells| cells.get(i));
+                        let column = g.iter().filter_map(|r| r.cells.get(i));
                         if f.middle {
                             average(column.map(|v| counted(f, v)))
                         } else if areas.contains(&i) && f.total {
@@ -3573,10 +3629,11 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
         (rows, ids)
     } else {
         if footed {
-            keyed = rows.iter().map(|(_, keys, _)| keys.clone()).collect();
+            keyed = rows.iter().map(|r| r.keys.clone()).collect();
         }
-        rows.into_iter()
-            .map(|(mut cells, _, ids)| {
+        rows.iter()
+            .map(|r| {
+                let mut cells = r.cells.clone();
                 for &i in &areas {
                     if let Some(v) = cells.get_mut(i)
                         && let Some(m2) = v.as_f64()
@@ -3584,7 +3641,7 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
                         *v = serde_json::json!(fine(crate::areas::rounded(m, m2 * 1e6) / 1e6));
                     }
                 }
-                (cells, ids)
+                (cells, r.ids().collect())
             })
             .unzip()
     };
@@ -3623,9 +3680,9 @@ pub fn table_on(m: &Model, sc: &Schedule, on: Option<Id>) -> Result<Table, Strin
 
 /// Puts a row of totals under each group of `t`'s rows that its schedule's sort fields say to foot: rows whose `keys` are the
 /// same up to that field. Each adds the rows it stands under, as they are shown, in the `summed` columns.
-fn foot(m: &Model, sc: &Schedule, t: &mut Table, keys: &[Vec<Value>], summed: &[bool]) {
+fn foot(m: &Model, sc: &Schedule, t: &mut Table, keys: &[Vec<rows::Key>], summed: &[bool]) {
     let same = |a: usize, b: usize, upto: usize| match (keys.get(a), keys.get(b)) {
-        (Some(x), Some(y)) => x.iter().zip(y).take(upto + 1).all(|(x, y)| natural(x, y) == Ordering::Equal),
+        (Some(x), Some(y)) => x.iter().zip(y).take(upto + 1).all(|(x, y)| x.order(y) == Ordering::Equal),
         _ => false,
     };
     let (rows, ids) = (std::mem::take(&mut t.rows), std::mem::take(&mut t.ids));
@@ -3645,7 +3702,7 @@ fn foot(m: &Model, sc: &Schedule, t: &mut Table, keys: &[Vec<Value>], summed: &[
                 .enumerate()
                 .map(|(i, s)| if *s { sum_known(m, group.iter().filter_map(|r| r.get(i))) } else { Value::Null })
                 .collect();
-            let of = keys.get(k).and_then(|x| x.get(level)).map(cell).unwrap_or_default();
+            let of = keys.get(k).and_then(|x| x.get(level)).map(|k| k.text().to_string()).unwrap_or_default();
             if let Some(label) = foot.first_mut().filter(|v| v.is_null()) {
                 *label = Value::String(format!("{} {of}", m.language.word(msg!("Total"))).trim().to_string());
             }
@@ -4079,16 +4136,7 @@ pub fn natural_text(a: &str, b: &str) -> Ordering {
 /// Numbers (and numeric text such as marks "2" and "10") by value first, then other text, in any
 /// case first.
 fn natural(a: &Value, b: &Value) -> Ordering {
-    let key = |v: &Value| {
-        let s = cell(v);
-        (s.trim().parse::<f64>().ok(), s.to_lowercase(), s)
-    };
-    match (key(a), key(b)) {
-        ((Some(x), _, _), (Some(y), _, _)) => x.total_cmp(&y),
-        ((Some(_), _, _), (None, _, _)) => Ordering::Less,
-        ((None, _, _), (Some(_), _, _)) => Ordering::Greater,
-        ((None, x, s), (None, y, t)) => x.cmp(&y).then(s.cmp(&t)),
-    }
+    Key::of(a).order(&Key::of(b))
 }
 
 fn cell(v: &Value) -> String {
@@ -4099,24 +4147,20 @@ fn cell(v: &Value) -> String {
     }
 }
 
-/// A row as its table is worked out: its cells, its sort fields' values, and the elements it lists.
-type Listed = (Vec<Value>, Vec<Value>, Vec<Id>);
-
 /// `rows` of windows, with those of one unit made one: what is the unit's, or alike in its windows, is said once; a totalled field adds
 /// them up, but Count, which counts the unit; and what differs says so. It sorts as the first of them.
-fn by_unit(m: &Model, fields: &[Field], rows: Vec<Listed>, counted: impl Fn(&Field, &Value) -> Value) -> Vec<Listed> {
-    let mut units: BTreeMap<Id, Vec<Listed>> = BTreeMap::new();
+fn by_unit(m: &Model, fields: &[Field], rows: &[Arc<rows::Made>], counted: impl Fn(&Field, &Value) -> Value) -> Vec<Arc<rows::Made>> {
+    let mut units: BTreeMap<Id, Vec<&rows::Made>> = BTreeMap::new();
     for row in rows {
-        let Some(id) = row.2.first().copied() else { continue };
-        let first = m.window_unit(id).and_then(|u| u.members.first().copied()).unwrap_or(id);
+        let first = m.window_unit(row.id).and_then(|u| u.members.first().copied()).unwrap_or(row.id);
         units.entry(first).or_default().push(row);
     }
-    let one = |(first, mut rows): (Id, Vec<Listed>)| {
+    let one = |(first, mut rows): (Id, Vec<&rows::Made>)| {
         // The unit's first window where the filters keep it, else the first they do.
-        rows.sort_by_key(|(_, _, ids)| ids.first() != Some(&first));
+        rows.sort_by_key(|r| r.id != first);
         let cells = (fields.iter().enumerate())
             .map(|(i, f)| {
-                let mut column = rows.iter().filter_map(|(cells, ..)| cells.get(i));
+                let mut column = rows.iter().filter_map(|r| r.cells.get(i));
                 let own = f.formula.is_none() && (f.name == "Count" || crate::window_units::is_field(m, &f.name));
                 if f.total && !own {
                     return sum(column.map(|v| counted(f, v)));
@@ -4131,9 +4175,9 @@ fn by_unit(m: &Model, fields: &[Field], rows: Vec<Listed>, counted: impl Fn(&Fie
                 })
             })
             .collect();
-        let ids = rows.iter().flat_map(|(_, _, ids)| ids).copied().collect();
-        let keys = rows.into_iter().next().map(|(_, keys, _)| keys).unwrap_or_default();
-        (cells, keys, ids)
+        let id = rows.first().map_or(first, |r| r.id);
+        let keys = rows.first().map(|r| r.keys.clone()).unwrap_or_default();
+        Arc::new(rows::Made { id, with: rows.iter().skip(1).flat_map(|r| r.ids()).collect(), cells, keys })
     };
     units.into_iter().map(one).collect()
 }
@@ -4238,6 +4282,9 @@ mod head_tests;
 mod opening_tests;
 #[cfg(test)]
 mod sweep_tests;
+
+#[cfg(test)]
+mod rows_tests;
 
 #[cfg(test)]
 mod tests {

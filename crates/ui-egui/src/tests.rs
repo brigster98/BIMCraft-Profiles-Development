@@ -5306,7 +5306,7 @@ fn every_schedule_category_starts_with_a_capital_in_every_interface_language() {
 #[test]
 fn the_core_category_list_keeps_the_models_order_and_keys() {
     let categories = bimcraft_core::schedule::categories();
-    assert_eq!(categories.len(), 47, "with Areas, Downspouts, Fascias, Gutters, Revisions, Soffits and Wall Sweeps");
+    assert_eq!(categories.len(), 48, "with Areas, Downspouts, Fascias, Gutters, Keynotes, Revisions, Soffits and Wall Sweeps");
     assert!(categories.contains(&"wallsweep"));
     assert_eq!(categories.first().copied(), Some("area"));
     assert_eq!(&categories[..5], ["area", "propertyline", "room", "door", "window"]);
@@ -7846,6 +7846,7 @@ mod clipboard;
 mod clouds;
 mod codes;
 mod column_families;
+mod column_schedule;
 mod component_paint;
 mod contour;
 mod control;
@@ -7938,6 +7939,7 @@ mod ribbon_fit;
 mod rooms;
 mod run_script_shortcut;
 mod scale;
+mod schedgrid;
 mod scope_boxes;
 mod section_box;
 mod shape3d;
@@ -7975,6 +7977,7 @@ mod trim;
 mod typed;
 mod typeprops;
 mod underlay;
+mod unplaced_rooms;
 mod vertical_tools;
 mod view_controls;
 mod view_house;

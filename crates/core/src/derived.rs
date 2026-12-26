@@ -209,6 +209,7 @@ pub const RARE: &[&str] = &[
     "schedule",
     "panelschedule",
     "rebardetail",
+    "columnschedule",
     "view3d",
     "stair",
     // A storey's ceilings, which a stair's headroom is measured to.
@@ -230,8 +231,19 @@ pub const RARE: &[&str] = &[
 
 /// The categories of a drawing set: views, sheets and what places a view on a sheet. Their names and numbers are kept
 /// apart, and a view goes on one sheet, so they are checked together ([`crate::model::Model::check_changed`]).
-pub const DRAWING_SET: &[&str] =
-    &["sheet", "viewport", "planview", "section", "elevation", "detail", "schedule", "panelschedule", "rebardetail", "view3d"];
+pub const DRAWING_SET: &[&str] = &[
+    "sheet",
+    "viewport",
+    "planview",
+    "section",
+    "elevation",
+    "detail",
+    "schedule",
+    "panelschedule",
+    "rebardetail",
+    "columnschedule",
+    "view3d",
+];
 
 /// A component's level and the plan tile it stands in ([`Lookup::components_near`]).
 type Placed = (Guid, i64, i64);
@@ -763,6 +775,8 @@ pub struct Derived {
     /// Each component shape's pieces in its own axes, with the families they were made of: shared by the model's copies, so a
     /// plan drawn again (a pan, an edit) makes no family's geometry again.
     shapes: Arc<Mutex<KeptShapes>>,
+    /// The schedules' rows, brought up to date by what an edit reaches ([`crate::schedule::rows`]): the copies share them.
+    schedule_rows: Arc<Mutex<crate::schedule::rows::Store>>,
     /// Each framed wall's members ([`crate::framing::wall`]), with the token and version of the elements and the types they were
     /// worked out from: a plan redrawn as it pans asks every framed wall on its level again.
     framing: Mutex<Option<KeptFraming>>,
@@ -1191,6 +1205,11 @@ impl Derived {
             }
         }
         Ok(made)
+    }
+
+    /// The schedules' rows kept, the model's copies' too.
+    pub(crate) fn schedule_rows(&self) -> Arc<Mutex<crate::schedule::rows::Store>> {
+        Arc::clone(&self.schedule_rows)
     }
 
     /// Dimension `id`'s direction and its references' places along it in `m`, found by `make` and kept until the elements,
@@ -1888,6 +1907,7 @@ impl Clone for Derived {
             looks: Mutex::new(Vec::new()),
             parent_looks: self.looks.lock().map(|l| l.clone()).unwrap_or_default(),
             shapes: Arc::clone(&self.shapes),
+            schedule_rows: Arc::clone(&self.schedule_rows),
             framing: Mutex::new(None),
             tops: Arc::clone(&self.tops),
             top_plans: Arc::clone(&self.top_plans),
