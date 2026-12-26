@@ -101,11 +101,11 @@ const PANEL_DEFINES: u64 = 80;
 const PLANT_PROPERTIES: u64 = 112;
 const PLANT_DEFINES: u64 = 113;
 /// A planting area's own set, and its plants' material and parameters, said once for each plant of its mix.
-const AREA_PROPERTIES: u64 = 120;
-const AREA_DEFINES: u64 = 121;
-const PLANTS_MATERIALS: u64 = 122;
-const PLANTS_PROPERTIES: u64 = 123;
-const PLANTS_DEFINES: u64 = 124;
+const AREA_PROPERTIES: u64 = 132;
+const AREA_DEFINES: u64 = 133;
+const PLANTS_MATERIALS: u64 = 134;
+const PLANTS_PROPERTIES: u64 = 135;
+const PLANTS_DEFINES: u64 = 136;
 const DISTRIBUTION_SERVES: u64 = 81;
 const CIRCUIT_MEMBERS: u64 = 82;
 const CLASSIFIED: u64 = 83;
