@@ -563,7 +563,7 @@ fn table_inside(ed: &mut FamilyEditor, ui: &mut Ui, materials: &[String], f: &cr
                 Grid::new(("family-types-group", g.label())).num_columns(4).striped(false).spacing(vec2(COLUMN_GAP, 11.0)).show(ui, |ui| {
                     let last = rows.len().saturating_sub(1);
                     for (k, i) in rows.into_iter().enumerate() {
-                        if row(ed, ui, i, &values, materials, f, &formulas, (k < last, base)) {
+                        if row(ed, ui, i, (&values, materials), f, &formulas, (k < last, base)) {
                             select = Some(ed.params[i].name.trim().to_string());
                         }
                         ui.end_row();
@@ -597,8 +597,7 @@ fn row(
     ed: &mut FamilyEditor,
     ui: &mut Ui,
     i: usize,
-    values: &BTreeMap<String, Val>,
-    materials: &[String],
+    (values, materials): (&BTreeMap<String, Val>, &[String]),
     f: &crate::properties::Format,
     formulas: &Formulas,
     (more, base): (bool, &Model),
