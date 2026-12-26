@@ -108,16 +108,6 @@ impl FamilyEditor {
             .collect()
     }
 
-    /// A click in {3D} on `part` (none: on nothing): the form or nested instance selected, as a click selects it in a plan; on
-    /// nothing, the selection let go.
-    pub(crate) fn click_3d(&mut self, part: Option<Part>) {
-        match part {
-            // One in a group, with the rest of it.
-            Some(Part::Form(i)) => self.select_whole(Picked::Form(i)),
-            Some(Part::Nested(i)) => self.select_whole(Picked::Nested(i)),
-            None => self.let_everything_go(),
-        }
-    }
 
     /// The family's {3D} staged anew where what it shows has changed: the draft, the type and its values, Preview Visibility,
     /// the Detail Level, Temporary Hide/Isolate, or a void selected. Why it can't be, in `problem`.

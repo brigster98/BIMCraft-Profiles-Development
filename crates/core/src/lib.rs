@@ -594,6 +594,7 @@ pub mod view_range;
 #[cfg(test)]
 mod view_range_tests;
 pub mod viewport;
+pub mod viewable;
 #[cfg(test)]
 mod wall_mitre_tests;
 #[cfg(test)]
