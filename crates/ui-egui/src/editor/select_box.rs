@@ -548,31 +548,27 @@ impl Scene<'_> {
             .collect()
     }
 
-    /// The symbolic line a click at `p`, on screen, takes in an elevation: before the form it lies on, as it is drawn over it,
-    /// and after a reference line or a plane there.
-    pub(super) fn upright_symbol(&self, p: Pos2) -> Option<Picked> {
-        if matches!(self.which, Which::Plan | Which::Ceiling) {
-            return None;
-        }
-        let lines = self.upright_lines(&|_| false);
-        lines.into_iter().find(|(_, s)| on_stroke(p, s)).map(|(i, _)| Picked::Symbol(i))
-    }
-
     /// The model lines the view draws: in the plan, those its View Range sees.
     fn model_lines(&self) -> impl Iterator<Item = &bimcraft_core::family::ModelLine> {
         self.family.model_lines.iter().filter(|l| self.staged.sees_model_line(self.which, l))
     }
 
-    /// The line drawn over the family's forms a click at `p`, on screen, takes: an elevation's symbolic line, else a model
-    /// line the view doesn't see end on.
+    /// The lines drawn over the family's forms under `p`, on screen: an elevation's symbolic lines, then the model lines the
+    /// view doesn't see end on.
+    fn drawn_lines(&self, p: Pos2) -> Vec<Picked> {
+        let upright = if matches!(self.which, Which::Plan | Which::Ceiling) { Vec::new() } else { self.upright_lines(&|_| false) };
+        let on = |l: &&bimcraft_core::family::ModelLine| {
+            let ends = [self.at(l.start), self.at(l.end)];
+            ends[0].distance(ends[1]) > 1.0 && on_stroke(p, &ends)
+        };
+        let symbols = upright.into_iter().filter(|(_, s)| on_stroke(p, s)).map(|(i, _)| Picked::Symbol(i));
+        symbols.chain(self.model_lines().filter(on).map(|l| Picked::ModelLine(l.guid))).collect()
+    }
+
+    /// The first of them, which a click at `p` takes: before the form it lies on, as it is drawn over it, and after a
+    /// reference line or a plane there.
     pub(super) fn drawn_line(&self, p: Pos2) -> Option<Picked> {
-        self.upright_symbol(p).or_else(|| {
-            let on = |l: &&bimcraft_core::family::ModelLine| {
-                let ends = [self.at(l.start), self.at(l.end)];
-                ends[0].distance(ends[1]) > 1.0 && on_stroke(p, &ends)
-            };
-            self.model_lines().find(on).map(|l| Picked::ModelLine(l.guid))
-        })
+        self.drawn_lines(p).into_iter().next()
     }
 
     /// Everything the view shows that a box may take: what a click there could select, and the symbols it draws.
@@ -763,6 +759,8 @@ impl Scene<'_> {
         let lines = self.staged.lines_at(self.which, q, reach);
         hits.extend(lines.into_iter().filter_map(|i| self.family.lines.get(i)).map(|l| Picked::Line(l.guid)));
         hits.extend(super::views::planes_under(self.drawing, self.staged, px).into_iter().map(Picked::Plane));
+        // What is drawn over the forms comes before them, as `hit` has it.
+        hits.extend(self.drawn_lines(p));
 
         hits.extend(faces.into_iter().map(|part| match part {
             fv::Part::Form(i) => Picked::Form(i),
@@ -828,7 +826,7 @@ impl Scene<'_> {
     pub(super) fn paint_lit(&self, painter: &Painter, p: Picked, geometry: &fv::PickGeometry) {
         let width = match p {
             Picked::Connector(_) => return,
-            Picked::Plane(_) | Picked::Line(_) => 2.5,
+            Picked::Plane(_) | Picked::Line(_) | Picked::ModelLine(_) => 2.5,
             _ => 2.0,
         };
         let stroke = Stroke::new(width, crate::style::canvas_pal().hover);

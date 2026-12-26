@@ -8554,7 +8554,7 @@ impl BimApp {
     }
 
     /// A selected dimension's number `label` of `segment` at `place`: a click edits its length when `editable` (continuous
-    /// aligned and linear), and a drag moves the number to a place of its own, drawing a preview with a leader when it is
+    /// aligned and linear), a double click opens its Dimension Text, and a drag moves the number to a place of its own, drawing a preview with a leader when it is
     /// far enough from its segment. While it is dragged it follows the pointer; the command is run on release.
     #[allow(clippy::too_many_arguments)]
     fn dimension_label_control(
@@ -8614,6 +8614,9 @@ impl BimApp {
             self.canvas.dimension_text_drag =
                 Some(DimensionTextDrag { id, segment, from: v.mm((origin.x - rect.min.x, origin.y - rect.min.y)), base, now: base });
             self.over_dimension_control = true;
+        } else if r.contains_pointer() && ui.input(|i| i.pointer.button_double_clicked(PointerButton::Primary)) {
+            // The number selected by a double click's first press takes the second, which the canvas under it never sees.
+            self.dimension_text_dialog = Some(crate::dimtypes::DimensionTextDialog::new(&self.session.model, id, segment));
         } else if editable && r.clicked() {
             self.dim_edit = Some((id, segment, String::new()));
         }

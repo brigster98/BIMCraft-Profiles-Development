@@ -79,6 +79,9 @@ fn drop_down(h: &mut Harness<BimApp>, list: &str) {
 /// `item` picked in the drop-down named `list`, the last of that name (the ribbon's, or Properties').
 fn pick(h: &mut Harness<BimApp>, list: &str, item: &str) {
     drop_down(h, list);
+    // The starter profiles every project has may leave it below the list's end.
+    h.get_by_role_and_label(Role::Button, item).scroll_to_me();
+    h.run();
     h.get_by_role_and_label(Role::Button, item).click();
     h.run();
     h.run();
