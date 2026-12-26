@@ -33,7 +33,9 @@ A flat board in a family (a casing, a sill, an arched frame) could be drawn with
 - A family's own cut in the wall, a casing over the wall, a door whose cut starts under the floor, and a board drawn with no diagonals.
 - In the window: the tick box, its distance, and taking it off again.
 
-Run here so far: all table tests on the final commit, and most of the engine's suite, none failing. **The window suite, the longest engine tests, Clippy on the whole workspace and the bad-input sweep are still running.** This stays a draft until they pass.
+Run here, on Linux: the engine's 4,126 tests and the window's 2,761 pass (25 more are marked ignored), including the bad-input sweep, and Clippy is clean on the whole workspace. Most of the engine's tests and all of the window's ran just before the last small change (a door's opening cut at its floor); the table tests, the bad-input sweep and Clippy ran on the final commit.
+
+This stands on #872 and needs it first.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
