@@ -431,8 +431,8 @@ fn a_file_brought_in_says_first_what_it_does() {
     h.run();
     h.get_by_label("Will add 1, change 1, leave 0 as they are; 1 can't be read");
     h.get_by_label("(2 rows not in the file will go)");
-    // Where it stands: scrolling to it in a dialog that shows all it holds moves it from under the pointer.
-    let show = h.get_by_label("Show…").rect().center();
+    // The link wraps under the sentence, and its rectangle takes in the first line's empty end: the word is at its foot.
+    let show = h.get_by_label("Show…").rect().left_bottom() + vec2(15., -6.);
     click_at(&mut h, show);
     h.get_by_label("Row 4, Storage: SF per Person needs a number, not \"lots\"");
     assert_eq!(keys(&h).len(), 3, "nothing yet");
