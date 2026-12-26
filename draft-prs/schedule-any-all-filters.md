@@ -2,8 +2,6 @@
 
 **Depends on #1145, and through it on the schedule pull requests under it.** The diff here includes their commits until they merge.
 
-**Still a draft:** one more small commit follows, and the full test suites' results aren't in yet.
-
 ## In short
 
 A schedule's filters all have to hold today. "Doors on Level 1" works, and "doors marked D-2 or D-5" can't be asked for, so people make two schedules, or a parameter whose only job is to be filtered on.
@@ -11,6 +9,10 @@ A schedule's filters all have to hold today. "Doors on Level 1" works, and "door
 A schedule can now list what matches **all** of its filters or **any** of them, and filters can be put in groups: *(mark D-2 or mark D-5) and Level 1*, or *(wide and on Level 1) or marked D-9*.
 
 Schedules made before list the same rows as they did.
+
+![Doors marked D-2 or D-5, on Level 1, with no comment](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-filters/all-with-a-group.png)
+
+![Any of three choices, two of them made of two filters](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-filters/any-with-two-groups.png)
 
 ## What it does
 
@@ -30,6 +32,8 @@ A view's filter still holds every one of its rules, and refuses a group with a m
 - The two ways a group joins, for every mix of rows; narrowing; a group left with one filter.
 - Through the command: doors by mark, level and width, joined each way; rows after an edit; the file read back; values refused.
 - In the window: + Or beside a filter, the list above them, and a cell's filter under "any".
+
+Run here on the final commits: Clippy 1.101 on the whole workspace, the catalogs, the engine's 692 schedule, filter, parameter, steel and command tests, and the new window tests. The whole window suite ran before the last small fixes: 3,182 pass, and one fails on the software graphics card used, with or without this change (`the_card_draws_a_section_box_s_caps…`). The rest of the engine's tests and the bad-input sweep are left to the checks here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
