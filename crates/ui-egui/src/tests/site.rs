@@ -139,7 +139,7 @@ fn the_site_tab_has_the_ground_and_the_context_and_massing_keeps_the_masses() {
     }
     // Location stays on Manage.
     press(&mut h, "Manage");
-    assert!(h.query_by_label_contains("Location").is_some());
+    assert!(h.query_all_by_label_contains("Location").next().is_some());
 }
 
 /// The area box of Import from OpenStreetMap on a box of degrees, and its map open.

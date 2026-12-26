@@ -4217,8 +4217,8 @@ pub static ALL: &[Command] = &[
         "keynotes",
         ui_msg!("Keynotes"),
         "{table?} where the project's keynotes come from: `using`, the table tags and legends read; `sources`, each table of the \
-         project and each loaded link that holds keynotes: {table (null for a link's not used yet), link: {id, name, path, table} | \
-         null, status (loaded, not loaded, not linked, or gone from its file), keynotes (how many), pending (changed here and not \
+         project and each loaded link that holds keynotes: {table (null for a link's not used yet), link (its id, name, path \
+         and table, or null), status (loaded, not loaded, not linked, or gone from its file), keynotes (how many), pending (changed here and not \
          yet in the link's file)}. And the keynotes of `table` (by default the one in use) as `rows`: {id, its GUID, the same in \
          the link's file; key; text; under, the key above; change (added or edited, not yet synced) with what it `was`}, with \
          those `removed`",

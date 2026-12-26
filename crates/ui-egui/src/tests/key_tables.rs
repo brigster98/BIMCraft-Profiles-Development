@@ -428,6 +428,8 @@ fn a_file_brought_in_says_first_what_it_does() {
     std::fs::write(&path, "Key,SF per Person\nBusiness,100\nSchool,20\nStorage,lots\n").unwrap();
     open(&mut h);
     h.state_mut().key_table_file(path);
+    // Twice, for the dialog to come to its size.
+    h.run();
     h.run();
     h.get_by_label("Will add 1, change 1, leave 0 as they are; 1 can't be read");
     h.get_by_label("(2 rows not in the file will go)");

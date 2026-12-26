@@ -70,7 +70,7 @@ pub fn title_block(language: Language) -> Option<Family> {
         label(STRIP, up(74.0), msg!("Drawn by")),
         field(STRIP, up(65.0), 2.5, "bottom", half, "Author", "AUTHOR"),
         label(STRIP / 2.0, up(74.0), msg!("Date")),
-        field(STRIP / 2.0, up(65.0), 2.5, "bottom", half, "Sheet Issue Date", "DATE"),
+        field(STRIP / 2.0, up(65.0), 2.5, "bottom", half, "Date", "DATE"),
         rule(up(62.0)),
         line(json!([[middle, up(62.0)], [middle, up(90.0)]]), "Medium Lines"),
         // The sheet.
