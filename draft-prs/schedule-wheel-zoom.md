@@ -18,7 +18,7 @@ Now it zooms from anywhere over the schedule, the headings and the empty space b
 ## Tests
 
 - A new window test turns a real wheel with Ctrl held over a row, the headings, the empty space and Properties, and checks the zoom and that the row under the pointer stayed there.
-- Clippy on 1.101 and the translation check are clean. The schedule window tests pass; the whole window suite is still running.
+- Clippy on 1.101 and the translation check are clean. The whole window suite: 3,183 pass and 1 fails, `the_card_draws_a_section_box_s_caps…`, which also fails on main on that machine, as it has no graphics card.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
