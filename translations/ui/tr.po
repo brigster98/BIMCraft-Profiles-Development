@@ -30130,7 +30130,7 @@ msgstr "Kilidi Aç"
 msgid "Unlock alignment"
 msgstr "Hizalama kilidini aç"
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23621
 msgid "Unnamed"
 msgstr "Adsız"
 

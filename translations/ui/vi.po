@@ -30130,7 +30130,7 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr ""
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23621
 msgid "Unnamed"
 msgstr "Chưa đặt tên"
 

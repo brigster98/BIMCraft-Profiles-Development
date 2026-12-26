@@ -30130,7 +30130,7 @@ msgstr "Sblocca"
 msgid "Unlock alignment"
 msgstr "Sblocca allineamento"
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23621
 msgid "Unnamed"
 msgstr "Senza nome"
 
