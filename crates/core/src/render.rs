@@ -11841,6 +11841,8 @@ fn tag_at(d: &mut Drawing, m: &Model, t: &Tag, rooms: &crate::rooms::Rooms, (anc
         d.view.angle = 0.0;
         annotation_marks(d, m, &hf.family, family, &words.values, at, turn, false, mm);
         d.view = view;
+        // Its family's marks are the paper's size already; its own words aren't yet.
+        let from = d.prims.len();
         own_words(d, &own, (x, y), turn, INK, false);
         d.grow(from, (x, y));
         return;
