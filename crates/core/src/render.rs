@@ -1785,6 +1785,7 @@ fn plan_filter<'a>(
             Element::AreaLine(l) => l.level == level && area_set == Some(l.set.as_str()),
             Element::PropertyLine(pl) => pl.level == level,
             Element::PlantingArea(a) => a.level == level,
+            Element::Hedge(h) => h.level == level,
             Element::Rebar(_) => m.level_of(e) == Some(level),
             Element::Ceiling(_) => false,
             // A 3D view's own dimension shows in no plan.
@@ -2743,6 +2744,9 @@ fn plan_shows_among(m: &Model, key: Guid, among: bool) -> Vec<P2> {
             }
             Element::PropertyLine(pl) if pl.level == level => extent.extend(&pl.points),
             Element::PlantingArea(a) if a.level == level => extent.extend(&a.boundary),
+            Element::Hedge(h) if h.level == level => {
+                extent.extend(crate::site::hedge::bed(h).places.iter().map(|p| p.at).chain(h.line.iter().copied()))
+            }
             Element::Dimension(dm) if m.annotation_in(e, key, false) => extent.push(dm.at),
             Element::Section(v) | Element::Elevation(v) => {
                 let shift = plan_label_shift(m, key, v.label_offset);
@@ -4232,7 +4236,7 @@ fn section_picture_capturing(
     // Its twin, which tests hold it to: the picture of the whole scene.
     #[cfg(test)]
     if twins() {
-        let whole = if fine.is_some() { Scene::section_whole(m, work, (&cam, &clip, fine), &look) } else { Scene::new(m) };
+        let whole = if fine.is_some() { Scene::section_whole(m, work, (&cam, &clip, fine), &look) } else { Scene::of_sections(m) };
         let whole = whole.with_symbols(m, (&cam, &clip), &look, scale_of(m, id));
         if let Err(e) = picture.same_as(&whole.cut_detailed(&cam, &clip, tints, &look, &detail)) {
             panic!("a section's picture from what can show in it isn't the whole scene's: {e}");
@@ -7977,7 +7981,11 @@ fn plan_raw_capturing<'m>(
                     d.sub(None);
                 }
             }
-            Element::PlantingArea(a) if a.level == level => planting_area(&mut d, m, id, a, &|sub| resolved.hides(sub), resolved.season),
+            Element::PlantingArea(crate::model::PlantingArea { level: on, .. }) | Element::Hedge(crate::model::Hedge { level: on, .. })
+                if *on == level =>
+            {
+                bed(&mut d, m, id, e, &|sub| resolved.hides(sub), resolved.season);
+            }
             // A framing member: its section where the cut plane passes through it, else what it covers in plan. A materialized
             // member is a real beam, so its outline is solid: the dashed line in a plan is a framing system's contour, not its
             // members.
@@ -8486,13 +8494,18 @@ fn plant_marks(
     d.sub(None);
 }
 
-/// A planting area in its level's plan: its edge dashed, and each of its plants its type's symbol where it stands, as a
+/// A planting area or a hedge, `e`, in its level's plan: the area's edge dashed or the hedge's line, and each of its plants its type's symbol where it stands, as a
 /// placed plant's is drawn; an area of more than [`crate::site::planting::MAX_OUTLINES`] plants draws them all as
 /// circles, and one of more than [`crate::site::planting::MAX_CIRCLES`] each plant's middle mark alone.
-fn planting_area(d: &mut Drawing, m: &Model, id: Id, a: &crate::model::PlantingArea, hides: &dyn Fn(&str) -> bool, season: Option<u8>) {
+fn bed(d: &mut Drawing, m: &Model, id: Id, e: &Element, hides: &dyn Fn(&str) -> bool, season: Option<u8>) {
     use crate::plants::{generic, symbol};
-    d.dashed(&a.boundary, BY_CATEGORY, INK, true);
-    let places = crate::site::planting::places(a);
+    let Some(a) = crate::site::planting::Bed::of(e) else { return };
+    match e {
+        Element::PlantingArea(a) => d.dashed(&a.boundary, BY_CATEGORY, INK, true),
+        Element::Hedge(h) => d.dashed(&h.line, BY_CATEGORY, INK, false),
+        _ => {}
+    }
+    let places = &a.places;
     let own = m.guid(id);
     let dense = places.len() > crate::site::planting::MAX_CIRCLES;
     let many = places.len() > crate::site::planting::MAX_OUTLINES;
@@ -8503,7 +8516,7 @@ fn planting_area(d: &mut Drawing, m: &Model, id: Id, a: &crate::model::PlantingA
         .iter()
         .map(|s| {
             let f = m.families.get(&s.family)?;
-            let (height, spread) = crate::site::planting::size(m, a, s)?;
+            let (height, spread) = crate::site::planting::size(m, a.level, s)?;
             let symbol = if many || !generic::draws(f) { symbol::SYMBOLS[0] } else { generic::plan_symbol(f, &s.type_name) };
             let trunk = generic::model_said(f, &s.type_name).and_then(|(_, g)| g.trunk).map_or(0.0, |(_, r)| 2.0 * r * height);
             let spread = if generic::grows(f) { generic::bucket(spread) } else { 500.0 };
