@@ -2172,6 +2172,9 @@ impl crate::model::Element {
                     }
                 }
             }
+            for id in params.values_mut().filter_map(crate::photos::id_mut) {
+                f(&Kind::Picture, id);
+            }
         }
     }
 }

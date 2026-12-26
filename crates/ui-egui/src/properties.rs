@@ -22,6 +22,7 @@ use bimcraft_core::library::Kind as LibKind;
 use bimcraft_core::model::{
     Element, Flips, Function, Guid, Id, Layer, Location, Model, ParameterKind, ProjectParameter, RoomArea, Scope, WallArea,
 };
+use bimcraft_core::photos;
 use bimcraft_core::ready_made;
 use bimcraft_core::rooms::Rooms;
 use bimcraft_core::schedule::{self, Field, Filter, Op, Sort};
@@ -1468,6 +1469,7 @@ pub(crate) fn parameter_shown(kind: ParameterKind, v: &Value, m: &Model, show_un
         ParameterKind::Angle => shown(Angle, v, &f),
         ParameterKind::Number | ParameterKind::Integer => shown(Number, v, &f),
         ParameterKind::Text | ParameterKind::Key | ParameterKind::YesNo => shown(Text, v, &f),
+        ParameterKind::Image => shown(Text, &photos::told(m, v.clone()), &f),
     }
 }
 
@@ -1482,7 +1484,7 @@ pub(crate) fn parameter_parsed(kind: ParameterKind, typed: &str, units: Units) -
         ParameterKind::Angle => angle_parsed(typed),
         ParameterKind::Length => parse(Length, typed, units),
         ParameterKind::Number | ParameterKind::Integer => parse(Number, typed, units),
-        ParameterKind::Text | ParameterKind::Key | ParameterKind::YesNo => parse(Text, typed, units),
+        ParameterKind::Text | ParameterKind::Key | ParameterKind::YesNo | ParameterKind::Image => parse(Text, typed, units),
     }
 }
 
@@ -1917,7 +1919,8 @@ fn value_shown(kind: ParameterKind, v: &Value, f: &Format) -> String {
         ParameterKind::Area => area_shown(v, f),
         ParameterKind::Volume => shown(VolumeShown, v, f),
         ParameterKind::Angle => shown(Angle, v, f),
-        ParameterKind::Text | ParameterKind::Key => shown(Text, v, f),
+        // Its picture's name, which `photos::told` puts in its place.
+        ParameterKind::Text | ParameterKind::Key | ParameterKind::Image => shown(Text, v, f),
         ParameterKind::Number | ParameterKind::Integer => shown(Number, v, f),
     }
 }
@@ -1939,10 +1942,10 @@ fn type_values(m: &Model, category: &str, guid: Option<Guid>, show_units: bool) 
         .iter()
         .filter(|(_, p)| p.scope == Scope::Type && p.categories.iter().any(|c| c == category))
         .map(|(n, p)| {
-            let v = guid.and_then(|g| p.type_values.get(&g)).cloned().unwrap_or(Value::Null);
+            let v = photos::told(m, guid.and_then(|g| p.type_values.get(&g)).cloned().unwrap_or(Value::Null));
             let typed = match p.kind {
                 ParameterKind::YesNo => (if v.as_bool().unwrap_or(false) { "1" } else { "0" }).to_string(),
-                ParameterKind::Text | ParameterKind::Key => shown(Text, &v, &f),
+                ParameterKind::Text | ParameterKind::Key | ParameterKind::Image => shown(Text, &v, &f),
                 _ => value_shown(p.kind, &v, &f),
             };
             TypeValue {
@@ -2023,6 +2026,7 @@ pub(crate) fn parameter_text(kind: ParameterKind, v: &Value, m: &Model, show_uni
         ParameterKind::Angle => shown(Angle, v, &f),
         ParameterKind::Length => shown(Length, v, &f),
         ParameterKind::Text | ParameterKind::Key => shown(Text, v, &f),
+        ParameterKind::Image => shown(Text, &photos::told(m, v.clone()), &f),
         ParameterKind::Number | ParameterKind::Integer => shown(Number, v, &f),
     }
 }
@@ -2036,7 +2040,7 @@ pub(crate) fn parameter_value(kind: ParameterKind, typed: &str, units: Units) ->
         ParameterKind::Volume => volume_parsed(typed, units),
         ParameterKind::Angle => angle_parsed(typed),
         ParameterKind::Length => parse(Length, typed, units),
-        ParameterKind::Text | ParameterKind::Key => Ok(json!(typed)),
+        ParameterKind::Text | ParameterKind::Key | ParameterKind::Image => Ok(json!(typed)),
         ParameterKind::Number | ParameterKind::Integer => parse(Number, typed, units),
     }
 }
@@ -2052,7 +2056,7 @@ fn type_value_changes(values: &[TypeValue], units: Units) -> Result<serde_json::
             ParameterKind::Volume => volume_parsed(&v.typed, units).map_err(|e| format!("{}: {e}", v.name))?,
             ParameterKind::Angle => angle_parsed(&v.typed).map_err(|e| format!("{}: {e}", v.name))?,
             ParameterKind::Length => parse(Length, &v.typed, units).map_err(|e| format!("{}: {e}", v.name))?,
-            ParameterKind::Text | ParameterKind::Key => json!(v.typed),
+            ParameterKind::Text | ParameterKind::Key | ParameterKind::Image => json!(v.typed),
             _ => parse(Number, &v.typed, units).map_err(|e| format!("{}: {e}", v.name))?,
         };
         out.insert(v.name.clone(), value);
@@ -6424,7 +6428,7 @@ impl BimApp {
             let mut table_asked: Option<(String, Option<String>)> = None;
             grid(ui, ("project-parameters", id, group), |ui| {
                 for &(name, p) in &params {
-                    let val = value(name);
+                    let val = photos::told(model, value(name));
                     // Its group type's, for a held member: greyed, name and value.
                     let theirs = held && !p.vary_by_group;
                     // Mark and Comments are the app's own words; a parameter the project named keeps its name.
@@ -6500,7 +6504,7 @@ impl BimApp {
                         ParameterKind::Volume => VolumeShown,
                         ParameterKind::Angle => Angle,
                         ParameterKind::Number | ParameterKind::Integer => Number,
-                        ParameterKind::Text | ParameterKind::Key => Text,
+                        ParameterKind::Text | ParameterKind::Key | ParameterKind::Image => Text,
                     };
                     if let Some(typed) = self.field(ui, id, &format!("params.{name}"), shown(field, &val, &f), label.id, "") {
                         let v = if typed.trim().is_empty() { Ok(Value::Null) } else { parse(field, &typed, units) };
@@ -7933,7 +7937,7 @@ impl BimApp {
                         if ui.selectable_label(op == f.op, t(label)).clicked() && op != f.op {
                             f.op = op;
                             let fits = match kind {
-                                schedule::Kind::Text => f.value.is_string(),
+                                schedule::Kind::Text | schedule::Kind::Image => f.value.is_string(),
                                 schedule::Kind::YesNo => f.value.is_boolean(),
                                 _ => f.value.is_number(),
                             };
@@ -8226,7 +8230,7 @@ const OPS: [(Op, &str); 14] = [
 /// whether it is.
 fn ops(kind: schedule::Kind) -> Vec<(Op, &'static str)> {
     let fits = |op: Op| match kind {
-        schedule::Kind::Text => true,
+        schedule::Kind::Text | schedule::Kind::Image => true,
         schedule::Kind::YesNo => matches!(op, Op::Equals | Op::NotEquals | Op::HasValue | Op::HasNoValue),
         _ => !matches!(op, Op::Contains | Op::NotContains | Op::BeginsWith | Op::NotBeginsWith | Op::EndsWith | Op::NotEndsWith),
     };
@@ -8314,7 +8318,7 @@ fn visible_in(ui: &mut Ui, key: Id, model: &Model, cat: &str, now: Option<&sched
 /// A filter's value as typed, for a field holding `kind`: lengths in `units`, areas in m² or ft².
 fn filter_value(kind: schedule::Kind, typed: &str, units: Units) -> Result<Value, String> {
     match kind {
-        schedule::Kind::Text => Ok(json!(typed.trim())),
+        schedule::Kind::Text | schedule::Kind::Image => Ok(json!(typed.trim())),
         schedule::Kind::Length => units.parse(typed).map(|x| json!(x)).ok_or_else(|| tf("`{}` is not a length", &[typed.trim()])),
         // Typed as the schedule shows it; kept in m².
         schedule::Kind::Area => {
@@ -8428,7 +8432,7 @@ fn opt_color(ui: &mut Ui, value: &mut Option<[u8; 3]>, default: [u8; 3]) -> bool
 /// A value of a field holding `kind` that a filter can compare with, when it has none yet.
 fn blank(kind: schedule::Kind) -> Value {
     match kind {
-        schedule::Kind::Text => json!(""),
+        schedule::Kind::Text | schedule::Kind::Image => json!(""),
         schedule::Kind::YesNo => json!(true),
         _ => json!(0.0),
     }

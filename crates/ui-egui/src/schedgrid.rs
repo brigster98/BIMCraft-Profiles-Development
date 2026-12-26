@@ -7,6 +7,7 @@
 pub(crate) mod checks;
 mod edit;
 pub(crate) mod exchange;
+pub(crate) mod photos;
 mod rooms;
 
 use std::collections::HashSet;
@@ -138,6 +139,10 @@ struct Asked {
     action: Option<context::Action>,
     /// Cells to write.
     set: Vec<edit::Set>,
+    /// Photos to load from files, the first into this cell and the rest down its column.
+    photos: Option<(usize, usize)>,
+    /// A column of photos to add, as this field.
+    photo_column: Option<usize>,
     /// What to say in the status bar.
     said: Option<String>,
     /// Turn what is found into what is typed beside it, throughout.
@@ -205,6 +210,8 @@ struct Lay {
     frozen: usize,
     rows: usize,
     row: f32,
+    /// The totals' height, under the last row: a line of text's, however tall its photos make the rows.
+    foot: f32,
     head: f32,
     gutter: f32,
 }
@@ -232,7 +239,7 @@ impl Lay {
 
     fn down(&self, r: usize) -> (f32, f32) {
         let top = self.origin.y + self.head + r as f32 * self.row;
-        (top, top + self.row)
+        (top, top + if r < self.rows { self.row } else { self.foot })
     }
 
     fn cell(&self, r: usize, c: usize) -> Rect {
@@ -331,6 +338,9 @@ fn widths(ui: &Ui, view: &mut View, table: &Arc<Table>, reads: &Reads) -> Vec<f3
         let step = table.rows.len().div_ceil(FITTED).max(1);
         let measure = |text: &str| ui.painter().layout_no_wrap(text.to_string(), FontId::proportional(13.0), Color32::WHITE).size().x;
         let fit = |(i, c): (usize, &Column)| {
+            if c.kind == Kind::Image {
+                return (measure(&reads.heading(c)) + 18.0 + 2.0 * PAD).clamp(photos::WIDTH, *FIT.end());
+            }
             let cells = table.rows.iter().step_by(step).filter_map(|r| r.get(i)).map(|v| reads.cell(c, v));
             let total = table.totals.iter().filter_map(|r| r.get(i)).map(|v| reads.total(i, c, v));
             let longest = cells.chain(total).max_by_key(|s| s.chars().count()).unwrap_or_default();
@@ -486,7 +496,7 @@ impl Shown<'_> {
         if item(ui, false, self.open, msg!("Rename Heading")) {
             view.rename = Some((c, f.heading.clone().unwrap_or_else(|| t(&f.name).to_string())));
         }
-        let numbers = self.table.columns.get(c).is_some_and(|c| !matches!(c.kind, Kind::Text | Kind::YesNo));
+        let numbers = self.table.columns.get(c).is_some_and(|c| !(c.kind.worded() || c.kind == Kind::YesNo));
         if item(ui, f.total, self.open && numbers, msg!("Calculate Total")) {
             asked.change = self.with(c, |f| {
                 f.total = !f.total;
@@ -515,6 +525,10 @@ impl Shown<'_> {
                 });
             });
         });
+        let photos = self.open && bimcraft_core::photos::column(self.m, self.sc, i + 1).is_some();
+        if item(ui, false, photos, msg!("Insert Photo Column")) {
+            asked.photo_column = Some(i + 1);
+        }
         let last = self.fields.iter().filter(|f| !f.hidden).count() < 2;
         if f.hidden {
             if item(ui, false, self.open, msg!("Unhide Column")) {
@@ -539,6 +553,17 @@ impl Shown<'_> {
     fn cell_menu(&self, ui: &mut Ui, view: &View, asked: &mut Asked) {
         let Some((r, c)) = view.menu_at else { return };
         let (Some((_, f)), Some(v)) = (self.field(c), self.value(r, c)) else { return };
+        if self.is_photo(c) && self.can(r, c).is_ok() {
+            if ui.button(t(msg!("Load Photo…"))).clicked() {
+                asked.photos = Some((r, c));
+                ui.close();
+            }
+            if ui.add_enabled(!v.is_null(), egui::Button::new(t(msg!("Clear Photo")))).clicked() {
+                asked.set.extend(self.set(r, c, Value::Null));
+                ui.close();
+            }
+            ui.separator();
+        }
         for (label, keep) in [(msg!("Filter by This Value"), true), (msg!("Leave Out This Value"), false)] {
             if ui.add_enabled(self.open, egui::Button::new(t(label))).clicked() {
                 let mut filters = self.sc.filters.clone();
@@ -693,6 +718,9 @@ impl BimApp {
                         asked.set.extend(edit::replace(&shown, &reads, &view.find, &view.replace));
                     }
                     status(ui, &shown, &reads, &view);
+                    if let Some((r, c)) = asked.photos {
+                        self.load_photos(ui.ctx(), &shown, r, c);
+                    }
                 }
             }
             // A click on the schedule's empty ground drops the pick, as Escape does: Properties shows the schedule again. Its
@@ -716,6 +744,10 @@ impl BimApp {
         if let Some(change) = asked.change
             && self.change_schedule(change)
         {
+            ui.ctx().request_repaint();
+        }
+        if let Some(at) = asked.photo_column {
+            self.add_photo_column(at);
             ui.ctx().request_repaint();
         }
         if !asked.set.is_empty() {
@@ -840,7 +872,7 @@ impl BimApp {
         // Columns that stay leave at least half the window to the rest.
         let room = ui.available_width() / 2.0;
         let frozen = (0..=view.frozen).rev().find(|n| edges.get(*n).is_some_and(|w| *w <= room)).unwrap_or(0);
-        let (row, head, gutter) = (ROW * k, HEAD * k, GUTTER * k);
+        let (row, foot, head, gutter) = (photos::row(table) * k, ROW * k, HEAD * k, GUTTER * k);
         let last = shown.rows.len().saturating_sub(1);
         if view.at.is_some_and(|(r, c)| r > last || c >= table.columns.len()) {
             view.at = None;
@@ -858,7 +890,8 @@ impl BimApp {
             view.seen = self.selection.clone();
         }
         let totals = usize::from(table.totals.is_some());
-        let content = vec2(gutter + edges.last().copied().unwrap_or(0.0) + 24.0, head + (shown.rows.len() + totals) as f32 * row + 24.0);
+        let content =
+            vec2(gutter + edges.last().copied().unwrap_or(0.0) + 24.0, head + shown.rows.len() as f32 * row + totals as f32 * foot + 24.0);
         let source = ScrollSource { drag: DragScroll::Never, ..ScrollSource::default() };
         let grid = ui.scope_id().with("schedule grid");
         view.keys = Some(grid);
@@ -866,7 +899,7 @@ impl BimApp {
         ScrollArea::both().id_salt("schedule scroll").auto_shrink([false, false]).scroll_source(source).show_viewport(ui, |ui, _| {
             ui.set_min_size(content);
             let origin = ui.min_rect().min;
-            let lay = Lay { clip: ui.clip_rect(), origin, edges, frozen, rows: shown.rows.len(), row, head, gutter };
+            let lay = Lay { clip: ui.clip_rect(), origin, edges, frozen, rows: shown.rows.len(), row, foot, head, gutter };
             rect = Rect::from_min_size(lay.clip.min, vec2(gutter + lay.width(), content.y - 24.0)).intersect(lay.clip);
             if view.reveal {
                 view.reveal = false;
@@ -972,16 +1005,27 @@ impl BimApp {
                 let color = if hidden { dim } else { look.text_color.map_or(text, ink) };
                 let can = shown.can(r, c);
                 let color = if can.is_err() && !view.dressed && !footer { edit::muted(color) } else { color };
-                let whole = write(
-                    ui,
-                    cell,
-                    sight,
-                    &said,
-                    size,
-                    color,
-                    if footer { column.total_alignment } else { column.alignment },
-                    look.bold || picked || footer,
-                );
+                let photo = if column.kind == Kind::Image && !footer { bimcraft_core::photos::of_row(shown.m, ids, &column.field) } else { None };
+                let whole = match photo {
+                    Some((id, photo)) => {
+                        self.schedule_photos.draw(ui, id, photo, cell, area, column.alignment, k);
+                        false
+                    }
+                    None => write(
+                        ui,
+                        cell,
+                        sight,
+                        &said,
+                        size,
+                        color,
+                        if footer { column.total_alignment } else { column.alignment },
+                        look.bold || picked || footer,
+                    ),
+                };
+                let empty = column.kind == Kind::Image && !footer && photo.is_none() && can.is_ok() && !self.passive;
+                if empty && view.at.is_some() && view.to == (r, c) {
+                    write(ui, cell, sight, t(photos::HINT), 11.0 * k, dim, Alignment::Center, false);
+                }
                 ui.painter().vline(area.right(), area.y_range(), rule);
                 ui.painter().hline(area.x_range(), area.bottom(), rule);
                 let about = ui.interact(area, ui.scope_id().with(("cell", r, c)), Sense::hover());
@@ -989,6 +1033,7 @@ impl BimApp {
                 let mut tip: Vec<String> = Vec::new();
                 tip.extend((!whole).then(|| said.clone()));
                 tip.extend(mark.map(|mark| mark.tip(shown, reads, column)));
+                tip.extend(empty.then(|| t(photos::TIP).to_string()));
                 tip.extend(can.err().filter(|_| !footer).map(|why| t(why).to_string()));
                 if !tip.is_empty() {
                     about.on_hover_text(tip.join("\n"));

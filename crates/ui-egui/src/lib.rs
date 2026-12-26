@@ -973,6 +973,8 @@ pub struct BimApp {
     pending_pick: Option<(Vec<Id>, Modifiers)>,
     /// How each schedule on screen is scrolled, zoomed and picked (`schedgrid.rs`).
     schedule_views: HashMap<Sheet, schedgrid::View>,
+    /// The photos schedules' cells show, on the graphics card.
+    schedule_photos: schedgrid::photos::Shown,
     /// Each schedule row drawn this frame: its rectangle on screen and the elements it lists, so a click in a passive
     /// view can both make it active and pick the row.
     schedule_rows: Vec<(Sheet, Rect, Vec<Id>)>,
@@ -2801,6 +2803,7 @@ impl BimApp {
             passive: false,
             pending_pick: None,
             schedule_views: HashMap::new(),
+            schedule_photos: Default::default(),
             schedule_rows: Vec::new(),
             docking: dock::Docking::default(),
             ac: archicad::Workspace::default(),
@@ -9168,7 +9171,7 @@ impl BimApp {
                 self.import_ifc_dialog(ui.ctx());
             }
             let tip = msg!(
-                "Image: a PNG or JPEG picture placed under the model in the plans of this plan's level, moved and sized as an element"
+                "Image: a PNG, JPEG or WebP picture placed under the model in the plans of this plan's level, moved and sized as an element"
             );
             let r = big_button(ui, Icon::Image, "Image", false, tip);
             ribbon::choices(ui, &r, false, |ui| {

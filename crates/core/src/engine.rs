@@ -1156,6 +1156,10 @@ impl Session {
                 if cmd.undoable && !REPLACES.contains(&cmd.id) {
                     crate::revisions::settle(self, &before);
                 }
+                // A photo a value let go of leaves the project where nothing else uses it.
+                if crate::photos::WRITES.contains(&cmd.id) {
+                    crate::photos::tidy(self.model_mut(), &before);
+                }
                 // A symbol-set device's circuit label follows its circuits, whatever changed them (`circuit`, `modify`, `delete`
                 // of a circuit or of the board that takes them): here, after `resolve` gives the circuits' devices as GUIDs, once
                 // for every command, and part of its undo step. Only the circuits the command changed are looked at.

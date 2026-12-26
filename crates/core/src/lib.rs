@@ -410,6 +410,7 @@ pub mod pen;
 #[cfg(test)]
 mod phase_opening_tests;
 pub mod phasing;
+pub mod photos;
 pub mod pick_walls;
 #[cfg(test)]
 mod pick_walls_tests;

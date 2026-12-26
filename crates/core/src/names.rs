@@ -401,6 +401,13 @@ impl Model {
             x.dictionary.iter_mut().for_each(|d| f(&Kind::Dictionary, d));
             x.table.iter_mut().for_each(|t| f(&Kind::KeyTable, t));
         });
+        // The pictures its types' values are. A parameter copied to another project leaves its values, and these, behind.
+        if w.only.is_none() {
+            for (name, x) in parameters.iter_mut() {
+                let ids = x.type_values.values_mut().filter_map(crate::photos::id_mut);
+                ids.for_each(|id| (w.f)(&Holder::Entry(&Kind::Parameter, name), Slot::PLAIN, &Kind::Picture, id));
+            }
+        }
         w.project("revisions", |f| revisions.iter_mut().filter_map(|r| r.numbering.as_mut()).for_each(|n| f(&Kind::RevisionNumbering, n)));
         w.plain(Kind::PublishSet, publish_sets, |x, f| {
             let entries = x.folders.iter_mut().flat_map(|x| &mut x.entries);
