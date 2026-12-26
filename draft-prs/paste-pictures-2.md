@@ -21,10 +21,11 @@ Placing pictures gets easier too. The right-click menu brings one to the front o
 - **Copying out**: with one picture selected, Ctrl+C puts its pixels on the system clipboard, mirrored if it stands mirrored. Pasted back in a plan or on a sheet it is the picture it was, as large on paper, and the project keeps one copy of it. A PDF's page and a linked file are copied as themselves, so another window gets their lines and their file.
 - **Bring to Front and Send to Back** in the right-click menu, for one picture or several.
 - **Corner grips on a sheet**, as in a plan.
+- **A picture beside the building** now prints with its plan, and shows where the plan stands on a sheet. Before, what a plan takes in reached round its walls and notes but not its pictures, so one outside them was cut off. A plan already on a sheet grows by the pictures it shows.
 
 ## Tests
 
-New tests cover where dropped files land and how they are spaced, a drop with the pointer off the window, a file that can't be read, a drop where no picture goes, a picture copied out and pasted back, the two menu items, and a corner dragged on a sheet. The long test runs are still going.
+New tests cover where dropped files land and how they are spaced, a drop with the pointer off the window, a file that can't be read, a drop where no picture goes, a picture copied out and pasted back, the two menu items, a picture beside the building in a print and on a sheet, and a corner dragged on a sheet. The long test runs are still going.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
