@@ -22,7 +22,7 @@ A wall sweep comes back from IFC as solids in a family named after its profile. 
 
 - `ifc_sweep_tests::a_sweep_of_a_starter_profile_comes_back_beside_the_profile`: exported and opened, the profile is still a profile, the sweep is there beside it, and the project passes its check. The same steps are refused on #1031 without it.
 
-339 core tests on IFC export and import pass with it. `cargo fmt --check` passes. **Still running:** the full test suites of the core and the desktop, on this branch.
+The full test suites pass on Linux, Windows and macOS in this PR's checks, and the core's 4,893 tests pass locally too. `cargo fmt --check` passes.
 
 It also carries #1122's one commit, so the checks can run.
 
