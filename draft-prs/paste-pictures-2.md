@@ -25,7 +25,9 @@ Placing pictures gets easier too. The right-click menu brings one to the front o
 
 ## Tests
 
-New tests cover where dropped files land and how they are spaced, a drop with the pointer off the window, a file that can't be read, a drop where no picture goes, a picture copied out and pasted back, the two menu items, a picture beside the building in a print and on a sheet, and a corner dragged on a sheet. The long test runs are still going.
+New tests cover where dropped files land and how they are spaced, a drop with the pointer off the window, a file that can't be read, a drop where no picture goes, a picture copied out and pasted back, the two menu items, a picture beside the building in a print and on a sheet, and a corner dragged on a sheet.
+
+Every check of this pull request passes at ff6d2233: the full tests on Linux, Windows and macOS, Clippy and the translations. The files dropped and the clipboard are tested through the window's own events; a round trip through the Windows clipboard has not been tried by hand yet.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
