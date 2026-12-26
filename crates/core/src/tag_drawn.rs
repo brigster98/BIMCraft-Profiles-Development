@@ -215,7 +215,7 @@ pub(crate) fn touched(s: &mut Session, before: &Model, command: &str) {
     let put = |t: &Tag| t.offset.filter(|_| !t.found);
     let same = |a: &Tag, b: &Tag| {
         (&a.type_name, &a.label, a.orientation, a.leader, a.leader_side) == (&b.type_name, &b.label, b.orientation, b.leader, b.leader_side)
-            && (a.leader_bend, a.leader_end, put(a), a.host) == (b.leader_bend, b.leader_end, put(b), b.host)
+            && (a.leader_bend, a.leader_end, put(a), a.host, a.own_words()) == (b.leader_bend, b.leader_end, put(b), b.host, b.own_words())
     };
     let theirs: Vec<Id> = (changed.into_iter())
         .filter(|id| match (before.elements.get(*id), m.elements.get(*id)) {
@@ -314,6 +314,10 @@ pub(crate) fn keep(s: &mut Session, before: &Model, command: &str) -> Did {
                 member: None,
                 span: None,
                 attach: Default::default(),
+                prefix: String::new(),
+                suffix: String::new(),
+                above: String::new(),
+                below: String::new(),
                 part: None,
                 note: None,
                 label: None,

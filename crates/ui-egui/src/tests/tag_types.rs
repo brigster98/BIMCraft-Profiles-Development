@@ -890,3 +890,21 @@ fn tags_of_two_kinds_share_a_multi_category_type_by_the_type_selector() {
     h.run();
     assert_eq!([door, wall_tag].map(|t| type_of(&h, t)), [Some("Any".to_string()), Some("Any".to_string())], "{}", h.state().status.text);
 }
+
+#[test]
+fn a_tag_s_own_words_are_typed_in_properties_and_leave_the_others_alone() {
+    let mut h = app(&format!("{BOX}\ndoor {{\"at\": [2000, 0]}}\ndoor {{\"at\": [4000, 0]}}"));
+    let doors = ids(&h, "door");
+    h.state_mut().run("tag", json!({"ids": doors})).unwrap();
+    let tags = ids(&h, "tag");
+    let (one, other) = (says(&h, tags[0]), says(&h, tags[1]));
+    h.state_mut().selection = vec![tags[0]];
+    h.run();
+    for (row, words) in [("After", "TYP."), ("Below", "VERIFY")] {
+        type_into(&mut h, row, words);
+        h.key_press(Key::Enter);
+        h.run();
+    }
+    assert_eq!(says(&h, tags[0]), format!("{one} TYP.\nVERIFY"));
+    assert_eq!(says(&h, tags[1]), other);
+}
