@@ -192,7 +192,8 @@ pub(crate) fn every_formula(f: &Family) -> Vec<(String, &str)> {
             .chain(label)
             .chain(dot)
             .chain(sym.fill.iter().flat_map(super::Fill::exprs))
-            .chain(sym.revisions.iter().flat_map(super::revision_table::RevisionTable::exprs));
+            .chain(sym.revisions.iter().flat_map(super::revision_table::RevisionTable::exprs))
+            .chain(sym.flip.iter().flat_map(|a| &a.at));
         for e in exprs {
             add(&mut out, &|| format!("symbol {}", i + 1), e);
         }
@@ -231,7 +232,7 @@ pub(crate) fn every_formula(f: &Family) -> Vec<(String, &str)> {
 /// a window's form wholly outside the opening it stands in, one thicker than the wall it's in, and
 /// a plan with nothing drawn on it. A fault every type has is one warning naming all of them.
 fn geometry(f: &Family, out: &mut Vec<String>) {
-    if f.category.hosted() && f.symbols.is_empty() {
+    if f.category.hosted() && f.symbols.iter().all(|y| y.flip.is_some()) {
         out.push("its plan draws no symbols: a door's or a window's plan shows its swing or its sill, and this one shows nothing".into());
     }
     let number = |values: &BTreeMap<String, Val>, name: &str| match values.get(name) {
