@@ -2,8 +2,6 @@
 
 **Depends on #1116, and through it on the schedule pull requests under it.** The diff here includes their commits until they merge.
 
-**Still a draft:** the long tests are running.
-
 ## In short
 
 Today a schedule can't show a picture. A furniture or fixture schedule with photos has to be put together by hand, with loose pictures laid beside the table, and they come apart as soon as a row moves.
@@ -30,7 +28,7 @@ A project with a photo parameter can't be read by a version without this.
 
 ## Tests
 
-New tests cover the value, its refusals, saving, copying into another project, the sheet, the PDF, the workbook and its way back, the picture formats, and pasting, loading, copying and clearing in the window. The desktop suite passes (3,180; one graphics card test fails on software graphics, with or without this change), and so does Rune's (1,227). The core's long suites are running.
+New tests cover the value, its refusals, saving, copying into another project, the sheet, the PDF, the workbook and its way back, the picture formats, and pasting, loading, copying and clearing in the window. The desktop suite passes (3,180; one graphics card test fails on software graphics, with or without this change), and so does Rune's (1,227). The core's pass: 4,997 unit tests, 410 of whole files and the sweep of bad input over every command. The other crates' 737 pass too.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
