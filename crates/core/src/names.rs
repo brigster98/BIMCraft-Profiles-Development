@@ -68,6 +68,8 @@ pub enum Holder<'a> {
     ScheduleStyle(&'a str),
     /// How a phase's status is drawn.
     Phase(Status),
+    /// A category's object style.
+    ObjectStyle(&'a str),
     /// The project itself, by which setting.
     Project(&'static str),
 }
@@ -88,7 +90,7 @@ pub(crate) fn material(name: &mut String, slot: Slot, f: &mut Sink) {
 /// The materials of `layers`, held in a file as `written`.
 pub(crate) fn layers(layers: &mut [crate::model::Layer], written: Written, f: &mut Sink) {
     for (i, l) in layers.iter_mut().enumerate() {
-        let crate::model::Layer { id: _, guid: _, function: _, material: name, thickness: _, variable: _, framed: _ } = l;
+        let crate::model::Layer { id: _, guid: _, function: _, material: name, thickness: _, variable: _, framed: _, demolished: _ } = l;
         material(name, Slot { part: Part::Layer(i), written }, f);
     }
 }
@@ -103,11 +105,6 @@ pub(crate) fn type_of(category: &str, name: &mut Option<String>, slot: Slot, f: 
 /// A profile family and its type.
 pub(crate) fn profile(family: &mut String, type_name: &mut String, f: &mut Sink) {
     family_and_type(family, type_name, &mut |k, n| f(Slot::on("profile"), k, n));
-}
-
-/// A family, placed or shaping something, and its type.
-pub(crate) fn family(family: &mut String, type_name: &mut String, f: &mut Sink) {
-    family_and_type(family, type_name, &mut |k, n| f(Slot::on("family"), k, n));
 }
 
 /// The walk over the entries: all of them, or the one asked about.
@@ -162,7 +159,6 @@ fn types_names(types: &mut Types, w: &mut Walk) {
         ceiling,
         railing,
         toposolid,
-        soffit,
         room,
         stair,
         ramp,
@@ -173,10 +169,11 @@ fn types_names(types: &mut Types, w: &mut Walk) {
         mullion,
         corner_mullion,
         fascia,
-        gutter,
-        downspout,
         framing,
         framing_system,
+        soffit,
+        gutter,
+        downspout,
         sheet,
     } = types;
     let of = |category: &str| Kind::Type(category.into());
@@ -185,7 +182,6 @@ fn types_names(types: &mut Types, w: &mut Walk) {
     w.each(of("roof"), roof, |x, f| x.names_mut(f));
     w.each(of("ceiling"), ceiling, |x, f| x.names_mut(f));
     w.each(of("toposolid"), toposolid, |x, f| x.names_mut(f));
-    w.each(of("soffit"), soffit, |x, f| x.names_mut(f));
     for (category, types) in runs {
         w.each(of(category), types, |x, f| x.names_mut(f));
     }
@@ -193,19 +189,26 @@ fn types_names(types: &mut Types, w: &mut Walk) {
     w.each(of("mullion"), mullion, |x, f| x.names_mut(f));
     w.each(of("cornermullion"), corner_mullion, |x, f| x.names_mut(f));
     w.each(of("fascia"), fascia, |x, f| x.names_mut(f));
-    w.each(of("gutter"), gutter, |x, f| x.names_mut(f));
-    w.each(of("downspout"), downspout, |x, f| x.names_mut(f));
-    w.plain(of("sheet"), sheet, |x, f| {
-        // Its title block is a type of a title block family.
-        let crate::model::SheetType { title_block } = x;
-        title_block.iter_mut().for_each(|t| family_and_type(&mut t.family, &mut t.type_name, f));
-    });
     w.each(of("stair"), stair, |x, f| x.names_mut(f));
     w.each(of("ramp"), ramp, |x, f| x.names_mut(f));
     w.each(of("railing"), railing, |x, f| x.names_mut(f));
     w.each(of("room"), room, |x, f| x.names_mut(f));
     w.each(of("framing"), framing, |x, f| x.names_mut(f));
     w.each(of("framingsystem"), framing_system, |x, f| x.names_mut(f));
+    w.each(of("soffit"), soffit, |x, f| x.names_mut(f));
+    w.each(of("gutter"), gutter, |x, f| {
+        x.names_mut(f);
+    });
+    w.each(of("downspout"), downspout, |x, f| {
+        x.names_mut(f);
+    });
+    // A sheet type's title block is a type of a title block family.
+    w.each(of("sheet"), sheet, |x, f| {
+        let crate::model::SheetType { title_block } = x;
+        if let Some(b) = title_block {
+            family_and_type(&mut b.family, &mut b.type_name, &mut |k, n| f(Slot::on("title_block"), k, n));
+        }
+    });
     // A door's, a window's and a column's sizes name nothing.
     for x in door.values_mut().chain(window.values_mut()) {
         let OpeningType { width: _, height: _, sill: _, operation: _ } = x;
@@ -256,8 +259,6 @@ impl Model {
             standards,
             line_styles,
             region_types,
-            area_sets: _,
-            area_types,
             spot_elevation_types,
             level_types,
             section_types,
@@ -270,6 +271,10 @@ impl Model {
             distribution_systems,
             coordinates,
             elements,
+            viewport_types,
+            area_types,
+            object_styles,
+            browser,
             // What names no entry of the library.
             format: _,
             name: _,
@@ -303,7 +308,6 @@ impl Model {
             building_code: _,
             stair_rules: _,
             building_codes: _,
-            object_styles: _,
             line_patterns: _,
             fill_patterns: _,
             text_types: _,
@@ -319,6 +323,10 @@ impl Model {
             wire_types: _,
             georeference: _,
             spatial_guids: _,
+            subcategories: _,
+            area_sets: _,
+            browser_schemes: _,
+            routing_settings: _,
             pinned: _,
             demand_factors: _,
             library: _,
@@ -331,13 +339,19 @@ impl Model {
                 e.names_mut(&mut |slot, k, n| (w.f)(&Holder::Element(*id), slot, k, n));
                 let slot = Slot { part: Part::Is("parameter"), written: Written::ByOwner };
                 own_materials(e, families, &mut |n| (w.f)(&Holder::Element(*id), slot, &Kind::Material, n));
+                let slot = Slot::by_name("parameter");
+                own_pictures(e, families, &mut |n| (w.f)(&Holder::Element(*id), slot, &Kind::Picture, n));
             }
         }
         if w.wants(|k| matches!(k, Kind::Type(_))) {
             types_names(types, w);
         }
         if w.wants(|k| *k == Kind::Family) {
-            w.each(Kind::Family, families, |x, f| x.material_refs_mut(&mut |n| f(Slot::PLAIN, &Kind::Material, n)));
+            w.each(Kind::Family, families, |x, f| {
+                x.material_refs_mut(&mut |n| f(Slot::PLAIN, &Kind::Material, n));
+                // The pictures its image parameters' values name, its nested families' too.
+                x.image_refs_mut(&mut |id| f(Slot::PLAIN, &Kind::Picture, id));
+            });
         }
         if w.wants(|k| *k == Kind::Material) {
             w.plain(Kind::Material, materials, |x, f| {
@@ -345,7 +359,6 @@ impl Model {
                 x.fills_mut().for_each(|p| f(&Kind::FillPattern, p));
             });
         }
-        w.plain(Kind::AreaType, area_types, |x, f| f(&Kind::AreaSet, &mut x.set));
         w.plain(Kind::FilledRegionType, region_types, |x, f| {
             [&mut x.foreground, &mut x.background].into_iter().flatten().for_each(|p| f(&Kind::FillPattern, p))
         });
@@ -368,7 +381,12 @@ impl Model {
         w.plain(Kind::SpotElevationType, spot_elevation_types, |x, f| family(&mut x.heading, f));
         w.plain(Kind::ViewTemplate, view_templates, |x, f| graphics_refs(&mut x.graphics, f));
         for (kind, groups) in [(Kind::DetailGroup, detail_groups), (Kind::ModelGroup, model_groups)] {
-            w.each(kind, groups, |x, f| x.members.iter_mut().for_each(|m| m.element.names_mut(f)));
+            w.each(kind, groups, |x, f| {
+                for m in &mut x.members {
+                    m.element.names_mut(f);
+                    own_pictures(&mut m.element, families, &mut |n| f(Slot::by_name("parameter"), &Kind::Picture, n));
+                }
+            });
         }
         if w.only.is_none() {
             for (name, x) in schedule_styles.iter_mut() {
@@ -383,19 +401,37 @@ impl Model {
             x.dictionary.iter_mut().for_each(|d| f(&Kind::Dictionary, d));
             x.table.iter_mut().for_each(|t| f(&Kind::KeyTable, t));
         });
-        w.plain(Kind::TagType, tag_types, |x, f| {
-            x.parts.iter_mut().for_each(|p| f(&Kind::Parameter, &mut p.parameter));
-            x.parts.iter_mut().filter_map(|p| p.text_type.as_mut()).chain(x.text_type.as_mut()).for_each(|n| f(&Kind::TextType, n));
-            x.family.iter_mut().for_each(|h| f(&Kind::Family, &mut h.family));
-        });
         w.project("revisions", |f| revisions.iter_mut().filter_map(|r| r.numbering.as_mut()).for_each(|n| f(&Kind::RevisionNumbering, n)));
-        w.project("tag types", |f| tag_defaults.values_mut().for_each(|n| f(&Kind::TagType, n)));
         w.plain(Kind::PublishSet, publish_sets, |x, f| {
             let entries = x.folders.iter_mut().flat_map(|x| &mut x.entries);
             entries.for_each(|e| f(&Kind::PrintSet, &mut e.print_set));
         });
         w.plain(Kind::DistributionSystem, distribution_systems, |x, f| x.voltages_mut().for_each(|v| f(&Kind::Voltage, v)));
         w.plain(Kind::Standard, standards, standard_names);
+        w.plain(Kind::ViewportType, viewport_types, |x, f| {
+            x.title_family.iter_mut().for_each(|h| f(&Kind::Family, &mut h.family));
+        });
+        w.plain(Kind::TagType, tag_types, |x, f| {
+            x.parts.iter_mut().for_each(|p| f(&Kind::Parameter, &mut p.parameter));
+            x.parts.iter_mut().filter_map(|p| p.text_type.as_mut()).chain(x.text_type.as_mut()).for_each(|t| f(&Kind::TextType, t));
+            x.family.iter_mut().for_each(|h| f(&Kind::Family, &mut h.family));
+        });
+        w.plain(Kind::AreaType, area_types, |x, f| f(&Kind::AreaSet, &mut x.set));
+        w.project("tag defaults", |f| tag_defaults.values_mut().for_each(|n| f(&Kind::TagType, n)));
+        if w.only.is_none() {
+            for (category, style) in object_styles.iter_mut() {
+                if let Some(p) = style.pattern.as_mut() {
+                    (w.f)(&Holder::ObjectStyle(category), Slot::PLAIN, &Kind::LinePattern, p);
+                }
+            }
+        }
+        w.project("project browser", |f| {
+            for tree in crate::browser::Tree::ALL {
+                if let Some(scheme) = browser.branch_mut(tree).scheme.as_mut() {
+                    f(&Kind::BrowserScheme, scheme);
+                }
+            }
+        });
         w.project("classification", |f| classification.lib_refs_mut(f));
         w.project("location", |f| f(&Kind::Location, &mut coordinates.active));
         w.project("standard", |f| {
@@ -440,6 +476,19 @@ pub(crate) fn own_materials(e: &mut Element, families: &BTreeMap<String, Family>
             && !name.is_empty()
         {
             f(name);
+        }
+    }
+}
+
+/// The pictures `e` holds as its own values of its family's image parameters, its family being one of `families`.
+pub(crate) fn own_pictures(e: &mut Element, families: &BTreeMap<String, Family>, f: &mut dyn FnMut(&mut String)) {
+    let Some(family) = e.family().and_then(|(family, _)| families.get(family)) else { return };
+    let image = |k: &str| family.parameters.iter().any(|p| p.kind == crate::family::Kind::Image && p.name == k);
+    for (_, v) in e.params_mut().into_iter().flatten().filter(|(k, _)| image(k)) {
+        if let serde_json::Value::String(picture) = v
+            && !picture.is_empty()
+        {
+            f(picture);
         }
     }
 }

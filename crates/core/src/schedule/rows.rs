@@ -90,7 +90,7 @@ pub(super) struct Maker<'a> {
 fn plain(cat: &str) -> bool {
     !matches!(
         cat,
-        "curtainpanel" | "mullion" | "fascia" | "gutter" | "wallsweep" | "framingmember" | "planting" | "massfloor" | KEYNOTE | LIST
+        "curtainpanel" | "mullion" | "fascia" | "gutter" | "wallsweep" | "framingmember" | "planting" | "massfloor" | "irrigationzone" | "irrigationsprinkler" | "irrigationvalve" | "pipefitting" | "ductfitting" | "cabletrayfitting" | "conduitfitting" | KEYNOTE | LIST
     )
 }
 

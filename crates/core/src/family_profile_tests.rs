@@ -254,17 +254,31 @@ fn load(s: &mut Session, name: &str) {
 fn every_profile_the_project_has_is_one_choice_whichever_tool_asks() {
     use crate::family::profile::{Choice, choices, has, named};
     let mut s = Session::new();
-    // What a new project starts with (the starter gutters' shapes) is set aside.
-    let before = choices(&s.model);
     // Three profiles, one not drawn yet and one with the label's own separator in its name, and a family that is no profile.
     load(&mut s, "Gutter K");
     load(&mut s, "Crown : Big");
     run(&mut s, "family", json!({"name": "Blank", "category": "profile", "types": {"Std": {}}}));
     run(&mut s, "family", json!({"name": "Box", "category": "generic", "types": {"A": {}}}));
-    let all: Vec<Choice> = choices(&s.model).into_iter().filter(|c| !before.contains(c)).collect();
+    let all = choices(&s.model);
     let labels: Vec<String> = all.iter().map(Choice::label).collect();
-    // Every type of every profile family, by name: nothing says what a profile is for, so none is kept from a tool.
-    assert_eq!(labels, ["Blank : Std", "Crown : Big : Large", "Crown : Big : Small", "Gutter K : Large", "Gutter K : Small"]);
+    // Every type of every profile family, by name, the new project's gutters and fascia boards among them: nothing says what a
+    // profile is for, so none is kept from a tool.
+    assert_eq!(
+        labels,
+        [
+            "Blank : Std",
+            "Crown : Big : Large",
+            "Crown : Big : Small",
+            "Fascia Board : 1x6",
+            "Fascia Board : 1x8",
+            "Gutter K : Large",
+            "Gutter K : Small",
+            "Half Round Gutter : 5 in",
+            "Half Round Gutter : 6 in",
+            "K-Style Gutter : 5 in",
+            "K-Style Gutter : 6 in",
+        ]
+    );
     assert!(all.iter().all(|c| s.model.families[&c.family].is_profile()));
     // A label names the choice it was made of, whatever its family is called: it is looked up, never split.
     let crown = named(&s.model, "Crown : Big : Small").expect("the crown");

@@ -173,19 +173,19 @@ pub(crate) fn rows(ui: &mut Ui, o: &mut OptionsText, category: Category, arrows:
         o.text_rotates = picked == rotates;
         ui.end_row();
     }
-    // A detail item's template decides it (File > New > Family > Detail Item line based), shown and never changed here.
-    if category.is_annotation() && !o.scale_with_view {
-        let mut line = o.line_based;
-        tick(ui, LINE_BASED, &mut line, false).on_disabled_hover_text(t(
-            "Placed by two points, its Length the distance between them: the template it was made from decides.",
-        ));
-    }
     // A profile is lines a sweep builds: it isn't placed, cut or hosted, so it has none of a component's placement rows.
     if category == Category::Profile {
         tick(ui, SHARED, &mut o.shared, true);
         text(ui, salt, OMNICLASS_NUMBER, &mut o.omniclass_number, w, Some("23.30.20.17"));
         text(ui, salt, OMNICLASS_TITLE, &mut o.omniclass_title, w, None);
         return;
+    }
+    // A detail item's template decides it (File > New > Family > Detail Item line based), shown and never changed here.
+    if category.is_annotation() && !o.scale_with_view {
+        let mut line = o.line_based;
+        tick(ui, LINE_BASED, &mut line, false).on_disabled_hover_text(t(
+            "Placed by two points, its Length the distance between them: the template it was made from decides.",
+        ));
     }
     let hosted = category.hosted();
     // A door's or a window's family can't be one, though one a file made so can still be turned off.

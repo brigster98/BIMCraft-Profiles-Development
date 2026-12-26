@@ -34,6 +34,7 @@ pub(crate) mod reveals;
 mod sweeps;
 pub(crate) use reveals::RevealUi;
 mod tools3d;
+mod wall_drag;
 use placement::PlacementDrag;
 
 use std::sync::Arc;
@@ -43,7 +44,7 @@ use bimcraft_i18n::msg;
 use bimcraft_core::dims3d;
 use bimcraft_core::geom::{self, P2};
 use bimcraft_core::graphics::{Look, VisualStyle};
-use bimcraft_core::handles::{self, Handle};
+use bimcraft_core::handles::{self, Handle, wall_drag::Stretch};
 use bimcraft_core::model::{Axonometric, Dimension3D, Element, Id, Model, Ref3, TOL, ViewCamera};
 use bimcraft_core::render::{self, Rgb};
 use bimcraft_core::snap::{self, Found, Kind, Reach, Snaps};
@@ -342,9 +343,12 @@ fn build_scene(job: SceneJob, cancel: &crate::view_worker::Cancel) -> Option<Sce
         return None;
     }
     // What snapping near the pointer looks through (the Measure tool's, a 3D dimension's), made beside the view as it shows,
-    // not at the first move of the pointer over a big model.
+    // not at the first move of the pointer over a big model: Modify's goes without it until it is made (`Scene::picks_ready`).
+    // Here where no thread can be had.
     let picks = Arc::clone(&scene);
-    let _ = std::thread::Builder::new().name("bimcraft-3d-picks".into()).spawn(move || picks.ready_for_picks());
+    if std::thread::Builder::new().name("bimcraft-3d-picks".into()).spawn(move || picks.ready_for_picks()).is_err() {
+        scene.ready_for_picks();
+    }
     // The card's shadows are the scene's map, which it keeps for every camera.
     let shadow = mesh.as_ref().and_then(|_| cast_by(&look, &|toward| scene.shadow_map(&look, toward, &|| cancel.cancelled())));
     if cancel.cancelled() {
@@ -668,6 +672,9 @@ pub(crate) fn card_failed(e: &str) -> Status {
     crate::updates::failed(crate::lang::tf("The graphics card couldn't draw the 3D view ({}): it is drawn on the processor", &[e]))
 }
 
+/// What a selection box asked the scene with: its corners, the camera, and the scene and model shown.
+type BoxAsked = (Pos2, Pos2, Camera, [usize; 2]);
+
 /// The 3D view between frames.
 pub struct Orbit {
     /// `None` until the view first shows, which fits it to the model.
@@ -735,7 +742,11 @@ pub struct Orbit {
     /// for the frame a drag begins in (`Scene::orbit_pivot`), none while nothing selected is in the picture.
     pub(crate) about: Option<P3>,
     /// A selection box being dragged with Shift and the primary button: where it began.
-    select: Option<Pos2>,
+    pub(crate) select: Option<Pos2>,
+    /// What that box would change in the selection, were it let go now: lit while it is dragged.
+    pub(crate) boxed: Vec<Id>,
+    /// What that box takes, and what it was asked with.
+    box_found: Option<(BoxAsked, Vec<Id>)>,
     /// The camera as that drag found it, for a drag that turns out a click.
     before: Option<Camera>,
     /// A selected level's grip being dragged: the level, and which edge of its plane (as
@@ -782,6 +793,7 @@ pub struct Orbit {
     glide_fit: bool,
     /// What the Aligned Dimension tool has picked in the 3D view so far: its references, before a click places its line.
     pub(crate) dim3: Vec<Ref3>,
+    pub(crate) dim_witness: Option<(Id, usize, Ref3)>,
     placement_drag: Option<PlacementDrag>,
     /// The door or window the Door or Window tool would place where the cursor is (`openings.rs`).
     opening: Option<openings::OpeningAim>,
@@ -818,6 +830,7 @@ pub struct Orbit {
     pub(crate) modifier: OrbitModifier,
     /// The handle of the selected wall or column being dragged: the element, which, its place and where the drag began.
     pub(crate) handle: Option<(Id, Handle, P3, Pos2)>,
+    wall_end_lock: Option<wall_drag::Lock>,
     /// The handle under the pointer.
     pub(crate) hot_handle: Option<Handle>,
     /// The Measure tool in the 3D view: the chain of points clicked, and whether it is done (closed back to its start, or ended
@@ -888,6 +901,8 @@ impl Default for Orbit {
             drag: None,
             about: None,
             select: None,
+            boxed: Vec::new(),
+            box_found: None,
             before: None,
             grip: None,
             hot_grip: None,
@@ -909,6 +924,7 @@ impl Default for Orbit {
             glide: None,
             glide_fit: false,
             dim3: Vec::new(),
+            dim_witness: None,
             placement_drag: None,
             opening: None,
             sweep: None,
@@ -926,6 +942,7 @@ impl Default for Orbit {
             hand_orbits: false,
             modifier: OrbitModifier::default(),
             handle: None,
+            wall_end_lock: None,
             hot_handle: None,
             chain: Vec::new(),
             chain_done: None,
@@ -1095,9 +1112,11 @@ fn draw_chain(p: &egui::Painter, m: &bimcraft_core::model::Model, points: &[P3],
     crate::canvas::tag(p, at + vec2(12.0, -12.0), egui::Align2::LEFT_BOTTOM, text);
 }
 
-/// Whether `tool` draws in the 3D view on the face under the cursor.
+/// Whether `tool` draws in the 3D view on the face under the cursor. A pipe, a duct, a cable tray or a conduit is drawn on
+/// the active work plane instead (`route_draw.rs`).
 fn draws_on_faces(tool: &Tool) -> bool {
-    matches!(tool, Tool::Wall(_) | Tool::Run(..) | Tool::Column | Tool::Stand(_) | Tool::Component | Tool::Fixture(_))
+    !crate::route_draw::routes(tool)
+        && matches!(tool, Tool::Wall(_) | Tool::Run(..) | Tool::Column | Tool::Stand(_) | Tool::Component | Tool::Fixture(_))
 }
 
 /// The point the tool's next goes on from, in plan: a wall chain's last, a run's start.
@@ -1258,6 +1277,18 @@ impl Orbit {
     /// A family's view, whose processor picture's texture is called `name`, and whose primary button orbits ([`hand_orbits`](Self::hand_orbits)).
     pub(crate) fn named(name: &'static str) -> Orbit {
         Orbit { name, hand_orbits: true, ..Orbit::default() }
+    }
+
+    /// The camera brought to the box from `lo` to `hi`, looking the way it does, with room round it and no closer than a 2 m cube
+    /// fills the view.
+    pub(crate) fn show(&mut self, lo: P3, hi: P3) {
+        let Some(cam) = self.camera else { return };
+        let across = (0..3).map(|i| (hi[i] - lo[i]).powi(2)).sum::<f64>().sqrt().max(2000.0);
+        let scale = (0.7 * f64::from(cam.width.min(cam.height)) / across).clamp(1e-6, 50.0);
+        let target = std::array::from_fn(|i| (lo[i] + hi[i]) / 2.0);
+        if scale.is_finite() && target.iter().all(|x: &f64| x.is_finite()) {
+            self.camera = Some(Camera { scale, target, ..cam });
+        }
     }
 
     /// Zoom to Fit: all the view shows of its model, from where the camera is, fitted on the worker.
@@ -1443,6 +1474,9 @@ impl Orbit {
 
     pub(crate) fn suspend(&mut self) {
         self.pending_tab = None;
+        self.handle = None;
+        self.wall_end_lock = None;
+        self.dim_witness = None;
         self.cancel_placement_drag();
         self.worker = None;
         self.requested = None;
@@ -1968,6 +2002,10 @@ impl Orbit {
                 self.before = Some(cam);
             }
         }
+        // A box egui drags no more, its view left with the button down, is no box when the view comes back.
+        if !response.dragged() && !response.drag_stopped() {
+            self.select = None;
+        }
         let mut selected_box = None;
         if response.drag_stopped()
             && let Some(from) = self.select.take()
@@ -2468,6 +2506,7 @@ impl BimApp {
     pub(crate) fn view3d(&mut self, ui: &mut Ui) {
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         self.canvas.track(ui, &response);
+        self.press_connector(ui, &response, &|q| P2(q[0], q[1]));
         // What the hand, the wheel, the 3D mouse and the navigation triad did; what the triad asks for is done below. The 3D
         // mouse's cap, while it is held off rest (`spacemouse.rs`), moves the camera when this is the active view and the window
         // has focus; a 3D view drawn beside the active one it leaves alone, as the hand does.
@@ -2618,6 +2657,7 @@ impl BimApp {
             }
         });
         let snaps = self.snaps_now();
+        let route = self.route_in_space(&self.session.model, active);
         // The points a drawing tool's next snaps from (guides, perpendiculars), as in a plan.
         let from: Vec<P2> = match (&self.tool, self.shape()) {
             (Tool::Wall(chain), crate::draw::Shape::Line) => chain.clone(),
@@ -2626,7 +2666,8 @@ impl BimApp {
             _ => Vec::new(),
         };
         // Place on Face: the Component tool placing a work plane-based family on the face clicked.
-        let placing_on_face = matches!(self.tool, Tool::Component) && self.place_on_face && self.placing_on_work_plane();
+        let placing_on_face = matches!(self.tool, Tool::Component)
+            && (self.placing_sprinkler() || self.placing_valve() || (self.place_on_face && self.placing_on_work_plane()));
         // Site's points the view shows, and which is selected: read before the view's state is borrowed.
         let shown_points = self.points_in_3d();
         // A sweep or a fascia picked is lit alone, over its wall or its roof (`sweep_edit.rs`, `fascias.rs`), which neither the
@@ -2639,6 +2680,7 @@ impl BimApp {
         lit_ids.extend_from_slice(self.coordination_lights(active));
         // In Edit Group only the group's own lights and picks, and the rest is greyed.
         let (scope, pick_mode) = (self.session.group_scope(), self.group_pick());
+        let box_takes = self.box_takes();
         // Paste from Clipboard: the view's work plane it is put on, and the box of what's pasted, in plan.
         let pasting = self.tool == Tool::Paste && sketch_z.is_none() && !picking;
         let paste_plane = pasting.then(|| model.work_plane(active).resolve(&model).ok()).flatten();
@@ -2788,7 +2830,8 @@ impl BimApp {
         }
         // The section box, while it's on; in Modify a drag from one of its grips moves that face along its axis, and the view
         // shows the cut as it goes. The command runs when the drag ends.
-        let boxed = o.look(&model).section_box();
+        let look3 = o.look(&model);
+        let boxed = look3.section_box();
         if let Some(b) = boxed
             && modify
             && o.grip.is_none()
@@ -2858,13 +2901,30 @@ impl BimApp {
             && let Some((h, q)) = handle_at(&cam, origin)
         {
             o.handle = Some((id, h, q, origin));
+            o.wall_end_lock = None;
         }
-        if !o.handle.is_some_and(|(id, ..)| Some(id) == single) {
+        if !o.handle.is_some_and(|(id, ..)| Some(id) == single)
+            || ui.input(|i| !i.focused || i.key_pressed(egui::Key::Escape) || !(i.pointer.primary_down() || i.pointer.primary_released()))
+        {
             o.handle = None;
+            o.wall_end_lock = None;
         }
-        // Where the held handle is now: an arrow at its height, up or down its plumb line and on a level within a few pixels; the
-        // rest over its level's plane under the pointer, snapped as a plan snaps.
+        let stretch = o.handle.and_then(|(id, h, ..)| Stretch::of(&model, id, h));
+        // Arrows move on a plumb line. Wall ends on their plane have their own length and wall-reference detents.
         let held_to = match (o.handle, latest) {
+            (Some((_, _, q, _)), Some(now)) if let Some(stretch) = &stretch => cam.on_plane(px(now), q[2]).and_then(|at| {
+                let distance = |at: P2| on_screen(&cam, rect, ppp, [at.0, at.1, q[2]]).distance(now);
+                wall_drag::Lock::update(
+                    &mut o.wall_end_lock,
+                    stretch,
+                    P2(at[0], at[1]),
+                    self.wall_end_drag,
+                    snaps.alignment_tolerance,
+                    |id| look3.shows(id),
+                    distance,
+                )
+                .map(|at| (at, q[2]))
+            }),
             (Some((_, h, q, from)), Some(now)) if h.vertical() => cam.along(2, q, px(from), px(now)).map(|by| {
                 let reach = f64::from(crate::section_box::GRIP) / cam.scale.max(1e-9);
                 (P2(q[0], q[1]), handles::settled(&model, (q[2] + by).round(), reach))
@@ -2885,6 +2945,15 @@ impl BimApp {
             && !self.canvas.quick()
         {
             handled = handles::command(&model, id, h, to, z);
+            if matches!(h, Handle::Start | Handle::End)
+                && model.wall(id).is_some()
+                && let Some((_, params)) = &mut handled
+            {
+                params["keep_wall_connections"] = json!(true);
+            }
+        }
+        if o.handle.is_none() {
+            o.wall_end_lock = None;
         }
         // A selected sweep's end grips (`sweep_edit.rs`): a drag along the wall moves that end, shortening or lengthening it.
         let sweep_grips = sweep_edit::grips(&model, self.sweep_sel.filter(|_| modify));
@@ -2972,8 +3041,64 @@ impl BimApp {
         let still = o.lift.is_some();
         // The hand's drag turns or pans the view (Shift and the middle button, the middle button), unless a grip or the sketch
         // holds it; the primary button boxes, in Modify (the sketch's lines while sketching). A click on the triad's end turns it too.
-        let grabbed =
-            o.grip.is_some() || o.boxing.is_some() || o.handle.is_some() || held || o.lift.is_some() || o.sweep_edit.grip.is_some();
+        let witness_look = o.look(&model).with_section_box(reboxed.or(boxed));
+        let witness = single.and_then(|id| match model.elements.get(id) {
+            Some(Element::Dimension3D(d))
+                if active.is_some_and(|v| model.same(v, d.view)) && witness_look.shows(id) && !model.is_pinned(id) =>
+            {
+                Some((id, d))
+            }
+            _ => None,
+        });
+        if !ui.input(|i| i.focused && (i.pointer.primary_down() || i.pointer.primary_released()))
+            || o.dim_witness.is_some_and(|(id, i, r)| !witness.is_some_and(|(own, d)| own == id && d.refs[i] == r))
+        {
+            o.dim_witness = None;
+        }
+        let grips = witness.map(|(_, d)| {
+            let (a, b) = dims3d::measured(d);
+            let (x, y) = dims3d::line(d);
+            [[a, x], [b, y]].map(|pair| pair.map(|q| on_screen(&cam, rect, ppp, q)))
+        });
+        if let (Some((id, d)), Some(grips)) = (witness, grips)
+            && response.drag_started_by(PointerButton::Primary)
+            && let Some(origin) = ui.input(|i| i.pointer.press_origin())
+            && let Some(i) = grips.iter().position(|pair| pair.iter().any(|p| p.distance(origin) <= 6.0))
+        {
+            o.dim_witness = Some((id, i, d.refs[i]));
+        }
+        let witness_preview = o.dim_witness.and_then(|(_, i, old)| {
+            let (id, d) = witness?;
+            let at = latest.filter(|at| rect.contains(*at))?;
+            // The same model edges as Measure. An edge midpoint measures as a point.
+            let mut r = measure_point(scene, &cam, px(at), None, ppp, &witness_look)?;
+            if let Some([a, b]) = r.edge
+                && r.at == [0, 1, 2].map(|k| f64::midpoint(a[k], b[k]))
+            {
+                r.edge = None;
+            }
+            if old == r {
+                return None;
+            }
+            let mut next = d.clone();
+            next.refs[i] = r;
+            (dims3d::length(&next) > TOL).then_some((id, next, r))
+        });
+        let witness_held = o.dim_witness.is_some();
+        if response.drag_stopped()
+            && o.dim_witness.take().is_some()
+            && let Some((id, next, _)) = &witness_preview
+            && !self.canvas.quick()
+        {
+            handled = Some(("dimension_3d", json!({"id": id, "refs": next.refs})));
+        }
+        let grabbed = o.grip.is_some()
+            || o.boxing.is_some()
+            || o.handle.is_some()
+            || held
+            || o.lift.is_some()
+            || o.sweep_edit.grip.is_some()
+            || witness_held;
         if response.drag_started_by(PointerButton::Primary)
             && !grabbed
             && !placement_captured
@@ -3043,6 +3168,18 @@ impl BimApp {
         let scale = if moving { PictureScale::Half } else { PictureScale::Full };
         let shown_caps = caps.as_deref().filter(|_| scale.is_full() || mesh.is_some() && self.card.gpu.is_some());
         let reach = f64::from(PICK) * f64::from(ppp);
+        // What a pick near the pointer looks through is made on another thread, seconds on a big model: until it is there the
+        // pointer lights what its pixel shows, and never makes the window wait for it. Then what is near it shows.
+        let picks_ready = scene.picks_ready();
+        if !picks_ready && hover.is_some() {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
+        }
+        // Paint, Remove Paint and Trim act on the face under the pointer: a line has none, so a line or an edge near the pointer
+        // is not picked for them. For Attach it is only where it is of what Attach takes.
+        let lines_pick = picks_ready && !(paint || unpaint || trimming);
+        // Under an edit's patch the scene is the one before it: what the edit made again is not where that has it.
+        let unpatched = o.patched.as_ref().map(|p| look3.clone().hiding(&p.gone));
+        let near_look = unpatched.as_ref().unwrap_or(&look3);
         let pick = |picker: &Option<Picker>, at: Pos2| {
             let (x, y) = px(at);
             // A scope box's edges are too fine and dashed to click on their pixels: near one, it is picked, unless what the
@@ -3050,7 +3187,16 @@ impl BimApp {
             let edge = view3d::box_at(&model, &cam, &look3, (x, y), reach)
                 .filter(|(_, z)| surface(picker, &cam, at).is_none_or(|s| cam.project(s.at).2 <= z + cam.slack(1.5, *z)));
             edge.map(|(id, _)| Hit { id, face: "" })
-                .or_else(|| picker.as_ref().and_then(|p| p.at(&cam, x, y)))
+                .or_else(|| {
+                    // A model line or an edge near the pointer is picked as in a plan, unless what the pixel shows hides it.
+                    let hit = picker.as_ref().and_then(|p| p.at(&cam, x, y));
+                    let under = hit.as_ref().map(|h| (h.id, surface(picker, &cam, at).map_or(f64::INFINITY, |s| cam.project(s.at).2)));
+                    let line = lines_pick.then(|| scene.line_at(&model, &cam, (x, y), reach, near_look, under)).flatten();
+                    match line.map(|c| c.owner).filter(|id| !attaching || attach_target(&model, *id)) {
+                        Some(id) if hit.as_ref().is_none_or(|h| h.id != id) => Some(Hit { id, face: "" }),
+                        _ => hit,
+                    }
+                })
                 // The scene before an edit is drawn while the model's own is made: what the edit removed isn't picked.
                 .filter(|hit| model.elements.contains_key(hit.id))
         };
@@ -3061,12 +3207,14 @@ impl BimApp {
         let points: Vec<_> = shown_points.into_iter().map(|(pt, q)| (pt, on_screen(&cam, rect, ppp, q))).collect();
         let point_at = |at: Pos2| points.iter().filter(move |(_, p)| p.distance(at) <= 10.0).filter_map(|(pt, _)| pt.id(&model));
         let overlay = hover
-            .filter(|_| modify && o.drag.is_none() && sketch_z.is_none() && self.roof_edge_edit.is_none() && !picking)
+            .filter(|_| modify && o.drag.is_none() && o.select.is_none() && sketch_z.is_none() && self.roof_edge_edit.is_none() && !picking)
             .and_then(|at| point_at(at).next().or_else(|| dim_at(at)));
         let hovered = hover
             .filter(|_| {
                 (modify || demolish || paint || unpaint || attaching || joining.is_some() || trimming || digging.is_some())
                     && o.drag.is_none()
+                    // Under a selection box nothing lies under the pointer: the box lights what it takes.
+                    && o.select.is_none()
                     && o.hot_grip.is_none()
                     && o.hot_handle.is_none()
                     && sketch_z.is_none()
@@ -3089,6 +3237,8 @@ impl BimApp {
         let cycling = modify && sketch_z.is_none() && self.roof_edge_edit.is_none() && !picking && !self.passive;
         let pending = o.pending_tab.take().filter(|(at, _)| Some(*at) == hover);
         let reverse = pending.map_or(back || shift, |(_, reverse)| reverse);
+        // Shift+Tab adds the member the cycle stops on to those picked, where a provider takes more than one.
+        let add_member = reverse;
         let mut tabbed = (hooked || back || tab || pending.is_some()) && !self.passive && hover.is_some();
         tabbed = tabbed && !(modify && self.reveal.tab());
         let current_picker = if let (Some(mesh), Some(_)) = (&mesh, &self.card.gpu) {
@@ -3178,7 +3328,7 @@ impl BimApp {
             let list = crate::framing_members::on_ray(&model, id, cam.point_at(px(at), 0.0), cam.point_at(px(at), 1000.0));
             if !list.is_empty() {
                 member_tabbed = true;
-                self.framing_member = crate::framing_members::next_member(self.framing_member.as_ref(), id, &list);
+                self.framing_member = self.pyaddins.pick_member(self.framing_member.as_ref(), id, &list, add_member);
                 finished_parts = self.framing_member.is_none();
                 if self.framing_member.is_some() {
                     self.selection = vec![id];
@@ -3234,7 +3384,9 @@ impl BimApp {
         let candidates = |front| {
             let Some(at) = hover else { return (vec![front], Vec::new()) };
             let pixel = px(at);
-            let overlay = point_at(at).chain(dims3d::pick_all(&marks, pixel, reach)).collect();
+            // The lines and edges near the pointer that it sees, nearest first, before what lies along its ray.
+            let near = picks_ready.then(|| scene.pointer_candidates(&cam, pixel, reach, near_look)).into_iter().flatten().map(|c| c.owner);
+            let overlay = point_at(at).chain(dims3d::pick_all(&marks, pixel, reach)).chain(near).collect();
             let detail = view3d::scan_detail(&model, &cam, &look3, o.nodes_most(mesh.is_some()), false);
             let caps = shown_caps.map(|p| p.caps().as_ref());
             let tints = o.shown.as_ref().map(|s| s.2.as_slice()).unwrap_or_default();
@@ -3317,16 +3469,41 @@ impl BimApp {
                 hover_lit.push(id);
             }
         }
+        // While a selection box is dragged, what it would take, were it let go here, is lit: found as it is on release.
+        let boxing = o
+            .select
+            .zip(latest)
+            .filter(|(from, to)| from != to && sketch_z.is_none() && self.roof_edge_edit.is_none() && self.canvas.holds(ui));
+        // Asked again only when the box, the camera or what is shown is not the last frame's.
+        o.box_found = boxing.map(|(from, to)| {
+            let asked = (from, to, cam, [std::ptr::from_ref(scene) as usize, Arc::as_ptr(&model) as usize]);
+            let found = match o.box_found.take() {
+                Some((before, found)) if before == asked => found,
+                _ => {
+                    let found = scene.in_box(&cam, px(from), px(to), to.x < from.x, &o.look(&model));
+                    crate::groups::picks(&model, &found, scope.as_ref(), pick_mode, true)
+                }
+            };
+            (asked, found)
+        });
+        o.boxed = match &o.box_found {
+            Some((_, found)) => crate::canvas::box_lights(&model, &self.selection, found, box_takes, click_modifiers(ui)),
+            None => Vec::new(),
+        };
+        if boxing.is_some() {
+            hover_lit.clone_from(&o.boxed);
+        }
+        let boxed_set: std::collections::HashSet<Id> = o.boxed.iter().copied().collect();
         let tinted = crate::curtain::tinted_selection(&model, &lit_ids);
         let mut tints: Vec<(Id, Rgb)> = tinted
             .iter()
             .chain(trim_first.iter())
-            .filter(|id| Some(**id) != shaped)
+            .filter(|id| Some(**id) != shaped && !boxed_set.contains(id))
             .map(|id| (*id, rgb(canvas_pal().accent)))
             .chain(
                 hover_lit
                     .iter()
-                    .filter(|id| self.roof_edge_edit.is_none() && !lit_ids.contains(id))
+                    .filter(|id| self.roof_edge_edit.is_none() && (boxing.is_some() || !lit_ids.contains(id)))
                     // Nor the wall of a sweep picked: the sweep is what's lit.
                     .filter(|id| !lit_alone.contains(&Some(**id)))
                     .map(|id| (*id, rgb(canvas_pal().hover))),
@@ -3370,6 +3547,23 @@ impl BimApp {
                 color(c)
             }
         });
+        for at in grips.into_iter().flatten().flatten().filter(|at| at.is_finite()) {
+            p.circle_filled(at, 3.5, pal().accent);
+        }
+        if let Some((id, next, r)) = witness_preview {
+            draw_marks(&dims3d::marks_of(&model, id, &next, &cam, dims3d::SCREEN * f64::from(ppp)), &|_, _| pal().accent);
+            if let Some(edge) = r.edge {
+                let edge = edge.map(|q| on_screen(&cam, rect, ppp, q));
+                if edge.iter().all(|at| at.is_finite()) {
+                    p.line_segment(edge, Stroke::new(2.0, pal().accent));
+                }
+            } else {
+                let at = on_screen(&cam, rect, ppp, r.at);
+                if at.is_finite() {
+                    p.circle_stroke(at, 5.0, Stroke::new(2.0, pal().accent));
+                }
+            }
+        }
         // The Aligned Dimension tool: what a click would pick, and once two are picked, the dimension its line would make.
         let dimming = matches!(self.tool, Tool::Dimension(..)) && sketch_z.is_none() && !picking;
         if !dimming {
@@ -3552,7 +3746,10 @@ impl BimApp {
                 let list = crate::framing_members::on_ray(&model, id, cam.point_at(px(at), 0.0), cam.point_at(px(at), 1000.0));
                 crate::framing_members::next_member(self.framing_member.as_ref(), id, &list)
             });
-        for (member, picked) in [(self.framing_aim.clone(), false), (self.framing_member.clone(), true)] {
+        for (member, picked) in [(self.framing_aim.clone(), false), (self.framing_member.clone(), true)]
+            .into_iter()
+            .chain(self.pyaddins.other_members(&self.framing_member).map(|p| (Some(p), true)))
+        {
             if let Some((id, k)) = member {
                 let edges: Vec<[egui::Pos2; 2]> =
                     crate::framing_members::edges(&model, id, &k).into_iter().map(|[a, b]| [screen(a), screen(b)]).collect();
@@ -3606,6 +3803,31 @@ impl BimApp {
             let at = screen([to.0, to.1, z]);
             if h.vertical() && at.is_finite() {
                 crate::canvas::tag(&p, at + vec2(14.0, -8.0), egui::Align2::LEFT_BOTTOM, model.with_unit(z));
+            }
+            if let Some(stretch) = &stretch
+                && at.is_finite()
+            {
+                let length = model.with_unit(stretch.length(to));
+                let detail = match o.wall_end_lock {
+                    Some(wall_drag::Lock::Reference(r)) => {
+                        let guide = r.guide.map(|q| screen([q.0, q.1, z]));
+                        if guide.iter().all(|q| q.is_finite()) {
+                            p.extend(egui::Shape::dashed_line(&guide, Stroke::new(2.0, pal().accent), 6.0, 4.0));
+                        }
+                        p.circle_stroke(at, 6.0, Stroke::new(2.0, pal().accent));
+                        match r.clearance {
+                            Some(gap) => tf("Wall clearance {}", &[&model.with_unit(gap)]),
+                            None => t("Aligned to wall").to_string(),
+                        }
+                    }
+                    Some(wall_drag::Lock::Length { major, .. }) => {
+                        p.circle_stroke(at, if major { 8.0 } else { 5.0 }, Stroke::new(if major { 3.0 } else { 2.0 }, pal().accent));
+                        String::new()
+                    }
+                    None => String::new(),
+                };
+                let label = if detail.is_empty() { length } else { format!("{length} · {detail}") };
+                crate::canvas::tag(&p, at + vec2(14.0, -8.0), egui::Align2::LEFT_BOTTOM, label);
             }
         }
         if let Some(id) = single.filter(|_| o.placement_drag.is_none()) {
@@ -3664,6 +3886,24 @@ impl BimApp {
                 None => t(kind.name()).to_string(),
             };
             crate::canvas::tag(&p, at + vec2(12.0, 14.0), egui::Align2::LEFT_TOP, name);
+        }
+        // A pipe, a duct, a cable tray or a conduit goes on the active work plane, whatever its angle.
+        let routed = |at: Pos2| {
+            let r = route.as_ref()?.as_ref().ok()?;
+            r.land(
+                &model,
+                &cam,
+                px(at),
+                f64::from(ppp),
+                shift,
+                &|id| look3.shows(id),
+                crate::connectors::marked(&self.routing, &self.tool, at, r.carrier),
+            )
+        };
+        if let Some(Ok(r)) = &route
+            && let Some(l) = hover.filter(|_| sketch_z.is_none() && o.drag.is_none()).and_then(routed)
+        {
+            r.show(&p, &model, l, &screen);
         }
         // Where a click lands on the floor being shaped, in plan: a point or corner within reach of it, else on an edge within
         // reach (the edge, to light up), else its top there.
@@ -3791,6 +4031,8 @@ impl BimApp {
         }
         // A click on a grip picks nothing behind it.
         let click = response.clicked().then(|| response.interact_pointer_pos()).flatten().or(self.canvas.quick_press());
+        // Drawn out of a connector: let go where the run goes.
+        let click = if self.canvas.pull.on() { self.canvas.pull.let_go(&self.tool, ui.ctx()) } else { click };
         let click = click.filter(|_| !placement_captured);
         let click = click.filter(|at| !boxed.is_some_and(|b| modify && crate::section_box::grip_at(b, *at, screen).is_some()));
         let click = click.filter(|at| handle_at(&cam, *at).is_none());
@@ -3862,6 +4104,7 @@ impl BimApp {
             let under = o.picker.as_ref().and_then(|k| k.surface(Some(scene), &cam, px(at)));
             under.and_then(|u| Some((u.id, model.face_role(u.id, u.at, u.normal)?, u.at)))
         });
+        let routed_to = click.filter(|_| route.is_some()).and_then(routed);
         let target = click.filter(|_| drawing && !on_face).and_then(|at| aimed(&o.picker, at));
         let roof_edge_hit =
             click.and_then(|at| self.roof_edge_edit.as_ref().and_then(|edit| edit.hit(at, |q| on_screen(&cam, rect, ppp, q))));
@@ -3913,6 +4156,11 @@ impl BimApp {
                     }
                 }
             },
+            Some(_) if route.is_some() && sketch_z.is_none() => {
+                if let Some(route) = route {
+                    self.place_routed_in_space(route, routed_to);
+                }
+            }
             Some(_) if drawing => match target {
                 Some((q, plane, _)) => self.draw3d(q, plane),
                 None => self.status = Status { text: self.needs_face(), error: true, folders: Vec::new() },
@@ -4025,6 +4273,8 @@ impl BimApp {
         self.paint_gutter(&p, &screen);
         self.paint_downspout(&p, &screen);
         self.paint_sweep_edit(ui, &p, &screen, hover);
+        let marks = self.connector_marks(ui, &model, hovered, None, &|q| Some(screen(q)).filter(|at| at.is_finite()));
+        crate::connectors::paint(&p, &marks, hover);
         // The edit tool's point, the shadow of what it would move and the line to it; on a plane facing the camera, a word saying so.
         if editing {
             self.paint_edit(&p, edit_point, &screen);
@@ -4259,6 +4509,10 @@ impl BimApp {
 
     /// The navigation bar, at the view's top right: Home (Revit's default orientation), fit, zoom.
     fn nav_bar3d(&mut self, ui: &mut Ui, p: &egui::Painter, rect: Rect) {
+        // The Archicad workspace puts navigation on the view control bar, where one exists.
+        if crate::style::archicad() && self.graphic_view().is_some() {
+            return;
+        }
         let bar = Rect::from_min_size(self.nav_corner(rect), vec2(32.0, 104.0));
         p.rect(bar, 6.0, pal().surface, Stroke::new(1.0, pal().border), StrokeKind::Inside);
         ui.scope_builder(UiBuilder::new().max_rect(bar.shrink(3.0)).layout(Layout::top_down(Align::Center)), |ui| {

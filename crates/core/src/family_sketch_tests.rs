@@ -84,9 +84,10 @@ fn built(m: &Model) -> BTreeMap<String, Value> {
         }
     }
     let ifc = crate::ifc::export(m);
-    let geometry: Vec<&str> = ifc
+    let geometry: Vec<String> = ifc
         .lines()
         .filter(|l| l.contains("IFCCARTESIANPOINTLIST3D") || l.contains("FACESET") || l.contains("IFCINDEXEDPOLYGONALFACE"))
+        .map(unnumbered)
         .collect();
     out.insert("ifc".into(), json!(geometry));
     out
@@ -116,8 +117,28 @@ fn alike(a: &Value, b: &Value, at: &str) -> Result<(), String> {
     }
 }
 
+/// An IFC line with its entity numbers (`#46`) taken out: they move whenever the writer adds an entity before it (a material's
+/// properties), and what this checks is the geometry.
+fn unnumbered(l: &str) -> String {
+    let mut out = String::with_capacity(l.len());
+    let mut it = l.chars().peekable();
+    while let Some(c) = it.next() {
+        out.push(c);
+        if c == '#' {
+            while it.next_if(char::is_ascii_digit).is_some() {}
+        }
+    }
+    out
+}
+
 fn golden() -> Value {
-    serde_json::from_str(include_str!("../testdata/family_profiles.golden.json")).unwrap()
+    let mut g: Value = serde_json::from_str(include_str!("../testdata/family_profiles.golden.json")).unwrap();
+    if let Some(Value::Array(lines)) = g.get_mut("ifc") {
+        for l in lines {
+            *l = json!(unnumbered(l.as_str().unwrap_or_default()));
+        }
+    }
+    g
 }
 
 /// The legacy project as a file of 17 holds it: its forms as profiles, circles and axes.
@@ -125,6 +146,10 @@ fn file_of_17() -> String {
     let s = legacy_project();
     let mut file: Value = serde_json::from_str(&s.model.to_json().unwrap()).unwrap();
     file["format"] = json!(17);
+    // A file of 17 had none of the built-in fittings, which are swept.
+    if let Some(families) = file["families"].as_object_mut() {
+        families.retain(|_, f| f.get("routing").is_none());
+    }
     file["families"]["Legacy"]["forms"] = legacy_forms();
     file["families"]["Turned"]["forms"] = turned_forms();
     file.to_string()
@@ -157,9 +182,10 @@ fn a_file_of_17_reads_as_sketches_and_builds_the_same_triangles_and_ifc() {
 fn a_sketch_saved_and_read_again_is_the_same_each_line_keeping_its_id_and_guid() {
     let (m, _) = Model::read(&file_of_17()).unwrap();
     let text = m.to_json().unwrap();
-    // These families' forms, that is: a mullion type has a profile of its own, and the starter gutters are profile families.
-    let all = serde_json::from_str::<Value>(&text).unwrap()["families"].clone();
-    let families = format!("{}{}", all["Legacy"], all["Turned"]);
+    // The families' forms, that is: a mullion type has a profile of its own, and so has a profile family (the fascias' board, the starter gutters).
+    let mut families = serde_json::from_str::<Value>(&text).unwrap()["families"].take();
+    families.as_object_mut().unwrap().retain(|_, f| f["category"] != "profile");
+    let families = families.to_string();
     assert!(!families.contains("\"profile\"") && !families.contains("\"circle\"") && families.contains("\"sketch\""));
     let (again, left_out) = Model::read(&text).unwrap();
     assert!(left_out.is_empty());

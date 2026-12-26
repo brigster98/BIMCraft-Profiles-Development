@@ -33,6 +33,15 @@ pub(super) fn open(script: &str, name: &str) -> (Harness<'static, BimApp>, Pictu
     (h, pictures)
 }
 
+/// The family's view as wide as beside BIMCraft's Tools palette, which a family's tab doesn't draw: for a test whose places or
+/// frame depend on it.
+pub(super) fn narrow(h: &mut Harness<BimApp>) {
+    h.set_size(vec2(1360.0, 1200.0));
+    for _ in 0..4 {
+        h.run();
+    }
+}
+
 fn boxed() -> (Harness<'static, BimApp>, Pictures) {
     open(BOX_FAMILY, "Box")
 }
@@ -104,10 +113,12 @@ pub(super) fn click_family(h: &mut Harness<BimApp>, p: [f64; 3]) {
 
 /// Form `n` (from 1) selected from the Project Browser's Forms list.
 pub(super) fn select_form(h: &mut Harness<BimApp>, n: usize) {
+    // The button: a status label can carry the same name.
     let label = format!("{n}. Extrusion");
-    h.get_by_label(&label).scroll_to_me();
+    h.get_by_role_and_label(Role::Button, &label).scroll_to_me();
     h.run();
-    press(h, &label);
+    h.get_by_role_and_label(Role::Button, &label).click();
+    h.run();
 }
 
 fn plane<'a>(h: &'a Harness<'_, BimApp>, name: &str) -> &'a bimcraft_core::family::RefPlane {

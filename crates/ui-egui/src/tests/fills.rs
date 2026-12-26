@@ -47,7 +47,7 @@ fn a_masking_region_starts_in_masking_with_its_lines_unseen_and_fr_starts_a_fill
     // Wide: at 1280 the Annotate tab's last panels hand their tools over to their lists.
     let mut h = wide(BOX);
     press(&mut h, "Annotate");
-    press(&mut h, "Masking Region");
+    press_in_panel(&mut h, "Region", "Masking Region");
     assert!(h.query_by_label("Modify | Create Masking Region Boundary").is_some());
     rectangle(&mut h, P2(-500.0, 2000.0), P2(1500.0, 4000.0));
     press(&mut h, "Finish Edit Mode");
@@ -417,7 +417,7 @@ fn new_region_types_reject_duplicate_names_without_overwriting_existing_types() 
 
 #[test]
 fn edit_type_keeps_annotation_boundary_styles_and_pattern_placement_and_imports_pat_patterns() {
-    let mut h = app(BOX);
+    let mut h = app_tall(BOX);
     shortcut(&mut h, "FR");
     choose(&mut h, "Line Style", "Wide Lines");
     rectangle(&mut h, P2(1000.0, 1000.0), P2(4000.0, 3000.0));

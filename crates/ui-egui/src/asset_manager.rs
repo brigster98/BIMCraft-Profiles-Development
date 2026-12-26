@@ -667,7 +667,7 @@ impl BimApp {
         let mut asked = Asked::default();
         let kept = self.library_files.clone();
         // Of one size whatever it lists or shows of the entry picked, so nothing it shows moves it on the screen.
-        let r = Modal::new(UiId::unique("asset-manager"), t("Asset Manager")).width(WIDTH).min_height(LIST + 150.0).show(ctx, |ui| {
+        let r = Modal::new(UiId::unique("asset-manager"), t("Asset Manager")).icon(crate::icons::Icon::Component).width(WIDTH).min_height(LIST + 150.0).show(ctx, |ui| {
             crate::popup::body(ui, |ui| {
                 rows::columns(ui, &mut d, &kept, &mut asked);
                 if let Some(held) = d.held.as_ref().filter(|h| h.left_out > 0) {

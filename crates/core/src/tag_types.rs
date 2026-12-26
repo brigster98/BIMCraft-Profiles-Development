@@ -192,7 +192,7 @@ impl TagLeader {
 }
 
 /// The drawing's own lettering in a tag: how tall it is and from line to line, pixels of a sheet's drawing.
-pub(crate) const SIZE: f64 = 10.0;
+pub(crate) const SIZE: f64 = crate::render::LABEL as f64;
 pub(crate) const PITCH: f64 = 14.0;
 
 /// The farthest a type keeps its tags from what they name, mm on paper.
@@ -1600,7 +1600,10 @@ pub(crate) fn untagged_in(m: &Model, plan: impl crate::ids::Key, level: Guid, ce
         .elements
         .values()
         .filter_map(|e| match e {
-            Element::Tag(t) if m.annotation_in(e, plan, ceiling) && !m.tags_note(t) => Some(t),
+            // A framing tag names a member, or a field of them: not its host.
+            Element::Tag(t) if m.annotation_in(e, plan, ceiling) && t.member.is_none() && t.span.is_none() && !m.tags_note(t) => {
+                Some(t)
+            }
             _ => None,
         })
         .flat_map(|t| m.tag_names(t))

@@ -244,7 +244,7 @@ fn a_free_end_returns_into_the_wall_mitred_on_itself_and_stays_within_its_end() 
     let w = run(&mut s, "wall", json!({"points": [[0, 0], [5000, 0]], "height": 3000}))["ids"][0].as_u64().unwrap() as Id;
     // What the tool shows before the click is what the click makes.
     let listed: Vec<String> = crate::family::profile::choices(&s.model).iter().map(|c| c.label()).collect();
-    assert!(["Band : Large", "Band : Small"].iter().all(|l| listed.iter().any(|x| x == l)), "{listed:?}");
+    assert!(listed.contains(&"Band : Large".to_string()) && listed.contains(&"Band : Small".to_string()), "{listed:?}");
     let ghost = crate::walls::sweeps::WallSweep {
         id: 0,
         guid: Default::default(),

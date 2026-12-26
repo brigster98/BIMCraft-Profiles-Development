@@ -14,8 +14,8 @@ use std::sync::Arc;
 
 use super::tris::Tris;
 use super::{
-    Faces, P3, Scene, ShapeKey, Span, Tri, bounds, corner_normals, layered, local_surfaces, painted, pattern_frames, plane_number,
-    rules_of, skins_for, solids_in, whole_model,
+    Faces, P3, Scene, ShapeKey, Span, Tri, bounds, corner_normals, layered_omitting, local_surfaces, painted, pattern_frames, plane_number,
+    rules_of, skins_for, whole_model,
 };
 use crate::component_geometry::ComponentInstance;
 use crate::ids::Changed;
@@ -57,7 +57,13 @@ impl Scene {
         let view = view.or(after.default_3d());
         let own = view.and_then(|id| crate::graphics::graphics_of(after, id)).cloned().unwrap_or_default();
         let omitted = crate::graphics::omitted_by_phase(after, &own);
-        if self.geometry_view != view || omitted != self.omitted_by_phase {
+        let shafts_not_cutting = crate::graphics::shafts_not_cutting(after, &own);
+        // A phase change also re-reads every floor's composition, which no element edit names: the whole scene.
+        let own_before = view.and_then(|id| crate::graphics::graphics_of(before, id)).cloned().unwrap_or_default();
+        let phase_changed = crate::graphics::phase_of(before, &own_before) != crate::graphics::phase_of(after, &own)
+            && [before, after].iter().any(|m| m.elements.values().any(|e| matches!(e, Element::Floor(f) if !f.compositions.is_empty())));
+        if self.geometry_view != view || omitted != self.omitted_by_phase || shafts_not_cutting != self.shafts_not_cutting || phase_changed
+        {
             return Scene::new_for_view_cancellable(after, view, cancelled);
         }
         match self.made_again(before, after, cancelled) {
@@ -139,6 +145,7 @@ impl Scene {
         Some(Scene {
             geometry_view: self.geometry_view,
             omitted_by_phase: self.omitted_by_phase.clone(),
+            shafts_not_cutting: self.shafts_not_cutting.clone(),
             tris: out.tris,
             planes: out.planes,
             smooth: out.smooth,
@@ -170,18 +177,30 @@ impl Scene {
         for st in &self.strokes {
             kept.entry(st.owner).or_default().push(st.clone());
         }
-        if kept.is_empty() && after.families.values().all(|f| f.model_lines.is_empty()) {
+        if kept.is_empty()
+            && after.families.values().all(|f| f.model_lines.is_empty())
+            && !crate::routing::shape::any_lines(after)
+            && !after.elements.values().any(|e| matches!(e, Element::Shaft(_)))
+        {
             return Vec::new();
         }
+        let refresh_shafts =
+            made.keys().any(|id| matches!(after.elements.get(*id), Some(Element::Floor(_) | Element::Ceiling(_) | Element::Roof(_))));
         let mut out = Vec::new();
         for (id, e) in after.elements.iter() {
-            if made.contains_key(id) {
+            if made.contains_key(id) || (refresh_shafts && matches!(e, Element::Shaft(_))) {
                 super::strokes_of_element(after, *id, e, &mut out);
             } else if let Some(own) = kept.remove(id) {
                 out.extend(own);
             }
         }
         out
+    }
+
+    /// The box round element `id`'s triangles.
+    #[cfg(test)]
+    pub(crate) fn span_box(&self, id: Id) -> Option<[P3; 2]> {
+        self.span(id).map(|s| s.bounds)
     }
 
     /// Where element `id`'s triangles are.
@@ -227,6 +246,10 @@ pub(crate) fn made_again<K: Kept>(kept: &K, before: &Model, after: &Model, cance
     let mut made: HashMap<Id, K::Of> = HashMap::new();
     // What is to be made next: what the edit touched, then what touches what came out otherwise.
     let mut pending: BTreeSet<Id> = changed.iter().copied().chain(of_fascias).collect();
+    #[cfg(model_provider)]
+    provider_invalidations(before, after, &changed, &mut pending);
+    // A pipe that follows ground the edit touched moved with it, though nothing of its own changed.
+    pending.extend(crate::irrigation::follow::followers(after, &changed));
     // What came out otherwise in the round before, whose pointers either way are made in this one.
     let mut moved: Vec<Id> = Vec::new();
     for _ in 0..ROUNDS {
@@ -389,11 +412,13 @@ impl Kept for Scene {
         self.spans.iter().filter(|s| reach.touches(&s.bounds)).map(|s| s.id).collect()
     }
     fn make(&self, m: &Model, elements: &[(Id, &Element)], index: &crate::walls::Index) -> HashMap<Id, Vec<Tri>> {
+        let own = self.geometry_view.and_then(|id| crate::graphics::graphics_of(m, id)).cloned().unwrap_or_default();
+        let phase = crate::graphics::phase_of(m, &own);
         if self.omitted_by_phase.is_empty() {
-            element_tris(m, elements, index)
+            element_tris(m, elements, index, &self.shafts_not_cutting, phase)
         } else {
             let index = crate::walls::Index::new_omitting(m, Some(&self.omitted_by_phase));
-            element_tris(m, elements, &index)
+            element_tris(m, elements, &index, &self.shafts_not_cutting, phase)
         }
     }
     fn differs(&self, id: Id, made: Option<&Vec<Tri>>) -> bool {
@@ -523,10 +548,19 @@ fn shaft_reach(m: &Model, id: Id) -> Option<[P3; 2]> {
 }
 
 /// The triangles of `elements`, each element's as the whole scene makes them: painted, its curves numbered its own.
-fn element_tris(m: &Model, elements: &[(Id, &Element)], index: &crate::walls::Index) -> HashMap<Id, Vec<Tri>> {
+fn element_tris(
+    m: &Model,
+    elements: &[(Id, &Element)],
+    index: &crate::walls::Index,
+    shafts_not_cutting: &BTreeSet<Id>,
+    phase: Option<&str>,
+) -> HashMap<Id, Vec<Tri>> {
     let made = |chunk: &[(Id, &Element)]| {
         let mut tris = Vec::new();
-        for solid in solids_in(m, chunk, Some(index)).into_iter().flat_map(|s| layered(m, s)) {
+        for solid in super::solids_in_omitting(m, chunk, Some(index), Some(shafts_not_cutting), phase)
+            .into_iter()
+            .flat_map(|s| layered_omitting(m, s, Some(shafts_not_cutting), phase))
+        {
             solid.tris(&mut tris);
         }
         tris
@@ -575,7 +609,7 @@ fn copies_of(
         let mut out = Vec::with_capacity(plants.len());
         let mut first = 0;
         for c in &plants {
-            let key = ShapeKey::Family(crate::component_geometry::SharedComponents::key(m, c));
+            let key = ShapeKey::Family(crate::component_geometry::SharedComponents::key(m, c), None);
             let shape = match keys.get(&key) {
                 Some(n) => *n,
                 None => {
@@ -589,7 +623,44 @@ fn copies_of(
         }
         return out;
     }
+    if crate::routing::preference::routed(e).is_some() {
+        return tubes_of(m, id, e, keys, shapes);
+    }
     copy_of(m, id, e, keys, shapes).map(|copy| (0, copy)).into_iter().collect()
+}
+
+/// The two copies a round routed run is, one after the other as its solids are: its hollow tube, seen at Fine, and its solid
+/// one, seen at the other levels. A conduit bent in the run is more than one tube, and a mitred end is its own: their own
+/// triangles, as [`copies_in`] finds.
+fn tubes_of(
+    m: &Model,
+    id: Id,
+    e: &Element,
+    keys: &mut HashMap<ShapeKey, usize>,
+    shapes: &mut Vec<Vec<[P3; 3]>>,
+) -> Vec<(usize, ComponentInstance)> {
+    let (Some(t), Some(g)) = (m.run_type(e), m.run_geom(e)) else { return Vec::new() };
+    if !g.round
+        || e.run().is_some_and(|r| r.follow.is_some())
+        || (matches!(e, Element::Conduit(_)) && crate::routing::carriers::bends(m, id).iter().any(Option::is_some))
+    {
+        return Vec::new();
+    }
+    let colour = m.system_colour(e).or_else(|| m.materials.get(&t.material).map(|x| x.color)).unwrap_or_default();
+    let k = crate::routing::shape::bore(m, e, g.width);
+    let place = crate::routing::fitting::drawn(m, id, &g).0;
+    let mut out = Vec::with_capacity(2);
+    let mut first = 0;
+    for bore in [(k * 1000.0).round() as u32, 0] {
+        let shape = *keys.entry(ShapeKey::Tube(t.material.clone(), bore, colour)).or_insert_with(|| {
+            shapes.push(if bore == 0 { crate::runs::unit_tube().0 } else { crate::routing::shape::unit_hollow(k).0 });
+            shapes.len() - 1
+        });
+        out.push((first, place.tube_place(id, shape)));
+        first += shapes.get(shape).map_or(0, Vec::len);
+    }
+    out.retain(|(_, c)| c.solid());
+    out
 }
 
 /// The one copy a component or a round run is.
@@ -604,7 +675,11 @@ fn copy_of(
         // A placed cut depends on the cutter as well as the component. Keep the actual triangles on an edit.
         Element::Component(c) if !c.void_cuts.is_empty() => None,
         Element::Component(c) => {
-            let key = ShapeKey::Family(crate::component_geometry::SharedComponents::key(m, c));
+            // Its forms at each detail level (a tray's fitting's) are more than one shape, seen one at a time.
+            if m.families.get(&c.family).and_then(|f| f.routing.as_ref()).is_some_and(|r| r.carrier == crate::routing::Carrier::CableTray) {
+                return None;
+            }
+            let key = ShapeKey::Family(crate::component_geometry::SharedComponents::key(m, c), m.system_colour(e));
             let shape = match keys.get(&key) {
                 Some(n) => *n,
                 None => {
@@ -620,7 +695,7 @@ fn copy_of(
             if !g.round || t.profile.is_some() {
                 return None;
             }
-            let key = ShapeKey::Tube(t.material.clone());
+            let key = ShapeKey::Tube(t.material.clone(), 0, m.materials.get(&t.material).map(|x| x.color).unwrap_or_default());
             let shape = match keys.get(&key) {
                 Some(n) => *n,
                 None => {
@@ -1150,3 +1225,6 @@ fn update_speed() {
         scene = up;
     }
 }
+
+#[cfg(model_provider)]
+include!(concat!(env!("BIMCRAFT_PROVIDER_ROOT"), "/dependencies.rs"));

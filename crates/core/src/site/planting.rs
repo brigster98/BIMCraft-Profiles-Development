@@ -212,6 +212,8 @@ pub fn plants(m: &Model, a: &PlantingArea) -> Vec<Component> {
                 top_level: None,
                 top_offset: 0.0,
                 face_paint: Vec::new(),
+                fitting: None,
+                in_box: None,
             })
         })
         .collect()

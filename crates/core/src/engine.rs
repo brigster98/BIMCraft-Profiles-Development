@@ -38,6 +38,7 @@ impl ExternalCommand {
     }
 }
 
+#[derive(Clone, Copy)]
 pub struct Command {
     /// Lower-case id, after Revit's tool name.
     pub id: &'static str,
@@ -57,6 +58,14 @@ pub struct Command {
     /// touches the disk with some parameters says [`Files::Conditional`] here and decides in
     /// [`touches_files`].
     pub files: Files,
+    /// Words the command is searched by; English here, other languages in `translations/<lang>.json`.
+    pub keywords: &'static [&'static str],
+    /// Task phrases, with spaces, that users and agents write when they look for the command.
+    pub phrases: &'static [&'static str],
+    /// Commands that do the same thing or are needed together with this one.
+    pub see_also: &'static [&'static str],
+    /// The version the command first appeared in.
+    pub since: &'static str,
 }
 
 /// What a command does with the disk. A plugin call may only reach the disk when its plugin is given the
@@ -89,16 +98,28 @@ impl Files {
 impl Command {
     /// The same command, reached from a menu: `edit("family", …).menu("Manage > Family Editor")`.
     pub const fn menu(self, menu: &'static str) -> Command {
-        Command {
-            id: self.id,
-            label: self.label,
-            aliases: self.aliases,
-            params: self.params,
-            run: self.run,
-            undoable: self.undoable,
-            menu: Some(menu),
-            files: self.files,
-        }
+        Command { menu: Some(menu), ..self }
+    }
+
+    pub const fn keywords(self, keywords: &'static [&'static str]) -> Command {
+        Command { keywords, ..self }
+    }
+
+    pub const fn phrases(self, phrases: &'static [&'static str]) -> Command {
+        Command { phrases, ..self }
+    }
+
+    pub const fn see_also(self, see_also: &'static [&'static str]) -> Command {
+        Command { see_also, ..self }
+    }
+
+    pub const fn since(self, since: &'static str) -> Command {
+        Command { since, ..self }
+    }
+
+    /// Its Revit-style shortcut, if it has one.
+    pub fn shortcut(&self) -> Option<&'static str> {
+        self.aliases.first().copied()
     }
 }
 
@@ -300,7 +321,14 @@ impl Default for Session {
 }
 
 pub fn commands() -> &'static [Command] {
-    crate::commands::ALL
+    #[cfg(model_provider)]
+    {
+        crate::commands::with_provider()
+    }
+    #[cfg(not(model_provider))]
+    {
+        crate::commands::ALL
+    }
 }
 
 /// A command by id or alias, in any case.
@@ -313,7 +341,18 @@ pub fn catalog() -> Value {
     commands()
         .iter()
         .map(|c| {
-            let mut entry = json!({"id": c.id, "label": c.label, "aliases": c.aliases, "params": c.params, "menu": c.menu});
+            let keywords = crate::catalog::keywords_of(c);
+            let mut entry = json!({
+                "id": c.id,
+                "label": c.label,
+                "aliases": c.aliases,
+                "params": c.params,
+                "menu": c.menu,
+                "keywords": keywords,
+                "phrases": c.phrases,
+                "see_also": c.see_also,
+                "since": c.since,
+            });
             if let Some(files) = c.files.as_str() {
                 entry["files"] = json!(files);
             }
@@ -746,9 +785,21 @@ impl Session {
     pub fn catalog(&self) -> Value {
         let mut all = catalog();
         if let (Some(list), false) = (all.as_array_mut(), self.external.is_empty()) {
-            list.extend(self.external.iter().map(
-                |c| json!({"id": c.id, "label": c.label, "aliases": c.aliases, "params": c.params, "menu": c.menu, "plugin": c.plugin}),
-            ));
+            list.extend(self.external.iter().map(|c| {
+                let keywords: Vec<&str> = c.id.split('_').filter(|w| !w.is_empty()).collect();
+                json!({
+                    "id": c.id,
+                    "label": c.label,
+                    "aliases": c.aliases,
+                    "params": c.params,
+                    "menu": c.menu,
+                    "plugin": c.plugin,
+                    "keywords": keywords,
+                    "phrases": [],
+                    "see_also": [],
+                    "since": "1.0",
+                })
+            }));
         }
         all
     }
@@ -948,9 +999,18 @@ impl Session {
                 } else {
                     self.model_mut().resolve();
                 }
+                // A family loaded or reloaded brings its subcategories: one the project hasn't got is added with the family's
+                // style, one it has keeps the project's.
+                if self.model.subcategories_unmerged() {
+                    self.model_mut().merge_subcategories();
+                }
                 // A view deleted leaves the print sets it was in.
                 if self.model.print_sets_dangle() {
                     self.model_mut().prune_print_sets();
+                }
+                // A view deleted leaves the browser's folders.
+                if self.model.browser_dangles() {
+                    self.model_mut().prune_browser();
                 }
                 // A print set deleted leaves the publishing sets it was in.
                 if self.model.publish_sets_dangle() {
@@ -1082,6 +1142,13 @@ impl Session {
                     crate::rooms::follow(self, &before)?;
                     // A hardscape on a toposolid lies on it again where the command reshaped the ground.
                     crate::site::hardscape::follow(self, &before)?;
+                    // The curbs along a host's edges go with them.
+                    let change = match cmd.id {
+                        _ if redrawn => crate::site::curb::Change::Redrawn,
+                        "mirror" => crate::site::curb::Change::Mirrored,
+                        _ => crate::site::curb::Change::Other,
+                    };
+                    crate::site::curb::follow(self, &before, change)?;
                     // Tests hold that to what following every level makes.
                     #[cfg(test)]
                     {
@@ -1095,6 +1162,10 @@ impl Session {
                     }
                     // An array's items held to it: gone ones leave places, moved ones move or respace it.
                     crate::array::keep(self, &before)?;
+                    // A valve box has the valves it asks for, each in its place, whatever moved, resized or recounted it.
+                    if !REPLACES.contains(&cmd.id) {
+                        crate::irrigation::boxes::keep(self, &before)?;
+                    }
                     // A pattern locked to a line goes where that is now, after all that may move it.
                     crate::fills::side::keep(self, &before);
                     crate::fills::slope::keep(self, &before, redrawn)?;
@@ -1104,8 +1175,26 @@ impl Session {
                     if crate::groups::keep(self, &before, first_new)? && !self.model.library_in_step() {
                         self.model_mut().sync_library();
                     }
-                    // Area lines go where the walls they were taken from went.
-                    v = crate::commands::follow_area_lines(self, &before, v);
+                    // Fittings at the joints the command touched (`routing::solve`): placed, changed or taken away, and the
+                    // runs a branch ends on split at its tee.
+                    let fitted = crate::routing::solve::keep(self, &before)?;
+                    if (!fitted.is_empty() || !fitted.warnings.is_empty())
+                        && let Some(o) = v.as_object_mut()
+                        && !o.contains_key("fittings")
+                    {
+                        o.insert("fittings".into(), fitted.json());
+                    }
+                    // Tests hold that to what solving every joint makes: nothing more to do.
+                    #[cfg(test)]
+                    if crate::routing::solve::active(&self.model) && crate::routing::solve::any_routed(&self.model) {
+                        let mut whole = (*self.model).clone();
+                        let more = crate::routing::solve::solve_all(&mut whole);
+                        assert!(
+                            more.is_empty(),
+                            "the fittings solved where `{}` reached aren't as solving every joint makes them: {more:?}",
+                            cmd.id
+                        );
+                    }
                     // A sheet's title block is its sheet type's: placed, changed or taken off as the command changed either.
                     let unkept = crate::sheet::title_blocks_unkept(&self.model, &before);
                     if !unkept.is_empty() {
@@ -1114,6 +1203,8 @@ impl Session {
                             self.model_mut().sync_library();
                         }
                     }
+                    // Area lines go where the walls they were taken from went.
+                    v = crate::commands::follow_area_lines(self, &before, v);
                 }
                 // A stair type's nosing and cove drawn by profiles stand out as far as those do now.
                 if cmd.undoable
@@ -1230,7 +1321,7 @@ impl Session {
                     .and_then(|()| crate::cowork::leased(self, &before))
                     .map(|()| {
                         crate::paint::say_dropped(
-                            warn(crate::curtain::warned(crate::curtain::warn_of_lost(v, &lost), retyped), &layer_notes),
+                            crate::curtain::warned(warn(crate::curtain::warn_of_lost(v, &lost), &layer_notes), retyped),
                             dropped,
                         )
                     })
@@ -1296,6 +1387,10 @@ impl Session {
                 self.model_mut().resolve();
                 if self.model.print_sets_dangle() {
                     self.model_mut().prune_print_sets();
+                }
+                // A view deleted leaves the browser's folders.
+                if self.model.browser_dangles() {
+                    self.model_mut().prune_browser();
                 }
                 // A print set deleted leaves the publishing sets it was in.
                 if self.model.publish_sets_dangle() {

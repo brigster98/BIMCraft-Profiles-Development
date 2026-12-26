@@ -40,6 +40,9 @@ impl BimApp {
         hovered: Option<Id>,
         drawn: (&render::Drawing, Place),
     ) -> bool {
+        if self.route_in_section(ui, p, rect, view, id, local, clicked.is_some(), hovered) {
+            return true;
+        }
         // Move with a curtain grid picked moves that grid, on the wall's face (`curtain_face_tool`).
         if !matches!(
             self.tool,
@@ -83,6 +86,13 @@ impl BimApp {
             cursor = Some(P2(q.0, base.1));
         }
         self.canvas.cursor = cursor;
+        if let (Tool::Move(Some(base)), Some(q), Some(axis)) = (&self.tool, cursor, self.member_move_axis())
+            && let Some(plane) = drawing_plane::DrawingPlane::of(m, id)
+            && (axis.0 * plane.right[0] + axis.1 * plane.right[1]).abs() > 0.999
+        {
+            cursor = Some(P2(q.0, base.1));
+            self.canvas.cursor = cursor;
+        }
         // The plan's cached snap/guide belongs to a different coordinate system.
         self.canvas.found.set(None);
         self.tab_cycle = false;
@@ -468,9 +478,19 @@ impl BimApp {
 
     pub(crate) fn vertical_point(&mut self, view: Id, at: P2) {
         match self.tool.clone() {
+            // As far as typed, toward the cursor.
+            Tool::Run(..) => self.place_routed_in_section(view, at, None),
             Tool::Move(None) => self.tool = Tool::Move(Some(at)),
             Tool::Move(Some(base)) if base.dist(at) > 1e-6 => {
                 let by = at - base;
+                #[cfg(model_provider)]
+                if self.framing_member.is_some() {
+                    if let Some(plane) = drawing_plane::DrawingPlane::of(&self.session.model, view) {
+                        let d = plane.vector(by);
+                        self.move_framing_member(P2(d[0], d[1]));
+                    }
+                    return;
+                }
                 if self.shift_pattern(by) {
                     return;
                 }

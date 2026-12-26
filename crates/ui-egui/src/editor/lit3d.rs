@@ -14,6 +14,7 @@ use bimcraft_core::ids::Guid;
 use bimcraft_core::model::{Element, Id, View3D};
 use bimcraft_core::render::Rgb;
 use bimcraft_core::view3d::{Camera, PlaneMark};
+use std::collections::BTreeSet;
 
 /// What {3D} draws highlighted: a part of the family (`Part`), a reference plane or a reference line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -36,10 +37,16 @@ pub(crate) struct FamilyScene {
     pub(crate) part: BTreeMap<Id, Part>,
     /// The parts drawn where no item of their array stands, placed as one element: never tinted, so it stays a ghost.
     pub(crate) ghost: Option<Id>,
+    pub(super) visible_parts: BTreeSet<Part>,
     pub(crate) key: u64,
 }
 
 impl FamilyScene {
+    /// What the scene was made from: it changes when the family, the type shown or its values do.
+    pub(crate) fn key(&self) -> u64 {
+        self.key
+    }
+
     /// The tints of what is `lit`: each part's elements in its colour.
     pub(crate) fn tints(&self, lit: &[(Lit, Rgb)]) -> Vec<(Id, Rgb)> {
         let mut out = Vec::new();
@@ -257,7 +264,7 @@ impl FamilyEditor {
         }
         super::view_graphics::lay_over(&mut graphics, &own);
         graphics.elements.extend(parted);
-        m.insert(Element::View3D(View3D {
+        let view = m.insert(Element::View3D(View3D {
             name: "{3D}".into(),
             azimuth: AZIMUTH,
             elevation: ELEVATION,
@@ -276,7 +283,9 @@ impl FamilyEditor {
             background: Default::default(),
             scope_box: None,
         }));
-        Ok(FamilyScene { model: Arc::clone(&s.model), part, ghost, key })
+        let look = bimcraft_core::graphics::Look::of(m, view);
+        let visible_parts = part.iter().filter_map(|(id, p)| look.shows(*id).then_some(*p)).collect();
+        Ok(FamilyScene { model: Arc::clone(&s.model), part, ghost, visible_parts, key })
     }
 
     /// What {3D} lays over its picture through `cam`: Work Plane > Show's plane, and the reference plane or line selected.

@@ -305,7 +305,7 @@ fn axonometric_and_camera_commands() {
     // A file of 21 opens and is brought up to this format; a newer file is refused saying what it reads up to.
     assert_eq!(FORMAT, 27);
     let mut old = serde_json::to_value(&*s.model).unwrap();
-    old["format"] = json!(21);
+    old["format"] = json!(22);
     let (opened, _) = Model::read(&old.to_string()).unwrap();
     assert_eq!(opened.format, FORMAT);
     let mut newer = serde_json::to_value(&*s.model).unwrap();

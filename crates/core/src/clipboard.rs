@@ -159,6 +159,7 @@ fn sort(e: &Element) -> Result<Sort, &'static str> {
         Element::Text(_)
         | Element::Annotation(_)
         | Element::Table(_)
+        | Element::GraphicLegend(_)
         | Element::Spot(_)
         | Element::NorthArrow(_)
         | Element::DetailLine(_)
@@ -222,6 +223,7 @@ fn into_view(e: &mut Element, view: Guid, frame: &Frame) {
         Element::Text(Note { view: v, .. })
         | Element::Annotation(crate::model::Annotation { view: v, .. })
         | Element::Table(crate::table::Table { view: v, .. })
+        | Element::GraphicLegend(crate::table::GraphicLegend { view: v, .. })
         | Element::NorthArrow(crate::model::NorthArrow { view: v, .. })
         | Element::Spot(Spot { view: v, .. })
         | Element::DetailLine(DetailLine { view: v, .. })
@@ -237,7 +239,8 @@ fn into_view(e: &mut Element, view: Guid, frame: &Frame) {
 fn taken(m: &Model, ids: &[Id]) -> Result<(BTreeSet<Id>, Vec<String>), String> {
     let mut take = BTreeSet::new();
     let mut left_out = Vec::new();
-    for &id in ids {
+    // A valve box brings the valves standing in it.
+    for id in crate::irrigation::boxes::with_valves(m, ids) {
         let e = m.elements.get(id).ok_or_else(|| format!("no element {id}"))?;
         // A tag on a shared nested instance names an element no file holds: it stays.
         if let Element::Tag(t) = e
@@ -798,6 +801,12 @@ fn paste_one(to: &mut Model, clip: &Clip, t: &Target, models: bool) -> Result<Pa
                     *at = at.filter(|g| copied(g) || here(g));
                 }
             }
+            Element::Downspout(d) => {
+                if !copied(&d.roof) && !here(&d.roof) && to.elements.id(d.roof).is_none() {
+                    need = Some("it goes with the gutter it drains; copy its roof too");
+                }
+                d.wall = d.wall.filter(|g| copied(g) || to.elements.contains_key(*g));
+            }
             // A roof or a floor pasted without the walls it was picked on lets them go: its edges stay where they are, drawn.
             Element::Roof(r) => {
                 r.join = r.join.filter(|g| copied(g) || here(g));
@@ -809,12 +818,6 @@ fn paste_one(to: &mut Model, clip: &Clip, t: &Target, models: bool) -> Result<Pa
                 for l in &mut f.sketch {
                     l.picked = l.picked.take().filter(|p| copied(&p.wall));
                 }
-            }
-            Element::Downspout(d) => {
-                if !copied(&d.roof) && !here(&d.roof) && to.elements.id(d.roof).is_none() {
-                    need = Some("it goes with the gutter it drains; copy its roof too");
-                }
-                d.wall = d.wall.filter(|g| copied(g) || to.elements.contains_key(*g));
             }
             Element::Room(r) => {
                 for f in [&mut r.floor, &mut r.ceiling] {
@@ -840,6 +843,14 @@ fn paste_one(to: &mut Model, clip: &Clip, t: &Target, models: bool) -> Result<Pa
             Element::View3D(v) => {
                 if let Some(wp) = &mut v.work_plane {
                     wp.ref_plane = wp.ref_plane.filter(|g| copied(g) || here(g));
+                }
+            }
+            // Without its host it is a curb drawn free, standing as it did.
+            Element::Curb(r) => {
+                if let Some(l) = r.curb.as_deref_mut()
+                    && l.host.is_some_and(|h| !copied(&h) && !here(&h))
+                {
+                    (l.host, l.edges) = (None, Vec::new());
                 }
             }
             Element::Railing(r) if r.host.is_some_and(|h| !copied(&h) && !here(&h)) => {
@@ -869,6 +880,9 @@ fn paste_one(to: &mut Model, clip: &Clip, t: &Target, models: bool) -> Result<Pa
         if let Some(joins) = e.joined_by_mut() {
             joins.retain(&copied);
         }
+        if let Element::Component(c) = &mut e {
+            c.in_box = c.in_box.filter(|b| copied(&b.of));
+        }
         crate::fills::lock::copied(&mut e, |g| copied(g).then_some(*g));
         // Whatever else it points at must be copied with it or be this project's.
         if let Some(g) = e.refs().into_iter().find(|g| !copied(g) && !to.elements.contains_key(*g)) {
@@ -896,6 +910,7 @@ fn paste_one(to: &mut Model, clip: &Clip, t: &Target, models: bool) -> Result<Pa
     let made = crate::insert::insert(to, &src, &ids)?;
     let pasted: Vec<Id> = ids.iter().filter_map(|id| made.ids.get(id).copied()).collect();
     renumber(to, &pasted);
+    crate::irrigation::boxes::renamed(to, &pasted);
     left_out.extend(made.left_out);
     Ok(Pasted { ids: pasted, left_out })
 }

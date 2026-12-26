@@ -317,6 +317,7 @@ impl BimApp {
                         let name = if m.level(key).is_some() { m.ceiling_view_name(key) } else { m.view_name(key) };
                         tf("Ceiling Plan: {}", &[name.unwrap_or("Ceiling Plan")])
                     }
+                    Sheet::Drafting(key) => m.view_name(key).map_or_else(|| "Drafting View".into(), String::from),
                     Sheet::View3D => p.active_3d.and_then(|id| m.view_name(id).map(String::from)).unwrap_or_else(|| "{3D}".into()),
                     Sheet::Section(id) => m.view_name(id).map_or_else(|| "Section".into(), String::from),
                     Sheet::Paper(id) => m.sheet(id).map_or_else(|| "Sheet".into(), |s| format!("{} - {}", s.number, s.name)),
@@ -425,6 +426,11 @@ impl BimApp {
         if uid == self.project_seq {
             return true;
         }
+        // The central model's writer is the window's, not a tab's: switching away would drop it with its unpublished edits.
+        if self.central.is_some() {
+            self.central_file_warning();
+            return false;
+        }
         self.reconcile_tabs();
         let Some(pos) = self.projects.iter().position(|p| p.uid == uid) else { return false };
         let family_tabs = self.family_tabs();
@@ -505,6 +511,10 @@ impl BimApp {
             }
             return;
         }
+        if self.central.is_some() {
+            self.central_file_warning();
+            return;
+        }
         self.retire_autosave();
         let family_tabs = self.family_tabs();
         let closing = self.project_seq;
@@ -568,14 +578,19 @@ impl BimApp {
 
     /// Asks first when project `uid` has unsaved changes, then closes its tab.
     pub(crate) fn request_close_project(&mut self, uid: u64, ctx: &Context) {
+        // Its tab closes once the central model is left, not before.
+        if self.central.is_some() && uid == self.project_seq {
+            self.central_file_warning();
+            return;
+        }
         let dirty = if uid == self.project_seq {
             self.dirty()
         } else {
             self.projects.iter().find(|p| p.uid == uid).is_some_and(|p| p.session.dirty())
         };
         if dirty {
-            if uid != self.project_seq {
-                self.switch_project_uid(uid);
+            if uid != self.project_seq && !self.switch_project_uid(uid) {
+                return;
             }
             self.pending = Some(Pending::CloseProject(uid));
         } else {

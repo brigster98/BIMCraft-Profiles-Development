@@ -119,7 +119,7 @@ fn flip_turns_a_window_and_refuses_a_way_its_family_has_no_arrow_for() {
     assert_eq!(flips_of(&s, sliding), (false, true));
     let column = run(&mut s, "column", json!({"at": [4000, 2000]}))["id"].as_u64().unwrap();
     let e = fails(&mut s, "flip", json!({"ids": [column]}));
-    assert!(e.contains("isn't a wall, a stair, a ramp, a door, a window or a component"), "{e}");
+    assert!(e.contains("isn't a wall, a stair, a ramp, a curb, a door, a window or a component"), "{e}");
 }
 
 #[test]

@@ -6,6 +6,7 @@
 //! ([`plan_cut`]); a project's plans never cut a component.
 
 use std::collections::{BTreeMap, HashMap};
+use std::sync::OnceLock;
 
 use super::{Family, Val};
 use crate::geom::{self, P2};
@@ -117,9 +118,18 @@ pub fn flat_views(normal: P3) -> Vec<Which> {
     Which::ALL.into_iter().filter(|w| w.faces(normal)).collect()
 }
 
+mod displayed;
+mod displayed_host;
+pub(crate) use displayed::{DisplayedForms, exposed_below};
+
 /// A scratch model a family is placed in, made ready for its views.
 pub struct Staged {
     pub model: Model,
+    /// Each of the family's forms and nested instances by GUID, its place in the family; and what the view last
+    /// drawn (a plan or an elevation) drew, which a click, an edge click and a box then take.
+    form_ids: BTreeMap<Guid, usize>,
+    instance_ids: BTreeMap<Guid, usize>,
+    displayed: Option<(Which, DisplayedForms)>,
     /// Ref. Level.
     pub level: Id,
     elevations: Vec<(Side, Id, P2)>,
@@ -135,6 +145,7 @@ pub struct Staged {
     /// Its own symbols on upright planes, each line with its symbol's place ([`Family::own_facing_lines`]): worked out once for
     /// all that asks for them while the family stays as it is.
     pub facing_lines: Vec<(usize, super::elevation::FacingLine)>,
+    host_cover: Option<(Which, View, [u32; 2], Vec<u8>)>,
     /// The heights the floor plan sees, mm, lowest and highest: what its View Range sets. None, every form whatever
     /// its height, as a family's plan sees until its View Range is set.
     pub seen: Option<(f64, f64)>,
@@ -188,12 +199,22 @@ fn draws_piece(p: &super::Piece, which: Option<Which>, detail: crate::graphics::
     }
 }
 
+/// Whether the floor plan's View Range includes the piece.
+fn in_view_range(p: &super::Piece, st: &Staged, which: Which) -> bool {
+    which != Which::Plan || st.seen.is_none_or(|(lo, hi)| p.top > lo && p.bottom < hi)
+}
+
 /// Nested instance `i`'s solids, in the family's axes, as view `which` of `st` draws them: the pieces its Visibility
 /// Settings leave in the view, at the Detail Level it is drawn at, a plan's cut plane counted. What the view picks and boxes
 /// it by: nothing, where it draws none of it.
 fn nested_drawn(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, which: Which, i: usize) -> Vec<[P3; 3]> {
     let detail = st.view_id(which).and_then(|id| crate::graphics::graphics_of(&st.model, id)).map(|g| g.detail).unwrap_or_default();
-    family.instance_pieces(i, values).into_iter().filter(|p| draws_piece(p, Some(which), detail, st.cut())).flat_map(|p| p.tris).collect()
+    family
+        .instance_pieces(i, values)
+        .into_iter()
+        .filter(|p| draws_piece(p, Some(which), detail, st.cut()) && in_view_range(p, st, which))
+        .flat_map(|p| p.tris)
+        .collect()
 }
 
 /// What `family` takes up sized by `values`, in its axes, its least and greatest corners: what any of its types draws (a form
@@ -396,8 +417,12 @@ pub fn stage(mut m: Model, family: &Family, values: &BTreeMap<String, Val>, show
     }
     let lines = family.lines.iter().map(|l| (l.start, l.end)).collect();
     let model_lines = family.model_lines.iter().filter(|l| shown(l.guid)).cloned().collect();
+    let (form_ids, instance_ids) = displayed::identities(&mut m, family);
     Staged {
         model: m,
+        form_ids,
+        instance_ids,
+        displayed: None,
         level,
         elevations,
         planes,
@@ -406,6 +431,7 @@ pub fn stage(mut m: Model, family: &Family, values: &BTreeMap<String, Val>, show
         model_lines,
         facing_lines: family.own_facing_lines(values, &|_| false),
         seen: None,
+        host_cover: None,
     }
 }
 
@@ -425,6 +451,11 @@ pub struct Shown {
 }
 
 impl Staged {
+    /// What view `which` drew, when it is the view last drawn and one that keeps it (a plan, an elevation).
+    fn displayed(&self, which: Which) -> Option<&DisplayedForms> {
+        self.displayed.as_ref().filter(|(drawn, _)| *drawn == which).map(|(_, forms)| forms)
+    }
+
     /// The elevation looking from `side`.
     pub fn elevation(&self, side: Side) -> Option<Id> {
         self.elevations.iter().find(|(s, ..)| *s == side).map(|(_, id, _)| *id)
@@ -613,15 +644,24 @@ impl Staged {
         // The reference lines, as the view sees them: seen from above in plan (and from below in the ceiling plan), across
         // an elevation where their plane is square to it, foreshortened where it isn't.
         let lines: Vec<(P2, P2)> = self.lines.iter().map(|(a, b)| (self.to_view(which, *a), self.to_view(which, *b))).collect();
-        let (mut drawing, picture) = match which {
-            Which::Plan => (render::family_plan(m, self.level, view, self.seen), None),
-            Which::Ceiling => (render::draw_ceiling(m, self.level, view), None),
+        // What a plan or an elevation drew is kept, for what is picked in it.
+        let (mut drawing, picture, displayed) = match which {
+            Which::Plan => {
+                let (drawing, forms) = render::family_plan(m, self.level, view, self.seen);
+                (drawing, None, Some(forms))
+            }
+            Which::Ceiling => (render::draw_ceiling(m, self.level, view), None, None),
             Which::Elevation(side) => {
                 let id = self.elevation(side).ok_or("the family has no such elevation")?;
-                let picture = render::section_picture(m, id, view, &[]).ok_or("the elevation can't be drawn")?;
-                (render::section_over(m, id, view, &picture), Some(picture))
+                let (drawing, picture, forms) = render::family_elevation(m, id, view).ok_or("the elevation can't be drawn")?;
+                (drawing, Some(picture), Some(forms))
             }
         };
+        self.host_cover = picture.as_ref().and_then(|image| {
+            let walls: Vec<_> = m.elements.iter().filter_map(|(&id, e)| matches!(e, Element::Wall(_)).then_some(id)).collect();
+            image.silhouette(&walls).map(|mask| (which, view, [image.width, image.height], mask))
+        });
+        self.displayed = displayed.map(|forms| (which, forms));
         render::reference_lines(&mut drawing, &lines);
         let model: Vec<(P2, P2)> = self
             .model_lines
@@ -637,6 +677,18 @@ impl Staged {
     /// limit seen too).
     pub fn sees_model_line(&self, which: Which, l: &super::ModelLine) -> bool {
         which != Which::Plan || self.seen.is_none_or(|(lo, hi)| l.start[2].max(l.end[2]) >= lo && l.start[2].min(l.end[2]) <= hi)
+    }
+
+    /// Whether the elevation's rendered host wall covers this point.
+    pub fn host_covers(&self, which: Which, at: P2) -> bool {
+        let Some((drawn, view, [width, height], mask)) = &self.host_cover else { return false };
+        let (x, y) = view.px(at);
+        if *drawn != which || !(0.0..view.width as f32).contains(&x) || !(0.0..view.height as f32).contains(&y) {
+            return false;
+        }
+        let col = (x * *width as f32 / view.width as f32) as usize;
+        let row = (y * *height as f32 / view.height as f32) as usize;
+        mask.get(row * *width as usize + col).is_some_and(|pixel| *pixel != 0)
     }
 
     /// View `which` as [`draw_lines`](Self::draw_lines) draws it, rasterized: its drawing over its picture, on paper.
@@ -726,7 +778,7 @@ pub fn new_line(st: &Staged, which: Which, on: &super::Frame, a: P2, b: P2) -> R
 /// skin in, an outline and its holes alike, what the cut is drawn with ([`view3d::level_outlines`]). A ring's cut is its two
 /// circles, never the pieces a region with a hole is made of ([`plan_cut`]).
 pub fn plan_cut_outlines(tris: &[[P3; 3]], z: f64) -> Vec<Vec<P2>> {
-    view3d::level_outlines(tris, z)
+    view3d::level_outlines(tris, z).unwrap_or_default()
 }
 
 /// Where the level plane at height `z` cuts closed mesh `tris`, as rings in plan (mm). The same slicing a section's cut is
@@ -763,6 +815,16 @@ pub fn form_at_among(
     at: P2,
     shown: &dyn Fn(usize) -> bool,
 ) -> Option<usize> {
+    // What the view drew there: a nested instance on top hides a form under it.
+    if let Some(drawn) = st.displayed(which) {
+        return match drawn.face(st, which, at, |part| match part {
+            Part::Form(i) => shown(i),
+            Part::Nested(_) => true,
+        }) {
+            Some(Part::Form(i)) => Some(i),
+            _ => None,
+        };
+    }
     let mut read = HashMap::new();
     let Ok(repeats) = family.repeats(values) else { return None };
     let mut best: Option<(f64, usize)> = None;
@@ -861,6 +923,12 @@ pub fn cutting_form_at(pieces: &[(usize, super::Piece)], st: &Staged, which: Whi
 /// the one nearest the eye there, as [`form_at`] finds a form, by the pieces the view draws of it (its Visibility Settings
 /// there). None where none is.
 pub fn nested_at(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, which: Which, at: P2) -> Option<usize> {
+    if let Some(drawn) = st.displayed(which) {
+        return match drawn.face(st, which, at, |_| true) {
+            Some(Part::Nested(i)) => Some(i),
+            _ => None,
+        };
+    }
     let mut best: Option<(f64, usize)> = None;
     for i in 0..family.nested_instances.len() {
         for t in &nested_drawn(family, values, st, which, i) {
@@ -879,6 +947,142 @@ pub fn nested_at(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, w
         }
     }
     best.map(|(_, i)| i)
+}
+
+/// The parts of a family view that free selection can cycle through. Triangles keep their form or nested instance owner.
+#[derive(Default)]
+pub struct PickGeometry {
+    pieces: Vec<PickPiece>,
+}
+
+struct PickPiece {
+    part: Part,
+    tris: Vec<[P3; 3]>,
+    bounds: (P2, P2),
+    /// Whether `tris` are what the view drew of the part, whose edges as drawn are then its rim.
+    drawn: bool,
+    rims: OnceLock<Vec<(P2, P2)>>,
+    isolated_rims: OnceLock<Vec<(P2, P2)>>,
+}
+
+impl PickGeometry {
+    /// Keep the built geometry for the life of the view drawing. Its cuts and visibility determine what can be picked. What
+    /// the view drew (`st`, once it has) is taken as drawn, so a click and Tab find what a click took before them: a curve at
+    /// the zoom's refinement, a plan's piece as cut. Only what a drawing leaves out, a void, is built from the family.
+    pub fn new(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, which: Which, shown: impl Fn(Part) -> bool) -> Self {
+        let drawn = st.displayed(which).map(|d| d.parts(st));
+        let built = |part: Part| match (&drawn, part) {
+            (None, _) => true,
+            (Some(_), Part::Form(i)) => family.forms.get(i).is_some_and(|f| f.void),
+            (Some(_), Part::Nested(_)) => false,
+        };
+        let solids =
+            family.build_indexed(&super::kernel::MeshKernel, values, &mut HashMap::new(), &mut Default::default()).unwrap_or_default();
+        let forms = solids
+            .into_iter()
+            .filter(|(i, p)| built(Part::Form(*i)) && shown(Part::Form(*i)) && in_view_range(p, st, which))
+            .map(|(i, p)| (Part::Form(i), p.tris, false));
+        let nested = (0..family.nested_instances.len())
+            .filter(|i| built(Part::Nested(*i)) && shown(Part::Nested(*i)))
+            .map(|i| (Part::Nested(i), nested_drawn(family, values, st, which, i), false));
+        let as_drawn = drawn.iter().flatten().filter(|(part, _)| shown(**part)).map(|(part, tris)| (*part, tris.clone(), true));
+        let pieces = as_drawn
+            .chain(forms)
+            .chain(nested)
+            .filter(|(_, tris, _)| !tris.is_empty())
+            .map(|(part, tris, drawn)| {
+                let bounds = tris
+                    .iter()
+                    .flatten()
+                    .map(|p| st.to_view(which, *p))
+                    .fold((P2(f64::INFINITY, f64::INFINITY), P2(f64::NEG_INFINITY, f64::NEG_INFINITY)), |(lo, hi), p| {
+                        (P2(lo.0.min(p.0), lo.1.min(p.1)), P2(hi.0.max(p.0), hi.1.max(p.1)))
+                    });
+                PickPiece { part, tris, bounds, drawn, rims: OnceLock::new(), isolated_rims: OnceLock::new() }
+            })
+            .collect();
+        Self { pieces }
+    }
+
+    /// Faces covering the point, nearest first, including those behind another part of the family.
+    pub fn faces_at(&self, st: &Staged, which: Which, at: P2) -> Vec<Part> {
+        let mut hits: Vec<_> = self
+            .pieces
+            .iter()
+            .filter(|p| p.near(at, 0.0))
+            .filter_map(|piece| {
+                let depth = piece
+                    .tris
+                    .iter()
+                    .filter_map(|t| {
+                        let projected = t.map(|p| {
+                            let q = st.to_view(which, p);
+                            let depth = match which {
+                                Which::Plan => p[2],
+                                Which::Ceiling => -p[2],
+                                Which::Elevation(side) => -P2(p[0], p[1]).dot(side.looking()),
+                            };
+                            (q.0, q.1, depth)
+                        });
+                        depth_at(projected, (at.0, at.1))
+                    })
+                    .max_by(f64::total_cmp)?;
+                Some((depth, piece.part))
+            })
+            .collect();
+        hits.sort_by(|a, b| b.0.total_cmp(&a.0));
+        hits.into_iter().map(|(_, p)| p).collect()
+    }
+
+    /// Parts with a rim near the point, in order of distance to the closest stroke.
+    pub fn edges_at(&self, st: &Staged, which: Which, at: P2, reach: f64) -> Vec<Part> {
+        let mut hits: Vec<_> = self
+            .pieces
+            .iter()
+            .filter(|p| p.near(at, reach))
+            .filter_map(|p| {
+                let distance = self
+                    .rim(st, which, p)
+                    .iter()
+                    .map(|(a, b)| geom::dist_to_segment(at, *a, *b))
+                    .filter(|d| d.is_finite() && *d <= reach)
+                    .min_by(f64::total_cmp)?;
+                Some((distance, p.part))
+            })
+            .collect();
+        hits.sort_by(|a, b| a.0.total_cmp(&b.0));
+        hits.into_iter().map(|(_, p)| p).collect()
+    }
+
+    fn rim<'a>(&self, st: &Staged, which: Which, piece: &'a PickPiece) -> &'a [(P2, P2)] {
+        piece.rims.get_or_init(|| {
+            if piece.drawn
+                && let Some(drawn) = st.displayed(which)
+            {
+                return drawn.outline(st, which, piece.part);
+            }
+            let occluders: Vec<_> = if matches!(which, Which::Elevation(_)) {
+                self.pieces.iter().filter(|p| p.part != piece.part).map(|p| p.tris.as_slice()).collect()
+            } else {
+                Vec::new()
+            };
+            seen_edges_among(&piece.tris, st, which, &occluders)
+        })
+    }
+
+    /// The hovered part's own rim, including when a nearer family part conceals it.
+    pub fn outline(&self, st: &Staged, which: Which, part: Part) -> Vec<(P2, P2)> {
+        let Some(piece) = self.pieces.iter().find(|p| p.part == part) else { return Vec::new() };
+        let visible = self.rim(st, which, piece);
+        if visible.is_empty() { piece.isolated_rims.get_or_init(|| seen_edges(&piece.tris, st, which)).clone() } else { visible.to_vec() }
+    }
+}
+
+impl PickPiece {
+    fn near(&self, p: P2, reach: f64) -> bool {
+        let (lo, hi) = self.bounds;
+        (lo.0 - reach..=hi.0 + reach).contains(&p.0) && (lo.1 - reach..=hi.1 + reach).contains(&p.1)
+    }
 }
 
 /// How near point `at` of view `which` the edges solid `tris` is seen with there pass ([`outline_edges`]), when within
@@ -916,6 +1120,12 @@ pub fn form_edge_at_among(
     reach: f64,
     shown: &dyn Fn(usize) -> bool,
 ) -> Option<usize> {
+    if let Some(drawn) = st.displayed(which) {
+        return match drawn.edge(st, which, at, reach, |part| matches!(part, Part::Form(i) if shown(i))) {
+            Some(Part::Form(i)) => Some(i),
+            _ => None,
+        };
+    }
     let mut read = HashMap::new();
     let Ok(repeats) = family.repeats(values) else { return None };
     let mut best: Option<(f64, usize)> = None;
@@ -934,6 +1144,12 @@ pub fn form_edge_at_among(
 /// The nested instance of `family` an edge of which, as view `which` draws it, passes within `reach` of point `at`, as
 /// [`form_edge_at`] finds a form ([`nested_outline_edges`]).
 pub fn nested_edge_at(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, which: Which, at: P2, reach: f64) -> Option<usize> {
+    if let Some(drawn) = st.displayed(which) {
+        return match drawn.edge(st, which, at, reach, |part| matches!(part, Part::Nested(_))) {
+            Some(Part::Nested(i)) => Some(i),
+            _ => None,
+        };
+    }
     (0..family.nested_instances.len())
         .filter_map(|i| edge_near(&nested_drawn(family, values, st, which, i), st, which, at, reach).map(|d| (d, i)))
         .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -952,6 +1168,9 @@ pub fn face_in_box(
     part: Part,
     boxed: &crate::geom::SelectBox,
 ) -> bool {
+    if let Some(drawn) = st.displayed(which) {
+        return drawn.in_box(st, which, part, boxed);
+    }
     let tris: Vec<[P3; 3]> = match part {
         Part::Form(i) if family.forms.get(i).is_some_and(|f| !f.void) => {
             family.form_pieces(i, values).into_iter().flat_map(|p| p.tris).collect()
@@ -973,7 +1192,10 @@ pub fn face_in_box(
 /// the view draws of it, seen together, so one hides another. What it is picked, boxed and drawn selected by. Empty where the
 /// view draws none of it.
 pub fn nested_outline_edges(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, which: Which, i: usize) -> Vec<(P2, P2)> {
-    seen_edges(&nested_drawn(family, values, st, which, i), st, which)
+    if let Some(drawn) = st.displayed(which) {
+        return drawn.outline(st, which, Part::Nested(i));
+    }
+    draft_outline_edges(family, values, st, which, Part::Nested(i))
 }
 
 /// The corners of form `i`'s solid (sized by `values`), in the family's axes: what a view boxes it by in a frame of its own,
@@ -1204,14 +1426,44 @@ pub fn outline(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, whi
 /// drawn with, and what a click and a box take it by while a face doesn't select ([`form_edge_at`]). Empty for a form that
 /// builds nothing.
 pub fn outline_edges(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, which: Which, i: usize) -> Vec<(P2, P2)> {
-    if i >= family.forms.len() {
-        return Vec::new();
+    if let Some(drawn) = st.displayed(which)
+        && family.forms.get(i).is_some_and(|f| !f.void)
+    {
+        return drawn.outline(st, which, Part::Form(i));
     }
-    family.form_pieces(i, values).iter().flat_map(|p| seen_edges(&p.tris, st, which)).collect()
+    draft_outline_edges(family, values, st, which, Part::Form(i))
+}
+
+/// The edges `part` of `family` (sized by `values`) is seen with in view `which`, from `family` itself rather than from what
+/// the view drew: a family not drawn yet (a paste's copies, where they would go, FE-14), in the view's frame.
+pub fn draft_outline_edges(family: &Family, values: &BTreeMap<String, Val>, st: &Staged, which: Which, part: Part) -> Vec<(P2, P2)> {
+    match part {
+        Part::Form(i) if i < family.forms.len() => {
+            family.form_pieces(i, values).iter().flat_map(|p| seen_edges(&p.tris, st, which)).collect()
+        }
+        Part::Form(_) => Vec::new(),
+        Part::Nested(i) => seen_edges(&nested_drawn(family, values, st, which, i), st, which),
+    }
 }
 
 /// The edges solid `tris` (in the family's axes) is seen with in view `which`, as [`outline_edges`] says.
 fn seen_edges(solid: &[[P3; 3]], st: &Staged, which: Which) -> Vec<(P2, P2)> {
+    let mut out = Vec::new();
+    seen_edges_with(solid, st, which, true, &[], |a, b| out.push((st.to_view(which, a), st.to_view(which, b))));
+    out
+}
+
+/// [`seen_edges`] of `solid`, each also less what the solids of `other` hide.
+fn seen_edges_among(solid: &[[P3; 3]], st: &Staged, which: Which, other: &[&[[P3; 3]]]) -> Vec<(P2, P2)> {
+    let mut out = Vec::new();
+    seen_edges_with(solid, st, which, true, other, |a, b| out.push((st.to_view(which, a), st.to_view(which, b))));
+    out
+}
+
+/// [`seen_edges`], each handed to `edge` in the family's axes, so a view can clip it against other forms at its depth.
+/// When `sample_self` is false the caller clips against this solid with the same depth test as the surrounding solids;
+/// what `other` hides is left out here.
+fn seen_edges_with(solid: &[[P3; 3]], st: &Staged, which: Which, sample_self: bool, other: &[&[[P3; 3]]], mut edge: impl FnMut(P3, P3)) {
     let eye: P3 = match which {
         Which::Plan => [0.0, 0.0, 1.0],
         Which::Ceiling => [0.0, 0.0, -1.0],
@@ -1232,7 +1484,9 @@ fn seen_edges(solid: &[[P3; 3]], st: &Staged, which: Which) -> Vec<(P2, P2)> {
             continue;
         }
         let n = view3d::mul(n, 1.0 / len);
-        tris.push(*t);
+        if sample_self {
+            tris.push(*t);
+        }
         for k in 0..3 {
             let (a, b) = (t[k], t[(k + 1) % 3]);
             let (ka, kb) = (key(&a), key(&b));
@@ -1243,8 +1497,8 @@ fn seen_edges(solid: &[[P3; 3]], st: &Staged, which: Which) -> Vec<(P2, P2)> {
     let crease = CREASE.to_radians().cos();
     let facing = |n: &P3| view3d::dot(*n, eye) > 1e-6;
     // Past this many triangles, edges are drawn without asking what hides them: the work grows with edges times triangles.
-    let occlude = tris.len() <= MAX_OCCLUDERS;
-    let mut out: Vec<(P2, P2)> = Vec::new();
+    let occlude = sample_self && tris.len() <= MAX_OCCLUDERS;
+    let occlude_other = !other.is_empty() && other.iter().map(|p| p.len()).sum::<usize>() <= MAX_OCCLUDERS;
     for (a, b, normals) in edges.into_values() {
         let toward: Vec<&P3> = normals.iter().filter(|n| facing(n)).collect();
         let seen = match (toward.len(), normals.len()) {
@@ -1256,18 +1510,27 @@ fn seen_edges(solid: &[[P3; 3]], st: &Staged, which: Which) -> Vec<(P2, P2)> {
         if !seen {
             continue;
         }
+        if !occlude && !occlude_other {
+            if st.to_view(which, a).dist(st.to_view(which, b)) > 1e-6 {
+                edge(a, b);
+            }
+            continue;
+        }
         // In pieces, each kept where nothing of the solid lies between its middle and the eye.
         const PIECES: usize = 8;
         let at = |s: f64| view3d::add(a, view3d::mul(view3d::sub(b, a), s));
         let mut run: Option<f64> = None;
         for k in 0..=PIECES {
-            let shown = k < PIECES && (!occlude || !hidden(&tris, at((k as f64 + 0.5) / PIECES as f64), eye));
+            let mid = at((k as f64 + 0.5) / PIECES as f64);
+            let shown = k < PIECES
+                && (!occlude || !hidden(&tris, mid, eye))
+                && (!occlude_other || other.iter().all(|tris| !hidden(tris, mid, eye)));
             match (shown, run) {
                 (true, None) => run = Some(k as f64 / PIECES as f64),
                 (false, Some(from)) => {
-                    let (p, q) = (st.to_view(which, at(from)), st.to_view(which, at(k as f64 / PIECES as f64)));
-                    if p.dist(q) > 1e-6 {
-                        out.push((p, q));
+                    let (p, q) = (at(from), at(k as f64 / PIECES as f64));
+                    if st.to_view(which, p).dist(st.to_view(which, q)) > 1e-6 {
+                        edge(p, q);
                     }
                     run = None;
                 }
@@ -1275,7 +1538,6 @@ fn seen_edges(solid: &[[P3; 3]], st: &Staged, which: Which) -> Vec<(P2, P2)> {
             }
         }
     }
-    out
 }
 
 /// How far apart, degrees, two faces both turned to the eye turn at an edge for it to be drawn: the sketch's crease.
@@ -1311,10 +1573,15 @@ fn inside(t: &[P2; 3], p: P2) -> bool {
 }
 
 #[cfg(test)]
+mod pick_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::engine::Session;
     use serde_json::json;
+
+    mod world_plan;
 
     /// A box 500 wide, 300 deep, `[z0, z1]` high, off to the east (+x) and the back (+y), and a plane of the family's own.
     fn boxed(z0: f64, z1: f64) -> Family {

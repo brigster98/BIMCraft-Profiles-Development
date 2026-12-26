@@ -33,7 +33,8 @@ a file only when it is off) says it joins at its ends, Revit's Allow Join: a wal
 neighbour nor stretches with one whose end is dragged (`walls::arms` leaves it out of both; `relocate` passes it by), though
 the centre lines that close rooms, separators and floor outlines still meet a plain neighbour's, and a
 footing under such a wall stops at its face as if it were a wall too. The desktop's right-click menu offers Disallow Join and
-Allow Join for the walls and runs selected (`context::Action`, a `modify {join}` command).
+Allow Join for the walls and runs selected (`context::Action`, a `modify {join}` command). A selected wall also exposes Allow Join
+under Properties > Constraints, where turning it off disables joins at both ends of the wall.
 
 Modify > Geometry > Join Geometry (JO) joins two walls, floors, roofs or ceilings that overlap or share a face.
 Pick the element that keeps its volume first, then the element it cuts. Tab cycles through overlapping picks. The plan
@@ -91,7 +92,13 @@ in the wall all the way up. In an upright wall the two are the same.
 
 A straight, upright, unattached wall can have its shape in elevation edited (Revit's Edit Profile): `profile` holds loops of
 `[along, up]` mm from its start and its base, the first its outline and the others holes, which `modify {id, profile}` sets and
-`profile: []` resets. `Model::check` keeps the outline running from its start to its end and standing on its base, so it still joins
+`profile: []` resets. The catalog command is `edit_profile {id, profile | sketch | reset}`; `opening` cuts a non-rectangular
+opening in a wall with the same profile, and `glazing` makes a curtain wall, optionally with one. `schema {category: "wall"}`
+lists every writable field with its constraint and example, and `capabilities {topic: "profile"}` points at them. A glazed
+triangular gable 8400 × 2941 from floor to ridge: `glazing {"points": [[0,0],[8400,0]], "height": 2941, "profile":
+[[[0,0],[8400,0],[4200,2941]]]}`; the same `profile` set with `edit_profile` shapes an existing wall, and a second loop inside
+it cuts a hole. An ordinary attached wall's profile is refused until ТЗ-082; a curtain wall may stay attached.
+`Model::check` keeps the outline running from its start to its end and standing on its base, so it still joins
 at its ends and its doors' sills are measured as before, and not crossing itself. `walls/profile.rs` cuts the wall at each corner of
 the profile; between two cuts each stretch it covers is a prism from one edge's plane to another's, less its openings
 (`profile::stack`), so 3D, sections and IFC take it as they take any wall, and a plan cuts it only where the profile reaches the cut
@@ -283,39 +290,9 @@ are its own (the fascia type, picked there, Edit Type, Vertical and Horizontal P
 only), Delete takes the fascia and not the roof, the Profile panel's Flip About Horizontal Axis and Flip About Vertical
 Axis turn it (Revit flips with arrows on the canvas, which BIMCraft doesn't draw yet), and Add/Remove Segments lights each
 eave of its roof on the fascia's own line, a click adding the eave to it or taking it off (its last taken off, the fascia
-goes); Esc ends it with the fascia still selected. Left out: cornice returns, a rake mitred with an eave, fascias on roofs by extrusion and on shaped roofs, segments on
-another roof than the fascia's, and IFC.
-
-Up a gable a fascia is a rake board (`fascia/rake.rs`). Its line is read from the roof's faces as built (`rake::Faces::lines`:
-the sides of `roof_faces_by_edge`'s rings that lie on the edge, `roof_tops` for `at: top`), so it has the roof's pitches, one
-stretch for each, and none where a roof this one joins hides the edge. The profile is held square to the slope, so a 1x8 keeps
-its depth and `vertical` is measured square to it. At the peak, and at any other bend, two boards meet on the plane that halves
-their angle (`peak_plane`): plumb where the pitches are equal. `rake_cut` cuts the lower ends (`lower_end`), one setting for
-the fascia: `vertical` (the default) and `perpendicular` run on past the roof's corner to the face of the fascia on the eave
-there (`eave_stand`: the largest x of its placed profile, or along the slope to the face of the one turned on a square cut;
-nothing is stored, so it follows) and cover its end; `horizontal`
-stops on a level plane and covers nothing. So a pediment is two roofs: the gable's, its rakes cut horizontal, and a small
-one across its foot with the same fascia on its eave. The plane is that small roof's top at the corner (`landing`: another roof
-over the corner, its top at the corner's height or up to the board's depth over it; `lands_on` in the reply), else the height of the line
-at the corner, moved up by `rake_cut_offset` over either; it is found as the board is built, and a scene brought up to date
-makes such boards again when a roof changes. A stretch the plane is at or over the top of isn't built and is counted in the
-`note` (`held_under`). Under 3° a horizontal cut is made plumb, with a `note`. A shed's high side takes a level run, whose ends the boards up the
-sides cover. A rake never mitres with an eave, `Fascia::same` leaves the cut out, and `length` counts a rake from cut to cut
-along the slope. In the desktop a gable's edge lights up both its slopes and one click places both boards; a fascia with a rake
-has an End Cut panel on Modify | Fascias, and End Cut and End Cut Offset in its Properties.
-
-Along a gable a fascia also has level pieces (`fascia/level.rs`), runs like an eave's, so `meeting` mitres them round the
-corner with the same fascia on the eave. On a roof with a two cut the underside is level at its foot, so a rake board there
-runs level from the corner first and turns up where the slope begins (`foot`, cut with the board on the plane halfway between
-the two); at the roof's top, with a horizontal cut and where the cut is as deep as the roof there is none. `gable: return`
-(`GableRun::Return`) builds no board up the gable: the eave's fascia turns the corner at its own height and runs level to the
-wall behind (`returns`), as the cornice of a half dormer does. `wall_ahead` finds the first finished wall face the line goes in
-through, up to 600 mm past the edge, and the end is cut on its plane; `return_length` sets the length instead, and with no wall
-it ends at the edge's end. Nothing of it is stored, so it follows the wall, and a scene brought up to date makes such roofs
-again when a wall near them changes (`fascias_near` in `view3d/update.rs`; a horizontal cut's, when a roof near it does). A piece too short for its profile's joints is left out and counted in the `note`, never an error, so
-the order of the clicks makes no difference. An edge with no eave's corner at either end is refused. In the desktop the Options
-Bar of Roof: Fascia has Along a gable (Follows Roof, Level Return), the line lit being the one a click makes; a fascia on a
-gable has Along a Gable in Properties, and Return Length (blank, to the wall, as its hint says) with a level return.
+goes); Esc ends it with the fascia still selected. Left out: cornice returns, a rake
+mitred with an eave, fascias on roofs by extrusion and on shaped roofs, segments on another roof than the fascia's. In IFC each fascia is a product of its own covering its roof
+([IFC exchange](ifc-exchange.md#fascias)).
 
 Gutters (Revit's Roof: Gutter; `gutter.rs`) run along a roof's level eaves as fascias do, from the same profile families.
 As in Revit, a gutter is of a gutter type (`types.gutter`, `gutter::GutterType`: `type {category: gutter, name, profile,
@@ -428,6 +405,37 @@ when locked (Pick Roof Edges' and Pick Walls' lines come in shut while the Optio
 open), and what it lies along drawn dashed (`soffit::reference_of`); a click opens or shuts it, Finish locks the shut ones,
 and Edit Boundary sends `picked` and `unlocked`. Left out: Room Bounding, Join Geometry with walls and roofs, a lock on a curved wall or a curved line, and picking in
 the 3D view.
+
+Up a gable a fascia is a rake board (`fascia/rake.rs`). Its line is read from the roof's faces as built (`rake::Faces::lines`:
+the sides of `roof_faces_by_edge`'s rings that lie on the edge, `roof_tops` for `at: top`), so it has the roof's pitches, one
+stretch for each, and none where a roof this one joins hides the edge. The profile is held square to the slope, so a 1x8 keeps
+its depth and `vertical` is measured square to it. At the peak, and at any other bend, two boards meet on the plane that halves
+their angle (`peak_plane`): plumb where the pitches are equal. `rake_cut` cuts the lower ends (`lower_end`), one setting for
+the fascia: `vertical` (the default) and `perpendicular` run on past the roof's corner to the face of the fascia on the eave
+there (`eave_stand`: the largest x of its placed profile, or along the slope to the face of the one turned on a square cut;
+nothing is stored, so it follows) and cover its end; `horizontal`
+stops on a level plane and covers nothing. So a pediment is two roofs: the gable's, its rakes cut horizontal, and a small
+one across its foot with the same fascia on its eave. The plane is that small roof's top at the corner (`landing`: another roof
+over the corner, its top at the corner's height or up to the board's depth over it; `lands_on` in the reply), else the height of the line
+at the corner, moved up by `rake_cut_offset` over either; it is found as the board is built, and a scene brought up to date
+makes such boards again when a roof changes. A stretch the plane is at or over the top of isn't built and is counted in the
+`note` (`held_under`). Under 3° a horizontal cut is made plumb, with a `note`. A shed's high side takes a level run, whose ends the boards up the
+sides cover. A rake never mitres with an eave, `Fascia::same` leaves the cut out, and `length` counts a rake from cut to cut
+along the slope. In the desktop a gable's edge lights up both its slopes and one click places both boards; a fascia with a rake
+has an End Cut panel on Modify | Fascias, and End Cut and End Cut Offset in its Properties.
+
+Along a gable a fascia also has level pieces (`fascia/level.rs`), runs like an eave's, so `meeting` mitres them round the
+corner with the same fascia on the eave. On a roof with a two cut the underside is level at its foot, so a rake board there
+runs level from the corner first and turns up where the slope begins (`foot`, cut with the board on the plane halfway between
+the two); at the roof's top, with a horizontal cut and where the cut is as deep as the roof there is none. `gable: return`
+(`GableRun::Return`) builds no board up the gable: the eave's fascia turns the corner at its own height and runs level to the
+wall behind (`returns`), as the cornice of a half dormer does. `wall_ahead` finds the first finished wall face the line goes in
+through, up to 600 mm past the edge, and the end is cut on its plane; `return_length` sets the length instead, and with no wall
+it ends at the edge's end. Nothing of it is stored, so it follows the wall, and a scene brought up to date makes such roofs
+again when a wall near them changes (`fascias_near` in `view3d/update.rs`; a horizontal cut's, when a roof near it does). A piece too short for its profile's joints is left out and counted in the `note`, never an error, so
+the order of the clicks makes no difference. An edge with no eave's corner at either end is refused. In the desktop the Options
+Bar of Roof: Fascia has Along a gable (Follows Roof, Level Return), the line lit being the one a click makes; a fascia on a
+gable has Along a Gable in Properties, and Return Length (blank, to the wall, as its hint says) with a level return.
 
 At a square corner of two compound walls, one core runs through and the other stops on it (`walls/compound.rs`). It takes
 two walls and nothing else joined there, ending at the same point square to each other, straight, on their centre lines,
@@ -770,6 +778,7 @@ core and Offset still apply to them. In a command a sketch line takes `picked: {
 given by `picked` alone is that face's line, joined to its neighbours: `floor {sketch: [{picked: {wall: 100001, face:
 "exterior-core"}}, …]}` is Pick Walls for agents. Only floors keep `picked` for now; a ceiling's, a roof's or a shaft's sketch
 refuses it.
+
 A roof's `join` runs it into another: it ends where it meets that one's top, as a dormer's roof does, or a cricket's, a small gable
 roof behind a chimney. In the window it is Join Roofs and Unjoin Roofs on the ribbon's Modify Roof panel (`Tool::JoinRoofs`,
 `BimApp::join_roof_to`), with one roof selected: click the roof it runs into, in a plan (by its edge or anywhere over it) or the 3D view.

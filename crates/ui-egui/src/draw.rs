@@ -105,6 +105,12 @@ pub struct Drawing {
     pub detail_scale: String,
     pub detail_name: String,
     pub detail_number: String,
+    /// The Callout tool's reference: on, its mark opens `detail_target`, a drafting view, and makes no view of its own.
+    pub detail_reference: bool,
+    pub detail_target: String,
+    /// The Annotation Symbol tool's family and type, as the Options Bar names them.
+    pub annotation_family: String,
+    pub annotation_type: String,
     /// While sketching, Trim/Extend's first line (or boundary) picked, and where.
     pub trim: Option<(usize, P2)>,
     /// Align's reference owner: a model element or a line of the active sketch.
@@ -155,6 +161,10 @@ impl Default for Drawing {
             detail_scale: "5".into(),
             detail_name: String::new(),
             detail_number: String::new(),
+            detail_reference: false,
+            detail_target: String::new(),
+            annotation_family: String::new(),
+            annotation_type: String::new(),
             centre_mark: false,
             field: 0,
             other: String::new(),
@@ -287,6 +297,26 @@ pub fn tip(s: Shape) -> &'static str {
 }
 
 impl BimApp {
+    /// The annotation family and type the Annotation Symbol tool places: those the Options Bar names, else the first.
+    pub(crate) fn annotation_choice(&self) -> Option<(String, String)> {
+        let m = &self.session.model;
+        let family = m
+            .families
+            .iter()
+            .filter(|(_, f)| f.is_annotation())
+            .map(|(n, _)| n)
+            .find(|n| **n == self.drawing.annotation_family)
+            .or_else(|| m.families.iter().find(|(_, f)| f.is_annotation()).map(|(n, _)| n))?
+            .clone();
+        let f = m.families.get(&family)?;
+        let ty = if f.types.contains_key(&self.drawing.annotation_type) {
+            self.drawing.annotation_type.clone()
+        } else {
+            f.types.keys().next()?.clone()
+        };
+        Some((family, ty))
+    }
+
     /// What the tool in hand draws for.
     pub(crate) fn target(&self) -> Option<Target> {
         match self.tool {
@@ -336,6 +366,7 @@ impl BimApp {
         self.drawing.fillet.clear();
         // What was typed was for the shape that's gone: its fields and its length.
         self.clear_typed();
+        self.from_snap = None;
         let keep = if was.chains() && shape.chains() { self.points().and_then(|p| p.last().copied()) } else { None };
         if let Some(points) = self.points_mut() {
             *points = keep.into_iter().collect();
@@ -455,6 +486,7 @@ impl BimApp {
             Target::Wall => matches!(self.tool, Tool::Wall(_)),
             Target::Detail => matches!(self.tool, Tool::DetailLine(_)),
         };
+        let mut picked = None;
         let arrowing = soffit && matches!(self.tool, Tool::SlopeArrow(_));
         let palette = crate::ribbon::in_palette();
         let gallery = target == Target::Sketch && !profile && !curtain && !crate::ribbon::listing();
@@ -518,28 +550,22 @@ impl BimApp {
                 self.drawing.gallery_top = top;
                 return;
             }
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                let half = shapes.len().div_ceil(2).max(1);
-                for (k, row) in shapes.chunks(half).enumerate() {
-                    // In BIMCraft's Tools palette each button is a row of the column, so a row side by side is one under another.
-                    crate::clipboard::row(ui, |ui| {
-                        ui.spacing_mut().item_spacing.x = 1.0;
-                        for &s in row {
-                            let on = s == now && !picking_walls && !picking_roofs && !arrowing && drawing;
-                            if small_button(ui, icon(s), s.label(), on, tip(s)).clicked() {
-                                self.set_shape(target, s);
-                            }
-                        }
-                        if soffit && k == 1 && !palette {
-                            self.soffit_picks(ui, picking_walls, picking_roofs);
-                        } else if target == Target::Sketch && k == 1 && !profile && !curtain && !soffit {
-                            self.pick_walls_button(ui, picking_walls);
-                        }
-                    });
-                }
-            });
+            picked = shape_rows(
+                ui,
+                &shapes,
+                |s| s == now && !picking_walls && !picking_roofs && !arrowing && drawing,
+                |ui| {
+                    if soffit && !palette {
+                        self.soffit_picks(ui, picking_walls, picking_roofs);
+                    } else if target == Target::Sketch && !profile && !curtain && !soffit {
+                        self.pick_walls_button(ui, picking_walls);
+                    }
+                },
+            );
         });
+        if let Some(s) = picked {
+            self.set_shape(target, s);
+        }
     }
 
     /// Pick Walls: a tool of its own, so Walls' Outline's Options Bar closes.

@@ -75,6 +75,7 @@ const BUILT: &[&str] = &[
     "groundconductor",
     "cable",
     "curb",
+    "irrigationpipe",
     "hardscape",
 ];
 /// Rooms: what a classification of spaces is for.
@@ -1458,7 +1459,12 @@ fn host_of(m: &Model, e: &Element) -> Option<String> {
 fn materials_of(m: &Model, e: &Element) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     if let Some((_, name)) = parameters::type_entry(e) {
-        for l in m.type_layers(e.category(), &name) {
+        // A floor's materials are its last phase's composition's, where it has one.
+        let layers = match e {
+            Element::Floor(f) => m.floor_layers_at(f, None),
+            _ => m.type_layers(e.category(), &name),
+        };
+        for l in layers {
             if !l.material.is_empty() && !out.contains(&l.material) {
                 out.push(l.material.clone());
             }
@@ -1637,6 +1643,7 @@ fn category_words(cat: &str) -> &'static [&'static str] {
         "ramp" => &["ramp", "rampa", "rampe"],
         "railing" => &["railing", "balustrade", "handrail", "guarda", "corrimão", "räcke", "rækværk", "leuning"],
         "pipe" => &["pipe", "pipework", "piping", "tubo", "tubulação", "rör", "rør", "leiding"],
+        "irrigationpipe" => &["irrigation", "drip", "irrigação", "gotejamento", "bevattning", "vanding", "beregening"],
         "duct" => &["duct", "ductwork", "duto", "kanal", "luftkanal", "kanaal"],
         "conduit" => &["conduit", "eletroduto", "elrör", "installationsrør"],
         "cabletray" => &["cable tray", "tray", "eletrocalha", "kabelstege", "kabelbakke", "kabelgoot"],

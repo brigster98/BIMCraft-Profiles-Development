@@ -33,13 +33,18 @@ pub mod bima;
 pub mod bimc;
 pub mod bounds;
 pub mod bridge;
+pub mod browser;
+#[cfg(test)]
+mod browser_tests;
 pub mod building_demand;
 pub mod cad;
 #[cfg(test)]
 mod cad_tests;
 #[cfg(test)]
 mod camera_view_tests;
+pub mod capabilities;
 mod carrier_fill;
+pub mod catalog;
 #[cfg(test)]
 mod ceiling_plan_tests;
 pub mod central;
@@ -87,6 +92,8 @@ mod cowork_tests;
 pub mod crosscheck;
 pub mod crs;
 mod csg;
+#[cfg(test)]
+mod curb_tests;
 pub mod curtain;
 #[cfg(test)]
 mod curtain_grid_tests;
@@ -163,9 +170,14 @@ mod family_fineness_tests;
 #[cfg(test)]
 mod family_formula_inches_tests;
 #[cfg(test)]
+mod family_form_subcategory_tests;
+#[cfg(test)]
 mod family_group_tests;
 #[cfg(test)]
 mod family_label_tests;
+pub mod family_library;
+#[cfg(test)]
+mod family_library_tests;
 #[cfg(test)]
 mod family_model_line_view_tests;
 #[cfg(test)]
@@ -200,6 +212,8 @@ mod family_sketch_lock_tests;
 mod family_sketch_tests;
 #[cfg(test)]
 mod family_style_tests;
+#[cfg(test)]
+mod family_subcategory_tests;
 #[cfg(test)]
 mod family_text_type_tests;
 #[cfg(test)]
@@ -256,6 +270,8 @@ mod framing_tag_tests;
 mod framing_tests;
 pub mod geo;
 #[cfg(test)]
+mod geo_bench;
+#[cfg(test)]
 mod geo_site_tests;
 #[cfg(test)]
 mod geo_tests;
@@ -304,6 +320,7 @@ pub mod imported;
 mod imported_shape_tests;
 pub mod inquiry;
 pub mod insert;
+pub mod irrigation;
 #[cfg(test)]
 mod join_cleanup_tests;
 #[cfg(test)]
@@ -370,6 +387,8 @@ pub mod pat;
 pub mod pdf;
 pub mod pdf_in;
 pub mod pen;
+#[cfg(test)]
+mod phase_opening_tests;
 pub mod phasing;
 pub mod pick_walls;
 #[cfg(test)]
@@ -463,6 +482,7 @@ mod room_height_tests;
 #[cfg(test)]
 mod room_of_tests;
 pub mod rooms;
+pub mod routing;
 #[cfg(test)]
 mod run_join_tests;
 pub mod runs;
@@ -473,6 +493,7 @@ mod scale_tests;
 #[cfg(test)]
 mod scene_memory_tests;
 pub mod schedule;
+pub mod schema;
 pub mod scope_box;
 #[cfg(test)]
 mod scope_box_tests;
@@ -522,6 +543,7 @@ mod starting_view_tests;
 pub mod step;
 pub mod storm;
 pub mod styles;
+pub mod subcategory;
 #[cfg(test)]
 mod surface_pattern_tests;
 #[cfg(test)]
@@ -552,6 +574,7 @@ mod underlay_tests;
 pub mod units;
 #[cfg(test)]
 mod units_tests;
+mod used_by;
 #[cfg(test)]
 mod unplaced_room_tests;
 #[cfg(test)]
@@ -568,6 +591,7 @@ mod view3d_shadow_tests;
 pub mod view_range;
 #[cfg(test)]
 mod view_range_tests;
+pub mod viewport;
 #[cfg(test)]
 mod wall_mitre_tests;
 #[cfg(test)]
@@ -599,11 +623,15 @@ pub use commands::{
 #[cfg(test)]
 mod connector_tests;
 #[cfg(test)]
+mod delete_type_tests;
+#[cfg(test)]
 mod detail_tests;
 #[cfg(test)]
 mod dimension_edit_tests;
 #[cfg(test)]
 mod dimension_tests;
+#[cfg(test)]
+mod drafting_tests;
 #[cfg(test)]
 mod line_tests;
 #[cfg(test)]
@@ -662,6 +690,8 @@ pub mod project_geometry;
 mod project_relation_tests;
 #[cfg(test)]
 mod project_void_tests;
+#[cfg(test)]
+mod wall_quantity_tests;
 
 #[cfg(test)]
 mod ods_catalogue_tests;

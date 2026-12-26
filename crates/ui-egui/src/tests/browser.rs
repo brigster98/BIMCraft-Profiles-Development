@@ -10,6 +10,13 @@ fn level(h: &Harness<BimApp>, name: &str) -> Id {
     h.state().session.model.levels().into_iter().find(|(_, l)| l.name == name).map(|(id, _)| id).expect("the level")
 }
 
+/// Presses `label` once it is scrolled to: the browser shows only part of its tree.
+fn scrolled_press(h: &mut Harness<BimApp>, label: &str) {
+    h.get_by_label(label).scroll_to_me();
+    h.run();
+    press(h, label);
+}
+
 /// How many of the browser's entries are named `label`: those under its search field.
 fn count(h: &Harness<BimApp>, label: &str) -> usize {
     let find = h.get_by_label(FIND).rect();
@@ -46,11 +53,11 @@ fn the_tabs_keep_the_browser_to_one_kind_and_legends_list_their_own() {
     press(&mut h, "List Families");
     assert_eq!(h.state().browser_tab, crate::browser::Tab::Families);
     assert!(h.query_by_label("Views (all)").is_none() && h.query_by_label("Schedules/Quantities (all)").is_none());
-    // The family is at the top, its group's title gone, and its types under it.
-    h.get_by_label("Table").click_accesskit();
-    h.run();
-    h.get_by_label("2000 x 1000").click_accesskit();
-    h.run();
+    // The families are listed under their categories: the table under Furniture, its type under the table.
+    for label in ["Furniture", "Table", "2000 x 1000"] {
+        h.get_by_label(label).click_accesskit();
+        h.run();
+    }
     assert_eq!(h.state().tool, Tool::Component);
     press(&mut h, "List Views");
     assert!(h.query_by_label("Floor Plans").is_some() && h.query_by_label("Table").is_none());
@@ -178,6 +185,9 @@ fn the_menu_renames_the_row_it_was_opened_on() {
     let mut h = app(BOX);
     pick_browser_row(&mut h, "Level 1");
     // Right-click another row: Rename names it, not the row picked before.
+    // The row is in view first: a short window leaves it under the list's edge.
+    browser_row_node(&h, "Level 2").scroll_to_me();
+    h.run();
     browser_row_node(&h, "Level 2").click_secondary();
     h.run();
     // The item shows its shortcut beside its name, and that is its label too.
@@ -277,13 +287,19 @@ fn the_families_categories_are_listed_alphabetically_by_their_names() {
         .collect();
     headers.sort_by(|a, b| a.0.total_cmp(&b.0));
     let names: Vec<String> = headers.into_iter().map(|(_, l)| l).collect();
-    // The system's categories come first, then the component families, each group by the name shown, case aside; the
-    // Properties palette's buttons share the column, so look at the names the families list is known to hold.
+    // Every group is a category, the system's and the families' alike, listed by the name shown, case aside; their
+    // families are inside them, not at the top. The Properties palette's buttons share the column, so look at the names
+    // the families list is known to hold.
     let system = ["Beams", "Ceilings", "Columns", "Doors", "Floors", "Roofs", "Stairs", "Walls"];
     let shown: Vec<&str> = names.iter().map(String::as_str).filter(|n| system.contains(n)).collect();
     assert_eq!(shown, system, "{names:?}");
+    let categories = ["Casework", "Furniture", "Lighting Fixtures", "Pipe Accessories", "Pipe Fittings", "Plumbing Fixtures"];
+    let shown: Vec<&str> = names.iter().map(String::as_str).filter(|n| categories.contains(n)).collect();
+    assert_eq!(shown, categories, "{names:?}");
     let at = |name: &str| names.iter().position(|n| n == name);
-    assert!(matches!((at("Washbasin"), at("WC")), (Some(a), Some(b)) if a < b), "case aside: {names:?}");
+    for family in ["Washbasin", "WC", "Table", "Chair", "Single Door", "Casement Window"] {
+        assert!(at(family).is_none(), "{family} is inside its category, not at the top level: {names:?}");
+    }
 }
 
 #[test]
@@ -300,4 +316,271 @@ fn title_block_families_are_listed_under_title_blocks_with_their_types() {
         let row = h.get_by_label(ty).rect();
         assert!(row.left() > family.left() && row.top() > family.top(), "{ty} under its family");
     }
+}
+
+/// Right-click > Browser Organization…: Manual folders turns the grouping into folders, each with its folder in front; turned
+/// back to parameters, the dialog warns that the folders go, and they do.
+#[test]
+fn browser_organization_turns_the_groups_into_folders_and_back() {
+    let mut h = app(BOX);
+    let row = h.get_by_label("Views (all)").rect().center();
+    right_click_at(&mut h, row);
+    press(&mut h, "Browser Organization…");
+    pick(&mut h, Role::RadioButton, "Manual folders");
+    assert!(h.query_by_label("The groups below become folders, to rename, nest and fill by dragging. New views go at the top.").is_some());
+    press(&mut h, "OK");
+    let m = &h.state().session.model;
+    assert_eq!(m.browser.mode, bimcraft_core::browser::Mode::Folders);
+    assert!(h.query_by_label("Open or close Floor Plans").is_some(), "the group is a folder now, its folder its toggle");
+    // A new folder at the top of the views, its name edited at once.
+    let row = h.get_by_label("Views (all)").rect().center();
+    right_click_at(&mut h, row);
+    press(&mut h, "New Folder");
+    rename_with(&mut h, "Working");
+    assert!(h.state().session.model.browser.find_path(bimcraft_core::browser::Tree::Views, &["Working"]).is_some());
+    // Back to parameters: a warning, then the default again. The new folder was scrolled into view, its tree's top row
+    // out of it: scrolled back, as a user would.
+    h.get_by_label("Views (all)").scroll_to_me();
+    h.run();
+    let row = h.get_by_label("Views (all)").rect().center();
+    right_click_at(&mut h, row);
+    press(&mut h, "Browser Organization…");
+    pick(&mut h, Role::RadioButton, "By parameters");
+    assert!(h.query_by_label("Organizing by parameters takes every folder away: the organization is reset to the default.").is_some());
+    press(&mut h, "OK");
+    assert_eq!(h.state().session.model.browser, bimcraft_core::browser::Organization::default());
+    assert!(h.query_by_label("Open or close Floor Plans").is_none() && h.query_by_label("Floor Plans").is_some());
+}
+
+/// A scheme made in the dialog groups the sheets by their number's first letter.
+#[test]
+fn a_scheme_made_in_browser_organization_groups_the_sheets() {
+    let mut h =
+        app(&format!("{BOX}\nsheet {{\"number\": \"A101\", \"name\": \"Plans\"}}\nsheet {{\"number\": \"S201\", \"name\": \"Frame\"}}"));
+    h.get_by_label("Sheets (all)").scroll_to_me();
+    h.run();
+    let row = h.get_by_label("Sheets (all)").rect().center();
+    right_click_at(&mut h, row);
+    press(&mut h, "Browser Organization…");
+    // The sheets' New: a scheme of one list, given a level by the sheet number's first character.
+    // The dialog's three, one for each tree, are the lowest buttons of that name.
+    let mut news: Vec<Pos2> = h.get_all_by_role_and_label(Role::Button, "New").map(|n| n.rect().center()).collect();
+    news.sort_by(|a, b| a.y.total_cmp(&b.y));
+    assert!(news.len() >= 3, "a New for each tree");
+    click_at(&mut h, news[news.len() - 2]);
+    press(&mut h, "Add a Level");
+    type_into(&mut h, "First characters", "1");
+    key(&mut h, Key::Enter);
+    press(&mut h, "OK");
+    let m = &h.state().session.model;
+    let scheme = m.browser.sheets.scheme.clone().expect("a scheme in force");
+    assert_eq!(m.browser_schemes[&scheme].by[0].chars, 1);
+    // A group for each letter, each holding its sheet once all are open.
+    assert!(h.query_by_label("A").is_some() && h.query_by_label("S").is_some(), "a group for each letter");
+    h.state_mut().browser_fold = Some(true);
+    h.run();
+    let (a, s) = (h.get_by_label("A").rect(), h.get_by_label("S").rect());
+    let plans = h.get_by_role_and_label(Role::Button, "A101 - Plans").rect();
+    let frame = h.get_by_role_and_label(Role::Button, "S201 - Frame").rect();
+    assert!(a.top() < plans.top() && plans.top() < s.top() && s.top() < frame.top());
+}
+
+/// A sheet's `+` unfolds the views placed on it, each in the accent; a double click on one opens the view itself.
+#[test]
+fn a_sheet_unfolds_the_views_on_it_and_a_double_click_opens_one() {
+    let mut h = app(&format!("{BOX}\nsheet {{\"name\": \"Plans\"}}\nplace {{\"sheet\": \"A101\", \"view\": \"Level 1\"}}"));
+    // The rows named Level 1 just under the sheet's: none while it is folded, the view on it once its `+` is pressed.
+    let under = |h: &Harness<BimApp>| {
+        let sheet = browser_row_node(h, "A101 - Plans").rect();
+        h.query_all_by_label("Level 1")
+            .map(|n| n.rect())
+            .filter(|r| r.top() >= sheet.bottom() - 1.0 && r.top() < sheet.bottom() + 30.0)
+            .map(|r| r.center())
+            .collect::<Vec<_>>()
+    };
+    browser_row_node(&h, "A101 - Plans").scroll_to_me();
+    h.run();
+    assert!(under(&h).is_empty(), "folded");
+    scrolled_press(&mut h, "Views on A101 - Plans");
+    assert_eq!(under(&h).len(), 1, "the view on the sheet");
+    h.state_mut().sheet = Sheet::View3D;
+    h.run();
+    // The lowest row of the name is the one on the sheet, the sheets being the browser's last.
+    browse_entry(&mut h, "Level 1");
+    assert_eq!(h.state().sheet, Sheet::Plan(level(&h, "Level 1")), "the view itself opens, not the sheet");
+}
+
+/// Organized by hand, a view dragged onto a folder goes into it.
+#[test]
+fn a_view_dragged_onto_a_folder_goes_into_it() {
+    let mut h = app(BOX);
+    h.state_mut().run("browser_organization", serde_json::json!({"mode": "folders"}));
+    h.state_mut().run("browser_folder", serde_json::json!({"tree": "views", "name": "Working"}));
+    h.run();
+    scrolled_press(&mut h, "Open or close 3D Views");
+    browser_row_node(&h, "{3D}").scroll_to_me();
+    h.run();
+    let from = browser_row(&h, "{3D}");
+    let to = h.get_by_label("Working").rect().center();
+    drag_screen(&mut h, from, to, PointerButton::Primary);
+    let m = &h.state().session.model;
+    let working = &m.browser.views.folders.iter().find(|f| f.name == "Working").expect("the folder").items;
+    assert_eq!(working, &[bimcraft_core::browser::Item::Builtin("{3D}".into())]);
+}
+
+/// A plan dragged out of the browser onto an open sheet is placed where it is let go.
+#[test]
+fn a_plan_dragged_onto_a_sheet_is_placed_there() {
+    let mut h = app(&format!("{BOX}\nsheet {{\"name\": \"Plans\"}}"));
+    let sheet = h.state().session.model.sheets()[0];
+    h.state_mut().open_sheet(Sheet::Paper(sheet));
+    h.run();
+    let at = P2(200.0, 150.0);
+    let from = browser_row(&h, "Level 2");
+    let to = h.state().screen(at);
+    drag_screen(&mut h, from, to, PointerButton::Primary);
+    let m = &h.state().session.model;
+    let vp = m.elements.iter().find_map(|(id, e)| matches!(e, Element::Viewport(_)).then_some(*id)).expect("a viewport");
+    let Some(Element::Viewport(v)) = m.elements.get(vp) else { panic!("viewport") };
+    assert_eq!(m.elements.id(v.view), Some(level(&h, "Level 2")));
+    assert!((v.at.0 - at.0).abs() <= 0.5 && (v.at.1 - at.1).abs() <= 0.5, "{:?}", v.at);
+    assert!(h.state().status.text.starts_with("Placed Level 2"), "{}", h.state().status.text);
+}
+
+/// What the organized browser looks like, for a person to look at: `BIMCRAFT_BROWSER_DUMP=<folder>` writes the tree with its
+/// icons and a sheet unfolded, the tree in folders, and Browser Organization, in the three looks.
+#[test]
+fn browser_organization_screenshots() {
+    let Ok(folder) = std::env::var("BIMCRAFT_BROWSER_DUMP") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    for (theme, light_canvas, look) in
+        [(egui::Theme::Light, false, "light"), (egui::Theme::Dark, false, "dark"), (egui::Theme::Dark, true, "dark-light-canvas")]
+    {
+        let mut s = Session::new();
+        s.script(&format!(
+            "{BOX}\nsection {{\"start\": [4000, -2000], \"end\": [4000, 8000]}}\nsheet {{\"name\": \"Plans\"}}\nplace {{\"sheet\": \"A101\", \"view\": \"Level 1\"}}"
+        ))
+        .unwrap();
+        // A tall window, so the whole tree shows under Properties.
+        let mut h = Harness::builder()
+            .with_size([1280.0, 1500.0])
+            .with_max_steps(32)
+            .with_step_dt(0.25)
+            .build_ui_state(|ui, app: &mut BimApp| app.show(ui), BimApp::new(s));
+        h.run();
+        h.ctx.set_theme(theme);
+        h.state_mut().light_canvas = light_canvas;
+        h.run();
+        scrolled_press(&mut h, "Views on A101 - Plans");
+        h.hover_at(browser_row(&h, "Level 2"));
+        h.run_steps(4);
+        let save = |h: &mut Harness<BimApp>, name: &str| {
+            h.run_steps(4);
+            h.render().unwrap().save(std::path::Path::new(&folder).join(format!("browser-{name}-{look}.png"))).unwrap();
+        };
+        save(&mut h, "parameters");
+        h.state_mut().run("browser_organization", json!({"mode": "folders"}));
+        h.state_mut().run("browser_folder", json!({"tree": "views", "name": "Working", "in": "Floor Plans"}));
+        h.run();
+        scrolled_press(&mut h, "Open or close Floor Plans");
+        save(&mut h, "folders");
+        let row = h.get_by_label("Views (all)").rect().center();
+        right_click_at(&mut h, row);
+        save(&mut h, "menu");
+        press(&mut h, "Browser Organization…");
+        pick(&mut h, Role::RadioButton, "By parameters");
+        save(&mut h, "dialog");
+    }
+}
+
+/// Over a row the pointer stays an arrow; the grabbing hand shows only while a row is carried, here into a folder.
+#[test]
+fn the_hand_shows_only_while_a_row_is_dragged() {
+    let mut h = app(BOX);
+    h.state_mut().run("browser_organization", json!({"mode": "folders"}));
+    h.state_mut().run("browser_folder", json!({"tree": "views", "name": "Working"}));
+    h.run();
+    scrolled_press(&mut h, "Open or close 3D Views");
+    let from = browser_row(&h, "{3D}");
+    let to = h.get_by_label("Working").rect().center();
+    h.hover_at(from);
+    h.run();
+    assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::Default, "a row to drag is no reason for a hand");
+    h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
+    h.run();
+    h.hover_at(from + (to - from) * 0.5);
+    h.run();
+    assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::Grabbing, "carried");
+    h.hover_at(to);
+    h.event(Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
+    h.run();
+    assert_eq!(h.output().platform_output.cursor_icon, egui::CursorIcon::Default, "let go");
+}
+
+/// Unfolds the sheet row named `label` by its toggle.
+fn expand_sheet(h: &mut Harness<BimApp>, label: &str) {
+    h.run_steps(15);
+    h.get_by_label(&format!("Views on {label}")).click();
+    h.run_steps(15);
+}
+
+#[test]
+fn a_sheet_row_expands_by_its_marker_and_lists_its_views_and_2d_elements() {
+    use egui_kittest::kittest::NodeT;
+    let script = format!(
+        "{BOX}\nsheet {{\"name\": \"Plans\"}}\nplace {{\"sheet\": \"A101\", \"view\": \"Level 1\"}}\ntext {{\"view\": \"A101\", \"text\": \"Note on the sheet\", \"at\": [20, 20]}}"
+    );
+    let mut h = app(&script);
+    h.set_size(vec2(1280.0, 1400.0));
+    h.run();
+    let plan = level(&h, "Level 1");
+    let sheet = h.state().session.model.sheets()[0];
+    assert_eq!(h.query_all_by_label("Text Note: Note on the sheet").count(), 0, "the sheet starts collapsed");
+    expand_sheet(&mut h, "A101 - Plans");
+    assert_eq!(count(&h, "Level 1"), 3, "the floor plan, the ceiling plan and the one nested under the sheet");
+    assert_eq!(h.query_all_by_label("Text Note: Note on the sheet").count(), 1, "the note on the sheet");
+    let row = browser_row_in(&h, "A101 - Plans").expect("sheet row").rect();
+    let nested = h
+        .get_all_by_label("Level 1")
+        .filter(|n| n.accesskit_node().role() == Role::Button && n.rect().top() > row.bottom())
+        .map(|n| n.rect().center())
+        .next()
+        .expect("the nested view under the sheet");
+    h.run_steps(15);
+    double_click_at(&mut h, nested);
+    assert_eq!(h.state().sheet, Sheet::Plan(plan), "the nested view opens");
+
+    let note = h.get_by_label("Text Note: Note on the sheet").rect().center();
+    click_at(&mut h, note);
+    let guid = h.state().session.model.guid(sheet);
+    let note_id = h
+        .state()
+        .session
+        .model
+        .elements
+        .iter()
+        .find_map(|(id, e)| matches!(e, Element::Text(n) if n.view == guid).then_some(*id))
+        .expect("the note element");
+    assert_eq!(h.state().selection, [note_id], "a 2D row selects its element");
+}
+
+#[test]
+fn a_sheet_stays_expanded_across_tabs_and_search_finds_a_nested_row() {
+    let script = format!(
+        "{BOX}\nsheet {{\"name\": \"Plans\"}}\nplace {{\"sheet\": \"A101\", \"view\": \"Level 1\"}}\ntext {{\"view\": \"A101\", \"text\": \"Note on the sheet\", \"at\": [20, 20]}}"
+    );
+    let mut h = app(&script);
+    h.set_size(vec2(1280.0, 1400.0));
+    h.run();
+    expand_sheet(&mut h, "A101 - Plans");
+    assert_eq!(h.query_all_by_label("Text Note: Note on the sheet").count(), 1);
+    press(&mut h, "List Sheets");
+    assert_eq!(h.query_all_by_label("Text Note: Note on the sheet").count(), 1, "the sheets tab shows the nested rows too");
+    press(&mut h, "List All");
+    assert_eq!(h.query_all_by_label("Text Note: Note on the sheet").count(), 1, "still expanded after a tab switch");
+    expand_sheet(&mut h, "A101 - Plans");
+    assert_eq!(h.query_all_by_label("Text Note: Note on the sheet").count(), 0, "collapsed");
+    type_into(&mut h, FIND, "Note on the sheet");
+    assert_eq!(h.query_all_by_label("Text Note: Note on the sheet").count(), 1, "the nested row found under its open sheet");
+    assert!(browser_row_in(&h, "A101 - Plans").is_some());
 }

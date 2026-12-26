@@ -199,9 +199,8 @@ impl Selection {
     }
 }
 
-#[cfg(test)]
 impl FamilyEditor {
-    /// Whether a selection box is being dragged: what a test reads mid-drag.
+    /// Whether a selection box is being dragged in the view.
     pub(crate) fn boxing(&self) -> bool {
         self.selection.boxing.is_some()
     }
@@ -395,7 +394,7 @@ pub(super) struct Scene<'a> {
     /// The forms the view leaves out, by place: Temporary Hide/Isolate's, and while Preview Visibility is on those their
     /// Visibility Settings hide there (F8). No box takes them, and no click or drag picks them.
     pub(super) hidden: &'a [bool],
-    pub(super) cutting_pieces: &'a std::cell::OnceCell<Vec<(usize, bimcraft_core::family::Piece)>>,
+    pub(super) cutting_pieces: &'a std::sync::OnceLock<Vec<(usize, bimcraft_core::family::Piece)>>,
     /// Select Elements by Face (FE-20): a face selects what it is of, by a click and by a crossing box.
     pub(super) by_face: bool,
     /// Drag Elements on Selection: a drag from the face of a form or a nested instance not selected is the element's, as
@@ -423,6 +422,22 @@ impl Scene<'_> {
             _ => Vec::new(),
         };
         edges.into_iter().map(|(a, b)| [self.screen(a), self.screen(b)]).collect()
+    }
+
+    /// [`pieces`](Self::pieces), or, for a form or a nested instance the view covers wholly (Tab comes to it, and it is
+    /// selected and dragged as any other), the edges it would be seen with alone.
+    pub(super) fn held_pieces(&self, p: Picked) -> Vec<[Pos2; 2]> {
+        let drawn = self.pieces(p);
+        let part = match p {
+            Picked::Form(i) => fv::Part::Form(i),
+            Picked::Nested(i) => fv::Part::Nested(i),
+            _ => return drawn,
+        };
+        if !drawn.is_empty() {
+            return drawn;
+        }
+        let alone = fv::draft_outline_edges(self.family, self.values, self.staged, self.which, part);
+        alone.into_iter().map(|(a, b)| [self.screen(a), self.screen(b)]).collect()
     }
 
     /// What `p` is drawn with on screen, as segments (a point, one of no length): what a box takes it by, and what lights it.
@@ -694,6 +709,97 @@ impl Scene<'_> {
             || (self.drag_faces && self.by_face && (self.nested_face(q).is_some() || self.form_face(q).is_some()))
     }
 
+    fn on_symbol(&self, p: Pos2, symbol: Picked) -> bool {
+        let point = |s: Pos2| P2(f64::from(s.x), f64::from(s.y));
+        self.pieces(symbol).iter().any(|[a, b]| bimcraft_core::geom::dist_to_segment(point(p), point(*a), point(*b)) <= 6.0)
+    }
+
+    fn paper_symbols_at(&self, q: P2) -> Vec<Picked> {
+        let reach = self.reach();
+        let marks = bimcraft_core::family::annotation::marks_indexed(self.family, self.values).unwrap_or_default();
+        marks
+            .into_iter()
+            .filter_map(|(i, mark)| {
+                use bimcraft_core::family::annotation::PaperMark;
+                let near = match &mark {
+                    PaperMark::Line { pts, .. } => pts.windows(2).any(|w| bimcraft_core::geom::dist_to_segment(q, w[0], w[1]) <= reach),
+                    // A region is picked inside it or on its boundary, as `symbol_at` picks it.
+                    PaperMark::Fill { shape, .. } => {
+                        use bimcraft_core::geom::contains;
+                        shape.regions.iter().any(|r| contains(&r.outer, q) && !r.holes.iter().any(|h| contains(h, q)))
+                            || shape.lines.iter().any(|l| l.curve.dist(q) <= reach)
+                    }
+                    PaperMark::Dot { centre, radius } => centre.dist(q) <= radius + reach,
+                    PaperMark::Label { .. } => bimcraft_core::render::annotation_label_corners(&self.staged.model, self.family, &mark)
+                        .is_some_and(|corners| {
+                            bimcraft_core::geom::contains(&corners, q)
+                                || (0..4).any(|k| bimcraft_core::geom::dist_to_segment(q, corners[k], corners[(k + 1) % 4]) <= reach)
+                        }),
+                };
+                near.then_some(Picked::Symbol(i))
+            })
+            .collect()
+    }
+
+    /// Selectable elements under the pointer in the click chain's order, keeping the first occurrence when both a face
+    /// and an edge hit the same element. The selection itself has no bearing on which elements can be cycled.
+    pub(super) fn stack(&self, p: Pos2, geometry: &fv::PickGeometry) -> Vec<Picked> {
+        let px = (p.x - self.min.x, p.y - self.min.y);
+        let q = self.view.mm(px);
+        let reach = self.reach();
+        let mut hits = Vec::new();
+        let dims = super::dimensions::selectable_at(self.dims, self.dimensions, p, &|v| self.screen(v));
+        hits.extend(dims.into_iter().map(Picked::Dimension));
+        let paper = self.family.is_paper();
+        if paper && matches!(self.which, Which::Plan | Which::Ceiling) {
+            hits.extend(self.paper_symbols_at(q));
+        }
+        let connectors = super::connector_marks::pick_all(self.connectors, &|x| Some(self.at(x)), p);
+        hits.extend(connectors.into_iter().map(Picked::Connector));
+        let host_covers = self.staged.host_covers(self.which, q);
+        let mut nested_face = None;
+        let mut faces = Vec::new();
+        if self.by_face && !host_covers {
+            faces = geometry.faces_at(self.staged, self.which, q);
+            if let Some(fv::Part::Nested(i)) = faces.first() {
+                nested_face = Some(Picked::Nested(*i));
+            }
+        }
+        hits.extend(nested_face);
+
+        let lines = self.staged.lines_at(self.which, q, reach);
+        hits.extend(lines.into_iter().filter_map(|i| self.family.lines.get(i)).map(|l| Picked::Line(l.guid)));
+        hits.extend(super::views::planes_under(self.drawing, self.staged, px).into_iter().map(Picked::Plane));
+
+        hits.extend(faces.into_iter().map(|part| match part {
+            fv::Part::Form(i) => Picked::Form(i),
+            fv::Part::Nested(i) => Picked::Nested(i),
+        }));
+        if !host_covers {
+            let edges = geometry.edges_at(self.staged, self.which, q, reach);
+            hits.extend(edges.iter().filter_map(|p| match p {
+                fv::Part::Nested(i) => Some(Picked::Nested(*i)),
+                _ => None,
+            }));
+            hits.extend(edges.iter().filter_map(|p| match p {
+                fv::Part::Form(i) => Some(Picked::Form(*i)),
+                _ => None,
+            }));
+        }
+        if !paper && matches!(self.which, Which::Plan | Which::Ceiling) {
+            hits.extend((0..self.family.symbols.len()).map(Picked::Symbol).filter(|s| self.on_symbol(p, *s)));
+        }
+        // A datum is no more than the family's axes: a symbol on it is what is under the pointer, as `hit` has it.
+        let datum = |p: &Picked| matches!(p, Picked::Plane(g) if bimcraft_core::family::datums().iter().any(|d| d.guid == *g));
+        if hits.iter().any(|p| matches!(p, Picked::Symbol(_))) && hits.iter().any(datum) {
+            let (datums, rest): (Vec<_>, Vec<_>) = hits.into_iter().partition(datum);
+            hits = rest.into_iter().chain(datums).collect();
+        }
+        let mut seen = std::collections::HashSet::new();
+        hits.retain(|s| seen.insert(*s));
+        hits
+    }
+
     /// What a press at `p` is on, as a click there would select it (in FE-20's order): a connector, a nested instance
     /// by its face while a face selects, a reference line, a plane (`plane`, the one Tab has come to), then a form by its
     /// face while a face selects, a nested instance or a form by an edge (`body_hit`), an elevation's symbolic line or a
@@ -723,6 +829,29 @@ impl Scene<'_> {
             return Some(s);
         }
         line.or(plane.map(Picked::Plane)).or_else(body).or_else(|| self.held_face(q, selected))
+    }
+
+    /// Light the candidate over the drawing. Connectors have their own painter.
+    pub(super) fn paint_lit(&self, painter: &Painter, p: Picked, geometry: &fv::PickGeometry) {
+        let width = match p {
+            Picked::Connector(_) => return,
+            Picked::Plane(_) | Picked::Line(_) => 2.5,
+            _ => 2.0,
+        };
+        let stroke = Stroke::new(width, crate::style::canvas_pal().hover);
+        let part = match p {
+            Picked::Form(i) => Some(fv::Part::Form(i)),
+            Picked::Nested(i) => Some(fv::Part::Nested(i)),
+            _ => None,
+        };
+        let segments = if let Some(part) = part {
+            geometry.outline(self.staged, self.which, part).into_iter().map(|(a, b)| [self.screen(a), self.screen(b)]).collect()
+        } else {
+            self.pieces(p)
+        };
+        for segment in segments {
+            painter.line_segment(segment, stroke);
+        }
     }
 
     /// What is selected, over the picture, as one selected alone is drawn: a form's and a nested instance's edges as seen, a
@@ -762,7 +891,7 @@ impl Scene<'_> {
                     }
                 }
                 Picked::Form(_) | Picked::Nested(_) => {
-                    for s in self.edges(*p) {
+                    for s in self.held_pieces(*p) {
                         painter.line_segment(s, Stroke::new(2.0, picked));
                     }
                 }
@@ -812,6 +941,19 @@ pub(super) fn still(from: Pos2, at: Pos2) -> bool {
 }
 
 impl Selection {
+    /// The selection box being dragged, from where it began to the pointer, the button still down; none within the few pixels a
+    /// click may move.
+    pub(super) fn dragged(&self, ui: &Ui) -> Option<(Pos2, Pos2)> {
+        let (down, now) = ui.input(|i| (i.pointer.primary_down(), i.pointer.latest_pos()));
+        let (from, now) = (self.boxing?, now?);
+        (down && !still(from, now)).then_some((from, now))
+    }
+
+    /// Which of `taken` a box let go with `how` would change here: what it would add, or take away. Lit while it is dragged.
+    pub(super) fn changed_by(&self, taken: &[Picked], how: How) -> Vec<Picked> {
+        taken.iter().copied().filter(|p| self.contains(*p) == matches!(how, How::Remove)).collect()
+    }
+
     /// Where a box let go this frame began, when it was let go still there (`still`): a slow click or a shaky one, which
     /// egui calls a drag, and which is the click where it began, not a box (FE-20).
     pub(super) fn box_click(&self, ui: &Ui, response: &Response) -> Option<Pos2> {

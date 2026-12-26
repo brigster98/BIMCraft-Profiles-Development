@@ -22,6 +22,7 @@ pub(crate) struct Entry {
 }
 
 /// An edit a work was brought up to date by: from which of its states, what it made again and each one's box before and after.
+#[derive(Clone)]
 pub(crate) struct Edit {
     pub(crate) from: u64,
     pub(crate) made: BTreeSet<Id>,
@@ -119,7 +120,9 @@ impl SectionWork {
         }
         // Its twin, which tests hold it to: the work made of the whole model.
         #[cfg(test)]
-        self.same_as(&SectionWork::new(after), after);
+        let whole = self.made_for.clone().and_then(|made_for| SectionWork::made_for_cancellable(after, made_for, &|| false));
+        #[cfg(test)]
+        self.same_as(&whole.unwrap_or_else(|| SectionWork::new(after)), after);
         Some(true)
     }
 
@@ -127,7 +130,10 @@ impl SectionWork {
     pub fn update(mut self, before: &Model, after: &Model) -> SectionWork {
         match self.update_in_place(before, after, &|| false) {
             Some(true) => self,
-            _ => SectionWork::new_deferred(after),
+            _ => self
+                .made_for
+                .and_then(|made_for| SectionWork::deferred_for_cancellable(after, made_for, &|| false))
+                .unwrap_or_else(|| SectionWork::new_deferred(after)),
         }
     }
 
@@ -333,8 +339,24 @@ impl SectionWork {
     /// picture looking along it may show where they are on its screen, and maybe more. None where the work doesn't keep where
     /// its elements are.
     pub(crate) fn along(&self, regions: &[[P3; 2]], back: P3, grow: f64) -> Option<BTreeSet<Id>> {
-        let near = self.near.as_ref()?;
-        let Some(e) = near.extent else { return Some(BTreeSet::new()) };
+        // A view's fresh work keeps no grid of where its elements are; its boxes' union is
+        // the extent the prisms grow to, and touching scans the placed elements without one.
+        // Candidates more than needed are safe: the scene is made again where they may show.
+        let e = match &self.near {
+            Some(near) => near.extent?,
+            None => {
+                let mut e: Option<[P3; 2]> = None;
+                for [lo, hi] in self.boxes.iter().flatten() {
+                    e = Some(match e {
+                        None => [*lo, *hi],
+                        Some([a, b]) => {
+                            [[a[0].min(lo[0]), a[1].min(lo[1]), a[2].min(lo[2])], [b[0].max(hi[0]), b[1].max(hi[1]), b[2].max(hi[2])]]
+                        }
+                    });
+                }
+                e?
+            }
+        };
         let prisms: Vec<[P3; 2]> = regions
             .iter()
             .map(|[lo, hi]| {
@@ -387,7 +409,19 @@ impl Kept for SectionWork {
     }
 
     fn make(&self, m: &Model, elements: &[(Id, &Element)], index: &crate::walls::Index) -> HashMap<Id, Entry> {
-        view3d::element_solids(m, elements, index).into_iter().map(|(id, (solids, points))| (id, Entry { solids, points })).collect()
+        // A view's work makes its elements again as it made them: what it leaves out has no geometry and cuts none of the
+        // others, and its shafts and floors are as its phase has them.
+        let omitted = self.made_for.as_ref().map(|made_for| &made_for.omitted);
+        let omitting = omitted.filter(|o| !o.is_empty()).map(|o| crate::walls::Index::new_omitting(m, Some(o)));
+        let index = omitting.as_ref().unwrap_or(index);
+        let (left_out, shown): (Vec<_>, Vec<_>) = elements.iter().copied().partition(|(id, _)| omitted.is_some_and(|o| o.contains(id)));
+        let shafts_not_cutting = self.made_for.as_ref().map(|made_for| &made_for.shafts_not_cutting);
+        let phase = self.made_for.as_ref().and_then(|made_for| made_for.phase.as_deref());
+        view3d::element_solids_omitting(m, &shown, index, shafts_not_cutting, phase)
+            .into_iter()
+            .chain(left_out.into_iter().map(|(id, _)| (id, (Vec::new(), None))))
+            .map(|(id, (solids, points))| (id, Entry { solids, points }))
+            .collect()
     }
 
     fn differs(&self, id: Id, made: Option<&Entry>) -> bool {

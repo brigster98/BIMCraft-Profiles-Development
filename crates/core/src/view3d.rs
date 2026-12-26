@@ -122,6 +122,8 @@ const RAIL: Rgb = Rgb(120, 122, 128);
 const STRUCTURE: Rgb = Rgb(182, 184, 190);
 /// Steel, darker than the concrete round it.
 const REBAR: Rgb = Rgb(92, 96, 104);
+/// Insulation of no material, a glass wool's yellow.
+const INSULATION: Rgb = Rgb(236, 224, 160);
 /// A component's form made of nothing the library has.
 const COMPONENT: Rgb = Rgb(214, 204, 188);
 /// Room around a fitted model, px.
@@ -253,12 +255,19 @@ impl Default for Tri {
 }
 
 /// The bits of a skin that hold the texture.
-const TEXTURE: u32 = 0x003f_ffff;
+const TEXTURE: u32 = 0x001f_ffff;
 /// The bits of a skin that say which part of a curtain wall it is on, so a view hides and paints panels and mullions apart
 /// though the triangle's owner is their wall, at no cost to a triangle's size.
 const PART: u32 = 0x00c0_0000;
 const PANEL: u32 = 0x0040_0000;
 const MULLION: u32 = 0x0080_0000;
+/// On nothing of a curtain wall: a run or a fitting in its system's colour, which its edges take too where a view draws lines
+/// alone ([`Tri::edge`]).
+const SYSTEM: u32 = 0x00c0_0000;
+/// A floor layer marked demolished in the phase the scene was built for, a bit of its own above the texture's: only that
+/// layer's triangles carry it, so a view paints the layer with the demolished override and the rest of the floor as it
+/// stands, never the whole floor for one layer coming down.
+const DEMOLISHED_LAYER: u32 = 0x0020_0000;
 
 /// The part of a curtain wall a skin is on, if any.
 fn part_of(tex: u32) -> Option<crate::curtain::PartKind> {
@@ -284,7 +293,13 @@ impl Tri {
     /// override counts only where it changes the picture.
     pub(crate) fn alpha(&self, look: &Look) -> u8 {
         let view = if look.is_plain() { 0 } else { look.transparency_of(self.curtain_part(), self.owner) };
-        self.clearness().max(view)
+        let demolished = if self.demolished_layer() && !look.is_plain() { look.demolished().map_or(0, |o| o.transparency) } else { 0 };
+        self.clearness().max(view).max(demolished)
+    }
+
+    /// Whether it is of a floor layer marked demolished in the scene's phase.
+    fn demolished_layer(&self) -> bool {
+        self.tex & DEMOLISHED_LAYER != 0
     }
 
     /// The part of a curtain wall it is of, if any.
@@ -298,16 +313,39 @@ impl Tri {
         look.shows_part(self.owner, self.part)
             && look.forms_show(self.vis, false)
             && self.curtain_part().is_none_or(|k| look.shows_curtain_part(k))
+            // A demolished layer where the phase filter doesn't display demolished work: the
+            // layer alone is left out, the floor under it stands.
+            && !(self.demolished_layer() && look.demolished().is_none())
     }
 
-    /// The colour `look` shades it in.
+    /// The colour `look` shades it in: a demolished layer's in the demolished override's fill,
+    /// under whatever fill the view gives the floor itself.
     fn surface(&self, look: &Look) -> Rgb {
+        if self.demolished_layer()
+            && !look.filled(self.owner)
+            && let Some(o) = look.demolished()
+            && let Some([r, g, b]) = o.projection.fill.or(o.projection.color)
+        {
+            let c = Rgb(r, g, b);
+            return if o.halftone || look.halftone(self.owner) { look.fade().apply(c) } else { c };
+        }
         look.surface_of(self.curtain_part(), self.owner, self.color)
     }
 
-    /// The colour of its edges in `look`.
-    fn edge(&self, look: &Look, base: Rgb) -> Rgb {
-        look.edge_of(self.curtain_part(), self.owner, base)
+    /// The colour of its edges in `look`: a demolished layer's in the demolished override's line colour, under whatever
+    /// the view gives the floor itself; else dark unless it says, and with `lines`, in a picture of lines alone (hidden line,
+    /// wireframe, a section's), a run's or a fitting's its system's colour, as in plan.
+    fn edge(&self, look: &Look, lines: bool) -> Rgb {
+        let base = if lines && self.tex & PART == SYSTEM { self.color } else { EDGE };
+        if self.demolished_layer()
+            && let Some(o) = look.demolished()
+            && let Some([r, g, b]) = o.projection.color
+            && look.edge(self.owner, base) == base
+        {
+            let c = Rgb(r, g, b);
+            return if o.halftone || look.halftone(self.owner) { look.fade().apply(c) } else { c };
+        }
+        look.sub_edge(self.owner, self.part).unwrap_or_else(|| look.edge_of(self.curtain_part(), self.owner, base))
     }
 }
 
@@ -705,7 +743,7 @@ mod patch_tests;
 mod picking;
 pub mod shadow;
 pub use patch::{Patch, Patched};
-pub use picking::PickCandidate;
+pub use picking::{PickCandidate, PointerCandidate, PointerKind};
 mod screen;
 mod tris;
 mod update;
@@ -734,7 +772,7 @@ fn slab(owner: Id, color: Rgb, ring: &[P2], z: (f64, f64)) -> Solid {
 }
 
 /// The triangles of the box through `c`, its corners counter-clockwise: four at its bottom, then four at its top.
-fn box_triangles(c: &[P3; 8]) -> Vec<[P3; 3]> {
+pub(crate) fn box_triangles(c: &[P3; 8]) -> Vec<[P3; 3]> {
     let quad = |a: usize, b: usize, e: usize, d: usize| [[c[a], c[b], c[e]], [c[a], c[e], c[d]]];
     let faces = [quad(0, 3, 2, 1), quad(4, 5, 6, 7), quad(0, 1, 5, 4), quad(1, 2, 6, 5), quad(2, 3, 7, 6), quad(3, 0, 4, 7)];
     faces.into_iter().flatten().collect()
@@ -1111,9 +1149,12 @@ impl Solid {
     }
 
     pub(crate) fn tris(&self, out: &mut Vec<Tri>) {
+        self.tris_with_round_sides(out, false);
+    }
+    fn tris_with_round_sides(&self, out: &mut Vec<Tri>, round: bool) {
         match self {
             Solid::Box { owner, color, tex, frame, a, c, z } => frame.cuboid(out, *owner, (*color, *tex), *a, *c, *z),
-            Solid::Slab { owner, color, tex, face, rise } => prism(out, *owner, (*color, *tex), face, *rise),
+            Solid::Slab { owner, color, tex, face, rise } => prism(out, *owner, (*color, *tex), face, *rise, round),
             Solid::Prism { owner, color, tex, ring, bottom, top, curve, part, vis } => {
                 let (owner, color, tex, part, vis) = (*owner, *color, *tex, *part, *vis);
                 // Counter-clockwise, so every face is turned out: a wall's ring runs the other way round.
@@ -1162,10 +1203,12 @@ impl Solid {
                         continue;
                     }
                     let (a0, b0, a1, b1) = (at(a, bottom), at(b, bottom), at(a, top), at(b, top));
-                    // Along a curved wall's face (not across it, where it's cut), which face.
-                    let curve = curve
-                        .filter(|(c, _)| (b - a).unit().cross((a - *c).unit()).abs() > 0.5)
-                        .map(|(c, r)| (owner, usize::from(((a + b) * 0.5).dist(c) > r)));
+                    // Group a round column's attached sides for tracing; otherwise use the curved wall face, if any.
+                    let curve = round.then_some((owner, 0)).or_else(|| {
+                        curve
+                            .filter(|(c, _)| (b - a).unit().cross((a - *c).unit()).abs() > 0.5)
+                            .map(|(c, r)| (owner, usize::from(((a + b) * 0.5).dist(c) > r)))
+                    });
                     out.push(Tri { p: [a0, b0, b1], owner, color, tex, curve, face: None, vis, part, paint: 0 });
                     out.push(Tri { p: [a0, b1, a1], owner, color, tex, curve, face: None, vis, part, paint: 0 });
                 }
@@ -1183,6 +1226,8 @@ impl Solid {
                 } else if *flat_top {
                     // Its sides and bottom by their planes, as a slab's; its top one face, so no edge runs between its facets.
                     (vec![None; tris.len()], (0..tris.len()).map(|i| (i >= *caps).then_some(*caps)).collect())
+                } else if *vis == (crate::family::visibility::MEMBER | crate::family::visibility::ROOF) {
+                    facets_mode(tris, true)
                 } else {
                     facets(tris)
                 };
@@ -1337,6 +1382,10 @@ const SMOOTH: f64 = 20.0;
 /// index; one with none is a face, numbered the same way, so two faces in one plane that do not touch are two. None for a
 /// triangle with no area, which has no plane to be one.
 fn facets(tris: &[[P3; 3]]) -> (Vec<Option<usize>>, Vec<Option<usize>>) {
+    facets_mode(tris, false)
+}
+
+fn facets_mode(tris: &[[P3; 3]], sharp: bool) -> (Vec<Option<usize>>, Vec<Option<usize>>) {
     /// The first triangle of `i`'s surface, as `up` links them, shortening the way as it goes.
     fn first(up: &mut [usize], mut i: usize) -> usize {
         while let Some(&p) = up.get(i)
@@ -1363,7 +1412,7 @@ fn facets(tris: &[[P3; 3]]) -> (Vec<Option<usize>>, Vec<Option<usize>>) {
     for (i, t) in tris.iter().enumerate() {
         let mut corner = |k: usize| {
             let p = t.get(k % 3).copied().unwrap_or_default();
-            welded(&mut canon, p.map(|x| (x * 1e3).round() as i64), p)
+            if sharp { p.map(|x| (x * 1e6).round() as i64) } else { welded(&mut canon, p.map(|x| (x * 1e3).round() as i64), p) }
         };
         let corners = [corner(0), corner(1), corner(2)];
         for k in 0..3 {
@@ -1373,8 +1422,8 @@ fn facets(tris: &[[P3; 3]]) -> (Vec<Option<usize>>, Vec<Option<usize>>) {
             let turn = dot(normal(i), normal(j));
             // One plane, whichever way round each triangle is wound, is one face; turning little the same way is one
             // surface. A fold (normals near opposite, so `turn` near -1) is neither.
-            let flat = turn.abs() >= 1.0 - 1e-9;
-            if j != i && a != b && (turn > limit || flat) {
+            let flat = if sharp { turn >= 1.0 - 1e-12 } else { turn.abs() >= 1.0 - 1e-9 };
+            if j != i && a != b && ((!sharp && turn > limit) || flat) {
                 let (ri, rj) = (first(&mut up, i), first(&mut up, j));
                 if let Some(slot) = up.get_mut(ri.max(rj)) {
                     *slot = ri.min(rj);
@@ -1533,8 +1582,19 @@ const SEAM: f64 = 1e-3;
 
 /// The slabs `face`, and what lies `rise` over it, make: less the shafts through it, each piece of
 /// it on the face's plane.
-fn slabs(out: &mut Vec<Solid>, m: &Model, owner: Id, color: Rgb, face: Vec<P3>, rise: f64, tex: u32) {
-    let (pieces, shafts) = m.less_shafts(&face, rise);
+#[allow(clippy::too_many_arguments)]
+fn slabs(
+    out: &mut Vec<Solid>,
+    m: &Model,
+    owner: Id,
+    color: Rgb,
+    face: Vec<P3>,
+    rise: f64,
+    tex: u32,
+    omitted: Option<&BTreeSet<Id>>,
+    excluded: &[crate::ids::Guid],
+) {
+    let (pieces, shafts) = m.less_shafts_excluding(&face, rise, omitted, excluded);
     match (shafts.is_empty(), Plane::of(&face)) {
         (false, Some(plane)) => out.extend(pieces.into_iter().map(|ring| Solid::Slab {
             owner,
@@ -1553,6 +1613,11 @@ fn slab_tex(m: &Model, category: &str, type_name: &str) -> u32 {
     m.type_layers(category, type_name).first().map_or(0, |l| skin(m, &l.material)) & TEXTURE
 }
 
+/// A floor's top-surface texture belongs to its instance's effective first layer, not necessarily its shared type.
+fn floor_slab_tex(m: &Model, floor: &crate::model::Floor, phase: Option<&str>) -> u32 {
+    m.floor_layers_at(floor, phase).first().map_or(0, |l| skin(m, &l.material)) & TEXTURE
+}
+
 /// The model's solids: walls cut around their openings, door leaves and glass, floor slabs and
 /// ceilings, columns, stairs' steps and roofs' slopes.
 pub(crate) fn solids(m: &Model) -> Vec<Solid> {
@@ -1563,12 +1628,23 @@ fn solids_cancellable(m: &Model, cancelled: &(dyn Fn() -> bool + Sync)) -> Optio
     solids_among_cancellable(m, None, cancelled)
 }
 
+/// [`solids`] of what a view shows: what tests hold a section's work to.
+#[cfg(test)]
+pub(crate) fn solids_of_view(m: &Model, made_for: &ViewGeometry) -> Vec<Solid> {
+    let ViewGeometry { omitted, shafts_not_cutting, phase } = made_for;
+    let mut out = Vec::new();
+    let _ = solids_by_batch(m, None, &|| false, Some(omitted), Some(shafts_not_cutting), phase.as_deref(), |batch| out.extend(batch));
+    out
+}
+
 /// The solids left in a 3D view after its phase filter, with absent elements not cutting hosts.
 pub(crate) fn solids_cancellable_for_view(m: &Model, view: Option<Id>, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<Vec<Solid>> {
     let own = view.or(m.default_3d()).and_then(|id| crate::graphics::graphics_of(m, id)).cloned().unwrap_or_default();
     let omitted = crate::graphics::omitted_by_phase(m, &own);
+    let shafts_not_cutting = crate::graphics::shafts_not_cutting(m, &own);
+    let phase = crate::graphics::phase_of(m, &own);
     let mut out = Vec::new();
-    solids_by_batch(m, None, cancelled, Some(&omitted), |batch| out.extend(batch))?;
+    solids_by_batch(m, None, cancelled, Some(&omitted), Some(&shafts_not_cutting), phase, |batch| out.extend(batch))?;
     Some(out)
 }
 
@@ -1580,7 +1656,7 @@ pub(crate) fn solids_among_cancellable(
     cancelled: &(dyn Fn() -> bool + Sync),
 ) -> Option<Vec<Solid>> {
     let mut out = Vec::new();
-    solids_by_batch(m, among, cancelled, None, |batch| out.extend(batch))?;
+    solids_by_batch(m, among, cancelled, None, None, None, |batch| out.extend(batch))?;
     Some(out)
 }
 
@@ -1595,6 +1671,8 @@ fn solids_by_batch(
     among: Option<&BTreeSet<Id>>,
     cancelled: &(dyn Fn() -> bool + Sync),
     omitted: Option<&BTreeSet<Id>>,
+    shafts_not_cutting: Option<&BTreeSet<Id>>,
+    phase: Option<&str>,
     mut put: impl FnMut(Vec<Solid>),
 ) -> Option<()> {
     if cancelled() {
@@ -1608,15 +1686,19 @@ fn solids_by_batch(
         return None;
     }
     let Some(pool) = (elements.len() >= 1000).then(render_pool).flatten() else {
-        put(solids_in(m, &elements, Some(&index)));
+        put(solids_in_omitting(m, &elements, Some(&index), shafts_not_cutting, phase));
         return Some(());
     };
     use rayon::prelude::*;
     for batch in elements.chunks(SOLID_BATCH) {
         // Collect indexed chunks before flattening: triangle order, depth ties and
         // picking are identical to the serial path. Each job owns its family cache.
-        let parts = pool
-            .install(|| batch.par_chunks(128).map(|chunk| (!cancelled()).then(|| solids_in(m, chunk, Some(&index)))).collect::<Vec<_>>());
+        let parts = pool.install(|| {
+            batch
+                .par_chunks(128)
+                .map(|chunk| (!cancelled()).then(|| solids_in_omitting(m, chunk, Some(&index), shafts_not_cutting, phase)))
+                .collect::<Vec<_>>()
+        });
         put(parts.into_iter().collect::<Option<Vec<_>>>()?.into_iter().flatten().collect());
     }
     Some(())
@@ -1665,7 +1747,40 @@ pub(crate) fn solids_and_extremes(m: &Model) -> Made {
 }
 
 pub(crate) fn solids_and_extremes_cancellable(m: &Model, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<Made> {
-    solids_and_extremes_among(m, None, cancelled)
+    solids_and_extremes_among(m, None, cancelled, None)
+}
+
+/// What a section's or an elevation's geometry is made for: two views alike in all of it are drawn from one work.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct ViewGeometry {
+    /// The elements its phase leaves out: they have no geometry and cut none of the others.
+    pub omitted: BTreeSet<Id>,
+    /// The shafts that cut nothing in it. A shaft begins to cut in the phase that makes it and goes on cutting after it is
+    /// taken down.
+    pub shafts_not_cutting: BTreeSet<Id>,
+    /// The phase its floors are composed for.
+    pub phase: Option<String>,
+}
+
+impl ViewGeometry {
+    pub(crate) fn of(m: &Model, view: Id) -> Self {
+        let own = crate::graphics::graphics_of(m, view).cloned().unwrap_or_default();
+        ViewGeometry {
+            omitted: crate::graphics::omitted_by_phase(m, &own),
+            shafts_not_cutting: crate::graphics::shafts_not_cutting(m, &own),
+            phase: crate::graphics::phase_of(m, &own).map(str::to_string),
+        }
+    }
+}
+
+/// [`solids_and_extremes`] of what a view shows.
+pub(crate) fn solids_and_extremes_of_view_cancellable(
+    m: &Model,
+    made_for: &ViewGeometry,
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Option<Made> {
+    let ViewGeometry { omitted, shafts_not_cutting, phase } = made_for;
+    solids_and_extremes_among_omitting(m, None, Some(omitted), (Some(shafts_not_cutting), phase.as_deref()), cancelled, None)
 }
 
 /// The internal-coordinate boxes of the named elements' 3D geometry. Elements without geometry have no entry.
@@ -1673,7 +1788,7 @@ pub(crate) fn bounds_among(m: &Model, among: &BTreeSet<Id>) -> BTreeMap<Id, [P3;
     if among.is_empty() {
         return BTreeMap::new();
     }
-    let (_, placed, boxes) = solids_and_extremes_among(m, Some(among), &|| false).unwrap_or_default();
+    let (_, placed, boxes) = solids_and_extremes_among(m, Some(among), &|| false, None).unwrap_or_default();
     placed
         .into_iter()
         .zip(boxes)
@@ -1681,14 +1796,35 @@ pub(crate) fn bounds_among(m: &Model, among: &BTreeSet<Id>) -> BTreeMap<Id, [P3;
         .collect()
 }
 
-fn solids_and_extremes_among(m: &Model, among: Option<&BTreeSet<Id>>, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<Made> {
+/// Prepares a family's elevation, retaining the form identity of each opening's solids.
+pub(crate) fn solids_and_extremes_capturing(m: &Model, capture: &crate::render::ElevationCapture) -> Option<Made> {
+    solids_and_extremes_among(m, None, &|| false, Some(capture))
+}
+
+fn solids_and_extremes_among(
+    m: &Model,
+    among: Option<&BTreeSet<Id>>,
+    cancelled: &(dyn Fn() -> bool + Sync),
+    capture: Option<&crate::render::ElevationCapture>,
+) -> Option<Made> {
+    solids_and_extremes_among_omitting(m, among, None, (None, None), cancelled, capture)
+}
+
+fn solids_and_extremes_among_omitting(
+    m: &Model,
+    among: Option<&BTreeSet<Id>>,
+    omitted: Option<&BTreeSet<Id>>,
+    (shafts_not_cutting, phase): (Option<&BTreeSet<Id>>, Option<&str>),
+    cancelled: &(dyn Fn() -> bool + Sync),
+    capture: Option<&crate::render::ElevationCapture>,
+) -> Option<Made> {
     if cancelled() {
         return None;
     }
     // Without it, each element's levels and hosts are found by going through every element.
     m.lookup();
-    let elements = solid_candidates(m, among);
-    let index = walls::Index::new(m);
+    let elements: Vec<_> = solid_candidates(m, among).into_iter().filter(|(id, _)| !omitted.is_some_and(|ids| ids.contains(id))).collect();
+    let index = walls::Index::new_omitting(m, omitted);
     if cancelled() {
         return None;
     }
@@ -1702,7 +1838,7 @@ fn solids_and_extremes_among(m: &Model, among: Option<&BTreeSet<Id>>, cancelled:
             match e {
                 Element::Component(c) => placed.push((id, components.extremes(c))),
                 _ => {
-                    let own = solids_in_with(m, &[(id, e)], Some(&index), &mut components);
+                    let own = solids_in_capturing(m, &[(id, e)], Some(&index), &mut components, shafts_not_cutting, phase, capture);
                     if !own.is_empty() {
                         placed.push((id, extremes(own.iter().flat_map(Solid::corners))));
                     }
@@ -1733,9 +1869,13 @@ fn solids_and_extremes_among(m: &Model, among: Option<&BTreeSet<Id>>, cancelled:
     Some((solids, placed, boxes))
 }
 
-/// The solids of `elements`, each element's with its points that may be its farthest, as [`solids_and_extremes`] makes them: a
-/// component's points and no solids, another's points only where it has solids.
-pub(crate) fn element_solids(m: &Model, elements: &[(Id, &Element)], index: &walls::Index) -> HashMap<Id, (Vec<Solid>, Option<Vec<P3>>)> {
+pub(crate) fn element_solids_omitting(
+    m: &Model,
+    elements: &[(Id, &Element)],
+    index: &walls::Index,
+    omitted: Option<&BTreeSet<Id>>,
+    phase: Option<&str>,
+) -> HashMap<Id, (Vec<Solid>, Option<Vec<P3>>)> {
     let part = |chunk: &[(Id, &Element)]| {
         let mut components = crate::component_geometry::Components::new(m);
         let mut out = Vec::with_capacity(chunk.len());
@@ -1743,7 +1883,7 @@ pub(crate) fn element_solids(m: &Model, elements: &[(Id, &Element)], index: &wal
             match e {
                 Element::Component(c) => out.push((id, (Vec::new(), Some(components.extremes(c))))),
                 _ => {
-                    let own = solids_in_with(m, &[(id, e)], Some(index), &mut components);
+                    let own = solids_in_with(m, &[(id, e)], Some(index), &mut components, omitted, phase);
                     let points = (!own.is_empty()).then(|| extremes(own.iter().flat_map(Solid::corners)));
                     out.push((id, (own, points)));
                 }
@@ -1764,12 +1904,32 @@ pub(crate) fn element_solids(m: &Model, elements: &[(Id, &Element)], index: &wal
 /// boxes and empty point slots, marked in the list beside `placed`. Their exact
 /// extrema can be resolved by the work.
 pub(crate) fn solids_and_extremes_deferred(m: &Model, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<(Made, Vec<bool>)> {
+    deferred_omitting(m, None, (None, None), cancelled)
+}
+
+/// [`solids_and_extremes_deferred`] of what a view shows.
+pub(crate) fn solids_and_extremes_deferred_of_view(
+    m: &Model,
+    made_for: &ViewGeometry,
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Option<(Made, Vec<bool>)> {
+    let ViewGeometry { omitted, shafts_not_cutting, phase } = made_for;
+    deferred_omitting(m, Some(omitted), (Some(shafts_not_cutting), phase.as_deref()), cancelled)
+}
+
+fn deferred_omitting(
+    m: &Model,
+    omitted: Option<&BTreeSet<Id>>,
+    (shafts_not_cutting, phase): (Option<&BTreeSet<Id>>, Option<&str>),
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Option<(Made, Vec<bool>)> {
     if cancelled() {
         return None;
     }
     m.lookup();
-    let elements: Vec<_> = m.elements.iter().map(|(&id, e)| (id, e)).collect();
-    let index = walls::Index::new(m);
+    let elements: Vec<_> =
+        m.elements.iter().map(|(&id, e)| (id, e)).filter(|(id, _)| !omitted.is_some_and(|ids| ids.contains(id))).collect();
+    let index = walls::Index::new_omitting(m, omitted);
     if cancelled() {
         return None;
     }
@@ -1804,7 +1964,7 @@ pub(crate) fn solids_and_extremes_deferred(m: &Model, cancelled: &(dyn Fn() -> b
                 boxes.push(Some(reach));
                 deferred.push(true);
             } else {
-                let own = solids_in_with(m, &[(id, e)], Some(&index), &mut components);
+                let own = solids_in_with(m, &[(id, e)], Some(&index), &mut components, shafts_not_cutting, phase);
                 if !own.is_empty() {
                     let points = extremes(own.iter().flat_map(Solid::corners));
                     boxes.push(bounds(points.iter().copied()));
@@ -1855,9 +2015,76 @@ fn lazy_run_box(m: &Model, id: Id, e: &Element) -> Option<[P3; 2]> {
     Some([[lo[0] - past, lo[1] - past, lo[2]], [hi[0] + past, hi[1] + past, hi[2]]])
 }
 
+/// Component `id`, `c`'s solids from `pieces`, its pieces placed: each in its material's colour, a curved one's facets one
+/// surface, as a curved wall's are.
+fn component_solids<'m>(
+    m: &'m Model,
+    id: Id,
+    c: &'m crate::model::Component,
+    pieces: Vec<crate::family::Piece>,
+    capture: Option<(&Look, &crate::render::ElevationCapture)>,
+) -> impl Iterator<Item = Solid> + use<'m> {
+    let cut = m.families.get(&c.family).is_some_and(crate::family::Family::cuts_in_views);
+    let [x, y, _] = m.component_placement(c).axes[0];
+    let x = P2(x, y);
+    if let Some((look, capture)) = capture {
+        capture.component(&pieces, x, look);
+    }
+    // A fitting is of its runs' system and in their insulation.
+    let element = m.elements.get(id);
+    let system = element.and_then(|e| m.system_colour(e));
+    let insulation = m.fitting_insulation(c).map(|(carrier, i)| {
+        let duct = if carrier == crate::routing::Carrier::Duct { crate::family::visibility::DUCT } else { 0 };
+        (i.thickness, crate::family::visibility::INSULATION | duct, insulation_skin(m, &i.material))
+    });
+    let (mut out, mut shells) = (Vec::new(), Vec::new());
+    for piece in pieces {
+        let (color, tex) = match system {
+            Some([r, g, b]) => (Rgb(r, g, b), skin(m, &piece.material) & !TEXTURE | SYSTEM),
+            None => {
+                (m.materials.get(&piece.material).map_or(COMPONENT, |x| Rgb(x.color[0], x.color[1], x.color[2])), skin(m, &piece.material))
+            }
+        };
+        let skins = component_skins(m, c, &piece, (color, tex));
+        // The shell round it of the insulation of the runs it joins.
+        if let Some((t, vis, (color, tex))) = insulation {
+            shells.push(Solid::Mesh {
+                owner: id,
+                color,
+                tex,
+                tris: crate::routing::shape::grown(&piece.tris, t),
+                caps: piece.caps,
+                round: piece.round,
+                shared: false,
+                cut,
+                vis,
+                part: 0,
+                flat_top: false,
+                details: None,
+            });
+        }
+        out.push(Solid::Mesh {
+            owner: id,
+            color,
+            tex,
+            tris: piece.tris,
+            caps: piece.caps,
+            round: piece.round,
+            shared: false,
+            cut,
+            vis: crate::family::visibility::packed(piece.vis, x),
+            part: piece.sub.map_or(0, crate::subcategory::tag),
+            flat_top: false,
+            details: skins,
+        });
+    }
+    out.extend(shells);
+    out.into_iter()
+}
+
 /// The solids of an element whose preparation was deferred: a round run reads no wall, and a component no wall index.
 pub(crate) fn lazy_solids(m: &Model, id: Id, e: &Element, components: &mut crate::component_geometry::Components) -> Vec<Solid> {
-    solids_in_with(m, &[(id, e)], None, components)
+    solids_in_with(m, &[(id, e)], None, components, None, None)
 }
 
 /// The points that may be farthest of an element whose preparation was deferred, as preparing it would have found them.
@@ -1913,14 +2140,18 @@ fn imported_color(e: &Element) -> Rgb {
     }
 }
 
+fn wall_prism(id: Id, p: walls::Prism) -> Solid {
+    Solid::Prism { owner: id, color: WALL, tex: 0, ring: p.ring, bottom: p.bottom, top: p.top, curve: p.curve, part: 0, vis: 0 }
+}
+
 fn wall_solids(m: &Model, id: Id, index: Option<&walls::Index>) -> Vec<Solid> {
     let body = match wall_body(m, id, index) {
         Ok(body) => body,
         Err(lofted) => return lofted,
     };
-    // Its reveals last, by themselves: grooves that can't be cut are left out, and the wall keeps its openings and niches.
+    // Its reveals next, by themselves: grooves that can't be cut are left out, and the wall keeps its openings and niches.
     let body = grooved(m, id, &body, index).unwrap_or(body);
-    let mut out = framed(m, id, body);
+    let mut out = framed(m, id, body, index);
     out.extend(sweep_solids(m, id, index));
     out
 }
@@ -1945,17 +2176,7 @@ pub(crate) fn grooves_fail(m: &Model, id: Id, index: &walls::Index) -> bool {
 /// Wall `id`'s own solids with its openings, niches and joins cut out, before its reveals and its framing; as an error those of
 /// a wall that leans, or meets one that does, whole as they are drawn.
 fn wall_body(m: &Model, id: Id, index: Option<&walls::Index>) -> Result<Vec<Solid>, Vec<Solid>> {
-    let prism = |p: walls::Prism| Solid::Prism {
-        owner: id,
-        color: WALL,
-        tex: 0,
-        ring: p.ring,
-        bottom: p.bottom,
-        top: p.top,
-        curve: p.curve,
-        part: 0,
-        vis: 0,
-    };
+    let prism = |p| wall_prism(id, p);
     let mut voids = walls::host_voids_in(m, id, index);
     voids.extend(join_voids(m, id, index));
     let between = walls::between_voids(m, id, &voids);
@@ -2068,10 +2289,14 @@ fn sweep_solids(m: &Model, id: Id, index: Option<&walls::Index>) -> Vec<Solid> {
 /// A framed wall's solids ([`crate::framing`]): its `body` with its structure layer split off (`FRAMED`, drawn only where a
 /// view hides Walls > Framing), and each member a prism in the framing's material (`MEMBER`), all the wall's, so they pick
 /// it ([`crate::family::visibility::framing`]). A wall that isn't framed, or can't be, is its body.
-fn framed(m: &Model, id: Id, body: Vec<Solid>) -> Vec<Solid> {
+fn framed(m: &Model, id: Id, body: Vec<Solid>, index: Option<&walls::Index>) -> Vec<Solid> {
     use crate::family::visibility::{FRAMED, MEMBER};
     let Some(w) = m.wall(id).filter(|w| m.wall_framing(w).is_some()) else { return body };
-    let (Ok(Some(f)), Some((_, [lo, hi]))) = (crate::framing::wall(m, id), crate::framing::structure(m, w)) else { return body };
+    let (Ok(Some(f)), Some((_, [lo, hi]))) =
+        (crate::framing::wall_omitting(m, id, &|o| index.is_some_and(|index| index.omits(o))), crate::framing::structure(m, w))
+    else {
+        return body;
+    };
     let axis = Axis::of(w);
     let off = |q: P2| axis.project(q).1;
     // Each piece: the side of the band under `lo`, the band, the side over `hi`.
@@ -2130,20 +2355,44 @@ fn framed(m: &Model, id: Id, body: Vec<Solid>) -> Vec<Solid> {
     let color = m.materials.get(&f.material).map_or(WALL, |x| Rgb(x.color[0], x.color[1], x.color[2]));
     let tex = skin(m, &f.material);
     // Each ply its own: a doubled stud is two, the joint between them seen.
-    out.extend(f.members.iter().flat_map(crate::framing::edit::plies).map(|ply| {
+    let draw = |ply: crate::framing::Member| {
         let p = f.prism(&ply);
         Solid::Prism { owner: id, color, tex, ring: p.ring, bottom: p.bottom, top: p.top, curve: None, part: 0, vis: MEMBER }
-    }));
+    };
+    #[cfg(model_provider)]
+    if let Some((pieces, shapes)) = provider_wall_solids(m, id, &f, w) {
+        out.extend(pieces.into_iter().map(draw));
+        for tris in shapes {
+            out.push(Solid::Mesh {
+                owner: id,
+                color,
+                tex,
+                tris,
+                caps: 0,
+                round: false,
+                shared: false,
+                cut: true,
+                vis: MEMBER,
+                part: 0,
+                flat_top: false,
+                details: None,
+            });
+        }
+        return out;
+    }
+    out.extend(f.members.iter().flat_map(crate::framing::edit::plies).map(draw));
     out
 }
 
 /// A framed floor's solids ([`crate::framing::floor`]): its `body` cut at its structure layer's underside and top, that layer's
 /// piece marked `FRAMED` (drawn only where a view hides Floors > Framing), and each member a prism in the framing's material
 /// (`MEMBER`), all the floor's, so they pick it. A floor that isn't framed, or can't be, is its body.
-fn framed_floor(m: &Model, id: Id, body: Vec<Solid>) -> Vec<Solid> {
+fn framed_floor(m: &Model, id: Id, body: Vec<Solid>, phase: Option<&str>) -> Vec<Solid> {
     use crate::family::visibility::{FLOOR, FRAMED, MEMBER};
     let Some(Element::Floor(fl)) = m.elements.get(id) else { return body };
-    let (Some((_, [lo, hi])), Ok(Some(f))) = (crate::framing::floor::framed(m, fl), crate::framing::floor::floor(m, id)) else {
+    let (Some((_, [lo, hi])), Ok(Some(f))) =
+        (crate::framing::floor::framed_at(m, fl, phase), crate::framing::floor::floor_at(m, id, phase))
+    else {
         return body;
     };
     let mut out = Vec::new();
@@ -2233,7 +2482,18 @@ fn framed_floor(m: &Model, id: Id, body: Vec<Solid>) -> Vec<Solid> {
 fn framed_roof(m: &Model, id: Id, body: Vec<Solid>) -> Vec<Solid> {
     use crate::family::visibility::{FRAMED, MEMBER, ROOF as PIECE};
     let Some(Element::Roof(r)) = m.elements.get(id) else { return body };
-    let (Some((_, [f0, f1])), Ok(Some(f))) = (crate::framing::roof::framed(m, r), crate::framing::roof::roof(m, id)) else {
+    let Some((_, [f0, f1])) = crate::framing::roof::framed(m, r) else { return body };
+    #[cfg(model_provider)]
+    let prepared = provider_roof(m, id);
+    #[cfg(model_provider)]
+    let provided = prepared.as_ref().map(|v| v.frame.clone());
+    #[cfg(not(model_provider))]
+    let provided: Option<std::sync::Arc<crate::framing::Framing>> = None;
+    let f = if let Some(frame) = provided {
+        frame
+    } else if let Ok(Some(frame)) = crate::framing::roof::roof(m, id) {
+        std::sync::Arc::new(frame)
+    } else {
         return body;
     };
     let mut out = Vec::new();
@@ -2344,10 +2604,35 @@ fn framed_roof(m: &Model, id: Id, body: Vec<Solid>) -> Vec<Solid> {
     }
     let color = m.materials.get(&f.material).map_or(ROOF, |x| Rgb(x.color[0], x.color[1], x.color[2]));
     let tex = skin(m, &f.material);
-    out.extend(f.members.iter().map(|member| {
+    let solid = |member: &crate::framing::Member| {
         let p = f.prism(member);
         Solid::Prism { owner: id, color, tex, ring: p.ring, bottom: p.bottom, top: p.top, curve: None, part: 0, vis: MEMBER | PIECE }
-    }));
+    };
+    #[cfg(model_provider)]
+    let links = provider_links(m);
+    for member in &f.members {
+        #[cfg(model_provider)]
+        if let Some((shapes, replace)) = provider_roof_mesh(&prepared, &links, id, member) {
+            for tris in shapes {
+                out.push(Solid::Mesh {
+                    owner: id,
+                    color,
+                    tex,
+                    tris,
+                    caps: 0,
+                    round: false,
+                    shared: false,
+                    cut: true,
+                    vis: MEMBER | PIECE,
+                    part: 0,
+                });
+            }
+            if replace {
+                continue;
+            }
+        }
+        out.push(solid(member));
+    }
     out
 }
 
@@ -2418,7 +2703,7 @@ fn mesh_volume(tris: &[[P3; 3]]) -> f64 {
 
 /// The volume of what wall `id` is drawn as, mm³, its sweeps left out.
 #[cfg(test)]
-pub(crate) fn wall_volume(m: &Model, id: Id) -> f64 {
+pub(crate) fn drawn_volume(m: &Model, id: Id) -> f64 {
     let own = wall_solids(m, id, None);
     let mesh = |s: &Solid| {
         let mut made = Vec::new();
@@ -2426,6 +2711,20 @@ pub(crate) fn wall_volume(m: &Model, id: Id) -> f64 {
         mesh_volume(&made.into_iter().map(|t| t.p).collect::<Vec<_>>())
     };
     own.iter().filter(|s| !matches!(s, Solid::Mesh { vis, .. } if *vis & crate::family::visibility::SWEEP != 0)).map(mesh).sum()
+}
+
+/// What wall `id` holds, mm³, whole or round its doors and windows (with `openings`), measured on the solid the view draws: its
+/// prisms, or its lofted pieces where it leans or meets a wall that does ([`walls::slant::lofted`]). Kept with the model until
+/// something it depends on changes.
+pub(crate) fn wall_volume(m: &Model, id: Id, openings: bool) -> f64 {
+    m.derived.wall_volume(m, id, openings, || measured_wall_volume(m, id, openings))
+}
+
+fn measured_wall_volume(m: &Model, id: Id, openings: bool) -> f64 {
+    if walls::slant::lofted(m, id, None) {
+        return walls::slant::pieces(m, id, openings, None).iter().map(|p| mesh_volume(p)).sum();
+    }
+    walls::prisms(m, id, openings).iter().map(walls::prism_volume).sum()
 }
 
 /// Whether an outward-facing, closed tool removes any material from one outward-facing product mesh.
@@ -2507,7 +2806,7 @@ pub(crate) fn own_meshes(m: &Model, id: Id, index: Option<&walls::Index>) -> Vec
                 vis: 0,
             })
             .collect(),
-        Some(e @ (Element::Floor(_) | Element::Ceiling(_) | Element::Roof(_))) => slab_solids(m, id, e),
+        Some(e @ (Element::Floor(_) | Element::Ceiling(_) | Element::Roof(_))) => slab_solids(m, id, e, None, None),
         // The ground: each of its slabs a closed prism, which cuts what lies in it (Cut Geometry with a toposolid).
         Some(Element::Toposolid(t)) => m
             .toposolid_slabs(t)
@@ -2662,18 +2961,18 @@ fn cut_by_voids(m: &Model, owner: Id, color: Rgb, solids: Vec<Solid>, voids: &[V
 }
 
 /// A floor's, a ceiling's or a roof's solids, as its type and shape make them, before anything placed on its faces cuts it.
-fn slab_solids(m: &Model, id: Id, e: &Element) -> Vec<Solid> {
+fn slab_solids(m: &Model, id: Id, e: &Element, omitted: Option<&BTreeSet<Id>>, phase: Option<&str>) -> Vec<Solid> {
     let mut out = Vec::new();
     match e {
         // Under a variable layer, a shaped floor's underside is level: each piece a prism from it up to its top.
-        Element::Floor(f) if m.floor_under(f).is_some() => {
-            for (ring, bottom, top) in m.floor_prisms(f) {
+        Element::Floor(f) if m.floor_under_at(f, phase).is_some() => {
+            for (ring, bottom, top) in m.floor_prisms_at(f, phase) {
                 let rise = ring.iter().map(|q| top.at(*q) - bottom.at(*q)).fold(0.0, f64::max);
-                for piece in m.less_shafts(&bottom.lift(&ring), rise).0 {
+                for piece in m.less_shafts_excluding(&bottom.lift(&ring), rise, omitted, &f.shaft_exclusions).0 {
                     out.push(Solid::Prism {
                         owner: id,
                         color: SLAB,
-                        tex: slab_tex(m, "floor", &f.type_name),
+                        tex: floor_slab_tex(m, f, phase),
                         ring: piece,
                         bottom,
                         top,
@@ -2685,8 +2984,8 @@ fn slab_solids(m: &Model, id: Id, e: &Element) -> Vec<Solid> {
             }
         }
         Element::Floor(f) => {
-            for (face, rise) in m.floor_slabs(f) {
-                slabs(&mut out, m, id, SLAB, face, rise, slab_tex(m, "floor", &f.type_name));
+            for (face, rise) in m.floor_slabs_at(f, phase) {
+                slabs(&mut out, m, id, SLAB, face, rise, floor_slab_tex(m, f, phase), omitted, &f.shaft_exclusions);
             }
         }
         // The site's ground: one mesh of its top's pieces, each a slab down to the plane under it, less the shafts through it.
@@ -2713,7 +3012,7 @@ fn slab_solids(m: &Model, id: Id, e: &Element) -> Vec<Solid> {
             for (slabs, color, tex) in meshes {
                 let mut pieces = Vec::new();
                 for slab in slabs {
-                    let (rings, shafts) = m.less_shafts(&slab.floor(), slab.rise());
+                    let (rings, shafts) = m.less_shafts_omitting(&slab.floor(), slab.rise(), omitted);
                     if shafts.is_empty() {
                         pieces.push(slab);
                     } else {
@@ -2784,12 +3083,12 @@ fn slab_solids(m: &Model, id: Id, e: &Element) -> Vec<Solid> {
         // A roof soffit: its type's thickness under its top, level or along its slope.
         Element::Soffit(so) => {
             for (face, rise) in m.soffit_slabs(so) {
-                slabs(&mut out, m, id, CEILING, face, rise, slab_tex(m, "soffit", &so.type_name));
+                slabs(&mut out, m, id, CEILING, face, rise, slab_tex(m, "soffit", &so.type_name), omitted, &[]);
             }
         }
         Element::Ceiling(c) => {
             for (face, rise) in m.ceiling_slabs(c) {
-                slabs(&mut out, m, id, CEILING, face, rise, slab_tex(m, "ceiling", &c.type_name));
+                slabs(&mut out, m, id, CEILING, face, rise, slab_tex(m, "ceiling", &c.type_name), omitted, &[]);
             }
         }
         // Under a variable layer, a shaped roof's underside is level, faces of different slopes are mitred, under the
@@ -2799,13 +3098,13 @@ fn slab_solids(m: &Model, id: Id, e: &Element) -> Vec<Solid> {
             let tops = m.roof_tops(r);
             if tops.is_none() && m.roof_under(r).is_none() && r.rafter_cut.is_plumb() {
                 for (face, rise) in m.roof_slabs(r) {
-                    slabs(&mut out, m, id, ROOF, face, rise, slab_tex(m, "roof", &r.type_name));
+                    slabs(&mut out, m, id, ROOF, face, rise, slab_tex(m, "roof", &r.type_name), omitted, &[]);
                 }
                 return out;
             }
             for (ring, bottom, top) in m.roof_prisms_under(r, tops) {
                 let rise = ring.iter().map(|q| top.at(*q) - bottom.at(*q)).fold(0.0, f64::max);
-                for piece in m.less_shafts(&bottom.lift(&ring), rise).0 {
+                for piece in m.less_shafts_excluding(&bottom.lift(&ring), rise, omitted, &[]).0 {
                     out.push(Solid::Prism {
                         owner: id,
                         color: ROOF,
@@ -2838,7 +3137,7 @@ pub(crate) fn top_solids(m: &Model, id: Id, (lo, hi): (P2, P2)) -> Vec<Solid> {
         });
         a.0 <= hi.0 + pad && b.0 >= lo.0 - pad && a.1 <= hi.1 + pad && b.1 >= lo.1 - pad
     };
-    host_slab_solids(m, id, e, None)
+    host_slab_solids(m, id, e, None, None, None)
         .into_iter()
         .filter_map(|s| match s {
             Solid::Mesh { owner, color, tex, tris, caps: _, round, shared, cut, vis, part, details: _, flat_top: _ } => {
@@ -2863,8 +3162,15 @@ pub(crate) fn top_solids(m: &Model, id: Id, (lo, hi): (P2, P2)) -> Vec<Solid> {
         .collect()
 }
 
-fn host_slab_solids(m: &Model, id: Id, e: &Element, index: Option<&walls::Index>) -> Vec<Solid> {
-    let solids = slab_solids(m, id, e);
+fn host_slab_solids(
+    m: &Model,
+    id: Id,
+    e: &Element,
+    index: Option<&walls::Index>,
+    omitted: Option<&BTreeSet<Id>>,
+    phase: Option<&str>,
+) -> Vec<Solid> {
+    let solids = slab_solids(m, id, e, omitted, phase);
     let mut voids: Vec<Vec<[P3; 3]>> =
         m.hosted_voids(id).into_iter().filter(|(by, _)| !index.is_some_and(|index| index.omits(*by))).flat_map(|(_, v)| v).collect();
     voids.extend(join_voids(m, id, index));
@@ -2940,19 +3246,19 @@ pub fn cut_upright(tris: &[[P3; 3]], p: P2, u: P2) -> Option<Vec<Vec<P2>>> {
 }
 
 /// Where the level plane at height `z` cuts closed mesh `tris`, as its outlines in plan: each loop, an outline and its holes
-/// alike ([`slice_loops`] of the mesh turned on its side, so its upright plane is the level one), what the cut is drawn
-/// with; [`level_slice`]'s regions are what it covers.
-pub(crate) fn level_outlines(tris: &[[P3; 3]], z: f64) -> Vec<Vec<P2>> {
-    const FAR: f64 = 1.0e6;
-    let turned: Vec<[P3; 3]> = tris.iter().map(|t| t.map(|p| [p[0], p[2] - z, p[1]])).collect();
-    let rings = slice_loops(&turned, P2(-FAR, 0.0), P2(1.0, 0.0)).unwrap_or_default();
-    rings.into_iter().map(|r| r.into_iter().map(|q| P2(q.0 - FAR, q.1)).collect()).collect()
+/// alike ([`slice_loops`]), what the cut is drawn with; [`level_slice`]'s regions are what it covers. Empty where the plane
+/// meets none of it (between two closed parts of one form, say); none where it crosses an open skin, which leaves no closed
+/// loop: a hosted plan falls back to the form's outline there.
+pub(crate) fn level_outlines(tris: &[[P3; 3]], z: f64) -> Option<Vec<Vec<P2>>> {
+    // Turn height into the coordinate normal to the section plane. The loop coordinates are already world XY.
+    let turned: Vec<_> = tris.iter().map(|t| t.map(|p| [p[0], p[2], p[1]])).collect();
+    slice_loops(&turned, P2(0.0, z), P2(1.0, 0.0))
 }
 
 /// Where the level plane at height `z` cuts closed mesh `tris`, as the regions it covers in plan ([`regions`] of its
 /// [`level_outlines`]).
 pub(crate) fn level_slice(tris: &[[P3; 3]], z: f64) -> Vec<Vec<P2>> {
-    regions(&level_outlines(tris, z))
+    level_outlines(tris, z).map_or_else(Vec::new, |loops| regions(&loops))
 }
 
 /// The corners of the box round `tris`.
@@ -3114,11 +3420,191 @@ fn curtain_copies(
 /// Element `id`'s solids, as every view has them.
 pub(crate) fn solids_of(m: &Model, id: Id) -> Vec<Solid> {
     let Some(e) = m.elements.get(id) else { return Vec::new() };
-    solids_in(m, &[(id, e)], Some(&*m.wall_index()))
+    solids_in_omitting(m, &[(id, e)], Some(&*m.wall_index()), None, None)
 }
 
-fn solids_in(m: &Model, elements: &[(Id, &Element)], index: Option<&walls::Index>) -> Vec<Solid> {
-    solids_in_with(m, elements, index, &mut crate::component_geometry::Components::new(m))
+fn solids_in_omitting(
+    m: &Model,
+    elements: &[(Id, &Element)],
+    index: Option<&walls::Index>,
+    omitted: Option<&BTreeSet<Id>>,
+    phase: Option<&str>,
+) -> Vec<Solid> {
+    solids_in_with(m, elements, index, &mut crate::component_geometry::Components::new(m), omitted, phase)
+}
+
+/// The colour and the skin of element `e` in 3D: its system's colour (a run's or a fitting's, [`Model::system_colour`]), no
+/// texture over it, as see-through as its material; without one, its material's, or `plain` where it has none.
+fn system_skin(m: &Model, e: &Element, material: &str, plain: Rgb) -> (Rgb, u32) {
+    let tex = skin(m, material);
+    match m.system_colour(e) {
+        Some([r, g, b]) => (Rgb(r, g, b), tex & !TEXTURE | SYSTEM),
+        None => (m.materials.get(material).map_or(plain, |x| Rgb(x.color[0], x.color[1], x.color[2])), tex),
+    }
+}
+
+/// How see-through the shell of a run's insulation is, percent: the run shows through it.
+const INSULATION_CLEAR: u32 = 55;
+
+/// The colour and the skin of insulation of material `name`.
+fn insulation_skin(m: &Model, name: &str) -> (Rgb, u32) {
+    let tex = skin(m, name);
+    let clear = (tex >> 24).max(INSULATION_CLEAR) << 24;
+    (m.materials.get(name).map_or(INSULATION, |x| Rgb(x.color[0], x.color[1], x.color[2])), clear | (tex & TEXTURE))
+}
+
+/// Routed run `id` (`e`, of `carrier`, its line `g`), in `paint`: its shape at Fine, its solid shape at the other levels, each
+/// in its own Visibility Settings, and its insulation's shell ([`crate::routing::shape`]). Cut back to the fittings at its
+/// ends (#603: a fitting fills the joint), its other ends mitred as its outline is.
+fn routed_solids(
+    out: &mut Vec<Solid>,
+    m: &Model,
+    (id, e): (Id, &Element),
+    carrier: crate::routing::Carrier,
+    g: &crate::runs::Geom,
+    (color, tex): (Rgb, u32),
+    index: Option<&walls::Index>,
+) {
+    use crate::routing::shape;
+    use crate::runs::{Swept, clip_tube};
+    let mesh = |tris: Vec<[P3; 3]>, caps: usize, round: bool, vis: u32, (color, tex): (Rgb, u32)| Solid::Mesh {
+        owner: id,
+        color,
+        tex,
+        tris,
+        caps,
+        round,
+        shared: false,
+        cut: true,
+        vis,
+        part: 0,
+        flat_top: false,
+        details: None,
+    };
+    let (drawn, fitted) = crate::routing::fitting::drawn(m, id, g);
+    let own = (color, tex);
+    let insulation = m.run_insulation(e).map(|i| {
+        let duct = if carrier == crate::routing::Carrier::Duct { crate::family::visibility::DUCT } else { 0 };
+        (i.thickness, crate::family::visibility::INSULATION | duct, insulation_skin(m, &i.material))
+    });
+    // Following the ground: along every stretch of its line, cut back to its fittings.
+    if let Some(path) = crate::irrigation::follow::path(m, id, e) {
+        let k = shape::bore(m, e, g.width);
+        for (k, vis) in [(k, shape::fine()), (0.0, shape::solid(carrier))] {
+            let (tris, caps) = shape::tube_along(&path, g.width, k);
+            out.push(mesh(tris, caps, true, vis, own));
+        }
+        if let Some((t, vis, paint)) = insulation {
+            let shell = g.width + 2.0 * t;
+            let (tris, caps) = shape::tube_along(&path, shell, g.width / shell);
+            out.push(mesh(tris, caps, true, vis, paint));
+        }
+        return;
+    }
+    if g.round {
+        let ends = [false, true].map(|at_end| crate::runs::end_cuts(m, id, at_end, g, index).unwrap_or_default());
+        let k = shape::bore(m, e, g.width);
+        // An end mitred by one plane is hollow to it; one cut by more (a tee without a fitting) is drawn solid to its joint.
+        let planes = [0, 1].map(|i| ends[i].first().map(|c| (c.0, c.1)));
+        let (mut tris, mut caps) = if ends.iter().all(|c| c.len() <= 1) {
+            shape::tube(&drawn, k, planes)
+        } else {
+            let (t, c) = drawn.tube();
+            clip_tube(t, c, &ends.concat())
+        };
+        let (mut whole, mut whole_caps) = drawn.tube();
+        if ends.iter().any(|c| !c.is_empty()) {
+            (whole, whole_caps) = clip_tube(whole, whole_caps, &ends.concat());
+        }
+        // A conduit bent in the run draws its half of each bend, as short tubes' sides along the arc.
+        if matches!(e, Element::Conduit(_)) {
+            for b in crate::routing::carriers::bends(m, id).into_iter().flatten() {
+                for w in b.half_arc(8).windows(2) {
+                    let (t, c) = crate::runs::Geom { a: w[0], b: w[1], ..*g }.tube();
+                    let sides: Vec<[P3; 3]> = t.into_iter().skip(c).collect();
+                    tris.extend(sides.iter().copied());
+                    whole.extend(sides);
+                }
+            }
+        }
+        caps = caps.min(tris.len());
+        whole_caps = whole_caps.min(whole.len());
+        out.push(mesh(tris, caps, true, shape::fine(), own));
+        out.push(mesh(whole, whole_caps, true, shape::solid(carrier), own));
+        if let Some((t, vis, paint)) = insulation {
+            let shell = crate::runs::Geom { width: g.width + 2.0 * t, depth: g.width + 2.0 * t, ..drawn };
+            let (tris, caps) = shape::tube(&shell, g.width / shell.width, planes);
+            out.push(mesh(tris, caps, true, vis, paint));
+        }
+        return;
+    }
+    // Its sheets swept to where its outline ends: at a fitting square, at a joint without one mitred.
+    let caps =
+        [false, true].map(|at_end| if fitted[usize::from(at_end)] { None } else { crate::runs::joined_cap(m, id, at_end, g, index) });
+    let sheets = |out: &mut Vec<Solid>, rects: &[shape::Rect], vis: u32, (color, tex): (Rgb, u32)| {
+        if g.vertical() {
+            out.extend(rects.iter().map(|r| mesh(shape::boxed(&drawn, r, 0.0, drawn.length()), 4, false, vis, (color, tex))));
+            return;
+        }
+        let pieces: Vec<crate::profiles::Piece> = rects.iter().map(|(lo, hi)| crate::profiles::Piece::Rect(*lo, *hi)).collect();
+        for piece in drawn.swept(&pieces, [caps[0].as_deref(), caps[1].as_deref()]) {
+            out.push(match piece {
+                Swept::Prism(ring, bottom, top) => Solid::Prism { owner: id, color, tex, ring, bottom, top, curve: None, part: 0, vis },
+                Swept::Mesh(tris, caps) => mesh(tris, caps, false, vis, (color, tex)),
+            });
+        }
+    };
+    sheets(out, &shape::sheets(m, e, carrier, g.width, g.depth), shape::fine(), own);
+    if carrier == crate::routing::Carrier::CableTray {
+        let rungs = shape::ladder(m, e, &drawn);
+        out.extend(rungs.iter().map(|(r, s0, s1)| mesh(shape::boxed(&drawn, r, *s0, *s1), 4, false, shape::fine(), own)));
+    }
+    let (_, bottom, top) = drawn.prism();
+    let ring = crate::runs::outline_in(m, id, index);
+    out.push(Solid::Prism { owner: id, color, tex, ring, bottom, top, curve: None, part: 0, vis: shape::solid(carrier) });
+    if let Some((t, vis, paint)) = insulation {
+        let (a, b) = (g.width / 2.0, g.depth / 2.0);
+        let round = [
+            (P2(-a - t, -b - t), P2(a + t, -b)),
+            (P2(-a - t, b), P2(a + t, b + t)),
+            (P2(-a - t, -b), P2(-a, b)),
+            (P2(a, -b), P2(a + t, b)),
+        ];
+        sheets(out, &round, vis, paint);
+    }
+}
+
+/// Element `id`'s solids as rings in plan, each from one height to another: auto-routing's obstacles (`routing::astar`). A
+/// box, slab or prism keeps its outline; a form's triangles their box.
+pub(crate) fn plan_shapes(m: &Model, id: Id, e: &Element) -> Vec<(Vec<P2>, f64, f64)> {
+    let span = |ps: &[P3]| ps.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| (a.min(p[2]), b.max(p[2])));
+    solids_in_omitting(m, &[(id, e)], None, None, None)
+        .iter()
+        .filter_map(|s| {
+            let corners = s.corners();
+            let (lo, hi) = span(&corners);
+            let ring: Vec<P2> = match s {
+                Solid::Prism { ring, .. } => ring.clone(),
+                Solid::Slab { face, .. } => face.iter().map(|p| P2(p[0], p[1])).collect(),
+                Solid::Box { .. } => corners.iter().step_by(2).map(|p| P2(p[0], p[1])).collect::<Vec<_>>(),
+                Solid::Mesh { .. } => {
+                    let (mut a, mut b) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+                    for p in &corners {
+                        a = [a[0].min(p[0]), a[1].min(p[1])];
+                        b = [b[0].max(p[0]), b[1].max(p[1])];
+                    }
+                    vec![P2(a[0], a[1]), P2(b[0], a[1]), P2(b[0], b[1]), P2(a[0], b[1])]
+                }
+            };
+            let ring = match s {
+                // A box's four plan corners in order round it.
+                Solid::Box { .. } if ring.len() == 4 => vec![ring[0], ring[1], ring[3], ring[2]],
+                _ => ring,
+            };
+            (ring.len() >= 3 && lo.is_finite() && hi.is_finite() && ring.iter().all(|p| p.0.is_finite() && p.1.is_finite()))
+                .then_some((ring, lo, hi))
+        })
+        .collect()
 }
 
 /// [`solids_in`], its families' geometry from `components`.
@@ -3127,9 +3613,45 @@ fn solids_in_with(
     elements: &[(Id, &Element)],
     index: Option<&walls::Index>,
     components: &mut crate::component_geometry::Components,
+    omitted: Option<&BTreeSet<Id>>,
+    phase: Option<&str>,
+) -> Vec<Solid> {
+    solids_in_capturing(m, elements, index, components, omitted, phase, None)
+}
+
+/// [`solids_in_with`], what a door or a window is of (its form and nested path, piece by piece) kept in `capture` beside the
+/// placed mesh the scene is made of: a family's elevation picks by them.
+fn solids_in_capturing(
+    m: &Model,
+    elements: &[(Id, &Element)],
+    index: Option<&walls::Index>,
+    components: &mut crate::component_geometry::Components,
+    omitted: Option<&BTreeSet<Id>>,
+    phase: Option<&str>,
+    capture: Option<&crate::render::ElevationCapture>,
 ) -> Vec<Solid> {
     let mut out = Vec::new();
+    #[cfg(model_provider)]
+    let links = provider_links(m);
     for &(id, e) in elements {
+        #[cfg(model_provider)]
+        if let Some((material, fallback, shapes)) = provider_element_mesh(m, &links, id, e) {
+            let color = m.materials.get(material).map_or(fallback, |x| Rgb(x.color[0], x.color[1], x.color[2]));
+            let tex = skin(m, material);
+            out.extend(shapes.into_iter().map(|tris| Solid::Mesh {
+                owner: id,
+                color,
+                tex,
+                tris,
+                caps: 0,
+                round: false,
+                shared: false,
+                cut: true,
+                vis: 0,
+                part: 0,
+            }));
+            continue;
+        }
         // Drawn as another program drew it, while it is the element it was drawn for.
         if e.imported().is_some()
             && let Some(solids) = imported_solids(m, id, imported_color(e))
@@ -3147,14 +3669,14 @@ fn solids_in_with(
         match e {
             Element::Wall(w) if crate::curtain::pattern(m, w).is_some() => curtain_solids(&mut out, m, id, w),
             Element::Wall(_) => out.extend(wall_solids(m, id, index)),
-            Element::Floor(_) => out.extend(framed_floor(m, id, host_slab_solids(m, id, e, index))),
+            Element::Floor(_) => out.extend(framed_floor(m, id, host_slab_solids(m, id, e, index, omitted, phase), phase)),
             Element::Roof(_) => {
-                out.extend(framed_roof(m, id, host_slab_solids(m, id, e, index)));
+                out.extend(framed_roof(m, id, host_slab_solids(m, id, e, index, omitted, phase)));
                 out.extend(fascia_solids(m, id));
             }
-            Element::Ceiling(_) => out.extend(host_slab_solids(m, id, e, index)),
-            Element::Toposolid(_) | Element::Soffit(_) => out.extend(host_slab_solids(m, id, e, index)),
-            Element::Toposurface(_) => out.extend(slab_solids(m, id, e)),
+            Element::Ceiling(_) => out.extend(host_slab_solids(m, id, e, index, omitted, phase)),
+            Element::Toposolid(_) | Element::Soffit(_) => out.extend(host_slab_solids(m, id, e, index, omitted, phase)),
+            Element::Toposurface(_) => out.extend(slab_solids(m, id, e, omitted, phase)),
             Element::Downspout(d) => out.extend(downspout_solid(m, id, d)),
             Element::Column(_) | Element::StructuralColumn(_) | Element::Footing(_) => {
                 let color = if matches!(e, Element::Column(_)) { WALL } else { STRUCTURE };
@@ -3183,10 +3705,35 @@ fn solids_in_with(
             // A rectangular run is a prism of its outline — mitred where it joins, as the plan fills it — which a
             // section cuts; a round one a tube, its ends cut by the same planes, shown beyond its line; a steel
             // section, its pieces swept along it and cut by those planes too, which a section cuts.
-            crate::model::run_arm!(_) => {
+            crate::model::run_arm!(r) => {
+                // A curb with a line of its own is one mesh along it, which a section cuts.
+                if let (Some(t), Some(b)) = (m.run_type(e), crate::site::curb::Swept::of(m, e)) {
+                    let (tris, caps) = b.mesh();
+                    out.push(Solid::Mesh {
+                        owner: id,
+                        color: m.materials.get(&t.material).map_or(STRUCTURE, |x| Rgb(x.color[0], x.color[1], x.color[2])),
+                        tex: skin(m, &t.material),
+                        tris,
+                        caps,
+                        round: false,
+                        shared: false,
+                        cut: true,
+                        vis: 0,
+                        part: 0,
+                        flat_top: false,
+                        details: None,
+                    });
+                }
                 if let (Some(t), Some(g)) = (m.run_type(e), m.run_geom(e)) {
-                    let color = m.materials.get(&t.material).map_or(STRUCTURE, |x| Rgb(x.color[0], x.color[1], x.color[2]));
-                    let tex = skin(m, &t.material);
+                    // A run that doesn't join reaches past its ends as far as its extensions, where no fitting stands.
+                    let fitted = crate::routing::fitting::drawn(m, id, &g).1;
+                    let [a, b] = [(fitted[0], r.start_extension), (fitted[1], r.end_extension)].map(|(f, v)| if f { 0.0 } else { v });
+                    let g = if !crate::runs::joinable(&g) && (a != 0.0 || b != 0.0) { g.extended(a, b) } else { g };
+                    let (color, tex) = system_skin(m, e, &t.material, STRUCTURE);
+                    if let Some((carrier, _)) = crate::routing::preference::routed(e) {
+                        routed_solids(&mut out, m, (id, e), carrier, &g, (color, tex), index);
+                        continue;
+                    }
                     // A steel section's pieces end where its outline does: cut by the planes of its joints.
                     let swept = t.profile.as_ref().map_or_else(Vec::new, |p| {
                         let [start, end] = [false, true].map(|at_end| crate::runs::joined_cap(m, id, at_end, &g, index));
@@ -3215,7 +3762,12 @@ fn solids_in_with(
                             });
                         }
                     } else if g.round {
-                        let (tris, caps) = g.tube();
+                        let tube_g = if crate::runs::joinable(&g) && (r.start_extension > 0.0 || r.end_extension > 0.0) {
+                            g.extended(r.start_extension.max(0.0), r.end_extension.max(0.0))
+                        } else {
+                            g
+                        };
+                        let (tris, caps) = tube_g.tube();
                         let cuts: Vec<_> = [false, true]
                             .into_iter()
                             .filter_map(|at_end| crate::runs::end_cuts(m, id, at_end, &g, index))
@@ -3340,29 +3892,7 @@ fn solids_in_with(
                 }
             }
             // Each form in its material's colour; a curved one's facets one surface, as a curved wall's are.
-            Element::Component(c) => {
-                let cut = m.families.get(&c.family).is_some_and(crate::family::Family::cuts_in_views);
-                let x = m.component_placement(c).axes[0];
-                for piece in components.solids(c) {
-                    let color = m.materials.get(&piece.material).map_or(COMPONENT, |x| Rgb(x.color[0], x.color[1], x.color[2]));
-                    let tex = skin(m, &piece.material);
-                    let skins = component_skins(m, c, &piece, (color, tex));
-                    out.push(Solid::Mesh {
-                        owner: id,
-                        color,
-                        tex,
-                        tris: piece.tris,
-                        caps: piece.caps,
-                        round: piece.round,
-                        shared: false,
-                        cut,
-                        vis: crate::family::visibility::packed(piece.vis, P2(x[0], x[1])),
-                        part: 0,
-                        flat_top: false,
-                        details: skins,
-                    });
-                }
-            }
+            Element::Component(c) => out.extend(component_solids(m, id, c, components.solids(c), None)),
             // Each tread a block from the floor up to it, each landing a slab up to its top; the last
             // riser of a run climbs onto a landing, or the floor above.
             // A stair of a type, built as the type says.
@@ -3616,6 +4146,9 @@ fn solids_in_with(
             // Of a family: each form in its material's colour, cut where a section's line passes through it. Else a door's leaf or a window's glass: a 50 mm panel in the middle of the wall, square to it.
             Element::Door(o) | Element::Window(o) => {
                 let pieces = m.opening_pieces(e);
+                if let Some(capture) = capture {
+                    capture.identify_opening(id, &pieces);
+                }
                 if o.family.is_some() || !pieces.is_empty() {
                     let fallback = if matches!(e, Element::Door(_)) { DOOR } else { GLASS };
                     let cut = o.family.as_ref().and_then(|f| m.families.get(f)).is_none_or(crate::family::Family::cuts_in_views);
@@ -3634,7 +4167,7 @@ fn solids_in_with(
                             shared: false,
                             cut,
                             vis: crate::family::visibility::packed(piece.vis, x),
-                            part: 0,
+                            part: piece.sub.map_or(0, crate::subcategory::tag),
                             flat_top: false,
                             details: skins,
                         });
@@ -3684,7 +4217,7 @@ fn solids_in_with(
 }
 
 /// A slab: `face`, its copy `rise` above, and the sides between them.
-fn prism(out: &mut Vec<Tri>, owner: Id, (color, tex): (Rgb, u32), face: &[P3], rise: f64) {
+fn prism(out: &mut Vec<Tri>, owner: Id, (color, tex): (Rgb, u32), face: &[P3], rise: f64, round: bool) {
     // Counter-clockwise seen from above, so every face is turned out.
     let turned: Vec<P3>;
     let face = if geom::area(&plan(face)) < 0.0 {
@@ -3699,9 +4232,10 @@ fn prism(out: &mut Vec<Tri>, owner: Id, (color, tex): (Rgb, u32), face: &[P3], r
         out.push(Tri { p: [up(pt(a)), up(pt(b)), up(pt(c))], owner, color, tex, curve: None, face: None, vis: 0, part: 0, paint: 0 });
         out.push(Tri { p: [pt(a), pt(c), pt(b)], owner, color, tex, curve: None, face: None, vis: 0, part: 0, paint: 0 });
     }
+    let curve = round.then_some((owner, 0));
     for (a, b) in face.iter().zip(face.iter().cycle().skip(1)) {
-        out.push(Tri { p: [*a, *b, up(*b)], owner, color, tex, curve: None, face: None, vis: 0, part: 0, paint: 0 });
-        out.push(Tri { p: [*a, up(*b), up(*a)], owner, color, tex, curve: None, face: None, vis: 0, part: 0, paint: 0 });
+        out.push(Tri { p: [*a, *b, up(*b)], owner, color, tex, curve, face: None, vis: 0, part: 0, paint: 0 });
+        out.push(Tri { p: [*a, up(*b), up(*a)], owner, color, tex, curve, face: None, vis: 0, part: 0, paint: 0 });
     }
 }
 
@@ -3910,7 +4444,12 @@ impl PlaneTable {
         // (a shaped wall's, a turned pattern's) is a mesh, whose faces are its own already. A piece's triangles come together,
         // so a triangle goes with one of the few before it if it lies on it and shares an edge: a prism's top and bottom
         // triangles come in turn, and a top's next is two back.
-        if (t.curtain_part().is_some() && t.face.is_none()) || crate::family::visibility::framing(t.vis) == Some(true) {
+        // A machined roof mesh already has exact connected-face IDs. Its
+        // cheeks may span more triangles than the prism lookback below.
+        if (t.curtain_part().is_some() && t.face.is_none())
+            || (crate::family::visibility::framing(t.vis) == Some(true)
+                && (t.face.is_none() || t.vis & crate::family::visibility::ROOF == 0))
+        {
             let same = self.part.iter().rev().find(|(before, _)| {
                 let n = cross(sub(before[1], before[0]), sub(before[2], before[0]));
                 let shared = t.p.iter().filter(|p| before.contains(p)).count() >= 2;
@@ -4027,21 +4566,31 @@ pub(crate) fn coloured(m: &Model, id: Id) -> Vec<([P3; 3], Rgb)> {
 /// The model's solids split into their material layers, used by the layer oracle tests.
 #[cfg(test)]
 pub(crate) fn shaded(m: &Model) -> Vec<Solid> {
-    solids(m).into_iter().flat_map(|s| layered(m, s)).collect()
+    solids(m).into_iter().flat_map(|s| layered_omitting(m, s, None, None)).collect()
 }
 
-fn layered(m: &Model, s: Solid) -> Vec<Solid> {
-    layered_with(m, s).into_iter().map(|(s, _)| s).collect()
+fn layered_omitting(m: &Model, s: Solid, shafts_not_cutting: Option<&BTreeSet<Id>>, phase: Option<&str>) -> Vec<Solid> {
+    layered_with_omitting(m, s, shafts_not_cutting, phase).into_iter().map(|(s, _)| s).collect()
 }
 
 /// [`layered`], each piece with the place of its layer among its type's, none where it has no layers. A wall's layer carries its
 /// function in its visibility bits ([`crate::family::visibility::with_layer`]): a view hiding Walls > Finish leaves it out. A
 /// framing member is no layer's: Walls > Framing shows and hides it.
-pub(crate) fn layered_with(m: &Model, s: Solid) -> Vec<(Solid, Option<usize>)> {
-    let Some(Element::Wall(w)) = m.elements.get(s.owner()) else { return layers_of(m, s) };
+/// [`layered_with`] in `phase` (none: last phase): a floor's layers are that phase's composition's.
+pub(crate) fn layered_with_at(m: &Model, s: Solid, phase: Option<&str>) -> Vec<(Solid, Option<usize>)> {
+    layered_with_omitting(m, s, None, phase)
+}
+
+pub(crate) fn layered_with_omitting(
+    m: &Model,
+    s: Solid,
+    shafts_not_cutting: Option<&BTreeSet<Id>>,
+    phase: Option<&str>,
+) -> Vec<(Solid, Option<usize>)> {
+    let Some(Element::Wall(w)) = m.elements.get(s.owner()) else { return layers_of_omitting(m, s, shafts_not_cutting, phase) };
     let layers = m.type_layers("wall", &w.type_name);
     let member = crate::family::visibility::framing(s.vis()) == Some(true);
-    let mut out = layers_of(m, s);
+    let mut out = layers_of_omitting(m, s, shafts_not_cutting, phase);
     for (solid, k) in out.iter_mut().filter(|_| !member) {
         if let (Some(l), Solid::Mesh { vis, .. } | Solid::Prism { vis, .. }) = (k.and_then(|k| layers.get(k)), solid) {
             *vis = crate::family::visibility::with_layer(*vis, l.function);
@@ -4050,7 +4599,35 @@ pub(crate) fn layered_with(m: &Model, s: Solid) -> Vec<(Solid, Option<usize>)> {
     out
 }
 
-fn layers_of(m: &Model, s: Solid) -> Vec<(Solid, Option<usize>)> {
+fn layers_of_omitting(m: &Model, s: Solid, shafts_not_cutting: Option<&BTreeSet<Id>>, phase: Option<&str>) -> Vec<(Solid, Option<usize>)> {
+    let mut out = layers_of_omitting_inner(m, s, shafts_not_cutting, phase);
+    // A floor layer marked demolished in this phase carries the mark on its own solids alone,
+    // so 3D paints that layer with the demolished override and the rest of the floor as it
+    // stands. The split above already cut the floor at its layers; only the marked layer's
+    // pieces are tagged, at their real thickness and level.
+    if let Some(Element::Floor(f)) = out.first().and_then(|(solid, _)| m.elements.get(solid.owner())) {
+        let layers = m.floor_layers_at(f, phase);
+        if layers.iter().any(|l| l.demolished) {
+            for (solid, k) in &mut out {
+                if k.and_then(|k| layers.get(k)).is_some_and(|l| l.demolished) {
+                    match solid {
+                        Solid::Box { tex, .. } | Solid::Slab { tex, .. } | Solid::Prism { tex, .. } | Solid::Mesh { tex, .. } => {
+                            *tex |= DEMOLISHED_LAYER;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn layers_of_omitting_inner(
+    m: &Model,
+    s: Solid,
+    shafts_not_cutting: Option<&BTreeSet<Id>>,
+    phase: Option<&str>,
+) -> Vec<(Solid, Option<usize>)> {
     // A wall's sweep stands out from its face, in its own material: none of the wall's layers.
     if s.vis() & crate::family::visibility::SWEEP != 0 {
         return vec![(s, None)];
@@ -4059,7 +4636,7 @@ fn layers_of(m: &Model, s: Solid) -> Vec<(Solid, Option<usize>)> {
         // A wall drawn in its imported shape is in that shape's materials already.
         Some(e) if e.imported().is_some() && crate::imported::live(m, s.owner()).is_some() => &[],
         Some(Element::Wall(w)) => m.type_layers("wall", &w.type_name),
-        Some(Element::Floor(f)) => m.type_layers("floor", &f.type_name),
+        Some(Element::Floor(f)) => m.floor_layers_at(f, phase),
         Some(Element::Roof(r)) => m.type_layers("roof", &r.type_name),
         Some(Element::Ceiling(c)) => m.type_layers("ceiling", &c.type_name),
         _ => &[],
@@ -4073,7 +4650,7 @@ fn layers_of(m: &Model, s: Solid) -> Vec<(Solid, Option<usize>)> {
     if crate::family::visibility::framing(s.vis()) == Some(true) {
         let layer = match m.elements.get(s.owner()) {
             Some(Element::Wall(w)) => crate::framing::structure(m, w).map(|(k, _)| k),
-            Some(Element::Floor(f)) => crate::framing::floor::structure(m, f).map(|(k, _)| k),
+            Some(Element::Floor(f)) => crate::framing::floor::structure_at(m, f, phase).map(|(k, _)| k),
             Some(Element::Roof(r)) => crate::framing::roof::structure(m, r).map(|(k, _)| k),
             _ => None,
         };
@@ -4131,9 +4708,9 @@ fn layers_of(m: &Model, s: Solid) -> Vec<(Solid, Option<usize>)> {
             if bottom.g == P2(0.0, 0.0)
                 && top.g == P2(0.0, 0.0)
                 && let Some(Element::Floor(f)) = m.elements.get(owner)
-                && m.floor_framing(f).is_some() =>
+                && m.floor_framing_at(f, phase).is_some() =>
         {
-            let z = crate::framing::floor::heights(m, f);
+            let z = crate::framing::floor::heights_at(m, f, phase);
             layers
                 .iter()
                 .enumerate()
@@ -4246,7 +4823,10 @@ fn layers_of(m: &Model, s: Solid) -> Vec<(Solid, Option<usize>)> {
             let (lo, hi) = tri_box(&tris);
             let mut meter = crate::csg::Meter::default();
             let mut out = Vec::new();
-            for (layer, place) in slab_solids(m, owner, e).into_iter().flat_map(|whole| layers_of(m, whole)) {
+            for (layer, place) in slab_solids(m, owner, e, shafts_not_cutting, phase)
+                .into_iter()
+                .flat_map(|whole| layers_of_omitting(m, whole, shafts_not_cutting, phase))
+            {
                 let mut made = Vec::new();
                 layer.tris(&mut made);
                 let Some(first) = made.first() else { continue };
@@ -4388,7 +4968,7 @@ fn painted(m: &Model, tris: &mut [Tri], faces: &[&'static str]) {
             continue;
         };
         if let Some(x) = m.materials.get(name) {
-            (t.color, t.tex) = (Rgb(x.color[0], x.color[1], x.color[2]), skin(m, name) | (t.tex & PART));
+            (t.color, t.tex) = (Rgb(x.color[0], x.color[1], x.color[2]), skin(m, name) | (t.tex & (PART | DEMOLISHED_LAYER)));
         }
     }
 }
@@ -4564,7 +5144,7 @@ fn ready(m: &Model, rules: &HashMap<Id, Rule>, id: Id, mut own: Vec<Tri>) -> Rea
 
 /// The elements of `solids`, each [`ready`], in their order: one element's triangles are those of its solids that come one
 /// after another, and an element whose solids come in two runs is put twice, as it always was.
-fn ready_all(m: &Model, solids: Vec<Solid>) -> Vec<Ready> {
+fn ready_all(m: &Model, solids: Vec<Solid>, shafts_not_cutting: Option<&BTreeSet<Id>>, phase: Option<&str>) -> Vec<Ready> {
     let rules = rules_of(m, solids.iter().map(Solid::owner));
     let mut out = Vec::new();
     let mut element: Vec<Tri> = Vec::new();
@@ -4578,7 +5158,7 @@ fn ready_all(m: &Model, solids: Vec<Solid>) -> Vec<Ready> {
             tris = rest;
         }
     };
-    for solid in solids.into_iter().flat_map(|s| layered(m, s)) {
+    for solid in solids.into_iter().flat_map(|s| layered_omitting(m, s, shafts_not_cutting, phase)) {
         if element.first().is_some_and(|t| t.owner != solid.owner()) {
             put(std::mem::take(&mut element), &mut out);
         }
@@ -4607,6 +5187,8 @@ fn by_elements(solids: Vec<Solid>, n: usize) -> Vec<Vec<Solid>> {
     out
 }
 
+type ProjectedKey = (Id, Option<&'static str>);
+
 /// The model as triangles, each with its plane, and its corner normals where it's a curve's: what
 /// every picture of it is drawn from.
 pub struct Scene {
@@ -4614,6 +5196,8 @@ pub struct Scene {
     geometry_view: Option<Id>,
     /// Elements absent from that view's phase, omitted from joins and hosted openings too.
     omitted_by_phase: BTreeSet<Id>,
+    /// Shafts that do not cut in that view: before creation, after demolition, or in another option.
+    shafts_not_cutting: BTreeSet<Id>,
     tris: tris::Tris,
     planes: Vec<u32>,
     smooth: Vec<Option<Arc<[P3; 3]>>>,
@@ -4664,15 +5248,16 @@ pub(crate) struct Stroke {
     pub ends: [P3; 2],
     pub vis: u32,
     pub sub: Option<&'static str>,
-    /// The colour it is drawn in where the view gives it none: the edges', but a symbol's of its own.
+    /// The colour it is drawn in unless the view says: the edges', [`EDGE`], a tray's system's, or a symbol's of its own.
     pub color: Rgb,
 }
 
-/// Every component's model lines and every toposolid's lines, in the elements' order.
+/// Every component's model lines, every toposolid's lines and every tray's line at Coarse, in the elements' order.
 pub(crate) fn strokes_of(m: &Model) -> Vec<Stroke> {
     let mut out = Vec::new();
     if m.families.values().all(|f| f.model_lines.is_empty())
-        && !m.elements.values().any(|e| matches!(e, Element::Toposolid(_) | Element::Toposurface(_)))
+        && !m.elements.values().any(|e| matches!(e, Element::Toposolid(_) | Element::Toposurface(_) | Element::Shaft(_)))
+        && !crate::routing::shape::any_lines(m)
     {
         return out;
     }
@@ -4684,7 +5269,13 @@ pub(crate) fn strokes_of(m: &Model) -> Vec<Stroke> {
 
 /// Element `owner`'s model lines (`e`, a component, a door or a window), or a toposolid's lines, onto `out`.
 pub(crate) fn strokes_of_element(m: &Model, owner: Id, e: &Element, out: &mut Vec<Stroke>) {
+    let trays = crate::routing::shape::lines(m, owner, e);
+    if !trays.is_empty() {
+        let color = m.system_colour(e).map_or(EDGE, |[r, g, b]| Rgb(r, g, b));
+        out.extend(trays.into_iter().map(|ends| Stroke { owner, ends, vis: crate::routing::shape::coarse(), sub: None, color }));
+    }
     let (lines, placement) = match e {
+        Element::Shaft(sh) => return shaft_strokes(m, owner, sh, out),
         Element::Toposolid(t) => return toposolid_strokes(m, owner, t, out),
         Element::Toposurface(t) => {
             // Its contour lines, a hair over it, and its triangles' edges for the views that show them.
@@ -4724,6 +5315,67 @@ pub(crate) fn strokes_of_element(m: &Model, owner: Id, e: &Element, out: &mut Ve
     }
 }
 
+/// The outlines of the slab openings made by a shaft, on the surfaces they cut. The shaft owns these strokes so
+/// its phase graphics (not the host floor's) style the boundary in 3D, including the demolition override.
+fn shaft_strokes(m: &Model, owner: Id, shaft: &crate::model::Shaft, out: &mut Vec<Stroke>) {
+    for element in m.elements.values() {
+        match element {
+            Element::Floor(f) => {
+                for (ring, bottom, top) in m.floor_prisms(f) {
+                    let face = bottom.lift(&ring);
+                    let rise = ring.iter().map(|p| top.at(*p) - bottom.at(*p)).fold(0.0, f64::max);
+                    add_shaft_ring_strokes(m, owner, shaft, out, &face, rise, &f.shaft_exclusions, |p| top.at(p));
+                }
+            }
+            Element::Ceiling(c) => {
+                for (face, rise) in m.ceiling_slabs(c) {
+                    let Some(plane) = crate::walls::Plane::of(&face) else { continue };
+                    add_shaft_ring_strokes(m, owner, shaft, out, &face, rise, &[], |p| plane.at(p));
+                }
+            }
+            Element::Roof(r) => {
+                for (ring, bottom, top) in m.roof_prisms(r) {
+                    let face = bottom.lift(&ring);
+                    let rise = ring.iter().map(|p| top.at(*p) - bottom.at(*p)).fold(0.0, f64::max);
+                    add_shaft_ring_strokes(m, owner, shaft, out, &face, rise, &[], |p| top.at(p));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Draw the shaft's boundary on a host slab only when that slab is actually cut by this shaft.
+#[allow(clippy::too_many_arguments)]
+fn add_shaft_ring_strokes(
+    m: &Model,
+    owner: Id,
+    shaft: &crate::model::Shaft,
+    out: &mut Vec<Stroke>,
+    face: &[[f64; 3]],
+    rise: f64,
+    excluded: &[crate::ids::Guid],
+    surface: impl Fn(P2) -> f64,
+) {
+    if !m.less_shafts_excluding(face, rise, None, excluded).1.contains(&owner) {
+        return;
+    }
+    let mut add_ring = |points: &[P2]| {
+        if points.len() < 2 {
+            return;
+        }
+        for i in 0..points.len() {
+            let a = points[i];
+            let b = points[(i + 1) % points.len()];
+            out.push(Stroke { owner, ends: [[a.0, a.1, surface(a)], [b.0, b.1, surface(b)]], vis: 0, sub: None, color: EDGE });
+        }
+    };
+    add_ring(&shaft.boundary);
+    for opening in &shaft.openings {
+        add_ring(opening);
+    }
+}
+
 /// How far a toposolid's lines stand over its top in 3D, mm: enough to be drawn in front of the surface they lie on.
 const OVER_GROUND: f64 = 5.0;
 
@@ -4732,12 +5384,12 @@ const OVER_GROUND: f64 = 5.0;
 /// subcategory, so a view shows or hides them as Visibility/Graphics says. Its contour labels are a plan's alone.
 fn toposolid_strokes(m: &Model, owner: Id, t: &crate::model::Toposolid, out: &mut Vec<Stroke>) {
     let lift = |p: P2, z: f64| [p.0, p.1, z + OVER_GROUND];
-    for c in crate::site::contours::lines(m, t) {
+    for c in crate::site::contours::shown(m, t) {
         for (a, b) in c.lines {
             out.push(Stroke { owner, ends: [lift(a, c.z), lift(b, c.z)], vis: 0, sub: Some(c.sub.key()), color: EDGE });
         }
     }
-    for [a, b] in crate::site::topo::folds(m, t) {
+    for [a, b] in crate::site::topo::folds_shown(m, t) {
         out.push(Stroke {
             owner,
             ends: [lift(P2(a[0], a[1]), a[2]), lift(P2(b[0], b[1]), b[2])],
@@ -4777,8 +5429,10 @@ struct Span {
 /// tube the round runs of a material are.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum ShapeKey {
-    Family(crate::component_geometry::Key),
-    Tube(String),
+    /// With the colour of its system where it is a fitting between runs of one.
+    Family(crate::component_geometry::Key, Option<[u8; 3]>),
+    /// Its material, the thousandths of its radius its bore is (0, solid) and its colour, a run's system's.
+    Tube(String, u32, [u8; 3]),
     /// A curtain wall's box part: its material, and its size to the last bit.
     Part(String, [u64; 3]),
 }
@@ -5284,6 +5938,7 @@ impl Scene {
         Self::new_for_view_cancellable(m, view, &|| false).unwrap_or_else(|| Scene {
             geometry_view: view.or(m.default_3d()),
             omitted_by_phase: BTreeSet::new(),
+            shafts_not_cutting: BTreeSet::new(),
             tris: Vec::new().into(),
             planes: Vec::new(),
             smooth: Vec::new(),
@@ -5363,14 +6018,17 @@ impl Scene {
         // batch's are made ready.
         let mut carried: Vec<Solid> = Vec::new();
         let mut waiting: Vec<Vec<Ready>> = Vec::new();
+        let own = geometry_view.and_then(|id| crate::graphics::graphics_of(m, id)).cloned().unwrap_or_default();
+        let shafts_not_cutting = crate::graphics::shafts_not_cutting(m, &own);
+        let phase = crate::graphics::phase_of(m, &own);
         let make = |solids: Vec<Solid>| -> Vec<Vec<Ready>> {
             let runs = by_elements(solids, 128);
             match pool {
                 Some(pool) if runs.len() > 1 => {
                     use rayon::prelude::*;
-                    pool.install(|| runs.into_par_iter().map(|run| ready_all(m, run)).collect())
+                    pool.install(|| runs.into_par_iter().map(|run| ready_all(m, run, Some(&shafts_not_cutting), phase)).collect())
                 }
-                _ => runs.into_iter().map(|run| ready_all(m, run)).collect(),
+                _ => runs.into_iter().map(|run| ready_all(m, run, Some(&shafts_not_cutting), phase)).collect(),
             }
         };
         let put = |made: &mut Making, ready: Vec<Vec<Ready>>| {
@@ -5378,7 +6036,7 @@ impl Scene {
                 made.one(m, r);
             }
         };
-        solids_by_batch(m, among, cancelled, omitted, |batch| {
+        solids_by_batch(m, among, cancelled, omitted, Some(&shafts_not_cutting), phase, |batch| {
             let mut solids = std::mem::take(&mut carried);
             solids.extend(batch);
             let last = solids.last().map(Solid::owner);
@@ -5409,6 +6067,7 @@ impl Scene {
         Some(Scene {
             geometry_view,
             omitted_by_phase: omitted.cloned().unwrap_or_default(),
+            shafts_not_cutting,
             tris: made.tris,
             planes: made.planes,
             smooth: made.smooth,
@@ -5443,8 +6102,27 @@ impl Scene {
     ///
     /// Every pixel of its picture is what the whole scene's is: what is left out was behind, and the rest are drawn in the
     /// order they are in the whole scene.
+    #[cfg(test)]
     pub(crate) fn section(m: &Model, work: Work<'_>, view: SectionView<'_>, look: (&Look, f64)) -> Scene {
-        Self::section_cancellable(m, work, view, look, &|| false).unwrap_or_else(|| Self::bare(Vec::new()))
+        Self::section_capturing(m, work, view, look, None)
+    }
+
+    /// The section's scene, optionally retaining each family's form and nested instance geometry for picking.
+    pub(crate) fn section_capturing(
+        m: &Model,
+        work: Work<'_>,
+        view: SectionView<'_>,
+        look: (&Look, f64),
+        capture: Option<&crate::render::ElevationCapture>,
+    ) -> Scene {
+        Self::section_cancellable(m, work, view, look, &|| false, capture).unwrap_or_else(|| Self::bare(Vec::new()))
+    }
+
+    /// A trace groups the sides of each stock round column without changing legacy picture planes.
+    pub(crate) fn traced_section(m: &Model, work: Work<'_>, view: SectionView<'_>, look: &Look) -> Scene {
+        Self::section_tris(m, work, view, (look, None), None, true, &|| false)
+            .and_then(|tris| Self::section_of(m, tris, &|| false))
+            .unwrap_or_else(|| Self::bare(Vec::new()))
     }
 
     pub(crate) fn section_cancellable(
@@ -5453,8 +6131,9 @@ impl Scene {
         view: SectionView<'_>,
         (look, scale): (&Look, f64),
         cancelled: &(dyn Fn() -> bool + Sync),
+        capture: Option<&crate::render::ElevationCapture>,
     ) -> Option<Scene> {
-        let tris = Self::section_tris(m, work, view, look, None, cancelled)?;
+        let tris = Self::section_tris(m, work, view, (look, capture), None, false, cancelled)?;
         Some(Self::section_of(m, tris, cancelled)?.with_symbols(m, (view.0, view.1), look, scale))
     }
 
@@ -5523,8 +6202,9 @@ impl Scene {
         m: &Model,
         (solids, ranges, placed, boxes): Work<'_>,
         (cam, clip, fine): SectionView<'_>,
-        look: &Look,
+        (look, capture): (&Look, Option<&crate::render::ElevationCapture>),
         again: Option<SectionAgain<'_>>,
+        round_sides: bool,
         cancelled: &(dyn Fn() -> bool + Sync),
     ) -> Option<Vec<Tri>> {
         if cancelled() {
@@ -5546,7 +6226,7 @@ impl Scene {
         let (w, h) = (cam.width.clamp(1, MAX_SIDE) as usize, cam.height.clamp(1, MAX_SIDE) as usize);
         let project = cam.projector();
         let make = |(id, _, at): &Boxed3, components: &mut crate::component_geometry::Components, tris: &mut Vec<Tri>| {
-            section_object(m, *id, at.clone(), solids, look, components, tris);
+            section_object_capturing(m, *id, at.clone(), (solids, round_sides), (look, capture), components, tris);
         };
         if let Some(again) = again {
             // Only those that may lie where the edit is on the screen.
@@ -5605,7 +6285,7 @@ impl Scene {
                     }
                     let Some((id, _, at)) = boxes.get(i) else { continue };
                     if tiles.may_show_on(clip, screens.get(i).and_then(Option::as_ref)) {
-                        for solid in own(*id, at).flat_map(|s| layered(m, s)) {
+                        for solid in own(*id, at).flat_map(|s| layered_omitting(m, s, Some(look.shafts_not_cutting()), look.phase())) {
                             solid.tris(&mut tris);
                         }
                     }
@@ -5658,7 +6338,7 @@ impl Scene {
         let mut tris = Vec::new();
         for (id, _) in placed {
             if look.shows(*id) && !matches!(m.elements.get(*id), Some(Element::Mass(_))) {
-                section_object(m, *id, ranges.get(id).cloned().unwrap_or(0..0), solids, look, &mut components, &mut tris);
+                section_object(m, *id, ranges.get(id).cloned().unwrap_or(0..0), (solids, false), look, &mut components, &mut tris);
             }
         }
         Self::section_of(m, tris, &|| false).unwrap_or_else(|| Self::bare(Vec::new()))
@@ -5747,6 +6427,7 @@ impl Scene {
         Scene {
             geometry_view: None,
             omitted_by_phase: BTreeSet::new(),
+            shafts_not_cutting: BTreeSet::new(),
             tris: tris.into(),
             planes: Vec::new(),
             smooth: Vec::new(),
@@ -6053,18 +6734,40 @@ fn section_object(
     m: &Model,
     id: Id,
     at: std::ops::Range<usize>,
-    solids: &PreparedSolids,
+    solids: (&PreparedSolids, bool),
     look: &Look,
     components: &mut crate::component_geometry::Components,
     tris: &mut Vec<Tri>,
 ) {
+    section_object_capturing(m, id, at, solids, (look, None), components, tris);
+}
+
+fn section_object_capturing(
+    m: &Model,
+    id: Id,
+    at: std::ops::Range<usize>,
+    (solids, round_sides): (&PreparedSolids, bool),
+    (look, capture): (&Look, Option<&crate::render::ElevationCapture>),
+    components: &mut crate::component_geometry::Components,
+    tris: &mut Vec<Tri>,
+) {
     let made: Vec<Solid> = match m.elements.get(id) {
-        Some(e @ Element::Component(_)) => lazy_solids(m, id, e, components),
+        Some(Element::Component(c)) => component_solids(m, id, c, components.solids(c), capture.map(|capture| (look, capture))).collect(),
         Some(e) if at.is_empty() && e.run().is_some() => lazy_solids(m, id, e, components),
-        _ => solids.painted(at).filter(|s| s.owner() == id && s.seen_in(look)).collect(),
+        other => {
+            if let (Some(capture), Some(Element::Door(_) | Element::Window(_))) = (capture, other) {
+                capture.opening(id, solids.in_range(at.clone()), look);
+            }
+            solids.painted(at).filter(|s| s.owner() == id && s.seen_in(look)).collect()
+        }
     };
-    for solid in made.into_iter().flat_map(|s| layered(m, s)) {
-        solid.tris(tris);
+    let round = round_sides
+        && m.elements.get(id).is_some_and(|e| {
+            matches!(e, Element::Column(_) | Element::StructuralColumn(_))
+                && m.column_type(e).is_some_and(|t| t.round && t.profile.is_none())
+        });
+    for solid in made.into_iter().flat_map(|s| layered_omitting(m, s, Some(look.shafts_not_cutting()), look.phase())) {
+        solid.tris_with_round_sides(tris, round);
     }
 }
 
@@ -6632,6 +7335,11 @@ impl Scene {
     /// the left (`crossing` false) those wholly inside it, from the right those it touches too. As Revit's, it goes by where
     /// the model is, not what's in front: what lies behind something else is boxed as well.
     pub fn in_box(&self, cam: &Camera, a: (f64, f64), b: (f64, f64), crossing: bool, look: &Look) -> Vec<Id> {
+        self.boxed(cam, (a, b), crossing, look, self.spans.len() >= 4096)
+    }
+
+    /// [`in_box`](Self::in_box) between pixels `a` and `b`, on the render pool with `pooled`.
+    fn boxed(&self, cam: &Camera, (a, b): ((f64, f64), (f64, f64)), crossing: bool, look: &Look, pooled: bool) -> Vec<Id> {
         let (lo, hi) = (P2(a.0.min(b.0), a.1.min(b.1)), P2(a.0.max(b.0), a.1.max(b.1)));
         let inside = |q: P2| q.0 >= lo.0 && q.0 <= hi.0 && q.1 >= lo.1 && q.1 <= hi.1;
         let corners = [lo, P2(hi.0, lo.1), hi, P2(lo.0, hi.1)];
@@ -6648,18 +7356,93 @@ impl Scene {
                     })
                 })
         };
-        // Each element: whether all of it is inside, and whether any of it is.
+        use rayon::prelude::{IntoParallelRefIterator, ParallelIterator};
+        let project = cam.projector();
+        let made;
+        let spans = if self.spans.is_empty() {
+            made = spans_of(self.tris.iter());
+            &made
+        } else {
+            &self.spans
+        };
+        // An element whose box lies clear of the selection box is out of it, and one whose box lies inside it is in: only the
+        // triangles of those on its edge are looked at, as a preview asks this each time the pointer moves. Of each: whether all of
+        // it is inside, and whether any of it is.
+        let taken = |span: &Span| -> Option<(Id, (bool, bool))> {
+            if crate::link::is_linked(span.id) {
+                return None;
+            }
+            let mut tris = span.at.clone().filter_map(|i| self.tris.get(i)).filter(|t| t.seen_in(look));
+            if let Some([x0, x1, y0, y1, ..]) = Tiles::screen(&project, &span.bounds) {
+                // Past the rounding of a corner's pixel from the box's.
+                let past = 1e-3;
+                if x1 < lo.0 - past || x0 > hi.0 + past || y1 < lo.1 - past || y0 > hi.1 + past {
+                    // Another run of the same element may lie in the box: a window doesn't hold it for that.
+                    return tris.next().map(|_| (span.id, (false, false)));
+                }
+                if x0 > lo.0 + past && x1 < hi.0 - past && y0 > lo.1 + past && y1 < hi.1 - past {
+                    return tris.next().map(|_| (span.id, (true, true)));
+                }
+            }
+            let mut e: Option<(bool, bool)> = None;
+            for t in tris {
+                let on = t.p.map(|p| {
+                    let (x, y, _) = project.at(p);
+                    P2(x, y)
+                });
+                if on.iter().any(|q| !(q.0.is_finite() && q.1.is_finite())) {
+                    continue;
+                }
+                let any = if crossing { touches(&on) } else { on.iter().any(|q| inside(*q)) };
+                let (all, some) = e.unwrap_or((true, false));
+                let now = (all && on.iter().all(|q| inside(*q)), some || any);
+                e = Some(now);
+                // Decided: a crossing by one triangle it touches, a window by one it doesn't hold.
+                if if crossing { now.1 } else { !now.0 } {
+                    break;
+                }
+            }
+            e.map(|e| (span.id, e))
+        };
+        let runs: Vec<(Id, (bool, bool))> = match pooled.then(render_pool).flatten() {
+            Some(pool) => pool.install(|| spans.par_iter().filter_map(taken).collect()),
+            None => spans.iter().filter_map(taken).collect(),
+        };
+        // An element whose triangles come in more than one run is what its runs are together.
         let mut seen: BTreeMap<Id, (bool, bool)> = BTreeMap::new();
-        for t in self.tris.iter().filter(|t| t.seen_in(look) && !crate::link::is_linked(t.owner)) {
-            let on = t.p.map(|p| {
-                let (x, y, _) = cam.project(p);
-                P2(x, y)
-            });
-            if on.iter().any(|q| !(q.0.is_finite() && q.1.is_finite())) {
+        let mut add = |id: Id, (all, any): (bool, bool)| {
+            let e = seen.entry(id).or_insert((true, false));
+            *e = (e.0 && all, e.1 || any);
+        };
+        for (id, run) in runs {
+            add(id, run);
+        }
+        // The lines drawn over the surfaces: a component's model lines, a ground's contours. What draws nothing else is boxed by
+        // them, and what has surfaces too, by both.
+        let mut lines: BTreeMap<Id, (bool, bool)> = BTreeMap::new();
+        let cut = look.section_box();
+        for st in &self.strokes {
+            if crate::link::is_linked(st.owner)
+                || !(look.shows(st.owner) && look.forms_show(st.vis, false))
+                || look.line_edge(st.owner, st.sub, EDGE).is_none()
+            {
                 continue;
             }
-            let e = seen.entry(t.owner).or_insert((true, false));
-            *e = (e.0 && on.iter().all(|q| inside(*q)), e.1 || (crossing && touches(&on)) || on.iter().any(|q| inside(*q)));
+            // As the pictures draw it (`wire_line`): what the section box cuts away, or lies behind the eye, is not there.
+            let kept = cut.map_or(Some(st.ends), |bx| within(st.ends[0], st.ends[1], bx));
+            let Some(ends) = kept.and_then(|[a, b]| project.line_in_front(a, b)) else { continue };
+            let [p, q] = ends.map(|p| {
+                let (x, y, _) = project.at(p);
+                P2(x, y)
+            });
+            if !(p.is_finite() && q.is_finite()) {
+                continue;
+            }
+            let e = lines.entry(st.owner).or_insert((true, false));
+            *e = (e.0 && inside(p) && inside(q), e.1 || inside(p) || inside(q) || (crossing && touches(&[p, q, q])));
+        }
+        for (id, line) in lines {
+            add(id, line);
         }
         // The levels, which are lines and a head over the picture rather than surfaces: by what of them is drawn, as Revit
         // boxes them, the far edges of each plane and its head.
@@ -6697,6 +7480,21 @@ impl Scene {
     #[cfg(test)]
     fn hit_every(&self, cam: &Camera, at: (f64, f64), look: &Look) -> Option<(f64, usize)> {
         self.hit_among(cam, at, look, 0..self.tris.len())
+    }
+
+    /// Owners intersected by the ray, nearest first and each listed once. Use the same
+    /// surface test as a click, including view visibility and section box clipping.
+    pub fn owners_at(&self, cam: &Camera, at: (f64, f64), look: &Look) -> Vec<Id> {
+        let projection = cam.projector();
+        let mut hits = Vec::new();
+        self.for_each_triangle_near(&projection, at, |i| {
+            if let Some(depth) = self.covers((cam, &projection), at, look, i) {
+                hits.push((depth, i));
+            }
+        });
+        hits.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let mut seen = HashSet::new();
+        hits.into_iter().filter_map(|(_, i)| self.tris.get(i).map(|t| t.owner)).filter(|owner| seen.insert(*owner)).collect()
     }
 
     /// The nearest triangle at pixel `at` of `among`, in order, that `look` shows.
@@ -6826,23 +7624,38 @@ impl Scene {
         edges: &[(usize, [P3; 2])],
         every: bool,
     ) -> Option<([P3; 2], P3)> {
+        self.edges_among(cam, at, reach, look, edges, every).next().map(|(_, e, p)| (e, p))
+    }
+
+    /// The edges of `among` within `reach` pixels of pixel `at` that the camera sees, nearest the pixel first: each with the
+    /// triangle it is a side of, its ends, and its point nearest the pixel. What [`edge_near`](Self::edge_near) takes the first
+    /// of; `every`, seen through every triangle.
+    fn edges_among<'a>(
+        &'a self,
+        cam: &'a Camera,
+        at: (f64, f64),
+        reach: f64,
+        look: &'a Look,
+        edges: &[(usize, [P3; 2])],
+        every: bool,
+    ) -> impl Iterator<Item = (usize, [P3; 2], P3)> + use<'a> {
         let k = cam.projector();
-        let mut near: Vec<(f64, [P3; 2], P3)> = edges
+        let mut near: Vec<(f64, usize, [P3; 2], P3)> = edges
             .iter()
             .filter(|(i, _)| self.tris.get(*i).is_some_and(|t| t.seen_in(look) && !crate::link::is_linked(t.owner)))
-            .filter_map(|&(_, [a, b])| {
+            .filter_map(|&(i, [a, b])| {
                 let [a, b] = k.line_in_front(a, b)?;
                 let ((ax, ay, _), (bx, by, _)) = (k.at(a), k.at(b));
                 let (dx, dy) = (bx - ax, by - ay);
                 let l = dx * dx + dy * dy;
                 let t = if l > 0.0 { (((at.0 - ax) * dx + (at.1 - ay) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
                 let d = (ax + dx * t - at.0).hypot(ay + dy * t - at.1);
-                (d.is_finite() && d <= reach).then(|| (d, [a, b], add(a, mul(sub(b, a), t))))
+                (d.is_finite() && d <= reach).then(|| (d, i, [a, b], add(a, mul(sub(b, a), t))))
             })
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         // Seen where its point is: nothing nearer the camera there, as a corner is seen.
-        near.into_iter().take(16).map(|(_, e, p)| (e, p)).find(|(_, p)| {
+        near.into_iter().take(16).map(|(_, i, e, p)| (i, e, p)).filter(move |(_, _, p)| {
             let (x, y, z) = k.at(*p);
             kept(look, *p) && self.unhidden((cam, &k), (x, y), look, z + 1.0 + 2.0 / cam.scale.max(1e-9), every)
         })
@@ -6875,6 +7688,20 @@ impl Scene {
         image
     }
 
+    /// What the scene holds and nothing else, no level drawn, filling a picture of `width` by `height` px seen from
+    /// `azimuth` and `elevation`: a family's preview.
+    pub(crate) fn alone(mut self, azimuth: f64, elevation: f64, width: u32, height: u32) -> Image {
+        self.levels.clear();
+        let look = Look::default();
+        // Fitted at a size its margin is a small part of, then brought to the picture's.
+        const K: u32 = 8;
+        let cam = self.fit_in(azimuth, elevation, width * K, height * K, &look);
+        // Fitted again about its middle: a view of a model takes in a metre at the least, and a clock is less.
+        let cam = self.fit_from_target(cam, &look);
+        let cam = Camera { scale: cam.scale / f64::from(K), width, height, ..cam };
+        self.render_in(&cam, &[], &look)
+    }
+
     /// A section's or an elevation's picture: what `clip` keeps, in hidden line (faces the paper's
     /// colour, edges dark), for the cut to be drawn over.
     pub fn cut(&self, cam: &Camera, clip: &Clip, tints: &[(Id, Rgb)]) -> Image {
@@ -6901,6 +7728,35 @@ impl Scene {
         detail: &Detail,
     ) -> Image {
         self.picture_with(cam, Some(clip), tints, look, cancelled, &detail.scans)
+    }
+
+    /// Trace this CPU cut's winning surfaces and leave only paper and scan pixels in its background.
+    pub(crate) fn trace_cut(&self, image: &mut Image) -> Result<Vec<projected_edges::Path<Option<ProjectedKey>>>, TraceError> {
+        use projected_edges::Sample;
+        let first_scan = self.tris.len();
+        let scan = |t: u32| t != u32::MAX && t as usize >= first_scan;
+        let paths = projected_edges::trace(
+            (image.width, image.height),
+            |k| match image.hit[k] {
+                u32::MAX => Sample::Empty,
+                t if scan(t) => Sample::Scan,
+                triangle => Sample::Surface { plane: self.planes[triangle as usize], triangle, depth: f64::from(image.depth[k]) },
+            },
+            |t| {
+                self.tris.get(t as usize).map(|t| {
+                    use crate::graphics::{RAILING_SUBS, STAIR_SUBS, StairPart, part_row};
+                    let railing = || RAILING_SUBS.get(usize::from(t.part).checked_sub(STAIR_SUBS.len() + 1)?).copied();
+                    let sub = t.curtain_part().map(part_row).or(StairPart::of_tag(t.part).map(StairPart::key)).or_else(railing);
+                    (t.owner, sub)
+                })
+            },
+        )?;
+        for (pixel, &hit) in image.rgba.as_chunks_mut::<4>().0.iter_mut().zip(image.hit.iter()) {
+            if !scan(hit) {
+                pixel.copy_from_slice(&[PAPER.0, PAPER.1, PAPER.2, 255]);
+            }
+        }
+        Ok(paths)
     }
 
     /// The triangles `keep` takes, drawn into `into`'s depths and hits: the nearest at each pixel of a
@@ -7209,7 +8065,7 @@ impl Scene {
                 let Some(t) = self.tris.get(i).filter(|t| t.seen_in(look) && tints.contains_key(&t.owner) == tinted) else {
                     continue;
                 };
-                let color = tints.get(&t.owner).copied().unwrap_or_else(|| t.edge(look, EDGE));
+                let color = tints.get(&t.owner).copied().unwrap_or_else(|| t.edge(look, true));
                 if let Some((p, q)) = wire_line(cam, look.section_box(), [a, b], (w, h)) {
                     strokes.push((i as u32, color, p, q));
                 }
@@ -7301,8 +8157,8 @@ impl Scene {
             owners: Arc::new(owners),
             faces: Arc::clone(&self.faces),
             section_paint: None,
-            cast: None,
             surfaces: None,
+            cast: None,
         }
     }
 
@@ -7591,7 +8447,7 @@ impl Scene {
             let tint = owner_at(k).and_then(|o| tints.get(&o));
             // An edge is drawn in the colour the view gives the edges of what it bounds.
             let edge_of =
-                || [k, k + 1, k + w].into_iter().find_map(|k| tri(k).and_then(|t| self.tris.get(t))).map_or(EDGE, |t| t.edge(look, EDGE));
+                || [k, k + 1, k + w].into_iter().find_map(|k| tri(k).and_then(|t| self.tris.get(t))).map_or(EDGE, |t| t.edge(look, flat));
             let c = match (edge, dot(k), tri(k).and_then(|t| shaded(t, k, &curve_lit, &depth))) {
                 (_, Some((owner, c)), _) => tints.get(&owner).map_or(c, |t| mix(c, *t)),
                 (true, ..) => tint.copied().unwrap_or_else(edge_of),
@@ -7818,8 +8674,8 @@ impl Scene {
             owners: Arc::new(owners),
             faces: Arc::clone(&self.faces),
             section_paint: section_paint.map(Arc::new),
-            cast: cast.clone(),
             surfaces: None,
+            cast: cast.clone(),
         }
     }
 }
@@ -9050,10 +9906,10 @@ pub struct Image {
     owners: Arc<Vec<Id>>,
     faces: Arc<Faces>,
     section_paint: Option<Arc<SectionPaint>>,
-    /// The shadow map its shadows were cast by, which a section box's caps laid over it take theirs from (`caps.rs`).
-    cast: Option<Arc<shadow::ShadowMap>>,
     /// The faces of a section's that show a surface pattern, for the drawing over it.
     surfaces: Option<Arc<Surfaces>>,
+    /// The shadow map its shadows were cast by, which a section box's caps laid over it take theirs from (`caps.rs`).
+    cast: Option<Arc<shadow::ShadowMap>>,
 }
 
 struct SectionPaint {
@@ -9074,8 +9930,8 @@ impl Image {
             owners: Arc::new(Vec::new()),
             faces: Arc::default(),
             section_paint: None,
-            cast: None,
             surfaces: None,
+            cast: None,
         }
     }
 
@@ -9402,10 +10258,50 @@ impl Image {
         (z.is_finite()).then(|| cam.at_depth(self.view_at(k), f64::from(z)))
     }
 
+    /// Its pixels' triangles and their owners, shared with what picks in the view it was drawn for.
+    pub(crate) fn shared_hits(&self) -> (Arc<Vec<u32>>, Arc<Vec<Id>>) {
+        (Arc::clone(&self.hit), Arc::clone(&self.owners))
+    }
+
     /// The element the pixel at `(x, y)` shows.
     pub fn pick(&self, x: f64, y: f64) -> Option<Id> {
         let t = *self.hit.get(self.index(x, y)?)?;
         self.owners.get(t as usize).copied().filter(|id| !crate::link::is_linked(*id))
+    }
+
+    /// [`pick`](Self::pick), and where the pixel shows nothing, a section's line or edge drawn within `reach` view pixels of
+    /// it, the nearest: as a plan picks a line near the pointer, so what a section's picture alone draws thin is picked without
+    /// hitting its pixel. Over a surface, the surface is picked: the picture keeps no lines in front of it to weigh. An outline's
+    /// top and left are inked on the empty pixels beside it ([`edge_at`]): such a pixel is the element's to its right or below.
+    pub fn pick_within(&self, x: f64, y: f64, reach: f64) -> Option<Id> {
+        let k = self.index(x, y)?;
+        if self.hit.get(k).is_some_and(|t| *t != u32::MAX) {
+            return self.pick(x, y);
+        }
+        let paint = self.section_paint.as_ref()?;
+        let (sx, sy) =
+            (f64::from(self.width) / f64::from(self.view_width.max(1)), f64::from(self.height) / f64::from(self.view_height.max(1)));
+        let (side_x, side_y) = ((reach * sx).clamp(0.0, 64.0).ceil() as i64, (reach * sy).clamp(0.0, 64.0).ceil() as i64);
+        let (cx, cy) = ((x * sx).floor() as i64, (y * sy).floor() as i64);
+        let w = self.width.max(1) as usize;
+        let shown = |k: usize| self.hit.get(k).and_then(|t| self.owners.get(*t as usize));
+        let inks = |k: usize| shown(k).or_else(|| shown(k + 1).filter(|_| !(k + 1).is_multiple_of(w))).or_else(|| shown(k + w));
+        let mut best: Option<(f64, Id)> = None;
+        for py in (cy - side_y).max(0)..=(cy + side_y).min(i64::from(self.height) - 1) {
+            for px in (cx - side_x).max(0)..=(cx + side_x).min(i64::from(self.width) - 1) {
+                let k = py as usize * w + px as usize;
+                let (vx, vy) = self.view_at(k);
+                let off = (vx - x).hypot(vy - y);
+                if paint.edges.get(k).copied().unwrap_or(false)
+                    && off <= reach
+                    && let Some(&id) = inks(k).filter(|id| !crate::link::is_linked(**id))
+                    && best.is_none_or(|(d, _)| off < d)
+                {
+                    best = Some((off, id));
+                }
+            }
+        }
+        best.map(|(_, id)| id)
     }
 
     /// The paint face visible at this pixel, or none where there is no paintable surface.
@@ -9694,6 +10590,91 @@ impl Scene {
 mod tests {
     use super::*;
 
+    /// The 3D view's elements box `a` to `b` takes, going through every triangle and line: what [`Scene::in_box`] must find.
+    fn boxed_by_every_triangle(s: &Scene, cam: &Camera, a: P2, b: P2, crossing: bool, look: &Look) -> BTreeSet<Id> {
+        let boxed = crate::geom::SelectBox { crossing, ..crate::geom::SelectBox::dragged(a, b) };
+        let mut found: BTreeMap<Id, (bool, bool)> = BTreeMap::new();
+        for t in s.tris.iter().filter(|t| t.seen_in(look)) {
+            let on = t.p.map(|p| {
+                let (x, y, _) = cam.project(p);
+                P2(x, y)
+            });
+            if on.iter().all(|q| q.is_finite()) {
+                let e = found.entry(t.owner).or_insert((true, false));
+                *e = (e.0 && on.iter().all(|q| boxed.holds(*q)), e.1 || boxed.touches(&on));
+            }
+        }
+        for st in s.strokes.iter().filter(|st| look.shows(st.owner) && look.forms_show(st.vis, false)) {
+            if look.line_edge(st.owner, st.sub, EDGE).is_none() {
+                continue;
+            }
+            let kept = look.section_box().map_or(Some(st.ends), |bx| within(st.ends[0], st.ends[1], bx));
+            let Some(ends) = kept.and_then(|[a, b]| cam.in_front(a, b)) else { continue };
+            let [p, q] = ends.map(|p| {
+                let (x, y, _) = cam.project(p);
+                P2(x, y)
+            });
+            let e = found.entry(st.owner).or_insert((true, false));
+            *e = (e.0 && boxed.holds(p) && boxed.holds(q), e.1 || boxed.meets(p, q));
+        }
+        found.into_iter().filter(|(_, (all, any))| if crossing { *any } else { *all }).map(|(id, _)| id).collect()
+    }
+
+    #[test]
+    fn a_box_in_3d_takes_by_each_elements_box_what_going_through_every_triangle_takes() {
+        let mut s = crate::engine::Session::new();
+        s.script(crate::sample::SAMPLE).unwrap();
+        // A component drawn as a line alone, through the house and past it.
+        let line = serde_json::json!({"start": [-3000, 0, 500], "end": [9000, 0, 4000],
+            "host": {"plane": crate::family::CENTER_FRONT_BACK.to_string()}});
+        s.execute("family", &serde_json::json!({"name": "L", "category": "generic", "types": {"A": {}}, "model_lines": [line]})).unwrap();
+        s.execute("component", &serde_json::json!({"family": "L", "at": [1000, 2000]})).unwrap();
+        let mut tried = (0, 0);
+        for hidden in [false, true] {
+            if hidden {
+                s.script(r#"graphics {"view": "{3D}", "hide": ["door"]}"#).unwrap();
+                s.execute("section_box", &serde_json::json!({"view": "{3D}", "min": [0, 0, 0], "max": [6000, 5000, 2500]})).unwrap();
+            }
+            let (scene, look) = (Scene::new(&s.model), Look::of_3d(&s.model));
+            assert!(!scene.spans.is_empty() && !scene.strokes.is_empty());
+            for (azimuth, elevation, lens) in [(-45.0, 35.0, None), (20.0, 5.0, None), (0.0, 90.0, None), (-60.0, 25.0, Some(24.0))] {
+                let cam = scene.fit(azimuth, elevation, 800, 600).sized(800, 600, lens);
+                for k in 0..40 {
+                    let at = |n: u32| f64::from((k * 7919 + n * 104_729) % 1000) / 1000.0;
+                    let (a, b) = (P2(at(1) * 800.0, at(2) * 600.0), P2(at(3) * 800.0, at(4) * 600.0));
+                    for crossing in [false, true] {
+                        let found: BTreeSet<Id> = scene.boxed(&cam, ((a.0, a.1), (b.0, b.1)), crossing, &look, false).into_iter().collect();
+                        let pooled: BTreeSet<Id> = scene.boxed(&cam, ((a.0, a.1), (b.0, b.1)), crossing, &look, true).into_iter().collect();
+                        assert_eq!(found, pooled, "on the pool");
+                        // The levels are boxed by their lines, apart from the triangles.
+                        let found: BTreeSet<Id> = found.into_iter().filter(|id| s.model.level(*id).is_none()).collect();
+                        let every = boxed_by_every_triangle(&scene, &cam, a, b, crossing, &look);
+                        assert_eq!(found, every, "hidden {hidden}, {azimuth}/{elevation}/{lens:?}, box {k}, crossing {crossing}");
+                        tried = (tried.0 + usize::from(!every.is_empty()), tried.1 + usize::from(crossing && every.len() > 1));
+                    }
+                }
+            }
+        }
+        assert!(tried.0 > 100 && tried.1 > 50, "{tried:?}");
+    }
+
+    #[test]
+    fn a_box_in_3d_takes_an_element_in_two_runs_of_triangles_by_both() {
+        let tri = |owner: Id, x: f64| Tri { p: [[x, 0.0, 0.0], [x + 100.0, 0.0, 0.0], [x, 0.0, 100.0]], owner, ..Tri::default() };
+        // One element either side of another.
+        let scene = Scene::bare(vec![tri(1, 0.0), tri(2, 1000.0), tri(1, 2000.0)]);
+        assert!(scene.spans.is_empty());
+        let (look, cam) = (Look::default(), scene.fit(-90.0, 0.0, 800, 600));
+        let takes = |x: [f64; 2], crossing| {
+            let ((a, _, _), (b, _, _)) = (cam.project([x[0], 0.0, 0.0]), cam.project([x[1], 0.0, 0.0]));
+            scene.in_box(&cam, (a, 0.0), (b, 600.0), crossing, &look)
+        };
+        assert_eq!(takes([-50.0, 150.0], true), [1], "a crossing touches its first run");
+        assert_eq!(takes([1950.0, 2150.0], true), [1], "or its last");
+        assert!(takes([-50.0, 150.0], false).is_empty() && takes([1950.0, 2150.0], false).is_empty(), "a window holds one run only");
+        assert_eq!(takes([-50.0, 2150.0], false), [1, 2], "or both");
+    }
+
     /// A triangle's painted material lies in what was its padding, so a scene of millions takes no more.
     #[test]
     fn a_triangle_is_no_bigger_for_its_paint() {
@@ -9893,8 +10874,8 @@ mod tests {
             owners: Arc::new(vec![Id::MAX]),
             faces: Arc::new([""].into_iter().collect()),
             section_paint: None,
-            cast: None,
             surfaces: None,
+            cast: None,
         };
         assert!(image.covered(0.0, 0.0));
         assert_eq!(image.face(0.0, 0.0), None);
@@ -9923,7 +10904,7 @@ mod tests {
             }
             tris
         };
-        assert_eq!(triangles(solids(&m)), triangles(solids_in(&m, &elements, None)));
+        assert_eq!(triangles(solids(&m)), triangles(solids_in_omitting(&m, &elements, None, None, None)));
     }
 
     #[test]
@@ -11333,6 +12314,199 @@ mod tests {
         assert!(e.contains("has no place in plan"), "{e}");
     }
 
+    /// `move` with `end: eye` changes only the eye in plan, keeping its height and the target byte for byte.
+    #[test]
+    fn move_end_eye_moves_only_the_eye_in_plan_and_keeps_its_height_and_target() {
+        use serde_json::json;
+        let mut s = house();
+        let r = s.execute("camera", &json!({"eye": [-1000.0, 3000.0, 1600.0], "target": [4000.0, 3000.0, 1200.0]})).unwrap();
+        let id = r["id"].as_u64().unwrap();
+        let target = json!([4000.0, 3000.0, 1200.0]);
+        let moved = s.execute("move", &json!({"ids": [id], "by": [1500.0, -500.0], "end": "eye"})).unwrap();
+        assert_eq!(moved, json!({"moved": [id], "end": "eye"}));
+        let Some(Element::View3D(v)) = s.model.elements.get(id) else { panic!("the camera view is there") };
+        assert_eq!(v.camera.unwrap().eye, [500.0, 2500.0, 1600.0]);
+        assert_eq!(v.camera.unwrap().target, [4000.0, 3000.0, 1200.0]);
+        assert_eq!(serde_json::to_value(v.camera.unwrap().target).unwrap(), target);
+    }
+
+    /// `move` with `end: target` changes only the target in plan, keeping the eye.
+    #[test]
+    fn move_end_target_moves_only_the_target_and_keeps_the_eye() {
+        use serde_json::json;
+        let mut s = house();
+        let r = s.execute("camera", &json!({"eye": [-1000.0, 3000.0, 1600.0], "target": [4000.0, 3000.0, 1200.0]})).unwrap();
+        let id = r["id"].as_u64().unwrap();
+        let moved = s.execute("move", &json!({"ids": [id], "by": [0.0, 1500.0], "end": "target"})).unwrap();
+        assert_eq!(moved, json!({"moved": [id], "end": "target"}));
+        let Some(Element::View3D(v)) = s.model.elements.get(id) else { panic!("the camera view is there") };
+        assert_eq!(v.camera.unwrap().eye, [-1000.0, 3000.0, 1600.0]);
+        assert_eq!(v.camera.unwrap().target, [4000.0, 4500.0, 1200.0]);
+    }
+
+    /// Moving a camera's eye or target keeps every other field of the view: perspective, lens, parallel frame, oblique,
+    /// axonometric, graphics, section box, display, work plane, background, scope box and name.
+    #[test]
+    fn move_end_camera_preserves_projection_and_other_view_fields() {
+        use serde_json::json;
+        let mut s = house();
+        let r = s.execute("camera", &json!({"eye": [-1000.0, 3000.0, 1600.0], "target": [4000.0, 3000.0, 1200.0], "lens": 50.0})).unwrap();
+        let id = r["id"].as_u64().unwrap();
+        s.execute("axonometric", &json!({"view": id, "kind": "military", "angle": 30.0, "scale": 0.7})).unwrap();
+        let before = match s.model.elements.get(id) {
+            Some(Element::View3D(v)) => v.clone(),
+            _ => panic!("the camera view is there"),
+        };
+        assert_eq!(before.perspective, Some(crate::model::Perspective { lens: 50.0, on: false }));
+        assert!(before.oblique.is_some() && before.oblique_angle == Some(30.0) && before.oblique_scale == Some(0.7));
+        s.execute("move", &json!({"ids": [id], "by": [500.0, -250.0], "end": "eye"})).unwrap();
+        let after = match s.model.elements.get(id) {
+            Some(Element::View3D(v)) => v.clone(),
+            _ => panic!("the camera view is there"),
+        };
+        let expected = crate::model::View3D {
+            camera: Some(crate::model::ViewCamera { eye: [-500.0, 2750.0, 1600.0], target: [4000.0, 3000.0, 1200.0] }),
+            ..before.clone()
+        };
+        assert_eq!(after, expected, "only the eye's x and y changed");
+        s.execute("move", &json!({"ids": [id], "by": [100.0, 200.0], "end": "target"})).unwrap();
+        let after = match s.model.elements.get(id) {
+            Some(Element::View3D(v)) => v.clone(),
+            _ => panic!("the camera view is there"),
+        };
+        let expected = crate::model::View3D {
+            camera: Some(crate::model::ViewCamera { eye: [-500.0, 2750.0, 1600.0], target: [4100.0, 3200.0, 1200.0] }),
+            ..before
+        };
+        assert_eq!(after, expected, "only the target's x and y changed");
+    }
+
+    /// `move` with `end` refuses several ids, a non-camera, a view without a camera, a dz and an unknown end, changing
+    /// neither the model, the history nor dirty.
+    #[test]
+    fn move_end_for_a_camera_refuses_bad_requests() {
+        use serde_json::json;
+        let mut s = house();
+        let r = s.execute("camera", &json!({"eye": [-1000.0, 3000.0, 1600.0], "target": [4000.0, 3000.0, 1200.0]})).unwrap();
+        let id = r["id"].as_u64().unwrap();
+        s.execute("perspective", &json!({})).unwrap();
+        let flat = s.model.default_3d().unwrap_or_default();
+        let wall = s.model.elements.iter().find_map(|(id, e)| matches!(e, Element::Wall(_)).then_some(*id)).unwrap();
+        let (model, steps, dirty) = (s.model.clone(), s.history().len(), s.dirty());
+        for params in [
+            json!({"ids": [id, wall], "by": [10.0, 0.0], "end": "eye"}),
+            json!({"ids": [wall], "by": [10.0, 0.0], "end": "eye"}),
+            json!({"ids": [flat], "by": [10.0, 0.0], "end": "target"}),
+            json!({"ids": [id], "by": [10.0, 20.0, 30.0], "end": "eye"}),
+            json!({"ids": [id], "by": [10.0, 0.0], "end": "middle"}),
+        ] {
+            let e = s.execute("move", &params).unwrap_err();
+            assert!(e.starts_with("move: "), "{params}: {e}");
+            assert_eq!(s.model, model, "{params}: the model is untouched");
+            assert_eq!(s.history().len(), steps, "{params}: no history step");
+            assert_eq!(s.dirty(), dirty, "{params}: dirty is untouched");
+        }
+        let e = s.execute("move", &json!({"ids": [flat], "by": [10.0, 0.0], "end": "eye"})).unwrap_err();
+        assert!(e.starts_with("move: ") && e.contains("has no camera to move"), "{e}");
+    }
+
+    /// Moving an eye or target onto the other point in 3D is refused by the model check and rolled back.
+    #[test]
+    fn move_end_that_puts_the_eye_on_the_target_is_refused_by_check() {
+        use serde_json::json;
+        let mut s = house();
+        let r = s.execute("camera", &json!({"eye": [0.0, 0.0, 1200.0], "target": [4000.0, 0.0, 1200.0]})).unwrap();
+        let id = r["id"].as_u64().unwrap();
+        let before = s.model.clone();
+        let steps = s.history().len();
+        let e = s.execute("move", &json!({"ids": [id], "by": [4000.0, 0.0], "end": "eye"})).unwrap_err();
+        assert!(e.contains("eye is on its target"), "{e}");
+        assert_eq!(s.model, before, "the move rolled back");
+        assert_eq!(s.history().len(), steps, "no history step");
+    }
+
+    /// `camera_part_at` finds the eye, target and line with node priority, nearest node, target tie-break, no line past
+    /// the ends, only grips for a zero-length line, and deterministic choice between cameras; `camera_at` is unchanged.
+    #[test]
+    fn camera_part_at_finds_eye_target_and_line_with_priority() {
+        use crate::geom::P2;
+        use crate::render::{CAMERA_LINE_REACH, CAMERA_NODE_REACH, CameraPart, View, camera_at, camera_part_at};
+        use serde_json::json;
+        let mut s = house();
+        let r = s.execute("camera", &json!({"eye": [1000.0, 3000.0, 1600.0], "target": [4000.0, 3000.0, 1200.0]})).unwrap();
+        let id = r["id"].as_u64().unwrap();
+        let v = View { scale: 0.1, cx: 0.0, cy: 0.0, width: 1000, height: 1000, angle: 0.0 };
+        let eye = v.px(P2(1000.0, 3000.0));
+        let target = v.px(P2(4000.0, 3000.0));
+        assert_eq!((eye, target), ((600.0, 200.0), (900.0, 200.0)));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, eye), Some((id, CameraPart::Eye)));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, target), Some((id, CameraPart::Target)));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, (750.0, 200.0)), Some((id, CameraPart::Line)));
+        // A node's own reach wins over the line beneath it.
+        assert_eq!(camera_part_at(&s.model, 100000, &v, (605.0, 200.0)), Some((id, CameraPart::Eye)));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, (895.0, 200.0)), Some((id, CameraPart::Target)));
+        // Past the end of the segment, the line does not reach.
+        assert_eq!(camera_part_at(&s.model, 100000, &v, (910.0, 200.0)), None);
+        // A short line: the nearest node wins; a tie goes to the target.
+        let short = s.execute("camera", &json!({"eye": [1000.0, 1000.0, 1600.0], "target": [1150.0, 1000.0, 1200.0]})).unwrap();
+        let short_id = short["id"].as_u64().unwrap();
+        let a = v.px(P2(1000.0, 1000.0));
+        let b = v.px(P2(1150.0, 1000.0));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, (a.0 + 2.0, a.1)), Some((short_id, CameraPart::Eye)));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, ((a.0 + b.0) / 2.0, a.1)), Some((short_id, CameraPart::Target)));
+        // A zero-length line has only grips, with the target on top.
+        let down = s.execute("camera", &json!({"eye": [2000.0, 2000.0, 1600.0], "target": [2000.0, 2000.0, 1200.0]})).unwrap();
+        let down_id = down["id"].as_u64().unwrap();
+        let same = v.px(P2(2000.0, 2000.0));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, same), Some((down_id, CameraPart::Target)));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, (same.0 + 10.0, same.1)), None);
+        // NaN and a zero scale find no zone.
+        assert_eq!(camera_part_at(&s.model, 100000, &v, (f32::NAN, 200.0)), None);
+        let zero = View { scale: 0.0, ..v };
+        assert_eq!(camera_part_at(&s.model, 100000, &zero, eye), None);
+        // Two cameras on the same point: the lower id wins.
+        let first = s.execute("camera", &json!({"eye": [6000.0, 6000.0, 1600.0], "target": [6500.0, 6000.0, 1200.0]})).unwrap()["id"]
+            .as_u64()
+            .unwrap();
+        let second = s.execute("camera", &json!({"eye": [6000.0, 6000.0, 1600.0], "target": [6500.0, 6000.0, 1200.0]})).unwrap()["id"]
+            .as_u64()
+            .unwrap();
+        let at = v.px(P2(6000.0, 6000.0));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, at), Some((first.min(second), CameraPart::Eye)));
+        // `camera_at` still finds the eye by the mark and does not move to the target or line.
+        let body = (eye.0 - 10.0, eye.1);
+        assert_eq!(camera_at(&s.model, 100000, &v, body), Some((id, P2(1000.0, 3000.0))));
+        let _ = (CAMERA_NODE_REACH, CAMERA_LINE_REACH);
+    }
+
+    /// Hidden cameras and cameras on another level are left out of `camera_part_at`, while `camera_at` still finds the
+    /// visible mark's eye.
+    #[test]
+    fn camera_part_at_skips_hidden_and_other_level_cameras() {
+        use crate::geom::P2;
+        use crate::render::{CameraPart, View, camera_at, camera_part_at};
+        use serde_json::json;
+        let mut s = house();
+        let r = s.execute("camera", &json!({"eye": [1000.0, 3000.0, 1600.0], "target": [4000.0, 3000.0, 1200.0]})).unwrap();
+        let id = r["id"].as_u64().unwrap();
+        let v = View { scale: 0.1, cx: 0.0, cy: 0.0, width: 1000, height: 1000, angle: 0.0 };
+        let eye = v.px(P2(1000.0, 3000.0));
+        assert_eq!(camera_part_at(&s.model, 100000, &v, eye), Some((id, CameraPart::Eye)));
+        assert_eq!(camera_at(&s.model, 100000, &v, (eye.0 - 10.0, eye.1)), Some((id, P2(1000.0, 3000.0))));
+        // Raised to Level 2: gone from Level 1's plan.
+        s.execute("camera", &json!({"view": id, "eye": [1000.0, 3000.0, 4000.0]})).unwrap();
+        assert_eq!(camera_part_at(&s.model, 100000, &v, eye), None);
+        s.execute("graphics", &json!({"view": 100000, "hide": ["cameras"]})).unwrap();
+        assert_eq!(camera_part_at(&s.model, 100000, &v, eye), None);
+        // Back on Level 1, hidden by category: still out of the drag zones.
+        s.execute("camera", &json!({"view": id, "eye": [1000.0, 3000.0, 1600.0]})).unwrap();
+        assert_eq!(camera_part_at(&s.model, 100000, &v, eye), None);
+        s.execute("graphics", &json!({"view": 100000, "show": ["cameras"]})).unwrap();
+        assert_eq!(camera_part_at(&s.model, 100000, &v, eye), Some((id, CameraPart::Eye)));
+        s.execute("graphics", &json!({"view": 100000, "hide_elements": [id]})).unwrap();
+        assert_eq!(camera_part_at(&s.model, 100000, &v, eye), None);
+    }
+
     #[test]
     fn a_perspective_picture_shows_and_picks_what_it_sees_and_cuts_away_what_is_behind_the_eye() {
         let s = house();
@@ -11834,6 +13008,7 @@ mod tests {
     }
 }
 
-// Not wired up yet: the sheet export uses it next (#731).
-#[cfg(test)]
 mod projected_edges;
+pub(crate) use projected_edges::TraceError;
+#[cfg(model_provider)]
+include!(concat!(env!("BIMCRAFT_PROVIDER_ROOT"), "/meshes.rs"));

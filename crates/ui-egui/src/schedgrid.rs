@@ -600,6 +600,12 @@ impl BimApp {
             return self.column_schedule_view(ui, id);
         }
         let Some((id, sc)) = self.shown_schedule() else { return };
+        if sc.graphic.is_some() {
+            if let Some(id) = id {
+                self.graphic_schedule_view(ui, id, &sc);
+            }
+            return;
+        }
         let mut view = self.schedule_views.remove(&self.sheet).unwrap_or_default();
         let model = Arc::clone(&self.session.model);
         let look = |m: &Model, sc: &Schedule, hidden: bool| {

@@ -286,6 +286,17 @@ impl Sketch {
         self.chain_candidates.get(self.chain_index).map(|c| c.members()).unwrap_or_default()
     }
 
+    /// The lines the selection box being dragged to pixel `q` would pick, were it let go there, that aren't picked yet: in a
+    /// plan Shift adds as Ctrl does (`BimApp::sketch_drag`).
+    pub(crate) fn boxed(&self, view: &View, q: (f32, f32)) -> Vec<usize> {
+        match self.drag {
+            Some(Drag::Box(from)) if (from.0 - q.0).abs().max((from.1 - q.1).abs()) >= crate::canvas::STILL => {
+                self.in_box(view, from, q).into_iter().filter(|i| !self.picked.contains(i)).collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
     pub(crate) fn chain_length(&self) -> usize {
         self.chain_members().len()
     }
@@ -1687,6 +1698,16 @@ impl BimApp {
     /// go (snapped); from anywhere else a box, picking the lines in it (from the left, wholly inside; from the right,
     /// touching too), or a line where it began if it hardly moved. True when one ended this frame: that's no click.
     pub(crate) fn sketch_drag(&mut self, ui: &Ui, response: &Response, rect: Rect, view: &View, level: Id) -> bool {
+        // A box egui drags no more, its view left with the button down, is no box when the view comes back. A plan drawn beside
+        // the active one has the same sketch and no drag of its own: the box isn't its to drop.
+        if !self.passive
+            && !response.dragged()
+            && !response.drag_stopped()
+            && let Some(sk) = &mut self.sketch
+            && matches!(sk.drag, Some(Drag::Box(_)))
+        {
+            sk.drag = None;
+        }
         // Walls' Outline with Ctrl draws a box over walls (`canvas.rs`); without it the sketch's lines are boxed as usual.
         // The click's own modifiers count too, as they do there.
         let ctrl = crate::canvas::click_modifiers(ui);
@@ -2015,13 +2036,14 @@ impl BimApp {
         }
         // A sketch's Mode is the tab's first panel on the ribbon, as Revit's: Cancel's X over Finish's check.
         if sketching && !ribbon::listing() {
-            self.mode_shown = ui.ctx().cumulative_pass_nr();
             let finish = if self.editing_roof_profile() {
                 msg!("Finish Edit Mode: apply the open profile to the extrusion roof")
             } else {
                 msg!("Finish Edit Mode: the lines, closed into loops, become the outline and its holes")
             };
-            panel(ui, "Mode", |ui| {
+            self.mode_shown = ui.ctx().cumulative_pass_nr();
+            // Kept whole while the tab makes room, so Finish and Cancel never hand over to a list.
+            ribbon::kept(ui, "Mode", |ui| {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     let tip = msg!("Cancel Edit Mode: drop the lines, keep it as it was");
@@ -2037,7 +2059,7 @@ impl BimApp {
         }
         // Pushed to the right end by the room the rest leaves: its width as it was last drawn.
         ribbon::push_right(ui, self.mode_width);
-        if points && !ribbon::listing() {
+        if (sketching || points) && !ribbon::listing() {
             self.mode_shown = ui.ctx().cumulative_pass_nr();
         }
         let drawn = ui.scope(|ui| {

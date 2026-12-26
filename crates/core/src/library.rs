@@ -54,6 +54,8 @@ pub enum Kind {
     DetailGroup,
     ModelGroup,
     TextType,
+    /// A viewport type: how a viewport's title, rule and automatic scale show and are lettered.
+    ViewportType,
     /// A named set of parameters for `reinforce`, for one kind of host.
     ReinforcementPreset,
     DimensionType,
@@ -105,6 +107,8 @@ pub enum Kind {
     KeyTable,
     KeyColumn,
     KeyRow,
+    /// A browser organization scheme: how the Project Browser groups views, sheets or schedules.
+    BrowserScheme,
 }
 
 impl Kind {
@@ -133,6 +137,7 @@ impl Kind {
             Kind::DetailGroup => "detail group".into(),
             Kind::ModelGroup => "model group".into(),
             Kind::TextType => "text type".into(),
+            Kind::ViewportType => "viewport type".into(),
             Kind::ReinforcementPreset => "reinforcement preset".into(),
             Kind::DimensionType => "dimension type".into(),
             Kind::SpotCoordinateType => "spot coordinate type".into(),
@@ -161,6 +166,7 @@ impl Kind {
             Kind::KeyTable => "key table".into(),
             Kind::KeyColumn => "key table column".into(),
             Kind::KeyRow => "key".into(),
+            Kind::BrowserScheme => ui_msg!("browser organization").into(),
         }
     }
 
@@ -189,6 +195,7 @@ impl Kind {
             "detail-group" => Kind::DetailGroup,
             "model-group" => Kind::ModelGroup,
             "text-type" => Kind::TextType,
+            "viewport-type" => Kind::ViewportType,
             "reinforcement-preset" => Kind::ReinforcementPreset,
             "dimension-type" => Kind::DimensionType,
             "spot-coordinate-type" => Kind::SpotCoordinateType,
@@ -215,6 +222,7 @@ impl Kind {
             "key-table" => Kind::KeyTable,
             "key-column" => Kind::KeyColumn,
             "key-row" => Kind::KeyRow,
+            "browser-scheme" => Kind::BrowserScheme,
             _ => Kind::Type(s.strip_prefix("type:")?.to_string()),
         })
     }
@@ -245,6 +253,7 @@ impl fmt::Display for Kind {
             Kind::DetailGroup => f.write_str("detail-group"),
             Kind::ModelGroup => f.write_str("model-group"),
             Kind::TextType => f.write_str("text-type"),
+            Kind::ViewportType => f.write_str("viewport-type"),
             Kind::ReinforcementPreset => f.write_str("reinforcement-preset"),
             Kind::DimensionType => f.write_str("dimension-type"),
             Kind::SpotCoordinateType => f.write_str("spot-coordinate-type"),
@@ -273,6 +282,7 @@ impl fmt::Display for Kind {
             Kind::KeyTable => f.write_str("key-table"),
             Kind::KeyColumn => f.write_str("key-column"),
             Kind::KeyRow => f.write_str("key-row"),
+            Kind::BrowserScheme => f.write_str("browser-scheme"),
         }
     }
 }
@@ -885,7 +895,25 @@ impl Model {
     pub fn library_uses(&self) -> BTreeMap<(Kind, String), usize> {
         let mut uses = BTreeMap::new();
         self.clone().lib_refs_mut(&mut |kind, name| *uses.entry((kind.clone(), name.clone())).or_insert(0) += 1);
+        self.instance_image_ids(|id| *uses.entry((Kind::Picture, id.to_string())).or_default() += 1);
         uses
+    }
+
+    /// Pictures held by an occurrence, including group members stored for future placement.
+    pub(crate) fn instance_image_ids(&self, mut visit: impl FnMut(&str)) {
+        let members = self.model_groups.values().chain(self.detail_groups.values()).flat_map(|t| t.members.iter().map(|m| &m.element));
+        for e in self.elements.values().chain(members) {
+            if let Some((name, _)) = e.family()
+                && let Some(f) = self.families.get(name)
+                && let Some(params) = e.params()
+            {
+                for p in f.parameters.iter().filter(|p| p.kind == crate::family::Kind::Image) {
+                    if let Some(id) = params.get(&p.name).and_then(serde_json::Value::as_str) {
+                        visit(id);
+                    }
+                }
+            }
+        }
     }
 
     /// Takes entry `name` of `kind` out of the project: false where there is none, or where it isn't one a project can lose
@@ -934,6 +962,7 @@ impl Model {
             Kind::ViewTemplate => self.view_templates.remove(name).is_some(),
             Kind::TitleBlock => self.title_blocks.remove(name).is_some(),
             Kind::GridType => self.grid_types.remove(name).is_some(),
+            Kind::ViewportType => self.viewport_types.remove(name).is_some(),
             _ => false,
         }
     }
@@ -990,6 +1019,7 @@ impl Model {
                 _ => false,
             },
             Kind::GridType => mv(&mut self.grid_types, from, to),
+            Kind::ViewportType => mv(&mut self.viewport_types, from, to),
             _ => false,
         }
     }
@@ -1136,6 +1166,7 @@ impl Model {
         add(Kind::DetailGroup, &mut self.detail_groups.keys());
         add(Kind::ModelGroup, &mut self.model_groups.keys());
         add(Kind::TextType, &mut self.text_types.keys());
+        add(Kind::ViewportType, &mut self.viewport_types.keys());
         add(Kind::ReinforcementPreset, &mut self.reinforcement.keys());
         add(Kind::DimensionType, &mut self.dimension_types.keys());
         add(Kind::SpotCoordinateType, &mut self.spot_coordinate_types.keys());
@@ -1162,6 +1193,7 @@ impl Model {
             self.plant_databases.iter().flat_map(|d| d.entries.iter().map(move |e| format!("{}: {}", d.name, e.botanical))).collect();
         add(Kind::Plant, &mut plants.iter());
         add(Kind::RevisionNumbering, &mut self.revision_numberings.keys());
+        add(Kind::BrowserScheme, &mut self.browser_schemes.keys());
         out
     }
 
@@ -1316,6 +1348,10 @@ impl Model {
             }),
         );
         owner_end(PartOwner::Project, out.len());
+        for tree in crate::browser::Tree::ALL {
+            add(&mut out, "folder", "project browser", tree.key(), self.browser.folders(tree).into_iter().map(|x| (x.id, x.guid)));
+        }
+        owner_end(PartOwner::Browser, out.len());
         // An element's sketch lines, then a floor's or a roof's shape's points and split lines, the element named by its GUID,
         // which never changes.
         for (id, e) in self.elements.iter() {
@@ -1675,6 +1711,7 @@ impl Model {
         }
         // Clouds and sheets name revisions by GUID, so those stay.
         self.revisions.iter_mut().for_each(|x| x.id = 0);
+        self.browser.folders_mut(&mut |x| (x.id, x.guid) = (0, Guid::default()));
         for e in self.elements.values_mut() {
             if let crate::model::Element::Wall(w) = e {
                 if let Some(c) = &mut w.curtain {
@@ -1921,6 +1958,11 @@ impl crate::model::Element {
             Element::FramingSystem(x) => x.rule.names_mut(sink),
             // Hardscape types are floor types.
             Element::Floor(x) if x.hardscape.is_some() => sink(Slot::by_name("type"), &Kind::Type("floor".into()), &mut x.type_name),
+            // The door or window type a graphic legend shows, which the model holds it to having.
+            Element::GraphicLegend(g) => match &mut g.family {
+                Some(family) => family_and_type(family, &mut g.type_name, &mut |k, n| sink(Slot::by_name("type"), k, n)),
+                None => sink(Slot::by_name("type"), &Kind::Type(crate::commands::category(&g.category)), &mut g.type_name),
+            },
             _ => {}
         }
         let f: &mut dyn FnMut(&Kind, &mut String) = &mut |k, n| sink(Slot::PLAIN, k, n);
@@ -2054,11 +2096,7 @@ impl crate::model::Element {
                 }
             }
             Element::Text(n) => f(&Kind::TextType, &mut n.type_name),
-            Element::Viewport(v) => {
-                if let Some(t) = &mut v.title_type {
-                    f(&Kind::TextType, t);
-                }
-            }
+            Element::Viewport(v) => f(&Kind::ViewportType, &mut v.type_name),
             Element::Dimension(d) => f(&Kind::DimensionType, &mut d.type_name),
             Element::Dimension3D(d) => f(&Kind::DimensionType, &mut d.type_name),
             Element::Grid(g) => f(&Kind::GridType, &mut g.type_name),
@@ -2104,6 +2142,8 @@ impl crate::model::Element {
             | Element::Toposurface(_)
             | Element::NorthArrow(_)
             | Element::DetailView(_)
+            | Element::DraftingView(_)
+            | Element::GraphicLegend(_)
             | Element::Link(_)
             | Element::PanelSchedule(_)
             | Element::ColumnSchedule(_)
@@ -2156,9 +2196,14 @@ pub(crate) fn rekey_names<T>(map: &mut BTreeMap<String, T>, kind: &Kind, f: &mut
 impl Model {
     /// Each component's and family door's or window's values of its family's instance parameters, keyed by what `key`
     /// makes of `family: parameter` (a GUID in a file); a material parameter's value, by what `material` makes of it.
-    fn rekey_family_params(&mut self, key: &dyn Fn(&str, &str) -> Option<String>, material: &dyn Fn(&str) -> Option<String>) {
+    fn rekey_family_params(&mut self, key: &dyn Fn(&str, &str) -> Option<String>, reference: &dyn Fn(&Kind, &str) -> Option<String>) {
         let families = &self.families;
-        for e in self.elements.values_mut() {
+        let members = self
+            .model_groups
+            .values_mut()
+            .chain(self.detail_groups.values_mut())
+            .flat_map(|t| t.members.iter_mut().map(|m| &mut m.element));
+        for e in self.elements.values_mut().chain(members) {
             let Some((family, _)) = e.family() else { continue };
             let Some(fam) = families.get(family) else { continue };
             let family = family.to_string();
@@ -2170,8 +2215,12 @@ impl Model {
                 // The parameter, by its name: the one given, or the one the key is.
                 let named = fam.parameters.iter().find(|p| p.name == n || p.name == k);
                 if let (Some(p), Value::String(m)) = (named, &mut v)
-                    && p.kind == crate::family::Kind::Material
-                    && let Some(to) = material(m)
+                    && let Some(kind) = match p.kind {
+                        crate::family::Kind::Material => Some(Kind::Material),
+                        crate::family::Kind::Image => Some(Kind::Picture),
+                        _ => None,
+                    }
+                    && let Some(to) = reference(&kind, m)
                 {
                     *m = to;
                 }
@@ -2209,9 +2258,10 @@ impl Model {
         m.sync_library();
         let lib = m.library.clone();
         // While the families have their names: their instance parameters' values, by the parameters' GUIDs.
-        m.rekey_family_params(&|family, n| lib.guid(&Kind::FamilyParameter, &format!("{family}: {n}")).map(|g| g.to_string()), &|name| {
-            lib.guid(&Kind::Material, name).map(|g| g.to_string())
-        });
+        m.rekey_family_params(
+            &|family, n| lib.guid(&Kind::FamilyParameter, &format!("{family}: {n}")).map(|g| g.to_string()),
+            &|kind, name| lib.guid(kind, name).map(|g| g.to_string()),
+        );
         // While the tables have theirs: what each pick says, by its row's.
         m.rekey_picks(&|table, key| lib.guid(&Kind::KeyRow, &format!("{table}: {key}")).map(|g| g.to_string()));
         m.names_mut(&mut |_, slot, kind, name| {
@@ -2242,7 +2292,7 @@ impl Model {
         self.rekey_params(&|k| name(&Kind::Parameter, k));
         self.rekey_family_params(
             &|family, k| name(&Kind::FamilyParameter, k).and_then(|n| n.strip_prefix(&format!("{family}: ")).map(String::from)),
-            &|m| name(&Kind::Material, m),
+            &name,
         );
         self.rekey_picks(&|table, k| name(&Kind::KeyRow, k).and_then(|n| n.strip_prefix(&format!("{table}: ")).map(String::from)));
         self.sync_library();
@@ -2261,6 +2311,7 @@ enum PartOwner {
     DetailGroup,
     ModelGroup,
     Project,
+    Browser,
     Element(Id),
 }
 
@@ -2291,6 +2342,7 @@ impl PartOwner {
                 }
             }
             Self::Project => m.revisions.iter_mut().for_each(|r| give(&mut r.id, &mut r.guid)),
+            Self::Browser => m.browser.folders_mut(&mut |x| give(&mut x.id, &mut x.guid)),
             Self::Element(id) => element_parts_mut(m.elements.get_mut(id)?, &mut give),
         }
         debug_assert_eq!(index, assigned.len());

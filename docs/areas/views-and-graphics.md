@@ -127,6 +127,33 @@ the element's own override). Object Styles has a row for each (`styles::model_su
 Doors > Opening), drawing in its category's pens until given its own (`styles::inherited`). Rooms' subcategories have no Object
 Styles row. Revit's Plan Swing and Elevation Swing aren't rows: BIMCraft has no elevation symbols, and the swing is Opening. A view,
 template or Object Styles naming either key is part of what FORMAT 18 says an older build would refuse.
+A family's own subcategories ([families](families.md#plan-symbols), `crate::subcategory`) are a project's from when the family
+is loaded (`Model::subcategories`), each by its key, `category:name` in lower case (`lighting:lens`): a row under its category in
+Visibility/Graphics and in Object Styles (Lighting Fixtures > Lens), drawing in its category's style until given its own
+(`styles::inherited` reads the category off the key, `subcategory::parent`). `Graphics::hides` and `hidden_by` read its category
+the same way (`graphics::parent_of`), `Graphics::check` and the `graphics` command take a key the project has (any case), and
+`Look` lays its row over its category's as a built-in one's, under the filters and the element's own override; a view template
+that controls categories carries it. A component's marks carry their subcategory as an opening's do (`Model::component_marks`,
+`render::tagged_marks`), so a plan leaves out one the view hides. A family's form drawn in a subcategory, a built-in one or the
+family's own, carries it too (`family::Piece::sub`): a plan draws its outline in it and leaves it out where the view hides it, a
+section outlines its cut in it, and its 3D solid is tagged for it (`Solid::part`: a tag from `subcategory::FIRST_TAG`, 16,
+up, one per key for the program's life by `subcategory::tag`, at most 240; past them a form draws with its component, whatever
+the view says of its subcategory), so `Look::shows_part` leaves it out of the 3D view and of sections' and elevations' pictures where the
+view hides it (`Look::subs_hidden`), and its edges take the view's row of it for their colour (`Look::sub_edge`). Its key is kept for the drawing as a built-in one is, once per
+key for the program's life (`subcategory::intern`): only when a drawing tags a line with it or a view has a row of it, never by a
+dialog, which holds keys as strings. An object style holds a `color` and a `pattern` as well as its pens, for any row: the
+pattern is one of the project's line patterns by name (`Model::line_patterns`, as a line style's is; none, Solid). The model
+check refuses one the project hasn't got, a file naming one opens with it drawn solid and a warning
+(`Model::repair_line_patterns`), deleting a pattern a style uses is refused, a rename follows into the styles
+(`Model::lib_refs_mut`), and the Asset Manager lists a style among a pattern's users. `Drawing::by_category` draws a line marked
+`BY_CATEGORY` in the style's colour and one marked `BY_CATEGORY_OWN_COLOUR` (a symbol given a colour, a faint line under the cut,
+a mass's outline) in its own: the mark is carried on the line's pen, so a colour is never told apart from the ink by its value.
+Either takes the pattern where the line is solid and isn't lettering, as a line style's is drawn: dashes where the pattern is
+only dashes, spaces and dots (`LinePattern::dash`), else its waves, offsets or text piece by piece (`LinePattern::geometry`), the
+pieces' lines keeping the line's part and their dots and lettering `Part::LinePattern`; plans, SVG, PDF and DXF take them from the
+drawing. The `object_styles` command lists a family's rows after the rest, with their `name`, and gives `color` and `pattern`
+(null for ink and solid; `pattern` a name, Solid in any case for none); the desktop's dialog has Colour and Line Pattern columns,
+the pattern picked among Solid and the project's patterns. `reset` gives a family's subcategory its category's style too. All of it is in format 21, unreleased: a build that reads up to 20 refuses the project.
 Walls > Framing (`framing`) is a framed wall's members ([wood framing](structure-and-mep.md#wood-framing)): shown, the 3D view
 and sections draw the members and not the structure layer they stand in, and a plan at medium or fine detail clears that layer's
 band and fills and outlines the members its cut plane crosses (coarse draws the wall as before); hidden, the layer comes back.
@@ -143,6 +170,11 @@ its own because the joists drawn on every plan would hatch the floor, and one ke
 Roofs > Framing (`roofframing`) and Roofs > Framing Lines (`roofframingline`, off unless a view shows it) are the same for a
 framed roof's rafters, ridge boards, eave boards, trimmers, headers and blocking ([roofs](structure-and-mep.md#roofs)): in place
 of its structure layer in 3D and sections, and dashed in a plan of the roof's level, the roof framing plan.
+Each Framing Lines has a row for each kind of member under it, as a framing plan's general note tells them apart ("joists
+dashed, u.n.o."): Joists or Rafters (hip rafters too), Beams and Headers (headers, trimmers, rims, eave and ridge boards) and
+Blocking (`floorjoistline`, `floorbeamline`, `floorblockingline`; `roofrafterline`, `roofbeamline`, `roofblockingline`;
+`graphics::framing_line_of`). A kind is hidden with its Framing Lines and drawn as that row says (its weight, pattern, colour)
+unless its own row says otherwise (`graphics::framing_line_group`).
 A sheet has no size or orientation of its own: its paper is its title block type's Sheet Width by Sheet Height
 (`Model::sheet_paper`, [title blocks](#title-blocks)), each side from 100 to 1219.2 mm (`MIN_PAPER`, `MAX_PAPER`, which the
 title block family's check holds its types to). A sheet with no title block is on the standard's default paper, landscape
@@ -179,7 +211,7 @@ sizes go into millimetres with no rounding.
 
 Family components are split by category. A component is of its family's category (`graphics::category_of`; `component_category` names
 each `family::Category`: `furniture`, `casework`, `plumbing`, `drain`, `pipefitting`, `pipeaccessory`, `equipment`, `outlet`, `switch`,
-`airterminal`, `earthing`, `inspectionbox`, `lighting`, `generic`, `dataoutlet`, `voiceoutlet`, `patchpanel`, `rack`; `graphics::COMPONENTS`),
+`airterminal`, `earthing`, `inspectionbox`, `lighting`, `generic`, `dataoutlet`, `voiceoutlet`, `patchpanel`, `rack`, `mechanical`, `specialty`, `audiovisual`, `fireprotection`, `firealarm`, `entourage`, `planting`, `site`; `graphics::COMPONENTS`),
 and each is a row of `graphics::MODEL`, so of Visibility/Graphics, Object Styles and `object_styles`: a power plan hides the luminaires
 and a lighting plan the outlets. A door's or a window's family is placed in a wall as a door or a window and has no row. `component`
 (`graphics::COMPONENT`) is no row but still a name, for every one of them: `drawn` and `styles::known` accept it, `Graphics::hides` takes
@@ -188,7 +220,9 @@ either is), as `styles::inherited` lays an object style over it, so a project fr
 names `component`) opens and draws as it did. A view filter and a schedule still name `component`; both pick every family component.
 The desktop splits `component` into its rows in a dialog's draft (`Graphics::split_component`), so the rows show what the view does and a
 click shows one again. A new `family::Category` is a compile error in `component_category` until it has its row; the key is the name it
-goes by in a file (a test compares them), and a new one goes in `MODEL` and `COMPONENTS`, and a name in the desktop's `lang::category`.
+goes by in a file (a test compares them), and a new one goes in `MODEL` and `COMPONENTS`, and a name in the desktop's `lang::category`. A
+column's or a beam's family shares the row of the project's own columns and beams (`column`, `structuralcolumn`, `beam`), which `component`
+doesn't name. What a person reads (Properties, Filter, a schedule's Category) is `graphics::named_category`.
 A new project starts with three plan templates for the electrical disciplines that control the categories alone
 (`graphics::starter_templates`, named by the project's language through `Language::word`): Electrical Power (luminaires in halftone),
 Electrical Lighting (outlets hidden) and Electrical Ceiling (the devices that stand on the floor or the wall hidden, luminaires and cable
@@ -397,6 +431,13 @@ symbols, medium its patterns (`cut_layer`, a floor's `surface`), fine draws as b
 `Scene::picture` draws: shaded as ever, hidden line as a section's picture is (paper faces, edges), wireframe by `Scene::edges` (where
 surfaces meet at an angle or end, found once) drawn through the faces; a pixel within two of a line picks its element.
 
+The 3D end grips of a straight, upright wall display its length during a drag. In open space the length rounds about the fixed
+end, retaining the pointer's bearing. Multiples of 100 mm and 1000 mm temporarily hold the length, with a wider capture and
+release range at 1000 mm. Alignment to a visible neighbour's end or extended axis, and the set clearance from a nearby wall
+face, take precedence and use the exact landing. A guide marks the wall reference while it holds. Manage > Snaps > 3D Wall
+End Drag sets the length step (10 mm by default, zero to disable rounding) and the clearance (zero disables clearance).
+Ending a 3D wall-end drag that would add or remove a wall join leaves the model as it was.
+
 The processor's picture is made at a **scale** (`view3d::PictureScale`): `Full` at rest, and `Half` while the camera moves — a drag,
 the wheel, a pinch, the 3D mouse, a selection box or a section box's grip (`Orbit::paint`, from whether `Orbit::navigate` settled).
 A half picture has half the view's pixels on each axis, is stretched over the view with `TextureOptions::LINEAR`, and is kept as a
@@ -574,7 +615,18 @@ Visibility/Graphics, as Revit's (`graphics::ANNOTATION`; `category_of` gives it 
 stays `view3d`, which the lookup and the commands ask by): a plan hides it with the category, as an element (Hide in View, the
 `graphics` command's `hide_elements`, `camera`/`cameras` in its `hide`) or for the moment (HH, HC, HI, IC), and then
 neither draws nor picks it, nor snaps to it (`render::camera_at` asks the plan's `Look`); other plans of the level still show it.
-`graphics::draws` is what every hide path asks of an element (whether views draw its `category_of`), not of its `category()`. Orbiting, panning or zooming a camera view writes its eye and target back
+`graphics::draws` is what every hide path asks of an element (whether views draw its `category_of`), not of its `category()`.
+A camera view selected alone in Modify shows the mark's interactive grips in the window: a square at the eye (`E`) and a
+circle at the target (`T`) with the sight line highlighted, drawn as overlay (`BimApp::camera_grip_overlay`) and never in
+`render::camera_mark`, `render::plan`, export or sheets. `render::camera_part_at` gives the visible camera part under a
+pixel of the plan (the nearest eye/target node within 8 px first, target before eye on a tie, then the inner line within
+5 px, leaving out cameras another level or `Look` hides); `render::camera_at` keeps its own body/lens/name hit for picking
+and snapping. Dragging the `E` grip moves only `eye` in plan, dragging `T` moves only `target`, and dragging the line moves
+both together, each keeping the heights `eye.z` and `target.z` (the camera stays on its level). On release the UI runs
+one `move`: `move {"ids":[id],"by":[dx,dy],"end":"eye"|"target"}` moves one camera point (keeping the other point and every
+projection field, never resetting `perspective`, `oblique` or `axonometric`), and the existing `move` without `end` moves
+both points. A camera's body, lens and name start no drag; grip drags snap without the camera itself (`snap_without`),
+Shift squares a node off the other point, and Escape or a quick click commits nothing. Orbiting, panning or zooming a camera view writes its eye and target back
 once the hand and the wheel have let it be (`view3d` reads the on-screen `Camera::eye` back into the view), so leaving it and returning comes
 back to where it was left. A camera moved elsewhere — its mark dragged on a plan, a command, undo — moves the view already showing
 it: `Orbit::built` holds the camera the picture was built from, and a difference with the model's means the picture stands from the
@@ -1496,10 +1548,45 @@ without `at` (`sheet::spot`) keeps the complete view and its title, rule and sca
 inside the sheet's room (`Room`): the title block's drawing area when it gives one, else the border 5 mm in, of the active
 technical standard's margins. It keeps the room's middle for the first view when it fits, then tries beside or below existing
 views and the room's corners. Long titles reserve their actual lettering width; schedules keep their title inside their table.
+A viewport's title settings belong to its viewport type (`viewport_types`, a library entry `Kind::ViewportType`, listed and
+edited by `viewport_type`; a project starts with `Title and Scale`, and a type can't be deleted while a viewport is of it or
+while it is the last). A viewport names its type by `type` (`Viewport.type_name` in JSON): `place` takes `type` and `modify`
+changes it, so every viewport of a type shares its title, rule, automatic scale line, alignment, margin, text type and
+template. The type's fields are `title_visible`, `title_scale_visible`, `title_rule_visible`, `title_rule_extra` (mm, 10 by
+default, 0 or more), `title_alignment` (`left`, `center` or `right`, left by default), `title_margin` (mm, 12 by default, 0
+or more), `title_format` (the type's own
+lettering: font, size, bold, italic, underline, width factor, letter spacing, colour, border, border offset, border pen;
+none, the built-in lettering; a legacy `title_type` project text type is only an old file's/command's input, copied into
+`title_format` and never stored on the type), `title_text`, `title_rule_visible`, `title_rule_extra` (mm, 10 by default, 0
+or more), `title_alignment` (`left`, `center` or `right`, left by default), `title_margin` (mm, 12 by default, 0 or more),
+`title_visible`, `title_scale_visible`; or,
+with `title_source` = `family`, the annotation family `title_family` (its `family`, optional `type`, paper `offset`, constant
+instance `params` and `bindings` of its instance text parameters to templates such as `{View Name}`, `{View Scale}`,
+`{Detail Level}`, `{Detail Number}`, `{Number}`, `{Type}`, `{Parent View}`, the view's parameters and the project's
+parameters for its category) whose symbols draw the title at the title's base place plus the viewport's `title_offset` and the family's offset, its bounds from its
+marks; the standard title fields are then unused but kept for switching back. The
+automatic scale line under the rule can be hidden (`title_scale_visible`, Show
+Scale in Viewport Type Properties): the name and rule stay, and a hidden scale line takes no room in `footprint` or
+`title_bounds`. The rule itself can be hidden (`title_rule_visible`, Show Rule), made wider than the name by
+`title_rule_extra` mm, and the name and its automatic scale each sit at its left end, centre or right end
+(`title_alignment`); hidden rule, scale and extra width all stay out of `title_bounds`. `title_offset` (Title Offset X/Y in the viewport's Properties, paper mm from the title's base place, `[0, 0]` by default)
+is the viewport instance's own: typing it there or dragging a title changes only that viewport's title, one Undo, leaving
+its type and the other viewports of it alone. The viewport instance's Properties has no other title parameter (they are
+reached by Edit Type, Viewport Type Properties); the viewport keeps its sheet, view, place, scale, angle, follow-scale
+flag, `title_offset` and detail number. `place` and `modify` still accept the old flat `title_*` fields: a change picks the
+type with those settings or makes one from the viewport's, so an old script keeps its per-viewport effect without changing
+another viewport's type, while `title_offset` changes only the selected viewports' own title positions. A file from before
+viewport types (no `viewport_types`, or a viewport without `type`) gets each viewport a type made from the old styling
+fields it held, sharing one where they are equal (`Viewport Title`, numbered; the defaults use `Title and Scale`), and keeps
+each viewport's `title_offset` on the viewport; a `title_offset` an earlier build wrote inside a viewport type becomes each
+of its viewports' own on read. That conversion happens on the file's JSON as it is read, so a `Viewport` holds no styling
+title fields (only its `title_offset`) and `ViewportType` holds its formatting once (no `title_type` reference).
 When no candidate fits, placement continues right of the other views, off the paper without stacking them. Give `at` to choose
 a position yourself; existing viewports are not rearranged. Whenever a view or its title reaches past the paper, `place` still
 places it and says so in its reply's `warning` (`sheet::off_paper`). A schedule dragged on a sheet snaps to the corners of the
-title block's lines (`sheet::title_corners`).
+title block's lines (`sheet::title_corners`). Moving a table annotation or a placed schedule (including a Graphic Schedule) on
+a sheet snaps it the same way: `paper::snap_drag` snaps its corners to the title block's lines' ends/corners and to the
+corners of the other tables and schedules on the sheet, marking the snapped corner.
 
 **Older projects.** A file of FORMAT 22 (title block families placed on sheets) opens with a sheet type for each title block
 its sheets have (`sheet::types_of_22`), named after the title block's type (`Family: Type` when that name is taken), and
@@ -1594,6 +1681,70 @@ On a sheet a detail takes `region / scale` paper millimetres (`sheet::framing_in
 placed by `place` as any view, is titled with its name and scale and prints to PNG/PDF; `render {view}` draws the detail
 itself (`detail plan` or `detail section`). The Project Browser lists Callouts in the **Callouts** group; a detail of a
 plan opens as a plan, and a detail of a section as a section.
+
+## Drafting views and Replace View
+
+A **Drafting View** (`drafting_view`, `model::DraftingView`, category `drafting`) is a drawing of the project's own: a sheet
+in its own 2D coordinates, in millimetres at 1 : 1, showing no model. In the interface it is **View > Create > Drafting
+View**, and the browser lists it in the **Drafting Views** group. The model keeps its name, scale (1…50, 1 by default),
+optional crop (`crop`, south-west and north-east corners in its own coordinates; absent, everything drawn with a metre
+round it) and number (`DR-01`, `DR-02`, …). `elements` gives `kind: "drafting"` and the crop.
+
+Its coordinates are its own: `Model::plan_level` is none, `render::view_angle` is 0, and `drawing_plane::DrawingPlane::of`
+gives the identity plane (x right, y up, the origin at 0, 0), so the existing annotation works unchanged. `detail_line`,
+`filled_region`, `text`, `dimension`, `repeating_detail` and `detail_group` name it in `view` and are in its millimetres; a
+dimension measures its own detail lines (or points), because there is no model to measure. `render::drafting` (and
+`render::drafting_at` for a sheet) draws its annotation alone; `render::drafting_extent` gives its crop, else the bounds of
+what is drawn with a margin, and an empty view keeps a ten-metre sheet round its origin. `render::drafting_fit` fits it into
+a picture, as `render {view}` and the canvas do.
+
+`place` puts it on a sheet as any view; `sheet::framing_in` frames it by its extent, the viewport is titled with its name and
+scale (1 : n), and it prints to PNG/PDF/SVG with the sheet. IFC and glTF leave it out: it has no geometry. `duplicate_view`
+copies the view and all annotation whose `view` is it, with a new number; `crop {view}` crops it or, with `region: null`,
+shows everything again; `scale` changes its 1 : n as a Callout's, and its viewports follow when they do.
+
+**Replace View** (Revit's Replace View on Sheet) is `replace_view {sheet?, view, with, delete_source?}`. It changes only
+`Viewport::view`: the viewport keeps its place, turn, scale policy and detail number (a section's number is taken afresh
+when it has none), and a `warning` says when the two views' paper sizes part or the new one reaches past the paper. The
+replaced view stays in the project, unplaced, with its annotation, unless `delete_source` and nothing else holds it (no
+other sheet, no reference callout opening it). One command is one undo step.
+
+A **reference callout** (`detail_view {parent, region, drafting}`) is a mark on a plan, section or elevation that opens an
+existing drafting view instead of making a fragment: `DetailView::target` holds it, `render::detail_extent` gives none (it
+has no drawing of its own), `place` refuses it, and its mark takes the target's name and number. Deleting the mark leaves the
+drafting view; deleting the drafting view takes its marks. This is Revit's **Reference Other View**, limited in this version
+to drafting views.
+
+`Table`, `Legend` and `Note Block` can be placed in a drafting view: their `view` is the drafting view, their `at` is in
+its millimetres, `render::drafting` draws them with the view's annotation and `render::drafting_extent` includes each
+table's full rectangle (`table::size` times the view's scale), not just its top-left corner, so crop, fit and sheet framing
+cover the whole table. A **Graphic Schedule** (`graphic_schedule`) is a schedule view (`Element::Schedule` with `graphic`)
+listed under **Graphic Schedules** in the Project Browser: it lists door or window types with each type's vector front
+elevation drawn from the family's forms (`table::TypeGraphic`, `fit_graphic`), one image per row, with configurable columns
+(`Type`, `Family`, `Width`, `Height`, `Sill`, `Operation`) and per-column widths. It is created from **View > Schedules >
+Graphic Schedule…** in the Project Browser (no dialog, not on a sheet yet), opened in its view tab, and dragged onto a
+sheet (or placed with `place`) as a schedule, with the same snapping to title-block lines and other schedules.
+**Edit Graphic Schedule…** in Properties opens the editor (Category and columns as drop-downs, types as checkboxes, a
+Heading and width for every column, separate wide Title and Graphic heading rows, and Row Height controlling the rows);
+the button is not in the schedule's table view. Clicking an empty spot in the Graphic Schedule view or its name in the
+Project Browser switches Properties to that Graphic Schedule. See [Schedules and quantities](schedules.md#graphic-schedule).
+
+A **Graphic Legend** (`graphic_legend`, `Element::GraphicLegend`, category `graphiclegend`) is a single door's or window's
+front elevation in a drafting view, not a table: its family's forms projected to the front view at actual size in the view's
+millimetres about `at` (the middle of the opening's bottom), with an optional title lettered below. It lives only in a
+drafting view; the Annotate > Text panel's **Graphic Legend** tool places the type chosen in the Options Bar, whose narrow
+Category and Type drop-downs are only as wide as their widest name; the category defaults to Door's starter family type
+(`Single Door`, which draws its frame and handles, rather than a project type's plain rectangle). The command takes `view`,
+`at`, `category`, `type?` and `title?`. Selecting a Graphic Legend shows its Type Selector in Properties: a drop-down of
+the door and window types grouped under Door and Window; picking one changes its category and type through
+`graphic_legend {id, category, type}`. Its title is a parameter of the legend (Identity Data > Title in Properties, changed by
+`modify`), not a dialog; there is no separate Edit button. Its font is another parameter (Graphics > Font, `title_font`, a
+drop-down of `text::families()`; empty means BIMCraft Lettering) and is drawn with `text::layout`/`render::lettering`. The
+title may insert parameters in braces — `{FamilyName}`, `{FamilyType}`, `{Category}`, `{Width}`, `{Height}`, `{Sill}`,
+`{Operation}` and the family's parameters such as `{Frame Width}` or `{Leaf Thickness}` (case-insensitive, spaces optional); hovering the
+Title field lists every token with its current value, and the drawn title is expanded (`table::graphic_legend_title`). It
+is picked, moved, copied, duplicated with its view, exported and printed with the drafting view; deleting the view deletes
+its legends.
 
 ## Elevations that look at a reference
 

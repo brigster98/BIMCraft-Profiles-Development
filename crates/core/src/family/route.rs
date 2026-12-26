@@ -367,6 +367,8 @@ pub fn edges(tris: &[[P3; 3]], faces: &[u32], keys: &[FormFace]) -> Vec<Edge> {
 pub struct Route {
     pub points: Vec<P3>,
     pub closed: bool,
+    /// The way an open sketched path runs at its two ends, where it isn't its first and last segments' (an arc's own there).
+    pub ends: Option<[P3; 2]>,
     /// The place in `sweep.path` (or the sketch) of the leg each segment is of.
     pub legs: Vec<usize>,
     /// The normals of the two faces that meet along each segment, where it is an edge's.
@@ -393,6 +395,7 @@ impl Route {
         Route {
             points: path.points.iter().map(|p| host.point(*p, 0.0)).collect(),
             closed: path.closed,
+            ends: path.ends.map(|e| e.map(|d| host.dir(d))),
             legs: path.lines.clone(),
             faces: vec![None; path.lines.len()],
             at: host.point(path.at, 0.0),
@@ -479,6 +482,14 @@ impl Route {
         let ups = self.ups(&ways)?;
         (0..n)
             .map(|k| {
+                // An end is square to the path there: to an arc itself, its profile true to size, so it meets what it joins flush.
+                if let Some([first, last]) = self.ends
+                    && (k == 0 || k == n - 1)
+                {
+                    let (way, y) = if k == 0 { (first, ups[0]) } else { (last, ups[segs - 1]) };
+                    let y = unit(sub(y, mul(way, dot(y, way)))).unwrap_or(y);
+                    return Ok(forms::Station { at: p[k], x: cross(way, y), y });
+                }
                 let before = if self.closed { (k + segs - 1) % segs } else { k.saturating_sub(1) };
                 let after = if self.closed { k } else { k.min(segs - 1) };
                 let (d, half) = (ways[before], unit(add(ways[before], ways[after])));
@@ -608,7 +619,7 @@ fn chained(pieces: Vec<Piece3>) -> Result<Route, String> {
             left -= len;
         }
     }
-    let route = Route { points, closed, legs, faces, at, seed, up: [0.0; 3] };
+    let route = Route { points, closed, ends: None, legs, faces, at, seed, up: [0.0; 3] };
     let way = route.ways().get(seed).copied().ok_or("its path has no length")?;
     let up = ups.get(seed).copied().unwrap_or([0.0, 0.0, 1.0]);
     let up = unit(sub(up, mul(way, dot(up, way)))).ok_or("its profile can't stand on its first leg: put another leg first")?;

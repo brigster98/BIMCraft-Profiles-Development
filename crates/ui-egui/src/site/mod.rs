@@ -6,9 +6,12 @@
 //! [`Prefetched`], so one validation, one undo step and one report, and the window never waits on the network.
 
 mod contour_display;
+pub(crate) mod curb_pick;
 mod excavate;
 mod hardscape;
 mod in3d;
+mod irrigation;
+mod irrigation_check;
 mod landscape;
 mod map;
 mod planting;
@@ -120,6 +123,10 @@ pub(crate) struct Site {
     subdivide_offset: f64,
     /// The Landscape panel's boxes.
     landscape: landscape::Landscape,
+    /// The Irrigation Pipe tool's Follow Ground and Depth.
+    pub(crate) irrigation: irrigation::IrrigationOptions,
+    /// The Irrigation Check box.
+    pub(crate) irrigation_check: Option<irrigation_check::CheckBox>,
     /// The contour label line Tab picked on the toposolid selected alone: the toposolid and the line's place in its
     /// `labels`. Delete takes that line away, never the toposolid.
     pub(crate) label_picked: Option<(Id, usize)>,
@@ -205,7 +212,7 @@ fn location_params(site: &str, bbox: &Bbox, code: u32) -> Value {
 
 /// The window's main button, in the accent: whether it was clicked.
 fn primary(ui: &mut Ui, label: &str, tip: &str) -> bool {
-    ui.add(Button::new(RichText::new(t(label)).color(egui::Color32::WHITE).strong()).fill(pal().accent)).on_hover_text(t(tip)).clicked()
+    ui.add(crate::popup::primary(t(label))).on_hover_text(t(tip)).clicked()
 }
 
 impl BimApp {
@@ -643,5 +650,6 @@ impl BimApp {
         self.stormwater_windows(ctx);
         self.contour_display_window(ctx);
         self.landscape_windows(ctx);
+        self.irrigation_check_window(ctx);
     }
 }

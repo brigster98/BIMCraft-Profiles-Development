@@ -16,9 +16,11 @@ const SOURCE_INPUTS: &[&str] = &[
     "crates/i18n/Cargo.toml",
     "crates/i18n/src",
     "translations/project",
+    "translations/ru.json",
 ];
 
 fn main() -> Result<(), String> {
+    select_model_provider()?;
     let manifest = std::env::var("CARGO_MANIFEST_DIR").map_err(|e| e.to_string())?;
     let root = Path::new(&manifest).join("../..");
     let out = std::env::var("OUT_DIR").map_err(|e| e.to_string())?;
@@ -155,3 +157,5 @@ fn hash_bytes(hash: &mut u128, bytes: &[u8]) {
         *hash = (*hash ^ u128::from(byte)).wrapping_mul(PRIME);
     }
 }
+
+include!("../../build-support/model_provider.rs");

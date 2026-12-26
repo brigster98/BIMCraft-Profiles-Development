@@ -105,6 +105,9 @@ fn edit_type_on_a_dimension_opens_dimension_type_properties_where_a_duplicate_is
     type_into(&mut h, "New type", "Dots");
     press(&mut h, "Create");
     assert!(h.state().dimension_type_dialog.as_ref().is_some_and(|d| d.error().is_none()));
+    // A row far down the table: scrolled to, as a user would, before it is clicked.
+    h.get_by_role_and_label(Role::CheckBox, "Center Marks").scroll_to_me();
+    h.run();
     pick(&mut h, Role::CheckBox, "Center Marks");
     press(&mut h, "OK");
     assert!(h.state().dimension_type_dialog.is_none(), "{}", h.state().status.text);
@@ -726,4 +729,53 @@ fn the_aligned_dimension_takes_a_components_centre_lines_where_it_is_clicked() {
     assert_eq!(d.refs.iter().filter_map(|r| model.elements.id(r.id)).collect::<Vec<_>>(), boxes);
     assert!(d.refs.iter().all(|r| r.face == bimcraft_core::model::Face::Across), "{:?}", d.refs);
     assert_eq!(field(&h, dims[0], "values"), json!([2000.0]));
+}
+#[test]
+fn dragging_a_dimension_witness_rebinds_it_to_a_wall_midpoint() {
+    let mut h = app(r#"@w = wall {"points": [[0, 0], [4000, 0]]}
+dimension {"refs": [{"id": "@w.ids.0", "point": "start"}, {"id": "@w.ids.0", "point": "end"}], "kind": "linear", "orient": "horizontal", "at": [2000, -800]}"#);
+    let id = ids(&h, "dimension")[0];
+    let before = dimension(&h, id);
+    h.state_mut().selection = vec![id];
+    h.run();
+    let from = h.state().screen(P2(4000.0, -800.0));
+    let to = h.state().screen(P2(2000.0, 0.0));
+    drag_screen(&mut h, from, to, PointerButton::Primary);
+    assert_eq!(field(&h, id, "values"), json!([2000.0]), "{}", h.state().status.text);
+    assert_eq!(dimension(&h, id).at, before.at);
+    assert_eq!(field(&h, id, "refs")[1]["point"], "midpoint");
+    let model = serde_json::to_string(&*h.state().session.model).unwrap();
+    let (opened, omitted) = bimcraft_core::model::Model::read(&model).unwrap();
+    assert!(omitted.is_empty());
+    assert_eq!(opened.elements.get(id), Some(&Element::Dimension(dimension(&h, id))));
+    let wall = ids(&h, "wall")[0];
+    h.state_mut().run("move", json!({"ids":[wall], "by":[1000, 0], "end":"end"})).unwrap();
+    assert_eq!(field(&h, id, "values"), json!([2500.0]));
+    h.state_mut().run("undo", json!({}));
+    h.state_mut().run("undo", json!({}));
+    assert_eq!(dimension(&h, id), before);
+}
+
+#[test]
+fn dragging_a_dimension_witness_picks_a_wall_face_and_ignores_empty_space() {
+    let mut h = app(r#"@w = wall {"points": [[0, 0], [4000, 0]]}
+wall {"points": [[3000, 1000], [3000, 5000]]}
+dimension {"refs": [{"id": "@w.ids.0", "point": "start"}, {"id": "@w.ids.0", "point": "end"}], "kind": "linear", "orient": "horizontal", "at": [2000, -800]}"#);
+    let id = ids(&h, "dimension")[0];
+    let before = dimension(&h, id);
+    let wall = ids(&h, "wall")[1];
+    let m = &h.state().session.model;
+    let reference = bimcraft_core::model::Reference::line(m.guid(wall), bimcraft_core::model::Face::Left);
+    let (a, _) = m.reference_line(&reference).unwrap();
+    h.state_mut().selection = vec![id];
+    h.run();
+    let from = h.state().screen(P2(4000.0, -800.0));
+    let blank = h.state().screen(P2(2000.0, 1500.0));
+    drag_screen(&mut h, from, blank, PointerButton::Primary);
+    assert_eq!(dimension(&h, id), before);
+    let to = h.state().screen(P2(a.0, 2000.0));
+    drag_screen(&mut h, from, to, PointerButton::Primary);
+    assert_eq!(dimension(&h, id).refs, [before.refs[0], reference], "{}", h.state().status.text);
+    assert_eq!(dimension(&h, id).at, before.at);
+    assert_eq!(field(&h, id, "values"), json!([a.0]));
 }

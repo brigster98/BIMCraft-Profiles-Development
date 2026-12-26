@@ -21,7 +21,11 @@ triangles turned out, and reads one family per family name the file gives.
 A form is swept, or with an `axis` turned about it (`family::revolve`: `from` to `to` degrees, 32 steps to a turn, the profile to
 one side of the axis); a `void` cuts the solid forms listed before it by default (`csg::subtract`: convex polygons in binary space
 partitions, built and walked with a worklist rather than recursion and bounded by a `Meter`, so a hostile shape ends in an error;
-a cut piece keeps its uncut outline in plan). A family of category `door` or `window` is hosted: its `Width` and `Height` (English
+a cut piece keeps its uncut outline in plan). For extrusion forms on parallel planes, a void that reaches across both caps
+and fits inside the solid's profile gives the extrusion a profile hole. Every void whose bounds reach the solid must qualify,
+and the holes must stay clear of all the profile boundaries and each other. When these checks or the closed mesh cannot be
+completed, the mesh kernel subtracts the voids in form order. An ignored `geo_bench` test measures family builds with mesh
+subtraction and profile holes. A family of category `door` or `window` is hosted: its `Width` and `Height` (English
 names, whatever the project's language) size the wall's opening, `Sill Height` is a window's default sill, its forms are drawn in
 the opening's axes (x along the wall from the middle of the opening, y across it from the wall's middle plane and + toward its
 exterior, z up from the sill) and its formulas read `Wall Thickness`; its `symbols` also draw in plan (a door's swing), or in
@@ -143,8 +147,9 @@ remembered else the `Family:Type` name, and a type object only where IFC4 has a 
 `*StandardCase` or a flow terminal), with the predefined type but `USERDEFINED`, which a type object would have to name. A
 class IFC4 doesn't have (IFC4X3's `IfcKerb`) goes out as a proxy, `USERDEFINED`, its object type the class. The `family`
 command sets it (`ifc`, written in capitals, `null` to forget it) and `Family::check` refuses what IFC can't write: a class that
-isn't `IFC` and capitals, a predefined type of anything but capitals, digits and `_`, an object type of more than a line. A
-family of another category keeps what it remembers but goes out as its category says. An older BIMCraft leaves `ifc` out of
+isn't `IFC` and capitals, a predefined type of anything but capitals, digits and `_`, an object type of more than a line. So
+does a family of a category in `Category::SORTED` (mechanical and specialty equipment, columns, beams…), which goes out as its
+category's class where it has none; a family of another category keeps what it remembers but goes out as its category says. An older BIMCraft leaves `ifc` out of
 a project and opens it, its components going out as proxies, so the field took no `FORMAT` step.
 A generic family is full at `family::MAX_FORMS` forms or `MAX_PLANES` less three planes. Then its types go on in a family of
 the same name and class numbered on, `Bolt assembly (2)`, `(3)`, up to `import::MAX_NAMESAKES` (100); past that a product is
@@ -242,7 +247,16 @@ when given no file, so a family opened from the start page needs nothing more; c
 (`family_from_home`) unless the page was over a project or the family was loaded into the blank one. A file that isn't a family
 opens nothing and says why. Edit Family (`edit_family`) is on the contextual tab's Mode panel, at its right end as Revit's (`mode_panel`): a family's instance
 selected (the tab named for its family's category, Modify | Furniture), or a component being placed (Modify | Place Component,
-beside Load Family, the family being placed); and on the right-click menu. Manage has neither New Family nor Edit Family.
+beside Load Family, the family being placed); and on the right-click menu. In the project's Project Browser, every family
+of `Model::families` is listed inside the group of its category (`Family::category`), never at the top level: hosted
+window and door families share `Windows` and `Doors` with the system types of those categories, annotation families sit
+under `Generic Annotation`, title blocks under `Title Blocks`, and the rest under their category names (`Furniture`,
+`Casework`, `Plumbing Fixtures`, `Generic Components`, …). Each family row's right-click menu starts with Edit Family and
+Save Family As… (before Rename and Delete Family): Edit Family opens the family's document, bringing forward the one
+already open with its draft kept; Save Family As… writes the project's definition of the family, not a draft in an open
+Family Editor, to a `.bimf` file picked in the save dialog, taking the snapshot when chosen and writing locally so the
+project, its history, the active tab and open drafts stay as they were; system families and type rows have neither.
+Manage has neither New Family nor Edit Family.
 
 A form selected in the document (from the Project Browser's Forms, or by a click in a view; Escape, a click in the view on
 nothing or Modify lets it go) shows its own Properties in place of the family's, as Revit's do for an Extrusion (`editor/extrusion.rs`):
@@ -370,7 +384,7 @@ F2 and Rename use is `rename`: `{family, rename}` goes through `family {rename}`
 and the nested references follow) and `{family, type, rename}` or `{category, type, rename}` through `rename_type`, its reply
 normalized to `{kind, from, to}`. After a rename the window follows them in `BimApp::component` and `BimApp::types`, so the
 Component tool and the Type Selector never place a name that is gone; a family open in the Family Editor is the project's
-family renamed, and the document stays as it is. A type or a family goes with `delete_type` (one entry, refused while an element uses it, and for the last type of a category or of a family: a
+family renamed, and the document stays as it is. A type or a family goes with `delete_type` (one entry, refused while something uses it, naming the users: an element's category and id with its family, type, level and position, or the type heading, standard, type or group that holds it, up to five and then `and N more`; Select by ID finds an element by its id; and for the last type of a category or of a family: a
 tool needs one to place) and `purge` (every entry of the kinds asked that nothing uses). Use is what `Model::lib_refs_mut` visits, the one place
 that names every reference to a library entry: `Model::library_uses` counts them on a copy of the model, `Model::unused_entries` is one pass of
 what purge takes out (each category keeps its default's type, else its first; a family that goes takes its types), the command repeats it
@@ -491,7 +505,7 @@ and Forms as a category, in the view shown for good (*View graphics*, below); wh
 or the wall as a category) stays hidden for now. In an adaptive family, whose views hide for now only, it is greyed. It acts on
 what is selected: the form selected in a family that isn't adaptive, the points, lines and forms selected in
 the modelling view; the selection goes. A family has no categories of elements, so the view's own stand for them, as Revit's
-family editor names them: Forms (solid and void alike: forms have no subcategory), Reference Points, Lines, Reference Planes (the
+family editor names them: Forms (solid and void alike, whatever subcategory a solid one is drawn in), Reference Points, Lines, Reference Planes (the
 datums and the family's planes the modelling view draws) and, in a door's or a window's preview, the wall it stands in. Only forms,
 points and lines are selected, so they are what HC hides; IC hides every other category the view draws, and HI the reference
 planes or the wall with the other elements. The preview leaves a hidden solid form out of what it draws (`temp_hide::without`; a
@@ -635,8 +649,8 @@ FE-19. A family has no object styles, materials or units of its own: it names th
 tab opens the project's own Object Styles, Materials and Project Units, each saying in itself that it changes the project's now,
 not on Load into Project (`editor::PROJECT_NOTE_*`): their changes are the project's commands and steps, which the family's Undo
 leaves and the project's Undo takes back. Object Styles lists the family's category and its subcategories first
-(`ObjectStylesDialog::for_family`); a family's subcategories are among the project's rows, since a family may name only those
-(`Family::check`). Purge Unused works on the draft, one step of the family's history: `Family::unused` (`family/purge.rs`) offers,
+(`ObjectStylesDialog::for_family`), with the subcategories the family defines, a Delete on each, which change the family, not the
+project ([plan symbols](#plan-symbols)). Purge Unused works on the draft, one step of the family's history: `Family::unused` (`family/purge.rs`) offers,
 unticked, a parameter or a nested family only where it is shown unused. Its name appears nowhere else in the family as a file
 holds it (formulas, forms, labels, dimensions, type values, visibility formulas, connectors, nested instances' parameters, the
 nested definitions), it is no reporting or shared parameter, no component or door or window of the project holds a value of it,
@@ -1040,8 +1054,8 @@ In a family that isn't adaptive, a click selects a form (`views::form_at`: the o
 Properties and contextual tab as T11's) or a plane (Properties: its name, read-only for a datum; "Modify | Reference Planes",
 whose Delete takes away a plane of the family's own unless something is drawn on it). Planes may lie on one another (F10c: a
 window's Sill on Ref. Level, as Revit's window template has it): each is drawn, and where the pointer is over several
-(`Views::under`, each once, nearest first) the one a click takes is lit and Tab steps to the next, as Revit's Tab does, for
-selecting, Aligned Dimension, Align, Pick Lines and the Work Plane dialog's Pick alike; Ref. Level is picked by its level. The
+(`Views::under`, each once, nearest first), Tab also steps through them during Aligned Dimension, Align, Pick Lines and
+the Work Plane dialog's Pick. Ref. Level is picked by its level. The
 app's Tab hook leaves Tab to the family document while it is open. The blank window (File > New > Family… > Window) has Sill: a
 plane on Ref. Level seen edge on in the elevations, Align-locked to it, so a Height dimensioned from it moves its head alone (a
 window's axes rise from its sill, so the sill's plane and Ref. Level are one; without the lock the least-change solve would
@@ -1050,6 +1064,14 @@ selected plane's trace drawn heavier. The outline is the form's own edges as the
 edge between a face toward the eye and one not, and each crease between two faces toward it, where no face of the form lies in
 front of it: an L's notch, a hole seen from above, a Blend's top, and an elevation's real silhouette; it is picked and boxed by
 them too, FE-20). A plane of the family's own, selected, moves square to itself by a drag; a datum doesn't.
+
+With the selection tool active, hover overlapping elements in a floor plan, ceiling plan, elevation or {3D} view.
+Tab advances through the candidates and Shift+Tab goes back, wrapping at either end. The status bar shows the highlighted
+candidate's name. Click to select it with the usual selection modifiers. In 2D, a drag after cycling moves the highlighted
+candidate, including a form selected through another form. A double-click opens a form's sketch when that form is highlighted.
+In 2D, Select Elements by Face controls whether a form's face enters the cycle. The active drawing and reference tools
+keep their own picking behavior.
+
 Reference Plane (RP, the Create tab's Datum) draws one by two clicks: in plan upright (`up` the vertical), in an elevation
 `up` the way it looks, so its normal lies in the elevation's plane (`views::new_plane`); it has no name, is Weak, and is a step
 of the document's history (`Draft` keeps the planes). Work Plane on the Create tab: each view has its own work plane for the
@@ -1656,7 +1678,9 @@ A Swept Blend's rings are interpolated along the path's length. Every solid is c
 (no volume refused), capped where the path is open. A sweep's plan outline is what it covers (`forms::plan`):
 along a level path the band between the profile's farthest corners to each side, whichever way it stands, else its segments
 taken together (`Piece::holes` carries the hole of one round a closed path, which `render::component` draws). Any other form
-not flat on a level plane has the hull of its triangles. IFC writes the triangles as every form's (a closed face set).
+not flat on a level plane has its triangles' outline seen from above (`family/silhouette.rs`: an H column's flanges, a
+tube's hole), or their hull where the solid hangs over itself. A component's symbols draw in the line style they name
+(`Mark::Styled`), in the category's pen when the project hasn't it. IFC writes the triangles as every form's (a closed face set).
 
 Constraints (F7) reach a Blend's base and top and a sweep's path: they are `Form::plane_lines`, the sketch then the top,
 whose vertices join within one group only (a base corner and a top corner over each other stay two); a Blend's First and
@@ -1789,6 +1813,11 @@ placed piece's type selector in Properties (`card`). Wall: Sweep's Options Bar, 
 Profile and a mullion type's Profile use it; a tool that takes a profile adds a call, never a list of its own. A Sweep in the
 Family Editor names a profile nested in its own family, so its list is its own.
 
+**Balusters and Newels** (category `baluster`) are what a railing type's posts and balusters are shaped by (`PostPart.family`,
+`railings/uprights.rs`, [levels, walls and roofs](levels-walls-roofs.md)), never placed as components. New Family starts one as
+a square base, a turning (a revolve) of its own length and a square top that takes up the rest of `Height`, which the railing
+sets.
+
 ### A profile's dimensions, Align and locks
 
 A profile family's outline is dimensioned, aligned and locked as a form's sketch is (F7b), so a profile is made parametric
@@ -1859,11 +1888,6 @@ Insert > Import CAD opens a dialog (`editor/cad_dialog.rs`) listing the drawing'
 Lines, Symbolic Lines or Don't Import (a layer with lines starts as Symbolic Lines, as an import lands on Symbolic Profile
 Lines; one with none, or hidden in its file, is left out), and its units; OK runs `import_cad` for each kind, origin to
 origin, as one step of the draft's history. Tests: `tests/profile_align.rs`.
-
-**Balusters and Newels** (category `baluster`) are what a railing type's posts and balusters are shaped by (`PostPart.family`,
-`railings/uprights.rs`, [levels, walls and roofs](levels-walls-roofs.md)), never placed as components. New Family starts one as
-a square base, a turning (a revolve) of its own length and a square top that takes up the rest of `Height`, which the railing
-sets.
 
 ### Profile templates
 
@@ -2331,9 +2355,53 @@ A symbol's `line` and `arc` may name one of the project's line styles (`style`, 
 pattern, pen and colour, the symbol's own `color` over the style's. A style the project lacks, or none, is the category's line.
 
 A symbol may name the subcategory of its family's category it is drawn in (`subcategory`, by its English name, any case:
-`Opening` for a door or a window; `Family::check` refuses a name its category has none of, saying which it has); a view hides and
-restyles it apart from the rest (Doors > Opening, [views and graphics](views-and-graphics.md)). The starter doors' swings and the
-windows' opening lines are in Opening. A selected symbol's Properties pick it from the category's subcategories.
+`Opening` for a door or a window, or one the family defines; `Family::check` refuses a name neither has, saying which there are);
+a view hides and restyles it apart from the rest (Doors > Opening, [views and graphics](views-and-graphics.md)). The starter
+doors' swings and the windows' opening lines are in Opening. A selected symbol's Properties pick it from the category's
+subcategories and the family's own.
+
+A solid form may name one the same way (`Form::subcategory`, a built-in one of its category or one of the family's own, any
+case); `Family::check` refuses a name neither has, and refuses one on a void, which is never drawn (made a void in the Family
+Editor, a form leaves the one it had). Its pieces carry the key (`Piece::sub`, a nested family's under its own category), and its
+lines take that subcategory's object style and a view's row of it, under the filters and the element's own override, as a
+symbol's do: its outline in a plan, its cut in a section (outlined on its own, not run together with the component's other
+cuts) and in the family's own plan (`render::family_plan`, in the subcategory's cut pen where the rest keep the cut pen). A view
+that hides the subcategory leaves that form out of the plan, a section's cut, and the 3D view's and sections' and elevations'
+pictures, and draws the rest of the component; its category hidden hides all of it. In those pictures (hidden line, shaded) a
+form's solid takes the view's row of its subcategory for its edges' colour, as its element's row colours them; they draw no pens
+or line patterns, a category's or a subcategory's, so the Object Styles' pens, colour and pattern don't reach them, nor shaded
+faces. IFC export doesn't write a form's subcategory. A selected solid form's Properties (Identity Data) pick it from the
+category's subcategories and the family's own, and a rename or a Delete in the family's Object Styles follows into the forms
+drawn in it as into the symbols (`family_form_subcategory_tests.rs`, `tests/family_subcategories.rs`). It rides format 21.
+
+A family defines subcategories of its own (`subcategories`, `crate::subcategory`), as drafting tools do: each `{name,
+projection?, cut?, color?, pattern?}`, its pens (none: its category's), its colour (none: ink) and its line pattern (one of the
+family's own line patterns by name; none: solid) the style it starts with in a project that hasn't got it. `Family::check`
+refuses a blank name or one of more than 100 characters or lines, a name twice in any case, a name of one of its category's
+built-in subcategories (a door's Opening), a pen that isn't one, a pattern the family hasn't got, and more than 64.
+
+Line styles and subcategories share the family's `line_patterns` table. File > New > Family starts it with the project's
+starter patterns in the project's language, excluding the grid patterns. A family can carry up to 256 patterns. In Object
+Styles the picker uses single-line names without surrounding spaces and reserves Solid for a line without a pattern.
+
+When loading a family, `family::styles::bring_in` imports the patterns needed by its line styles. `Model::merge_line_patterns`
+also imports patterns named by subcategories, including those of nested families. The project keeps its definition when a
+name already exists. Unused patterns stay in the family, so loading a family cannot restore an unused pattern that the
+project deleted. A subcategory merged from a family the project got any
+other way (a library insert, a scratch project) brings the pattern its style names the same way (`Model::merge_subcategories`),
+so nothing a style draws with is lost. Its key is its category's and its name in lower case (`lighting:lens`,
+`subcategory::key`); `Family::subcategory_key` finds a built-in one first. A nested family's are its own, under its category.
+When a family is loaded or reloaded (any command after which a family defines one the project hasn't got: the engine's
+`Model::merge_subcategories`), its subcategories merge into the project's (`Model::subcategories`, `{category, name}`): one the
+project has of that category, by name in any case, keeps the project's style and its name as first brought; one it hasn't is
+added with the family's style, kept among the Object Styles where it isn't its category's. So two families naming Lens share
+one Lighting Fixtures > Lens, and reloading a family whose Lens changed leaves the project's Lens as the project set it. Undo
+takes a load's subcategories back with it. A family deleted leaves its subcategories in the project; nothing purges them yet.
+The family document's Object Styles (Manage) edits them: its own rows are under its category's, a name to type and Delete on each, the name typed, the
+pens, colour and pattern picked (Solid or one of the family's patterns; the category rows, which change the project, pick among
+the project's); New adds one by the name typed, Delete takes one away and a symbol or a form drawn in it goes back to
+its category, and a rename follows into the symbols and forms drawn in it. They are a step of the family's history, not the project's,
+and reach the project on Load into Project (`family_subcategory_tests.rs`, `tests/family_subcategories.rs`).
 
 ### Flip arrows
 
@@ -2363,8 +2431,9 @@ which a click selects and a drag moves over the plane it stands on; a formula ke
 leave arrows out, as a family takes one a way.
 
 `Model::component_marks` places a component's marks (mirrored, then turned and moved) and `Model::opening_marks` an opening's,
-and `render::marks` draws them: lines in the category's pen (`BY_CATEGORY`, so Object Styles and Visibility/Graphics apply), dots
-as filled discs. Coarse detail leaves them out, unless their Visibility Settings tick Coarse (F8, *Visibility Settings*). A label's anchor is placed with the component (turned, mirrored, moved) but its
+and `render::marks` draws them: lines in the category's pen (`BY_CATEGORY`, so Object Styles and Visibility/Graphics apply; a
+symbol given a `color` is marked `BY_CATEGORY_OWN_COLOUR`, which takes the style's pen and pattern and keeps its colour, whatever
+it is, the ink's too), dots as filled discs. Coarse detail leaves them out, unless their Visibility Settings tick Coarse (F8, *Visibility Settings*). A label's anchor is placed with the component (turned, mirrored, moved) but its
 letters never are: they are always drawn at 0 degrees in the view, left to right with a horizontal baseline, however the component
 stands (the simplest rule; no flipping by quadrant). Symbols are annotation of the component's level: they draw in that level's
 plan and its ceiling plan whatever height the component's forms reach (a ceiling light shows its symbols in the floor plan) and
@@ -2372,9 +2441,11 @@ on no other level's; the forms are outlined by the old rule (whole while any of 
 and not in ceiling plans). A component with no forms draws its symbols the same way. IFC export ignores symbols (they are plan notation, not geometry); the Family Editor's Annotate > Detail makes
 the lines, arcs, texts, dots and fills. Library parts: a symbol of any kind has its own id and GUID (`HasPart`, `keep_parts`). A file written with
 `text` or `dot` symbols, or symbols on a category other than a door or a window, is read by an older version only with them left
-out or refused, so the file format is unchanged. A component's `fill` and `color` came with format 21 (see `FORMAT`): a project of 21 is
-refused by a build that reads up to 20, and a family file, which has no format, is refused by an older build's strict reading
-(an unknown field), so neither is lost without a word.
+out or refused, so the file format is unchanged. A component's `fill`, `color` and a family's `subcategories` and `line_patterns` came with format 21 (see `FORMAT`): a project of 21 is
+refused by a build that reads up to 20, and a family as a project or a command's `definition` holds it is refused by an older
+build's strict reading (an unknown field). A family file loaded by `path`, which has no format, keeps opening in an older build
+with the field left out and a warning naming it (`\`line_patterns\` in Lamp.json is not a family's and was left out`), as every
+family file field has always been treated, so it is never lost without a word.
 
 
 ## Symbol sets
@@ -2554,6 +2625,9 @@ refused, and the elements and tags stay as they were), so a file, and what a Co-
   A child without authored parameters carries its family and type names in `BIMCraft_NestedFamily`. Where the IFC schema
   provides a type class, `IfcRelDefinesByType` links occurrences to the shared type object. Its `HasPropertySets` carries
   the family's declared type values. A host binding can give two instances of that type different values.
+  Multiline Text carries its line breaks and whitespace in `IfcText`. Currency travels as an exact signed four-place
+  decimal in `IfcText`. Embedded Image values are portable in native families. Generic IFC reimport stores scalar
+  family properties as project parameters, whose text fields hold up to 256 characters.
 - **Edits.** It goes with its host: a move, a rotation or a mirror of the host takes it along, and deleting the host deletes
   it and its tags. Moved, turned, mirrored, deleted, changed (`modify`), pinned or copied apart from its host, it is
   refused, saying it is part of it; named with its host, deleting or copying the host takes it along, and a copy of the host
@@ -2613,14 +2687,27 @@ labels and formulas (`Family::rename_parameter`); deleting it while it labels, o
 FORMAT 22 holds `label` and these values. Readers through 21 refuse the file as newer. Earlier readers of 22
 refuse a file in which a family type parameter holds a value or a formula. A labelled instance supplies a value.
 See `family_type_param_tests.rs`.
-The desktop's editing of them (a picker in Family Types, a Label on the Options Bar, an editable Properties row) is to come;
-until then Properties shows a component's choice read only, `Family : Type`.
 
 The family check tries each Family Type choice with the parameter bindings of the visible nested instances it controls
 (`Family::check_bound_choices`). It follows the active branch of choice formulas and tests one selector at a time, sharing
 the family's build budgets; types whose authored inputs are the same share one trial. A project component checks the choice it
 actually uses with its own overrides. A failed build names the nested instance, its label, the chosen family and type, and
 the part that failed, and the command keeps the family or component as it was. Tests: `family_type_param_tests/bound_choice_tests.rs`.
+
+In the family document, Parameter Properties lists the nested families loaded for the selected category. In Family Types,
+choose `<None>` or a `Family : Type` in that category, or enter a choice formula.
+
+Select a nested instance to show **Label** in the Options Bar. Choose a Family Type parameter of the instance's category,
+choose `<None>` to remove the label, or use **Create Parameter…** to create and assign a type or instance parameter.
+When labelled, the instance's disabled **Type** field and selection name show what the label picks for the previewed type.
+Properties shows `Labelled by …` below the Type field. Removing the label keeps the family and type from the preview and
+removes bindings for parameters the chosen family lacks. Use **=** to associate a nested family's own Family Type parameter
+with one of the host's parameters of the same category.
+
+In the project, Properties edits a component's instance choice through `modify {params}`. Type Properties sends changed
+Family Type values when applied. Closing Family Types or Type Properties with **OK** and no edits leaves the values as they are.
+`tests/family_type_params.rs` covers these workflows. Set `BIMCRAFT_T24_UI_DUMP` to a directory to record screenshots of the
+Label and Family Types pickers, the labelled instance's Properties, and the project's Properties before and after the swap.
 
 ## Reloading a family
 
@@ -2678,6 +2765,18 @@ Load matches family and type names exactly, including case. The caller's `name` 
 creates a separate library definition; imported part identities are reconciled by the normal library sync and do not rename
 or replace an existing family by GUID. A renamed type is added while the old type and its placed instances remain. Switching
 instances to the new family or type is a separate explicit edit.
+
+## Multiline Text, Image and Currency
+
+Family Types and instance Properties support three additional parameter kinds, written in file format 23 (provisional).
+
+| Kind in a command | Value | Editing and portability |
+| --- | --- | --- |
+| `multilinetext` | A string up to 4,000 characters | Enter inserts a line break. CRLF and CR become LF. Blank lines and leading and trailing spaces are retained. Other control characters are rejected. |
+| `image` | An embedded picture identifier such as `img-…`, or null | Choose an existing picture, browse for a PNG/JPEG, or select **(none)**. Family files carry one copy of each referenced picture, including images used by nested families. A project stores one canonical picture and shares it among parameters and materials. |
+| `currency` | A signed decimal string such as `"132.4950"` | The amount is stored in ten-thousandths, from `-922337203685477.5808` to `922337203685477.5807`. Whole JSON integers also work. Formulas use the family's numeric evaluator and round the result at assignment, with halfway values rounded away from zero. A typed amount uses a decimal point and shows four places; a calculated one is shown in the project's Currency format (its places, grouping and symbol), rounded on the exact decimal. |
+
+For example, a type may set `"Unit Price": "89.9500"`, while an instance supplies its own installation instructions or photograph. The family's shared-parameter dictionary can declare these kinds as `MULTILINETEXT`, `IMAGE` and `CURRENCY`. Existing Text fields retain their single-line rules.
 
 ## Exit test (F10)
 
@@ -2827,6 +2926,16 @@ refined target exceeds the Boolean budget, the view uses its default cut result.
 Tests in `family_fineness_tests.rs`, `plan_fineness_tests.rs`, and `section_fineness_tests.rs` cover chord error, the expanded
 bounds, view-depth filtering, picking, cache reuse, and the fallback.
 
+The family editor's floor plan and elevations use the geometry of the displayed view for face and edge picks, box selection,
+and selection outlines. Picks follow curves at the displayed zoom and respect cuts and view range. An edge crossing selects
+only exposed segments in elevation. With Select Elements by Face on, a crossing can include overlapping family faces,
+even when a nearer form covers one. A point click picks the nearest visible face. In plan,
+`render::family_plan` records the drawn strokes and cut outlines for each piece. A hosted door or window contributes the
+parts of its geometry that the plan shows through or below the opening. In elevation, `render::family_elevation` records the
+scene's triangles, including the host wall, so a covered edge is picked only along an exposed segment. `family/views/displayed.rs`
+associates the displayed pieces with their forms or nested instances. Core tests are in `family/views/pick_tests.rs`
+and desktop tests are in `tests/family_view_picks.rs`.
+
 ## Where the code lives
 
 Moved from the root `CLAUDE.md`'s module map, which names the files and points here for what each owns.
@@ -2841,11 +2950,13 @@ planes, components hosted on them or on faces (Place on Face), and where a compo
 - `family/elevation.rs`: symbols on upright planes, which elevations and sections draw.
 - `family/origin.rs`: its origin, the insertion point it stands by, and its instances kept where they stand when it moves (O1).
 - `flips.rs` (beside `family.rs`): flip arrows: which ways a door, a window or a component turns over, where its arrows stand, and a component's turn ([flip arrows](#flip-arrows)).
+- `family/connector_section.rs`: a routed connector's section, the outline of what joins it square to the way it faces ([routing](routing.md#shaped-connectors-and-the-fitting-categories)).
 - `family/options.rs`: Family Category and Parameters' options.
 - `family/styles.rs`: a family's own line styles, line patterns, fill patterns and filled region types, brought into a project when it is loaded ([annotation families](annotation-families.md#styles-a-family-carries)).
 - `family/revision_table.rs`: the table of a sheet's revisions a title block draws ([revisions](revisions.md)).
 - `family/title_block.rs`: title block families: each type's paper (its Sheet Width and Sheet Height), the drawing area, folding marks, the canvas's outlines and the starter ([annotation families](annotation-families.md#title-blocks)).
 - `family/views.rs`: a family's plans and elevations.
+- `family/views/displayed.rs`: displayed geometry for picking in the family editor's floor plan and elevations.
 - `family/sketch.rs`: forms' sketches. `family/handles.rs`: shape handles on a profile's edges. `family/linework.rs`: ellipses and splines as symbolic lines.
 - `family/fineness.rs`: chord tolerances for plans, sections, and elevations.
 - `family/forms.rs`: Blend, Sweep and Swept Blend: their kinds, paths, vertex mapping and triangles.
@@ -2886,8 +2997,7 @@ In `crates/ui-egui`, the Family Editor:
 - `editor/symbol_edit.rs`: Offset, Trim/Extend (Single, Multiple, to Corner) and Split Element on the symbols' lines.
 - `editor/own_styles.rs`: Manage > Additional Settings, the project's Line Styles and Fill Patterns dialogs on the family's own
   ([styles a family carries](annotation-families.md#styles-a-family-carries)).
-- `editor/cad_dialog.rs`: Insert > Import CAD's dialog, what each layer of a drawing becomes.
-- `editor/revision_table.rs`: a title block's revision table: placed by its corner, and its Properties ([revisions](revisions.md)).
+- `editor/cad_dialog.rs`: Insert > Import CAD's dialog, what each layer of a drawing becomes. `editor/revision_table.rs`: a title block's revision table: placed by its corner, and its Properties ([revisions](revisions.md)).
 - `editor/find_replace.rs`: Find/Replace on the family's text. `editor/text_types.rs`: an annotation family's own text types in
   its document: a text's Type Selector and Edit Type, the types taken in when it opens ([annotation families](annotation-families.md#text-types)).
   `editor/writing.rs`: a text written where it stands on the canvas, as a note is, through the note's editor (`notes::NoteEdit`).

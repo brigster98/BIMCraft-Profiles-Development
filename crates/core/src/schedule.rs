@@ -17,7 +17,7 @@ use serde_json::Value;
 
 use self::rows::Key;
 use crate::classification::keynotes;
-use crate::commands::{EXACT, Parts, category, element_facts_of};
+use crate::commands::{EXACT, Parts, category, element_facts, element_facts_of};
 use crate::family::{self, MAX_FORMULA};
 use crate::language::Language;
 use crate::model::{Element, Id, MAX_COORD, MAX_TEXT, Model, ParameterKind, Schedule};
@@ -906,7 +906,7 @@ pub fn builtin(name: Option<&str>, cat: Option<&str>) -> Option<(&'static str, &
 pub fn standard_id(m: &Model, cat: &str) -> Option<Id> {
     m.lookup().rare("schedule").find(|id| match m.elements.get(*id) {
         Some(Element::Schedule(sc)) => {
-            sc.category() == cat && (sc.standard || builtin(Some(&sc.name), None).is_some_and(|(of, _)| of == cat))
+            sc.graphic.is_none() && sc.category() == cat && (sc.standard || builtin(Some(&sc.name), None).is_some_and(|(of, _)| of == cat))
         }
         _ => false,
     })
@@ -922,6 +922,7 @@ pub fn named(m: &Model, name: &str) -> Option<Id> {
         return Some(id);
     }
     m.lookup().rare("schedule").find(|id| match m.elements.get(*id) {
+        Some(Element::Schedule(sc)) if sc.graphic.is_some() => false,
         Some(Element::Schedule(sc)) if twin.is_some() => builtin(Some(&sc.name), None) == twin,
         Some(Element::Schedule(sc)) => sc.name == name,
         _ => false,
@@ -967,6 +968,10 @@ enum From {
     /// What its element is made of: its type's structure layer's material (or its thickest's), a run's type's, or a
     /// family's first material parameter's.
     Material,
+    /// The density (kg/m³) of its element's primary material, when set (> 0).
+    MaterialDensity,
+    /// The structural grade or strength class of its element's primary material, when set.
+    MaterialGrade,
     /// Its element's own category's field of the same name, holding the same; for an area, a wall's length by its
     /// height, a door's or a window's width by its height, a roof's plan area.
     Shared,
@@ -988,6 +993,34 @@ const PLAN_AREA: Own = (msg!("Plan Area"), Kind::Area, From::Key("plan_area_m2")
 const WIDTH: Own = ("Width", Kind::Length, From::Key("width"));
 const HEIGHT: Own = ("Height", Kind::Length, From::Key("height"));
 const LENGTH: Own = ("Length", Kind::Length, From::Key("length"));
+/// A pipe's, duct's, tray's or conduit's line from joint to joint, where `Length` is between its fittings' connectors.
+const CENTRE_LINE_LENGTH: Own = (msg!("Centre Line Length"), Kind::Length, From::Key("centre_line_length"));
+/// A pipe's or duct's type's insulation.
+const INSULATION_THICKNESS: Own = (ui_msg!("Insulation Thickness"), Kind::Length, From::Key("insulation_thickness"));
+const INSULATION_MATERIAL: Own = (ui_msg!("Insulation Material"), Kind::Text, From::Key("insulation_material"));
+/// A fitting's (`routing::fitting::described`): its part, its size, its angle and its carrier.
+const FITTING: &[Own] = &[
+    ID,
+    FAMILY,
+    TYPE,
+    LEVEL,
+    (msg!("Part"), Kind::Text, From::Key("part")),
+    (msg!("Size"), Kind::Text, From::Key("size")),
+    (msg!("Angle"), Kind::Number, From::Key("angle")),
+    SYSTEM,
+    (msg!("Carrier"), Kind::Text, From::Key("carrier")),
+    COUNT,
+    PHASE_CREATED,
+    PHASE_DEMOLISHED,
+    DESIGN_OPTION,
+];
+/// What an irrigation element is in, by its zone's name.
+const ZONE: Own = (msg!("Zone"), Kind::Text, From::Key("zone"));
+const SPRINKLERS: Own = (msg!("Sprinklers"), Kind::Number, From::Key("sprinklers"));
+const FLOW: Own = (msg!("Flow"), Kind::Number, From::Key("flow_l_min"));
+const PRECIPITATION: Own = (msg!("Precipitation Rate"), Kind::Number, From::Key("precip_mm_h"));
+const VALVE_BOX: Own = (msg!("Valve Box"), Kind::Number, From::Key("box"));
+const MASTER_VALVE: Own = (msg!("Master Valve"), Kind::Number, From::Key("master"));
 const THICKNESS: Own = ("Thickness", Kind::Length, From::Key("thickness"));
 const DEPTH: Own = ("Depth", Kind::Length, From::Key("depth"));
 const SYSTEM: Own = (ui_msg!("System"), Kind::Text, From::Key("system"));
@@ -1006,6 +1039,8 @@ const PROFILE: Own = (msg!("Profile"), Kind::Text, From::Key("profile"));
 const SECTION_AREA: Own = (msg!("Section Area"), Kind::Number, From::Key("section_area_cm2"));
 const WEIGHT_PER_METRE: Own = (msg!("Weight per Metre"), Kind::Number, From::Key("weight_kg_m"));
 const WEIGHT: Own = (msg!("Weight"), Kind::Number, From::Key("weight_kg"));
+const MATERIAL_DENSITY: Own = (msg!("Material Density"), Kind::Number, From::MaterialDensity);
+const MATERIAL_GRADE: Own = (msg!("Material Grade"), Kind::Text, From::MaterialGrade);
 
 /// The room a component stands in (`room_number`, `room_name` in its JSON), as Revit's Room: Number and Room: Name.
 const ROOM_NUMBER: Own = (msg!("Room Number"), Kind::Text, From::Key("room_number"));
@@ -1014,6 +1049,8 @@ const VOLUME: Own = (msg!("Volume"), Kind::Volume, From::Key("volume_m3"));
 /// A graded toposolid's earthworks against the ground it was graded from (`site::cutfill`).
 const CUT: Own = (msg!("Cut"), Kind::Volume, From::Key("cut_m3"));
 const FILL: Own = (msg!("Fill"), Kind::Volume, From::Key("fill_m3"));
+/// What a toposolid's cutters (floors, walls, foundations) take out of it, and what is brought in under them (`site::excavate`).
+const EXCAVATION: Own = (msg!("Excavation"), Kind::Volume, From::Key("excavation_m3"));
 const NET_CUT_FILL: Own = (msg!("Net Cut/Fill"), Kind::Volume, From::Key("net_cut_fill_m3"));
 /// The formwork a member needs (`quantities`), in m², the weight of the bars it hosts, kg, and that over its volume, kg/m³.
 const FORMWORK: Own = (msg!("Formwork Area"), Kind::Area, From::Key("formwork_m2"));
@@ -1045,6 +1082,9 @@ const SHARED: (&str, usize, &[Own]) = (
         (msg!("Area"), Kind::Area, From::Shared),
         OPENINGS_AREA,
         (msg!("Material"), Kind::Text, From::Material),
+        MATERIAL_DENSITY,
+        MATERIAL_GRADE,
+        WEIGHT,
         ID,
         (crate::type_mark::MARK, Kind::Text, From::Shared),
         NAME,
@@ -1127,7 +1167,24 @@ const OWN: &[(&str, usize, &[Own])] = &[
     (
         "wall",
         6,
-        &[ID, TYPE, LEVEL, LENGTH, HEIGHT, THICKNESS, AREA, OPENINGS_AREA, VOLUME, COUNT, PHASE_CREATED, PHASE_DEMOLISHED, DESIGN_OPTION],
+        &[
+            ID,
+            TYPE,
+            LEVEL,
+            LENGTH,
+            HEIGHT,
+            THICKNESS,
+            AREA,
+            OPENINGS_AREA,
+            VOLUME,
+            WEIGHT,
+            MATERIAL_DENSITY,
+            MATERIAL_GRADE,
+            COUNT,
+            PHASE_CREATED,
+            PHASE_DEMOLISHED,
+            DESIGN_OPTION,
+        ],
     ),
     // A keynote legend: a row for each element whose type has a keynote, grouped by its key.
     (
@@ -1186,6 +1243,9 @@ const OWN: &[(&str, usize, &[Own])] = &[
             PHASE_DEMOLISHED,
             DESIGN_OPTION,
             VOLUME,
+            WEIGHT,
+            MATERIAL_DENSITY,
+            MATERIAL_GRADE,
             FORMWORK,
             REBAR_WEIGHT,
             REBAR_RATIO,
@@ -1209,6 +1269,9 @@ const OWN: &[(&str, usize, &[Own])] = &[
             PHASE_DEMOLISHED,
             DESIGN_OPTION,
             VOLUME,
+            WEIGHT,
+            MATERIAL_DENSITY,
+            MATERIAL_GRADE,
             FORMWORK,
             REBAR_WEIGHT,
             REBAR_RATIO,
@@ -1217,7 +1280,23 @@ const OWN: &[(&str, usize, &[Own])] = &[
     (
         "ceiling",
         5,
-        &[ID, TYPE, LEVEL, OFFSET, AREA, THICKNESS, OPENINGS_AREA, VOLUME, COUNT, PHASE_CREATED, PHASE_DEMOLISHED, DESIGN_OPTION],
+        &[
+            ID,
+            TYPE,
+            LEVEL,
+            OFFSET,
+            AREA,
+            THICKNESS,
+            OPENINGS_AREA,
+            VOLUME,
+            WEIGHT,
+            MATERIAL_DENSITY,
+            MATERIAL_GRADE,
+            COUNT,
+            PHASE_CREATED,
+            PHASE_DEMOLISHED,
+            DESIGN_OPTION,
+        ],
     ),
     (
         "soffit",
@@ -1240,6 +1319,7 @@ const OWN: &[(&str, usize, &[Own])] = &[
             CUT,
             FILL,
             NET_CUT_FILL,
+            EXCAVATION,
             (msg!("Path Length"), Kind::Length, From::Metres("path_m")),
             (msg!("Curb Length"), Kind::Length, From::Metres("curb_m")),
         ],
@@ -1262,6 +1342,9 @@ const OWN: &[(&str, usize, &[Own])] = &[
             AREA,
             OPENINGS_AREA,
             VOLUME,
+            WEIGHT,
+            MATERIAL_DENSITY,
+            MATERIAL_GRADE,
             OFFSET,
             COUNT,
             PHASE_CREATED,
@@ -1368,6 +1451,8 @@ const OWN: &[(&str, usize, &[Own])] = &[
             SECTION_AREA,
             WEIGHT_PER_METRE,
             WEIGHT,
+            MATERIAL_DENSITY,
+            MATERIAL_GRADE,
             VOLUME,
             FORMWORK,
             REBAR_WEIGHT,
@@ -1408,6 +1493,10 @@ const OWN: &[(&str, usize, &[Own])] = &[
             PHASE_DEMOLISHED,
             DESIGN_OPTION,
             VOLUME,
+            WEIGHT_PER_METRE,
+            WEIGHT,
+            MATERIAL_DENSITY,
+            MATERIAL_GRADE,
             FORMWORK,
             REBAR_WEIGHT,
             REBAR_RATIO,
@@ -1424,9 +1513,100 @@ const OWN: &[(&str, usize, &[Own])] = &[
             LENGTH,
             ("Diameter", Kind::Length, From::Key("width")),
             COUNT,
+            CENTRE_LINE_LENGTH,
+            INSULATION_THICKNESS,
+            INSULATION_MATERIAL,
             PHASE_CREATED,
             PHASE_DEMOLISHED,
             DESIGN_OPTION,
+        ],
+    ),
+    // An irrigation pipe's: a pipe's, and what a drip line gives and how deep one that follows the ground lies.
+    (
+        "irrigationpipe",
+        6,
+        &[
+            ID,
+            TYPE,
+            LEVEL,
+            SYSTEM,
+            LENGTH,
+            ("Diameter", Kind::Length, From::Key("width")),
+            COUNT,
+            CENTRE_LINE_LENGTH,
+            (msg!("Depth"), Kind::Length, From::Key("follow_depth")),
+            (msg!("Drip Rate"), Kind::Number, From::Key("drip_l_h_per_m")),
+            FLOW,
+            SPRINKLERS,
+            ZONE,
+            PHASE_CREATED,
+            PHASE_DEMOLISHED,
+            DESIGN_OPTION,
+        ],
+    ),
+    // Sprinklers and irrigation valves: components of their categories, with what the zones say of them (`crate::irrigation::zones`).
+    (
+        "irrigationsprinkler",
+        9,
+        &[
+            ID,
+            FAMILY,
+            TYPE,
+            ZONE,
+            (msg!("Radius"), Kind::Length, From::Key("radius")),
+            (msg!("Arc"), Kind::Number, From::Key("arc")),
+            FLOW,
+            PRECIPITATION,
+            COUNT,
+            (msg!("Pressure"), Kind::Number, From::Key("pressure_kpa")),
+            LEVEL,
+            ("Host", Kind::Number, From::Ref("host_element")),
+            PHASE_CREATED,
+            PHASE_DEMOLISHED,
+            DESIGN_OPTION,
+        ],
+    ),
+    (
+        "irrigationvalve",
+        9,
+        &[
+            ID,
+            FAMILY,
+            TYPE,
+            ZONE,
+            VALVE_BOX,
+            MASTER_VALVE,
+            SPRINKLERS,
+            FLOW,
+            COUNT,
+            LEVEL,
+            ("Host", Kind::Number, From::Ref("host_element")),
+            PHASE_CREATED,
+            PHASE_DEMOLISHED,
+            DESIGN_OPTION,
+        ],
+    ),
+    // A row for each irrigation zone, its valve's (`crate::irrigation::runtime::rows`): what it feeds, wets, needs and how long it runs.
+    (
+        "irrigationzone",
+        9,
+        &[
+            ZONE,
+            (msg!("Valve"), Kind::Number, From::Key("valve")),
+            SPRINKLERS,
+            (msg!("Drip Length"), Kind::Length, From::Key("drip_mm")),
+            FLOW,
+            AREA,
+            PRECIPITATION,
+            (msg!("Water per Week"), Kind::Number, From::Key("need_mm_week")),
+            (msg!("Run Time per Week"), Kind::Number, From::Key("minutes_week")),
+            (msg!("Water Need Total"), Kind::Number, From::Key("litres_week")),
+            VALVE_BOX,
+            MASTER_VALVE,
+            (msg!("Source"), Kind::Number, From::Key("source")),
+            (msg!("Plants"), Kind::Number, From::Key("plants")),
+            LEVEL,
+            COUNT,
         ],
     ),
     (
@@ -1440,13 +1620,43 @@ const OWN: &[(&str, usize, &[Own])] = &[
             LENGTH,
             ("Diameter", Kind::Length, From::Key("width")),
             COUNT,
+            CENTRE_LINE_LENGTH,
             PHASE_CREATED,
             PHASE_DEMOLISHED,
             DESIGN_OPTION,
         ],
     ),
-    ("cabletray", 7, &[ID, TYPE, LEVEL, SYSTEM, LENGTH, WIDTH, DEPTH, COUNT, PHASE_CREATED, PHASE_DEMOLISHED, DESIGN_OPTION]),
-    ("duct", 7, &[ID, TYPE, LEVEL, SYSTEM, LENGTH, WIDTH, DEPTH, COUNT, PHASE_CREATED, PHASE_DEMOLISHED, DESIGN_OPTION]),
+    (
+        "cabletray",
+        7,
+        &[ID, TYPE, LEVEL, SYSTEM, LENGTH, WIDTH, DEPTH, COUNT, CENTRE_LINE_LENGTH, PHASE_CREATED, PHASE_DEMOLISHED, DESIGN_OPTION],
+    ),
+    (
+        "duct",
+        7,
+        &[
+            ID,
+            TYPE,
+            LEVEL,
+            SYSTEM,
+            LENGTH,
+            WIDTH,
+            DEPTH,
+            COUNT,
+            CENTRE_LINE_LENGTH,
+            INSULATION_THICKNESS,
+            INSULATION_MATERIAL,
+            PHASE_CREATED,
+            PHASE_DEMOLISHED,
+            DESIGN_OPTION,
+        ],
+    ),
+    // The fittings of each carrier, as Revit schedules Pipe Fittings apart from Duct Fittings: components of the carrier's
+    // fitting category, by their family's.
+    ("pipefitting", 9, FITTING),
+    ("ductfitting", 9, FITTING),
+    ("cabletrayfitting", 9, FITTING),
+    ("conduitfitting", 9, FITTING),
     (
         "cable",
         6,
@@ -1774,6 +1984,7 @@ pub fn built() -> Vec<&'static str> {
                     | "gutter"
                     | "propertyline"
                     | "planting"
+                    | "irrigationzone"
                     | "sheet"
                     | crate::revisions::LIST
                     | "keynote"
@@ -1942,11 +2153,17 @@ pub fn fields(m: &Model, cat: &str) -> Vec<(String, Kind)> {
             &p.name,
             match p.kind {
                 family::Kind::Length => Kind::Length,
-                family::Kind::Number | family::Kind::Angle | family::Kind::Integer => Kind::Number,
+                // A price is a number here, so a schedule sorts and totals it.
+                family::Kind::Number | family::Kind::Angle | family::Kind::Integer | family::Kind::Currency => Kind::Number,
                 family::Kind::Volume => Kind::Volume,
                 family::Kind::Area => Kind::Area,
                 family::Kind::YesNo => Kind::YesNo,
-                family::Kind::Material | family::Kind::Text | family::Kind::Url | family::Kind::FamilyType => Kind::Text,
+                family::Kind::Material
+                | family::Kind::Text
+                | family::Kind::MultilineText
+                | family::Kind::Image
+                | family::Kind::Url
+                | family::Kind::FamilyType => Kind::Text,
             },
         );
     }
@@ -2162,6 +2379,16 @@ pub fn check(m: &Model, sc: &Schedule) -> Result<(), String> {
     }
     if let Some(v) = &sc.visible_in {
         check_visible_in(m, sc, v)?;
+    }
+
+    if let Some(g) = &sc.graphic {
+        if sc.takeoff.is_some() || !sc.fields.is_empty() || !sc.filters.is_empty() || !sc.sort.is_empty() || sc.grouped {
+            return Err("a graphic schedule has no fields, filters, sort or takeoff of its own".to_string());
+        }
+        if !sc.categories.is_empty() || sc.standard {
+            return Err("a graphic schedule has no categories or standard flag".to_string());
+        }
+        return crate::table::check_graphic_schedule(m, g);
     }
     if let Some(t) = &sc.takeoff {
         if category(&sc.of) != "takeoff" {
@@ -2902,6 +3129,8 @@ impl Row<'_> {
                 },
                 // An area no loop closes round has no number, which is no zero.
                 From::Key(k) if matches!(self.e, Element::Area(_)) && j.get(k).is_none_or(Value::is_null) => Value::Null,
+                // What the irrigation can't work out is blank, not none of it.
+                From::Key(k) if cat.starts_with("irrigation") && j.get(k).is_none_or(Value::is_null) => Value::Null,
                 From::Key(k) => serde_json::json!(measured(k)),
                 From::Ref(k) => {
                     let to = j.get(k).and_then(|g| serde_json::from_value::<crate::model::Guid>(g.clone()).ok());
@@ -2934,6 +3163,18 @@ impl Row<'_> {
                 },
                 From::Category => Value::String(self.m.filed_category(self.e).to_string()),
                 From::Material => self.material(),
+                From::MaterialDensity => self
+                    .material_name()
+                    .and_then(|n| m.materials.get(&n))
+                    .map(|mat| mat.density)
+                    .filter(|&d| d > 0.0)
+                    .map_or(Value::Null, |d| serde_json::json!(fine(d))),
+                From::MaterialGrade => self
+                    .material_name()
+                    .and_then(|n| m.materials.get(&n))
+                    .and_then(|mat| mat.grade.as_deref())
+                    .filter(|g| !g.is_empty())
+                    .map_or(Value::Null, |g| Value::String(g.to_string())),
                 From::FamilyArea(k) => {
                     j.get("values").and_then(|v| v.get(k)).and_then(Value::as_f64).map_or(Value::Null, |x| serde_json::json!(fine(x / 1e6)))
                 }
@@ -2948,6 +3189,13 @@ impl Row<'_> {
                 // A family's areas and volumes are in mm² and mm³; schedules show m² and m³.
                 (family::Kind::Area, Some(x)) => serde_json::json!(fine(x / 1e6)),
                 (family::Kind::Volume, Some(x)) => serde_json::json!(fine(x / 1e9)),
+                // A price, its exact decimal as a number; a picture, by the name it came in with.
+                (family::Kind::Currency, _) => {
+                    v.as_str().and_then(|a| family::Currency::parse(a).ok()).map_or(Value::Null, |a| serde_json::json!(a.number()))
+                }
+                (family::Kind::Image, _) => {
+                    v.as_str().and_then(|k| m.images.get(k)).map_or(Value::Null, |p| Value::String(p.name().to_string()))
+                }
                 // A family type (T24) as `Family : Type`.
                 (family::Kind::FamilyType, _) => match (v.get("family").and_then(Value::as_str), v.get("type").and_then(Value::as_str)) {
                     (Some(f), Some(t)) => Value::String(format!("{f} : {t}")),
@@ -3020,8 +3268,8 @@ impl Row<'_> {
     }
 
     /// What its element is made of: its type's structure layer's material, or its thickest's; a run's type's; or its
-    /// family's first material parameter's value. `null` where it says none.
-    fn material(&self) -> Value {
+    /// family's first material parameter's value.
+    fn material_name(&self) -> Option<String> {
         let (m, e) = (self.m, self.e);
         let ty = self.json.get("type").and_then(Value::as_str).unwrap_or_default();
         let layers = match e.category() {
@@ -3052,7 +3300,11 @@ impl Row<'_> {
                 _ => None,
             },
         };
-        name.filter(|n| !n.trim().is_empty()).map_or(Value::Null, Value::String)
+        name.filter(|n| !n.trim().is_empty())
+    }
+
+    fn material(&self) -> Value {
+        self.material_name().map_or(Value::Null, Value::String)
     }
 }
 
@@ -3079,6 +3331,9 @@ fn alike(kind: Option<Kind>, v: &Value) -> Value {
     };
     v.as_f64().map_or_else(|| v.clone(), |x| serde_json::json!((x * places).round() / places))
 }
+/// The schedule categories of fittings: components, each of its family's category.
+const FITTING_CATEGORIES: [&str; 6] =
+    ["pipefitting", "ductfitting", "cabletrayfitting", "conduitfitting", "irrigationsprinkler", "irrigationvalve"];
 
 /// What schedule `sc` of category `cat` has a row for, each with its JSON: an element of the category, or of the categories
 /// a multi-category one lists. Of mass floors, a mass at each level it crosses, with its floor area there, its perimeter
@@ -3107,6 +3362,22 @@ fn sources<'a>(m: &'a Model, cat: &str, on: Option<crate::ids::Guid>) -> Vec<(Id
     }
     if cat == "planting" {
         return crate::plants::schedule::rows(m);
+    }
+    if cat == "irrigationzone" {
+        return crate::irrigation::runtime::rows(m);
+    }
+    if FITTING_CATEGORIES.contains(&cat) {
+        let rooms = Rooms::new(m);
+        return m
+            .elements
+            .iter()
+            .filter(|(_, e)| m.family_of(e).is_some_and(|f| f.category.graphics_category() == cat))
+            .map(|(id, e)| (*id, e, element_facts(m, *id, &rooms)))
+            .collect();
+    }
+    if cat != "massfloor" {
+        let rooms = Rooms::new(m);
+        return m.elements.iter().filter(|(_, e)| m.filed_category(e) == cat).map(|(id, e)| (*id, e, element_facts(m, *id, &rooms))).collect();
     }
     let mut out = Vec::new();
     for (&id, e) in &m.elements {

@@ -83,6 +83,9 @@ fn pressure() -> Option<bimcraft_core::memory::Pressure> {
     Some(bimcraft_core::memory::Pressure { swap_used: s.used_swap(), available: s.available_memory(), total: s.total_memory() })
 }
 
+#[cfg(model_provider)]
+include!(concat!(env!("BIMCRAFT_PROVIDER_ROOT"), "/desktop.rs"));
+
 fn main() -> ExitCode {
     bimcraft_core::memory::install(meter());
     bimcraft_core::memory::install_pressure(pressure);
@@ -220,14 +223,23 @@ fn main() -> ExitCode {
     }
     app.revit = revit_reader();
     // The user's PyAddins folder, beside the favorites: the Player's scripts and the PyAddins tab's buttons.
-    if let Some(store) = bimcraft_pyaddins::Store::default_store() {
+    #[cfg(model_provider)]
+    let store = provider_dir().map(bimcraft_pyaddins::Store::new).or_else(bimcraft_pyaddins::Store::default_store);
+    #[cfg(not(model_provider))]
+    let store = bimcraft_pyaddins::Store::default_store();
+    if let Some(store) = store {
         app.use_pyaddins(store);
     }
     if let Some(file) = later {
         app.open_later(file);
     }
     if let Some(path) = settings {
+        // The first time, a newcomer picks the window's layout, colours and keys; a benchmark's window is nobody's.
+        let newcomer = !benching && bimcraft_ui_egui::settings::first_run(&path);
         app.use_settings(path);
+        if newcomer {
+            app.show_welcome();
+        }
     }
     // The recent files sit beside the favorites too; the files the arguments opened are the newest.
     if let Some(path) = &favorites {
@@ -420,7 +432,11 @@ impl Up {
     fn window_up(self, app: &mut BimApp, ctx: &eframe::egui::Context, drawn_on: &str) {
         // The fonts before the first frame: set in a frame they'd rebuild the atlas after a discarded pass, and the stale atlas of a dialog's pass would be painted over it.
         app.prepare(ctx);
-        app.enable_autosave(std::env::temp_dir().join("bimcraft-autosave"), ctx);
+        #[cfg(model_provider)]
+        let recovery = PROVIDER_RECOVERY;
+        #[cfg(not(model_provider))]
+        let recovery = "bimcraft-autosave";
+        app.enable_autosave(std::env::temp_dir().join(recovery), ctx);
         if let Some(project) = self.failed_project {
             app.inspect_recovery(project);
         }
@@ -430,7 +446,10 @@ impl Up {
         let repaint = ctx.clone();
         // The settings sit beside the favorites, in the folder the core finds for the user's own files.
         let prefs = bimcraft_core::favorites::default_path().map(|path| bimcraft_update::prefs::beside(&path));
-        app.updates = bimcraft_update::Updater::desktop(prefs, move || repaint.request_repaint());
+        // The standard installer cannot update a custom native build.
+        if !cfg!(model_provider) {
+            app.updates = bimcraft_update::Updater::desktop(prefs, move || repaint.request_repaint());
+        }
         // A benchmark asks nothing of the network.
         if let Some(updates) = app.updates.as_mut()
             && !self.benching

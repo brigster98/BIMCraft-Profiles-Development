@@ -55,6 +55,8 @@ pub enum User {
     FillType(String),
     LineStyle(String),
     GridType(String),
+    /// A row of Object Styles, by its category's key.
+    ObjectStyle(String),
     ViewTemplate(String),
     /// A named schedule style's appearance or field formatting.
     ScheduleStyle(String),
@@ -85,6 +87,7 @@ impl User {
             User::FillType(n) => json!({"kind": "fill_type", "name": n}),
             User::LineStyle(n) => json!({"kind": "line_style", "name": n}),
             User::GridType(n) => json!({"kind": "grid_type", "name": n}),
+            User::ObjectStyle(c) => json!({"kind": "object_style", "category": c}),
             User::ViewTemplate(n) => json!({"kind": "view_template", "name": n}),
             User::ScheduleStyle(n) => json!({"kind": "schedule_style", "name": n}),
             User::Group(n) => json!({"kind": "group", "name": n}),
@@ -101,6 +104,7 @@ impl User {
         let (kind, name) = match holder {
             Holder::Element(id) => return User::Element(*id),
             Holder::ScheduleStyle(n) => return User::ScheduleStyle(n.to_string()),
+            Holder::ObjectStyle(c) => return User::ObjectStyle(c.to_string()),
             Holder::Phase(status) => return User::PhaseOverride(format!("{status:?}")),
             Holder::Project(setting) => return User::Project(setting.to_string()),
             Holder::Entry(kind, name) => (*kind, name.to_string()),
@@ -188,9 +192,14 @@ pub fn names(m: &Model, kind: &str) -> Vec<String> {
 }
 
 /// The list for each kind `kind` names, or for every kind: `{materials: [row, …], …}`, a row `{name, id, guid, uses,
-/// used_by}`, and a picture's `size` (px) and `label`, the name it came in with. Of [`LISTED`], a row says its `category` too, and
-/// a family's its `types`.
+/// used_by}`, a picture's `size` (px) and `label`, the name it came in with, and a material's `density`, `mass_per_m2`, and
+/// `parameters` when set. Of [`LISTED`], a row says its `category` too, and a family's its `types`.
 pub fn list(m: &Model, kind: Option<&str>) -> Value {
+    list_with(m, kind, false)
+}
+
+/// [`list`], omitting the `used_by` array on each row when `brief` is true (keeping `uses` and asset metadata).
+pub fn list_with(m: &Model, kind: Option<&str>, brief: bool) -> Value {
     let users = users(m);
     let mut out = serde_json::Map::new();
     for k in KINDS.iter().filter(|k| kind.is_none_or(|want| want == **k)) {
@@ -198,15 +207,40 @@ pub fn list(m: &Model, kind: Option<&str>) -> Value {
         let rows: Vec<Value> = names(m, k)
             .into_iter()
             .map(|name| {
-                let by: Vec<Value> = users.get(&(lk.clone(), name.clone())).into_iter().flatten().map(|u| u.json(m)).collect();
-                let mut row = json!({
-                    "name": name,
-                    "id": m.library.id(&lk, &name),
-                    "guid": m.library.guid(&lk, &name),
-                    "uses": by.len(),
-                    "used_by": by,
-                });
-                if let Some(p) = m.images.get(&name) {
+                let mut row = if brief {
+                    let uses = users.get(&(lk.clone(), name.clone())).map_or(0, Vec::len);
+                    json!({
+                        "name": name,
+                        "id": m.library.id(&lk, &name),
+                        "guid": m.library.guid(&lk, &name),
+                        "uses": uses,
+                    })
+                } else {
+                    let by: Vec<Value> = users.get(&(lk.clone(), name.clone())).into_iter().flatten().map(|u| u.json(m)).collect();
+                    json!({
+                        "name": name,
+                        "id": m.library.id(&lk, &name),
+                        "guid": m.library.guid(&lk, &name),
+                        "uses": by.len(),
+                        "used_by": by,
+                    })
+                };
+                if *k == "materials"
+                    && let Some(mat) = m.materials.get(&name)
+                {
+                    if mat.density.is_finite() && mat.density > 0.0 {
+                        row["density"] = json!(mat.density);
+                    }
+                    if mat.mass_per_m2.is_finite() && mat.mass_per_m2 > 0.0 {
+                        row["mass_per_m2"] = json!(mat.mass_per_m2);
+                    }
+                    if !mat.parameters.is_empty() {
+                        row["parameters"] = json!(&mat.parameters);
+                    }
+                }
+                if *k == "pictures"
+                    && let Some(p) = m.images.get(&name)
+                {
                     let (w, h) = p.size();
                     row["size"] = json!([w, h]);
                     row["label"] = json!(p.name());
@@ -306,6 +340,7 @@ fn describe(u: &User, m: &Model) -> String {
         User::FillType(n) => format!("fill type {n}"),
         User::LineStyle(n) => format!("line style {n}"),
         User::GridType(n) => format!("grid type {n}"),
+        User::ObjectStyle(c) => format!("object style {c}"),
         User::ViewTemplate(n) => format!("view template {n}"),
         User::ScheduleStyle(n) => format!("schedule style {n}"),
         User::Group(n) => format!("group {n}"),

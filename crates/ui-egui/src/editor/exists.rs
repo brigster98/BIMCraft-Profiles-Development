@@ -285,7 +285,9 @@ impl BimApp {
         // Renamed in the document, it renames the project's family: nothing of that name is overwritten.
         let renamed = ed.original.as_deref().is_some_and(|was| was != name);
         // The family as the document would open it from the project: the same draft, so loading it changes nothing.
-        let same = base.families.get(&name).and_then(|f| FamilyEditor::of(&name, f).stored().ok()).is_some_and(|f| f == family);
+        // Pictures the draft carries are compared by the values naming them: the project keeps its own in its picture table.
+        let bare = Family { images: Default::default(), ..family.clone() };
+        let same = base.families.get(&name).and_then(|f| FamilyEditor::of(&name, f).stored().ok()).is_some_and(|f| f == bare);
         let mut loading = if renamed {
             let questions = self.shared_conflicts(&legacy, true).into_iter().map(Question::SharedNested).collect();
             Loading {
@@ -310,6 +312,12 @@ impl BimApp {
     /// Load Family: the family in the file at `path`, asking first when the project has it otherwise; the Component tool
     /// then takes it.
     pub(crate) fn load_family_file(&mut self, path: &Path) {
+        self.load_family(path, None);
+    }
+
+    /// [`BimApp::load_family_file`]; with `place`, the tool that places the family is then started on that type of its.
+    pub(crate) fn load_family(&mut self, path: &Path, place: Option<String>) {
+        self.place_loaded = place;
         let source = json!({"path": path.to_string_lossy()});
         // The name it loads under, as the command works it out; a file that isn't a family says so as the load would.
         // A file whose dimensions measure to nothing loads under its name all the same, once they are deleted: asked below.
@@ -380,11 +388,20 @@ impl BimApp {
             Some(p) => self.run("family", p).is_some(),
         };
         self.family_decided = Some(std::mem::take(&mut loading.decided));
+        let place = self.place_loaded.take();
         if made {
             self.reveal_family(&loading.name);
             if let Some(f) = self.session.model.families.get(&loading.name) {
                 let first = f.types.keys().next().cloned().unwrap_or_default();
-                self.pick_to_place(loading.name, first);
+                match place {
+                    Some(ty) => {
+                        let ty = if f.types.contains_key(&ty) { ty } else { first };
+                        self.place_family(loading.name, ty);
+                    }
+                    None => {
+                        self.pick_to_place(loading.name, first);
+                    }
+                }
             }
         }
     }
@@ -496,24 +513,25 @@ impl BimApp {
             }
         };
         let (mut chosen, mut cancel) = (None, false);
-        let r = Modal::new(UiId::unique("family-already-exists"), title).width(520.0).show(ctx, |ui| {
-            crate::popup::body(ui, |ui| {
-                ui.label(text.as_str());
-                ui.add_space(10.0);
-                for (i, label) in choices.iter().enumerate() {
-                    let size = vec2(ui.available_width(), 32.0);
-                    if ui.add_sized(size, egui::Button::new(RichText::new(t(label)).strong())).clicked() {
-                        chosen = Some(i);
+        let r =
+            Modal::new(UiId::unique("family-already-exists"), title).icon(crate::icons::Icon::FamilyEditor).width(520.0).show(ctx, |ui| {
+                crate::popup::body(ui, |ui| {
+                    ui.label(text.as_str());
+                    ui.add_space(10.0);
+                    for (i, label) in choices.iter().enumerate() {
+                        let size = vec2(ui.available_width(), 32.0);
+                        if ui.add_sized(size, egui::Button::new(RichText::new(t(label)).strong())).clicked() {
+                            chosen = Some(i);
+                        }
+                        ui.add_space(4.0);
                     }
-                    ui.add_space(4.0);
-                }
-            });
-            crate::popup::footer(ui, |ui| {
-                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    cancel = ui.button(t("Cancel")).clicked();
+                });
+                crate::popup::footer(ui, |ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                        cancel = ui.button(t("Cancel")).clicked();
+                    });
                 });
             });
-        });
         if cancel || (chosen.is_none() && r.should_close()) {
             return;
         }

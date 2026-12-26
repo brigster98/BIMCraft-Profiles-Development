@@ -98,6 +98,7 @@ pub fn kind_of(_m: &Model, e: &Element) -> Result<Kind, String> {
         | E::GroundConductor(_)
         | E::Cable(_)
         | E::Curb(_)
+        | E::IrrigationPipe(_)
         | E::Rebar(_)
         | E::Stair(_)
         | E::Ramp(_)
@@ -134,6 +135,7 @@ pub fn kind_of(_m: &Model, e: &Element) -> Result<Kind, String> {
         | E::View3D(_)
         | E::PlanView(_)
         | E::DetailView(_)
+        | E::DraftingView(_)
         | E::PanelSchedule(_)
         | E::ColumnSchedule(_)
         | E::RebarDetail(_) => Err("a view, a sheet or what places a view is no group's".into()),
@@ -145,6 +147,7 @@ pub fn kind_of(_m: &Model, e: &Element) -> Result<Kind, String> {
         E::Toposolid(_) => Err("a toposolid is the site's ground, placed on its own, not in a group".into()),
         E::Circuit(_) => Err("a circuit has no place: group its devices".into()),
         E::FramingSystem(_) => Err("a framing system has no place: group its members".into()),
+        E::GraphicLegend(_) => Err("a graphic legend is placed on its own in a drafting view, not in a group".into()),
         E::ProjectInfo(_) => Err("the project's information is no group's".into()),
         E::Nested(_) => Err("a shared nested instance is part of its host: group the host".into()),
     }
@@ -566,14 +569,8 @@ pub fn as_picked(m: &Model, ids: &[Id], editing: Option<&Scope>) -> Vec<Id> {
     if !any(m) {
         return ids.to_vec();
     }
-    let mut out: Vec<Id> = Vec::with_capacity(ids.len());
-    for &id in ids {
-        let one = group_of(m, id).unwrap_or(id);
-        if !out.contains(&one) {
-            out.push(one);
-        }
-    }
-    out
+    let mut seen = BTreeSet::new();
+    ids.iter().map(|id| group_of(m, *id).unwrap_or(*id)).filter(|id| seen.insert(*id)).collect()
 }
 
 /// What a group of type `name` of `kind` placed at `p` on `on` (a level or a view) would hold, for a front end to draw

@@ -189,163 +189,166 @@ impl BimApp {
         let cam = self.orbit.camera;
         let Some(d) = self.display_dialog.as_mut() else { return };
         let (mut ok, mut apply, mut close, mut location) = (false, false, false, false);
-        let r = Modal::new(UiId::unique("graphic-display-options"), t("Graphic Display Options")).width(420.0).show(ctx, |ui| {
-            crate::popup::body(ui, |ui| {
-                ui.add_space(4.0);
-                ui.label(RichText::new(t("Model Display")).strong());
-                ui.add_enabled(shaded, Checkbox::new(&mut d.options.edges, t("Show Edges")))
-                    .on_hover_text(t("The lines where the surfaces meet"))
-                    .on_disabled_hover_text(t("Hidden Line and Wireframe always draw their edges"));
-                ui.horizontal(|ui| {
-                    let l = ui.label(t("Silhouettes"));
-                    let c = ComboBox::from_id_salt("silhouettes").selected_text(width(d.options.silhouette)).show_ui(ui, |ui| {
-                        for px in 0..=MAX_SILHOUETTE {
-                            ui.selectable_value(&mut d.options.silhouette, px, width(px));
-                        }
+        let r = Modal::new(UiId::unique("graphic-display-options"), t("Graphic Display Options"))
+            .icon(crate::icons::Icon::Visibility)
+            .width(540.0)
+            .show(ctx, |ui| {
+                crate::popup::body(ui, |ui| {
+                    ui.add_space(4.0);
+                    crate::style::section(ui, t("Model Display"));
+                    ui.add_enabled(shaded, Checkbox::new(&mut d.options.edges, t("Show Edges")))
+                        .on_hover_text(t("The lines where the surfaces meet"))
+                        .on_disabled_hover_text(t("Hidden Line and Wireframe always draw their edges"));
+                    ui.horizontal(|ui| {
+                        let l = ui.label(t("Silhouettes"));
+                        let c = ComboBox::from_id_salt("silhouettes").selected_text(width(d.options.silhouette)).show_ui(ui, |ui| {
+                            for px in 0..=MAX_SILHOUETTE {
+                                ui.selectable_value(&mut d.options.silhouette, px, width(px));
+                            }
+                        });
+                        c.response.labelled_by(l.id).on_hover_text(t("An outline round what stands in front of what is behind it"));
                     });
-                    c.response.labelled_by(l.id).on_hover_text(t("An outline round what stands in front of what is behind it"));
-                });
-                ui.add_space(8.0);
-                ui.label(RichText::new(t("Shadows")).strong());
-                ui.checkbox(&mut d.options.ambient_shadows, t("Show Ambient Shadows"))
-                    .on_hover_text(t("Soft shadows where faces meet inside a corner"));
-                // Begun from the viewer's light, a fixed light stands where that stood: the picture stays, and stops turning.
-                let from_view = |d: &mut DisplayDialog| {
-                    if let Some(Light::Fixed { azimuth, altitude }) = cam.as_ref().map(Light::fixed_from) {
-                        (d.azimuth, d.altitude) = (azimuth, altitude);
-                    }
-                };
-                // A project's view casts shadows from a light that stands in the model: ticked under the viewer's, the light
-                // is stood still where it is.
-                if family.is_none() {
-                    let cast = ui
-                        .add_enabled(style != VisualStyle::Wireframe, Checkbox::new(&mut d.options.cast_shadows, t("Cast Shadows")))
-                        .on_hover_text(t("What stands between the light and a face darkens it"))
-                        .on_disabled_hover_text(t("Wireframe has no faces for a shadow to fall on"));
-                    if cast.clicked() && d.options.cast_shadows && d.kind == Kind::Viewer {
-                        from_view(d);
-                        (d.kind, d.stood) = (Kind::Fixed, true);
-                    }
-                    let told = d.shadows_told(model);
-                    if let Some((text, warning)) = &told {
-                        ui.horizontal(|ui| {
-                            ui.add_space(18.0);
-                            ui.label(RichText::new(text).small().color(if *warning { pal().error } else { pal().muted }));
-                        });
-                    }
-                }
-                ui.add_space(8.0);
-                ui.label(RichText::new(t("Point Clouds")).strong());
-                ui.checkbox(&mut d.options.eye_dome, t("Eye-Dome Lighting"))
-                    .on_hover_text(t("A scan's points darkened where they lie behind their neighbours, so its edges read"));
-                // A project's view chooses its light; a family's keeps the viewer's.
-                if family.is_none() {
                     ui.add_space(8.0);
-                    ui.label(RichText::new(t("Lighting")).strong());
-                    if ui
-                        .radio(d.kind == Kind::Viewer, t("From the viewer"))
-                        .on_hover_text(t("From over your shoulder: the light turns with the view"))
-                        .clicked()
-                    {
-                        d.kind = Kind::Viewer;
-                    }
-                    let fixed = ui
-                        .radio(d.kind == Kind::Fixed, t("Fixed direction"))
-                        .on_hover_text(t("The light stands still on the building while the view turns"));
-                    if fixed.clicked() && d.kind != Kind::Fixed {
-                        if d.kind == Kind::Viewer {
-                            from_view(d);
+                    crate::style::section(ui, t("Shadows"));
+                    ui.checkbox(&mut d.options.ambient_shadows, t("Show Ambient Shadows"))
+                        .on_hover_text(t("Soft shadows where faces meet inside a corner"));
+                    // Begun from the viewer's light, a fixed light stands where that stood: the picture stays, and stops turning.
+                    let from_view = |d: &mut DisplayDialog| {
+                        if let Some(Light::Fixed { azimuth, altitude }) = cam.as_ref().map(Light::fixed_from) {
+                            (d.azimuth, d.altitude) = (azimuth, altitude);
                         }
-                        d.kind = Kind::Fixed;
-                    }
-                    if d.kind == Kind::Fixed {
-                        ui.horizontal(|ui| {
-                            ui.add_space(18.0);
-                            let l = ui.label(t("From"));
-                            ui.add(DragValue::new(&mut d.azimuth).range(0.0..=360.0).speed(1.0).max_decimals(1).suffix("°"))
-                                .labelled_by(l.id)
-                                .on_hover_text(t("Degrees clockwise from project north: 90 is east, 180 south"));
-                            let l = ui.label(t("Height"));
-                            ui.add(DragValue::new(&mut d.altitude).range(0.0..=90.0).speed(1.0).max_decimals(1).suffix("°"))
-                                .labelled_by(l.id)
-                                .on_hover_text(t("Degrees above the horizon: 90 is straight overhead"));
-                            if ui
-                                .button(t("Use the View's Light"))
-                                .on_hover_text(t("Where the viewer's light stands as the view looks now"))
-                                .clicked()
-                            {
-                                from_view(d);
-                            }
-                        });
-                    }
-                    let sun = ui
-                        .add_enabled(placed, RadioButton::new(d.kind == Kind::Sun, t("Sun: date and time")))
-                        .on_hover_text(t("The sun as it stands at the project's place on a date, at a time"))
-                        .on_disabled_hover_text(t("The project has no place on Earth yet: set it in Location"));
-                    if sun.clicked() {
-                        d.kind = Kind::Sun;
-                    }
-                    if !placed {
-                        ui.horizontal(|ui| {
-                            ui.add_space(18.0);
-                            ui.label(RichText::new(t("The sun needs the project's place on Earth.")).small().color(pal().muted));
-                            location = ui.button(t("Location...")).clicked();
-                        });
-                    }
-                    if d.kind == Kind::Sun {
-                        ui.horizontal(|ui| {
-                            ui.add_space(18.0);
-                            let l = ui.label(t("Date"));
-                            ui.add(TextEdit::singleline(&mut d.date).desired_width(96.0)).labelled_by(l.id);
-                            let l = ui.label(t("Time"));
-                            ui.add(TextEdit::singleline(&mut d.time).desired_width(58.0)).labelled_by(l.id);
-                            let l = ui.label(t("Clock"));
-                            ui.add(DragValue::new(&mut d.offset).range(-14.0..=14.0).speed(0.25).custom_formatter(|h, _| utc(h)))
-                                .labelled_by(l.id)
-                                .on_hover_text(t(
-                                    "The clock's hours from UTC at the place: begun from its longitude, add one for daylight saving time",
-                                ));
-                        });
-                        ui.horizontal(|ui| {
-                            ui.add_space(18.0);
-                            let year = d
-                                .date
-                                .get(..4)
-                                .filter(|y| y.bytes().all(|b| b.is_ascii_digit()))
-                                .map_or_else(|| this_year().to_string(), str::to_string);
-                            for (label, day) in [(t("21 June"), "06-21"), (t("20 March"), "03-20"), (t("21 December"), "12-21")] {
-                                if ui.small_button(label).clicked() {
-                                    d.date = format!("{year}-{day}");
-                                }
-                            }
-                            ui.separator();
-                            for hour in ["09:00", "12:00", "15:00"] {
-                                if ui.small_button(hour).clicked() {
-                                    d.time = hour.into();
-                                }
-                            }
-                        });
-                        if let Some((text, warning)) = &d.sun_told(model) {
+                    };
+                    // A project's view casts shadows from a light that stands in the model: ticked under the viewer's, the light
+                    // is stood still where it is.
+                    if family.is_none() {
+                        let cast = ui
+                            .add_enabled(style != VisualStyle::Wireframe, Checkbox::new(&mut d.options.cast_shadows, t("Cast Shadows")))
+                            .on_hover_text(t("What stands between the light and a face darkens it"))
+                            .on_disabled_hover_text(t("Wireframe has no faces for a shadow to fall on"));
+                        if cast.clicked() && d.options.cast_shadows && d.kind == Kind::Viewer {
+                            from_view(d);
+                            (d.kind, d.stood) = (Kind::Fixed, true);
+                        }
+                        let told = d.shadows_told(model);
+                        if let Some((text, warning)) = &told {
                             ui.horizontal(|ui| {
                                 ui.add_space(18.0);
                                 ui.label(RichText::new(text).small().color(if *warning { pal().error } else { pal().muted }));
                             });
                         }
                     }
-                }
-                if let Some(e) = &d.error {
-                    ui.add_space(6.0);
-                    ui.label(RichText::new(e).color(pal().error));
-                }
-            });
-            crate::popup::footer(ui, |ui| {
-                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    apply = ui.button(t("Apply")).clicked();
-                    close = ui.button(t("Cancel")).clicked();
-                    ok = ui.button(t("OK")).clicked();
+                    ui.add_space(8.0);
+                    ui.label(RichText::new(t("Point Clouds")).strong());
+                    ui.checkbox(&mut d.options.eye_dome, t("Eye-Dome Lighting"))
+                        .on_hover_text(t("A scan's points darkened where they lie behind their neighbours, so its edges read"));
+                    // A project's view chooses its light; a family's keeps the viewer's.
+                    if family.is_none() {
+                        ui.add_space(8.0);
+                        crate::style::section(ui, t("Lighting"));
+                        if ui
+                            .radio(d.kind == Kind::Viewer, t("From the viewer"))
+                            .on_hover_text(t("From over your shoulder: the light turns with the view"))
+                            .clicked()
+                        {
+                            d.kind = Kind::Viewer;
+                        }
+                        let fixed = ui
+                            .radio(d.kind == Kind::Fixed, t("Fixed direction"))
+                            .on_hover_text(t("The light stands still on the building while the view turns"));
+                        if fixed.clicked() && d.kind != Kind::Fixed {
+                            if d.kind == Kind::Viewer {
+                                from_view(d);
+                            }
+                            d.kind = Kind::Fixed;
+                        }
+                        if d.kind == Kind::Fixed {
+                            ui.horizontal(|ui| {
+                                ui.add_space(18.0);
+                                let l = ui.label(t("From"));
+                                ui.add(DragValue::new(&mut d.azimuth).range(0.0..=360.0).speed(1.0).max_decimals(1).suffix("°"))
+                                    .labelled_by(l.id)
+                                    .on_hover_text(t("Degrees clockwise from project north: 90 is east, 180 south"));
+                                let l = ui.label(t("Height"));
+                                ui.add(DragValue::new(&mut d.altitude).range(0.0..=90.0).speed(1.0).max_decimals(1).suffix("°"))
+                                    .labelled_by(l.id)
+                                    .on_hover_text(t("Degrees above the horizon: 90 is straight overhead"));
+                                if ui
+                                    .button(t("Use the View's Light"))
+                                    .on_hover_text(t("Where the viewer's light stands as the view looks now"))
+                                    .clicked()
+                                {
+                                    from_view(d);
+                                }
+                            });
+                        }
+                        let sun = ui
+                            .add_enabled(placed, RadioButton::new(d.kind == Kind::Sun, t("Sun: date and time")))
+                            .on_hover_text(t("The sun as it stands at the project's place on a date, at a time"))
+                            .on_disabled_hover_text(t("The project has no place on Earth yet: set it in Location"));
+                        if sun.clicked() {
+                            d.kind = Kind::Sun;
+                        }
+                        if !placed {
+                            ui.horizontal(|ui| {
+                                ui.add_space(18.0);
+                                ui.label(RichText::new(t("The sun needs the project's place on Earth.")).small().color(pal().muted));
+                                location = ui.button(t("Location...")).clicked();
+                            });
+                        }
+                        if d.kind == Kind::Sun {
+                            ui.horizontal(|ui| {
+                                ui.add_space(18.0);
+                                let l = ui.label(t("Date"));
+                                ui.add(TextEdit::singleline(&mut d.date).desired_width(96.0)).labelled_by(l.id);
+                                let l = ui.label(t("Time"));
+                                ui.add(TextEdit::singleline(&mut d.time).desired_width(58.0)).labelled_by(l.id);
+                                let l = ui.label(t("Clock"));
+                                ui.add(DragValue::new(&mut d.offset).range(-14.0..=14.0).speed(0.25).custom_formatter(|h, _| utc(h)))
+                                .labelled_by(l.id)
+                                .on_hover_text(t(
+                                    "The clock's hours from UTC at the place: begun from its longitude, add one for daylight saving time",
+                                ));
+                            });
+                            ui.horizontal(|ui| {
+                                ui.add_space(18.0);
+                                let year = d
+                                    .date
+                                    .get(..4)
+                                    .filter(|y| y.bytes().all(|b| b.is_ascii_digit()))
+                                    .map_or_else(|| this_year().to_string(), str::to_string);
+                                for (label, day) in [(t("21 June"), "06-21"), (t("20 March"), "03-20"), (t("21 December"), "12-21")] {
+                                    if ui.small_button(label).clicked() {
+                                        d.date = format!("{year}-{day}");
+                                    }
+                                }
+                                ui.separator();
+                                for hour in ["09:00", "12:00", "15:00"] {
+                                    if ui.small_button(hour).clicked() {
+                                        d.time = hour.into();
+                                    }
+                                }
+                            });
+                            if let Some((text, warning)) = &d.sun_told(model) {
+                                ui.horizontal(|ui| {
+                                    ui.add_space(18.0);
+                                    ui.label(RichText::new(text).small().color(if *warning { pal().error } else { pal().muted }));
+                                });
+                            }
+                        }
+                    }
+                    if let Some(e) = &d.error {
+                        ui.add_space(6.0);
+                        ui.label(RichText::new(e).color(pal().error));
+                    }
+                });
+                crate::popup::footer(ui, |ui| {
+                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                        apply = ui.button(t("Apply")).clicked();
+                        close = ui.button(t("Cancel")).clicked();
+                        ok = ui.add(crate::popup::primary(t("OK"))).clicked();
+                    });
                 });
             });
-        });
         if location {
             // The place is set in the Location window; the options come back by GD.
             self.display_dialog = None;

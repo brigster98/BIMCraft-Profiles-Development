@@ -261,8 +261,9 @@ fn boxes_of(m: &Model, raw: &Raw, only: Option<&HashSet<Id>>) -> BTreeMap<Id, [f
 /// `kept` drawn again for `m`, with the boxes of what it looks at; none where it must be drawn whole.
 fn again(m: &Arc<Model>, kept: PlanKept) -> Option<(Raw, BTreeMap<Id, [f64; 4]>)> {
     let PlanKept { model: before, how, raw: mut old, mut boxes, .. } = kept;
-    let changed = match m.changed_since(&before) {
-        crate::ids::Changed::Ids(ids) => ids,
+    let changed: BTreeSet<Id> = match m.changed_since(&before) {
+        // With the pipes that follow ground the edit touched, which moved with it.
+        crate::ids::Changed::Ids(ids) => ids.iter().copied().chain(crate::irrigation::follow::followers(m, &ids)).collect(),
         crate::ids::Changed::All => return None,
     };
     if changed.is_empty() {
@@ -428,6 +429,7 @@ fn whole_pass(stage: u16) -> bool {
 pub(crate) struct Old {
     d: Drawing,
     subs: Vec<Option<&'static str>>,
+    caps: Vec<crate::lines::LineCap>,
     /// Those taken already.
     taken: Vec<bool>,
     /// The elements drawn again, whose primitives aren't kept.
@@ -440,8 +442,9 @@ impl Old {
     fn new(mut d: Drawing, only: HashSet<Id>, under: bool) -> Old {
         d.mark();
         let subs = d.take_subs();
+        let caps = d.take_caps();
         let taken = vec![false; d.prims.len()];
-        Old { d, subs, taken, only, under }
+        Old { d, subs, caps, taken, only, under }
     }
 
     /// Whether its primitive `i` is kept, `again` saying whether an element is drawn again; none where it is of no pass, or of
@@ -504,6 +507,7 @@ pub(crate) fn splice(old: &mut Old, new: &mut Drawing, upto: u16, copy: bool) ->
     }
     picks.extend(later.into_iter().map(|j| (false, j)));
     let subs_new = new.take_subs();
+    let caps_new = new.take_caps();
     let n = picks.len();
     let mut prims_new: Vec<Option<Prim>> = std::mem::take(&mut new.prims).into_iter().map(Some).collect();
     let (owners_new, parts_new, pens_new) =
@@ -514,6 +518,7 @@ pub(crate) fn splice(old: &mut Old, new: &mut Drawing, upto: u16, copy: bool) ->
     new.parts.reserve(n);
     new.pens.reserve(n);
     new.subs.reserve(n);
+    new.caps.reserve(n);
     new.stages.reserve(n);
     new.drawers.reserve(n);
     for (from_old, k) in picks {
@@ -529,6 +534,7 @@ pub(crate) fn splice(old: &mut Old, new: &mut Drawing, upto: u16, copy: bool) ->
             new.parts.push(old.d.parts[k]);
             new.pens.push(old.d.pens[k]);
             new.subs.push(old.subs.get(k).copied().flatten());
+            new.caps.push(old.caps.get(k).copied().unwrap_or_default());
             new.stages.push(old.d.stages[k]);
             new.drawers.push(old.d.drawers[k]);
         } else {
@@ -537,6 +543,7 @@ pub(crate) fn splice(old: &mut Old, new: &mut Drawing, upto: u16, copy: bool) ->
             new.parts.push(parts_new[k]);
             new.pens.push(pens_new[k]);
             new.subs.push(subs_new.get(k).copied().flatten());
+            new.caps.push(caps_new.get(k).copied().unwrap_or_default());
             new.stages.push(stages_new[k]);
             new.drawers.push(drawers_new[k]);
         }
@@ -583,6 +590,7 @@ pub(crate) fn first_difference(a: &Drawing, b: &Drawing) -> Option<usize> {
             || a.parts.get(i) != b.parts.get(i)
             || a.pens.get(i) != b.pens.get(i)
             || a.subs.get(i).copied().flatten() != b.subs.get(i).copied().flatten()
+            || a.cap(i) != b.cap(i)
     })
 }
 
@@ -767,6 +775,23 @@ mod tests {
         let moved = View { cx: view.cx + 100.0, ..view };
         let (_, kept) = super::super::draw_near_kept(&s.model, level, moved, false, Some(kept));
         assert!(!kept.again);
+    }
+
+    #[test]
+    fn line_style_cap_change_is_detected_and_matches_whole_plan() {
+        let mut s = Session::new();
+        s.execute("line_style", &json!({"name": "Cap Test", "pen": 8, "color": "#112233", "cap": "square"})).unwrap();
+        s.execute("detail_line", &json!({"points": [[0, 0], [3000, 0]], "style": "Cap Test"})).unwrap();
+        let level = s.model.levels().into_iter().next().unwrap().0;
+        let view = plan_fit(&s.model, level, 600, 400, false);
+        let (d_square, kept) = super::super::draw_near_kept(&s.model, level, view, false, None);
+        // Changing cap on a line style must produce a different drawing and match a whole-plan redraw.
+        s.execute("line_style", &json!({"name": "Cap Test", "cap": "diamond"})).unwrap();
+        let (d_diamond, _) = super::super::draw_near_kept(&s.model, level, view, false, Some(kept));
+        let whole = draw_near(&s.model, level, view);
+        assert!(first_difference(&d_square, &d_diamond).is_some(), "cap change must be detected by first_difference");
+        assert!(first_difference(&d_diamond, &whole).is_none(), "cached redraw must match whole plan after cap change");
+        assert!(rgba(&d_diamond, None).unwrap() == rgba(&whole, None).unwrap());
     }
 
     /// A framed wall's studs are drawn after every wall's layers: an edit away from the wall keeps them, and one that draws the

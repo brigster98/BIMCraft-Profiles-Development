@@ -146,6 +146,9 @@ pub(crate) fn insert_as(to: &mut Model, from: &Model, ids: &[Id], linked: bool, 
         if let Some(list) = e.joined_by_mut() {
             list.retain(|g| coming.contains(g));
         }
+        if let Element::Component(c) = &mut e {
+            c.in_box = c.in_box.filter(|b| coming.contains(&b.of));
+        }
         crate::fills::lock::copied(&mut e, |g| coming.contains(g).then_some(*g));
         e.refs_mut(&mut |r| {
             if let Some(n) = instead.get(r) {
@@ -691,10 +694,12 @@ pub(crate) fn copy_definition(to: &mut Model, from: &Model, kind: &Kind, name: &
         Kind::DetailGroup => one(&mut to.detail_groups, Some(&from.detail_groups), name),
         Kind::ModelGroup => one(&mut to.model_groups, Some(&from.model_groups), name),
         Kind::TextType => one(&mut to.text_types, Some(&from.text_types), name),
+        Kind::ViewportType => one(&mut to.viewport_types, Some(&from.viewport_types), name),
         Kind::ReinforcementPreset => one(&mut to.reinforcement, Some(&from.reinforcement), name),
         Kind::DimensionType => one(&mut to.dimension_types, Some(&from.dimension_types), name),
         Kind::SpotCoordinateType => one(&mut to.spot_coordinate_types, Some(&from.spot_coordinate_types), name),
         Kind::SpotElevationType => one(&mut to.spot_elevation_types, Some(&from.spot_elevation_types), name),
+        Kind::TagType => one(&mut to.tag_types, Some(&from.tag_types), name),
         Kind::LevelType => one(&mut to.level_types, Some(&from.level_types), name),
         Kind::SectionType => one(&mut to.section_types, Some(&from.section_types), name),
         Kind::ElevationType => one(&mut to.elevation_types, Some(&from.elevation_types), name),
@@ -723,8 +728,8 @@ pub(crate) fn copy_definition(to: &mut Model, from: &Model, kind: &Kind, name: &
         Kind::PrintSet => one(&mut to.print_sets, Some(&from.print_sets), name),
         Kind::PublishSet => one(&mut to.publish_sets, Some(&from.publish_sets), name),
         Kind::RevisionNumbering => one(&mut to.revision_numberings, Some(&from.revision_numberings), name),
+        Kind::BrowserScheme => one(&mut to.browser_schemes, Some(&from.browser_schemes), name),
         Kind::Dictionary => one(&mut to.dictionaries, Some(&from.dictionaries), name),
-        Kind::TagType => one(&mut to.tag_types, Some(&from.tag_types), name),
         Kind::Classification => one(&mut to.classification.tables, Some(&from.classification.tables), name),
         _ => false,
     }

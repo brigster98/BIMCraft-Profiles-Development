@@ -451,10 +451,10 @@ pub(crate) fn corners(m: &Model, r: &Roof, k: usize) -> Vec<(f64, f64)> {
             let regions = m.profile_outline(&t.profile, &t.profile_type)?.ok()?.to_vec();
             let (angle, flip) = (f.angle + if f.upside_down { 180.0 } else { 0.0 }, f.flip != f.upside_down);
             let regions = crate::family::profile::placed(regions, P2(f.horizontal, f.vertical), angle, flip);
+            // On its eave as it is built: in from the edge and turned square to the slope where the eave's cut is.
             let on = eave_origin(m, r, k, f.at);
-            let z = on.z;
-            let regions = on_eave(&regions, on);
-            let out: Vec<(f64, f64)> = regions.iter().flat_map(|g| g.outer.iter()).map(|q| (q.0, z + q.1)).collect();
+            let regions = crate::family::profile::placed(regions, P2(-on.inward, 0.0), -on.tilt, false);
+            let out: Vec<(f64, f64)> = regions.iter().flat_map(|g| g.outer.iter()).map(|q| (q.0, on.z + q.1)).collect();
             (!out.is_empty() && out.iter().all(|q| q.0.is_finite() && q.1.is_finite())).then_some(out)
         })
         .unwrap_or_default()

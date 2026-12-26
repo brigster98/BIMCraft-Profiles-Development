@@ -216,8 +216,8 @@ impl Cut {
         }
         self.generation += 1;
         // The picture, and the drawing over it, which keeps its regions' ink from it: the whole model's work once for both.
-        if !self.work.as_ref().is_some_and(|(m, _)| Arc::ptr_eq(m, model)) {
-            self.work = Some((Arc::clone(model), render::SectionWork::new(model)));
+        if !self.work.as_ref().is_some_and(|(m, w)| Arc::ptr_eq(m, model) && w.serves(model, id)) {
+            self.work = Some((Arc::clone(model), render::SectionWork::new_for_view(model, id)));
         }
         if let Some((_, work)) = &self.work {
             self.overlay = Some(render::SectionOverlay::new(model, work, id, view));
@@ -292,6 +292,10 @@ impl BimApp {
     pub(crate) fn section_view(&mut self, ui: &mut Ui, id: Id) {
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::CLICK | Sense::DRAG);
         let model = self.view_model();
+        let upright = bimcraft_core::routing::draw::Upright::of(&model, id);
+        if let Some(u) = &upright {
+            self.press_connector(ui, &response, &|q| u.seen(q));
+        }
         let ground = color(render::PAPER);
         // Under a background grid or an underlay drawn behind, the picture's paper is clear.
         let grid_background = self.background_grid().shown() || crate::underlay::Layer::behind(&model, id);
@@ -383,8 +387,10 @@ impl BimApp {
         // Under the cursor: what's drawn over the picture, else what the picture shows.
         let pick = |cut: &Cut, d: &render::Drawing, (x, y): (f32, f32)| {
             let (x, y) = unproject((x, y));
-            d.pick((x, y), PICK / k)
-                .or_else(|| cut.image.as_ref().filter(|_| displaying)?.pick(f64::from(x) * source_ppp[0], f64::from(y) * source_ppp[1]))
+            d.pick((x, y), PICK / k).or_else(|| {
+                let image = cut.image.as_ref().filter(|_| displaying)?;
+                image.pick_within(f64::from(x) * source_ppp[0], f64::from(y) * source_ppp[1], f64::from(PICK / k) * source_ppp[0])
+            })
         };
         // Modify and Demolish pick what is under the cursor, and the section tools take their references from it.
         let picks = matches!(
@@ -504,8 +510,43 @@ impl BimApp {
         // keeps Tab for its parts, as in a plan.
         let on_parts =
             hovered.is_some_and(|w| crate::curtain::tab_wall(&model, &self.selection, &[w], Some(w), self.tool == Tool::Modify) == Some(w));
+        #[cfg(not(model_provider))]
+        let member_tabbed = false;
+        #[cfg(model_provider)]
+        let member_tabbed = {
+            let frame_hits = local.and_then(|(x, y)| {
+                if self.tool != Tool::Modify || on_parts {
+                    return None;
+                }
+                let under = hovered.or_else(|| match self.selection[..] {
+                    [wall] => Some(wall),
+                    _ => None,
+                });
+                let wall = crate::framing_members::tab_wall(&model, &self.selection, under, true)?;
+                let (cam, _) = render::section_camera(&model, id, view)?;
+                let at = (f64::from(x), f64::from(y));
+                let keys = crate::framing_members::on_ray(&model, wall, cam.point_at(at, 0.0), cam.point_at(at, 1000.0));
+                (!keys.is_empty()).then_some((wall, keys))
+            });
+            self.framing_aim =
+                frame_hits.as_ref().and_then(|(wall, keys)| crate::framing_members::next_member(self.framing_member.as_ref(), *wall, keys));
+            let member_tabbed = tab && frame_hits.is_some();
+            if member_tabbed && let Some((wall, keys)) = &frame_hits {
+                self.framing_member =
+                    self.pyaddins.pick_member(self.framing_member.as_ref(), *wall, keys, back || ui.input(|i| i.modifiers.shift));
+                self.selection = vec![*wall];
+                self.canvas.chain_clear();
+            }
+            member_tabbed
+        };
         let mut chain_tabbed = false;
-        if tab && !on_parts && modifying && !self.project_tab.advancing_owners() && (!detail_under.is_empty() || !other_under.is_empty()) {
+        if tab
+            && !member_tabbed
+            && !on_parts
+            && modifying
+            && !self.project_tab.advancing_owners()
+            && (!detail_under.is_empty() || !other_under.is_empty())
+        {
             let shift = back || ui.input(|i| i.modifiers.shift);
             if self.canvas.chain_wraps(shift) && shown_pixels.is_some() && self.project_tab.has_alternates(candidates) {
                 self.canvas.chain_clear();
@@ -592,15 +633,22 @@ impl BimApp {
             }
         }
         hover_lit.retain(|id| !reveal_walls.contains(&Some(*id)));
+        // While a selection box is dragged, what it would take is lit, not what lies under the pointer.
+        let boxing = self.boxing(ui);
+        let boxed: std::collections::HashSet<Id> = self.canvas.boxed.iter().copied().filter(|_| boxing).collect();
+        let lit: Vec<Id> = lit.into_iter().filter(|id| !boxed.contains(id)).collect();
+        if boxing {
+            hover_lit.clone_from(&self.canvas.boxed);
+        }
         let lit_hover = crate::curtain::tinted_hover(&model, &self.selection, hovered.filter(|id| !reveal_walls.contains(&Some(*id))))
-            .filter(|_| !layer);
+            .filter(|_| !boxing && !layer);
         let mut tints: Vec<(Id, Rgb)> = lit
             .iter()
             .map(|id| (*id, rgb(canvas_pal().accent)))
             .chain(
                 hover_lit
                     .iter()
-                    .filter(|h| !lit.contains(h) && !(self.selection.contains(h) && crate::curtain::is_curtain(&model, **h)))
+                    .filter(|h| boxing || !lit.contains(h) && !(self.selection.contains(h) && crate::curtain::is_curtain(&model, **h)))
                     .map(|h| (*h, rgb(canvas_pal().hover))),
             )
             .collect();
@@ -662,6 +710,9 @@ impl BimApp {
         if !kept {
             paint(&p, place, &d, &lit, lit_hover, self.thin, &[]);
         }
+        if boxing {
+            crate::canvas::paint_hovered(&p, place, &d, &boxed, self.thin);
+        }
         if modifying && let Some((x, y)) = local {
             self.project_tab
                 .draw(&p, rect.min + egui::vec2(x, y), |q| place.pos(((q.0 / source_ppp[0]) as f32, (q.1 / source_ppp[1]) as f32)));
@@ -676,6 +727,20 @@ impl BimApp {
                 let (x, y, _) = cam.project(c);
                 rect.min + egui::vec2(x as f32, y as f32)
             };
+            #[cfg(model_provider)]
+            self.pyaddins.provider.dimensions(&p, &model, id, &screen);
+            #[cfg(model_provider)]
+            for (hit, picked) in [(self.framing_aim.clone(), false), (self.framing_member.clone(), true)]
+                .into_iter()
+                .chain(self.pyaddins.other_members(&self.framing_member).map(|v| (Some(v), true)))
+            {
+                let hit = hit.as_ref();
+                if let Some((wall, key)) = hit {
+                    let edges: Vec<_> =
+                        crate::framing_members::edges(&model, *wall, key).into_iter().map(|[a, b]| [screen(a), screen(b)]).collect();
+                    crate::framing_members::mark_edges(&p, &edges, picked);
+                }
+            }
             // Wall: Sweep: the sweep a click would add to the face under the cursor, halftone.
             if matches!(self.tool, Tool::WallSweep | Tool::WallReveal) && !self.passive {
                 let ray = local.map(|q| {
@@ -801,16 +866,25 @@ impl BimApp {
             found.dedup();
             found
         };
+        let shown = ([Arc::as_ptr(&d) as usize, image.map_or(0, |i| Arc::as_ptr(i) as usize)], view);
         // Edit Profile sketched here: its lines on the wall's face, a drag from a picked line's end holding its grip, not a box.
         let profile = self
             .sketch_face_in(Sheet::Section(id))
             .zip(render::section_camera(&model, id, view))
             .map(|(surface, (cam, _))| crate::sketch3d::Plane { cam, rect, ppp: 1.0, surface });
         let gripped = self.sketch3d_grab(ui, &response, profile);
-        let boxed = if gripped || shifted.is_some() { Vec::new() } else { self.drag_box(ui, &response, rect, inside) };
+        let boxed = if gripped || shifted.is_some() { Vec::new() } else { self.drag_box(ui, &response, rect, shown, inside) };
         self.cut.image = held;
         p.extend(boxed);
         p.extend(datum);
+        if let Some(u) = &upright {
+            let screen = |q| {
+                let (x, y) = view.px(u.seen(q));
+                Some(rect.min + egui::vec2(x, y))
+            };
+            let marks = self.connector_marks(ui, &model, hovered, None, &screen);
+            crate::connectors::paint(&p, &marks, ui.input(|i| i.pointer.latest_pos()));
+        }
         let clicked = self.clicked_at(&response).filter(|_| !picking).map(|at| (at.x - rect.min.x, at.y - rect.min.y));
         if let Some(plane) = profile {
             self.sketch3d(ui, &response, &p, plane, clicked.map(|q| rect.min + egui::vec2(q.0, q.1)), None, tab);
@@ -836,11 +910,18 @@ impl BimApp {
             }
             P2((p.0 / 10.0).round() * 10.0, (p.1 / 10.0).round() * 10.0)
         };
-        // A double click on a detail's callout opens the detail.
+        // A double click on a detail's callout opens the detail; a reference callout opens the drafting view it refers to.
         if response.double_clicked()
             && let Some(id) = hovered.filter(|id| matches!(model.elements.get(*id), Some(Element::DetailView(_))))
         {
-            self.open_sheet(if model.plan_level(id).is_some() { Sheet::Plan(id) } else { Sheet::Section(id) });
+            let sheet = match model.elements.get(id) {
+                Some(Element::DetailView(v)) if v.target.is_some() => {
+                    v.target.and_then(|t| model.elements.id(t)).map_or(Sheet::Section(id), Sheet::Drafting)
+                }
+                _ if model.plan_level(id).is_some() => Sheet::Plan(id),
+                _ => Sheet::Section(id),
+            };
+            self.open_sheet(sheet);
             return;
         }
         // On a keynote, its number.
