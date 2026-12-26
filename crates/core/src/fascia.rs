@@ -191,6 +191,9 @@ pub fn not_an_eave(m: &Model, r: &Roof, k: usize) -> Option<String> {
             Ok(_) => {}
             Err(e) => return Some(e),
         }
+        if r.no_slope.contains(&k) {
+            return Some(format!("edge {k} raises no slope, so it has no eave: the slopes that meet it give its height"));
+        }
     }
     None
 }

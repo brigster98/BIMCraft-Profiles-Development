@@ -4183,7 +4183,7 @@ impl BimApp {
                     d.pick_all(q, PICK).into_iter().find(|id| bimcraft_core::site::excavate::refusal(&model, *ground, host, *id).is_none())
                 }
                 Tool::Dormer => model.roof_at(level, view.mm(q)),
-                Tool::GableEdge => model.roof_edge(level, view.mm(q), f64::from(PICK) / view.scale).map(|(id, _)| id),
+                Tool::GableEdge | Tool::NoSlope => model.roof_edge(level, view.mm(q), f64::from(PICK) / view.scale).map(|(id, _)| id),
                 Tool::Railing(path) if path.is_empty() => {
                     d.pick_all(q, PICK).into_iter().find(|id| matches!(model.elements.get(id), Some(Element::Stair(_) | Element::Ramp(_))))
                 }
@@ -6615,18 +6615,33 @@ impl BimApp {
                     }
                 }
             }
-            // The roof edge picked stands upright, or slopes again.
-            Tool::GableEdge => {
+            // The roof edge picked stands upright or raises no slope, or slopes again: one or the other, never both.
+            Tool::GableEdge | Tool::NoSlope => {
                 if let Some((id, i)) = m.roof_edge(level, v.mm(at), f64::from(PICK) / v.scale)
                     && let Some(Element::Roof(r)) = m.elements.get(id)
                 {
                     match m.roof_uprights(r) {
                         Ok(mut up) => {
+                            let (mut no_slope, mut slopes) = (r.no_slope.clone(), r.slopes.clone());
+                            no_slope.retain(|k| *k != i);
                             if let Some(u) = up.get_mut(i) {
-                                *u = !*u;
+                                *u = self.tool == Tool::GableEdge && !*u;
+                            }
+                            if self.tool == Tool::NoSlope && !r.no_slope.contains(&i) {
+                                no_slope.push(i);
+                                if let Some(own) = slopes.get_mut(i) {
+                                    *own = 0.0;
+                                }
                             }
                             let gables: Vec<usize> = up.iter().enumerate().filter(|(_, u)| **u).map(|(i, _)| i).collect();
-                            self.run("modify", json!({"id": id, "gables": gables, "gable": false}));
+                            let mut p = json!({"id": id, "gables": gables, "gable": false});
+                            if no_slope != r.no_slope {
+                                p["no_slope"] = json!(no_slope);
+                            }
+                            if slopes != r.slopes {
+                                p["slopes"] = json!(slopes);
+                            }
+                            self.run("modify", p);
                         }
                         Err(e) => self.status = Status { text: e, error: true, folders: Vec::new() },
                     }
@@ -9262,7 +9277,7 @@ impl BimApp {
                 return;
             }
             // The edge a click would stand up, or slope.
-            Tool::GableEdge => {
+            Tool::GableEdge | Tool::NoSlope => {
                 if let Some((id, i)) = m.roof_edge(level, v.mm(q), f64::from(PICK) / v.scale)
                     && let Some(Element::Roof(r)) = m.elements.get(id)
                     && let Some((a, b)) = r.edges().nth(i)

@@ -164,6 +164,7 @@ fn line(a: (f64, f64), b: (f64, f64)) -> SketchLine {
         slope: None,
         defines_slope: None,
         picked: None,
+        edge: None,
     }
 }
 

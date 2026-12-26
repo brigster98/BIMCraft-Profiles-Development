@@ -630,8 +630,32 @@ shallowest moves at 1 (every edge at one slope still moves at exactly 1), so edg
 together and the slopes meet along their hips; the eaves stay level, the roof's base `overhang` in from them lowered by the roof's
 `slope`, whatever the edges' own. A gable stays upright whatever its slope, and a flat roof (`slope` 0) keeps its `slopes` as it keeps
 its `gables`, unused. `Model::check` refuses a list of the wrong length, saying how many edges there are, and a slope outside 0
-to 75°, saying which edge. A sketch line may carry a `slope` (`SketchLine::slope`; the Slope row of Properties, with lines of a
-roof's sketch picked, sets it): the roof keeps it as the `slopes` of the edges along that line (`sketch::along`), never in its
+to 75°, saying which edge.
+
+`Roof::no_slope` (file format 22) names the edges that raise no slope of their own, numbered as `gables` are: the roof's
+surface ends at them and the slopes that meet them give their height, level where those slopes are level, as a shed's high
+edge. An edge is a gable or without a slope, never both; `Model::check` refuses an edge out of range, named twice, in both
+lists, or with a slope of its own (a `no_slope` edge's `slopes` entry is 0, the roof's, or left out). A file of 21 holds
+none, every edge raising its slope.
+
+In the desktop, a roof's edge asks one question: does it define a slope or not? A gable end and a level edge are not states
+of their own but what the slopes meeting an edge without one make of it: two slopes meeting there leave a gable-shaped end,
+one running along it a level edge, one crossing it at an angle a sloping edge. With one roof selected, Shape Editing's
+**No Slope** and **Defines Slope** tools set the edge clicked, and a click near an edge with Modify picks it; Ctrl or Cmd adds
+or takes off edges and Shift adds the range to the last; with several picked, Properties shows their state together, Mixed
+where they differ, and one change applies to all of them. Properties gives an edge a **Slope** drop-down — Defines Slope or No
+Slope — and, for one that defines a slope, its own **Degrees**, kept as that edge's `slopes` entry rather than
+the roof's; several picked at once take the same degrees. Inside a roof's footprint or Edit Boundary sketch the same
+two buttons are on the ribbon: a click on a line sets its state, and each line that raises a slope draws a small triangle at its
+middle, its base along the line and its apex into the roof; an edge without a slope draws none. The triangles are
+the sketch's, not the model's: no plan, sheet, PNG, PDF or IFC file has them. Entering Edit Boundary on an existing roof starts
+in Modify, with its edges ready to pick and drag, and the picked edge shows temporary dimensions: its length, and its distance
+to the nearest parallel edge either side. A number typed moves the far end along the line or the whole edge square to itself,
+the joined lines following so the loop stays closed, and the change is one step of the sketch's undo; Finish writes the
+states as the roof's `no_slope` and `gables` in one step of the model's undo. A new footprint still starts with Boundary Line.
+
+A sketch line may carry a `slope` (`SketchLine::slope`; the **Slope** drop-down and its **Degrees** row in Properties, with a
+line of a roof's sketch picked, set it): the roof keeps it as the `slopes` of the edges along that line (`sketch::along`), never in its
 `sketch`, which `sketch::check` refuses to hold one. `edit_boundary` keeps the slope of an edge that stays or that a new
 line cuts in two (an edge lying along an old one), the lines' own `slope` (0 sets the roof's) winning over it, and without
 `slope` on the lines it keeps what the edges had; `edit_boundary` without a sketch gives the lines with the slope their edges share.
@@ -640,7 +664,9 @@ Properties checkbox changes this draft until Finish; selecting several lines app
 The checkbox is indeterminate when definitions differ; the pitch says Varies for different stored overrides (blank/zero inherits).
 Unselected lines keep their settings; selecting alone adds no history. The shared `roof` / `edit_boundary` commands resolve it into
 the existing `gables` list and clear automatic `gable` when explicit choices are supplied. Reading the boundary returns
-the effective choice, including automatic gables. These line properties are command/draft data only, not new saved fields.
+the effective choice, including automatic gables. An edge may instead raise no slope of its own (`no_slope`): the surface
+ends at it and the slopes that meet it give its height, as a shed's high edge. The ribbon's No Slope sets it on a placed
+roof beside Gable Edge, and a command names a sketch's lines in `no_slope_lines` and `gable_lines`. These line properties are command/draft data only, not new saved fields.
 A selected pitched footprint roof also offers **Edit roof pitches** in Properties. `roof_edges.rs` keeps a transient
 selection of source-edge indices and a draft `slopes` array. Numbered physical eaves are picked in plan or 3D;
 selected eaves and their plane perimeters are outlined, with a count, a Selected pitch field and a Selected plate offset field (in the project's units). Ctrl/Command

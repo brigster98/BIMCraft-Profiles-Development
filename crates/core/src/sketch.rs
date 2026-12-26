@@ -112,6 +112,17 @@ pub fn open_path(lines: &[SketchLine]) -> Result<Vec<P2>, String> {
     Ok(path)
 }
 
+/// A roof footprint line's edge state, while it is sketched: it raises no slope of its own, or it stands upright as a gable
+/// end. An ordinary edge, one that raises a slope, is `None`. The roof keeps the states as `no_slope` and `gables`, never in
+/// its sketch, so this is a window's and a command's draft only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoofEdge {
+    /// Raises no slope of its own: the roof's surface ends at it, and the slopes that meet it give its height.
+    NoSlope,
+    /// Stands upright, a gable end: the roof's surface ends at it in a vertical face.
+    Gable,
+}
+
 /// A sketch line: any [`Curve`], a line, an arc, a polyline, a circle, an ellipse or a spline. Its id and GUID are its
 /// own, given when what it draws is made or edited and kept while it stays in the sketch. In a file and a command it is
 /// one flat object: its `id` and `guid` and its curve's fields.
@@ -133,6 +144,9 @@ pub struct SketchLine {
     pub defines_slope: Option<bool>,
     /// A floor's line made by Pick Walls: the wall face it lies on, which it follows ([`crate::pick_walls`]).
     pub picked: Option<crate::pick_walls::Picked>,
+    /// A roof footprint line's edge state while it is sketched ([`RoofEdge`]): not in a file and not in a command, as `slope`
+    /// is not in a sketch a roof keeps, and `Model::check` refuses in a kept sketch need not know it.
+    pub edge: Option<RoofEdge>,
 }
 
 crate::curve_struct! {
@@ -167,6 +181,7 @@ impl TryFrom<RawSketchLine> for SketchLine {
             slope: r.slope,
             defines_slope: r.defines_slope,
             picked: r.picked,
+            edge: None,
         })
     }
 }
@@ -196,7 +211,7 @@ impl From<Line> for SketchLine {
 
 impl From<Curve> for SketchLine {
     fn from(curve: Curve) -> SketchLine {
-        SketchLine { id: 0, guid: Guid::default(), curve, style: None, invisible: false, slope: None, defines_slope: None, picked: None }
+        SketchLine { id: 0, guid: Guid::default(), curve, style: None, invisible: false, slope: None, defines_slope: None, picked: None, edge: None }
     }
 }
 

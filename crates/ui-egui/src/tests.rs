@@ -5240,6 +5240,12 @@ fn gable_edge_stands_a_roof_edge_upright_and_slopes_it_again() {
     click(&mut h, P2(8600.0, 3000.0));
     assert_eq!(field(&h, roof, "gables"), json!([3]));
     assert_eq!((h.state().selection.as_slice(), &h.state().tool), (&[roof][..], &Tool::GableEdge), "the roof stays selected");
+    // No Slope on the upright one: it raises none instead, and slopes again on the next click.
+    press(&mut h, "No Slope");
+    click(&mut h, P2(-600.0, 3000.0));
+    assert_eq!((field(&h, roof, "gables"), field(&h, roof, "no_slope")), (json!(null), json!([3])));
+    click(&mut h, P2(-600.0, 3000.0));
+    assert_eq!(field(&h, roof, "no_slope"), json!(null));
     // A courtyard's edges are the roof's too, numbered on after the outline's.
     let court = r#"roof {"boundary": [[20000, 0], [30000, 0], [30000, 8000], [20000, 8000]], "courtyards": [[[23000, 3000], [27000, 3000], [27000, 5000], [23000, 5000]]]}"#;
     let mut h = app(&format!("{BOX}\n{court}"));

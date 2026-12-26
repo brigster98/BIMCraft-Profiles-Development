@@ -212,6 +212,7 @@ icon_names! {
     RoofByFace,
     Dormer,
     GableEdge,
+    NoSlope,
     Materials,
     Component,
     LoadFamily,
@@ -1995,6 +1996,14 @@ pub fn outlines(icon: Icon, compact: bool) -> Vec<Outline> {
             g.line(&[(10.0, 12.0), (18.0, 12.0)]);
             if !compact {
                 g.line(&[(18.0, 8.0), (18.0, 16.0)]);
+            }
+        }
+        Icon::NoSlope => {
+            // A shed roof's side: its slope up from the eave to a level high edge.
+            g.line(&[(3.0, 17.0), (17.0, 7.0), (21.0, 7.0)]);
+            g.line(&[(17.0, 7.0), (17.0, 17.0)]);
+            if !compact {
+                g.line(&[(3.0, 17.0), (17.0, 17.0)]);
             }
         }
         Icon::Materials => {
