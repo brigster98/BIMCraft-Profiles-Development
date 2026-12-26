@@ -68,7 +68,7 @@ impl KeynotesDialog {
 
 impl BimApp {
     /// Manage > Keynotes, opened; one already open stays as it is.
-    pub(crate) fn open_keynotes(&mut self) {
+    pub(crate) fn open_linked_keynotes(&mut self) {
         if self.keynotes_dialog.is_none() {
             self.keynotes_dialog = Some(KeynotesDialog::default());
         }

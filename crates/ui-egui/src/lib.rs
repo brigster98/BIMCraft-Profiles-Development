@@ -9300,7 +9300,7 @@ impl BimApp {
             }
             let tip = msg!("Keynotes: use a linked file's keynotes or your own, edit them, and sync a link's back to its file");
             if big_button(ui, Icon::Tag, "Keynotes", self.keynotes_dialog.is_some(), tip).clicked() {
-                self.open_keynotes();
+                self.open_linked_keynotes();
             }
 
             // Inquiry's two dialogs stand at the end of Settings, small and stacked, so they are at hand at every

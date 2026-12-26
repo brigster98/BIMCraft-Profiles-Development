@@ -98,7 +98,7 @@ fn a_change_not_synced_is_reverted_and_the_first_keynote_of_a_project_is_its_own
     assert!(h.query_by_label("Nothing changed here waits to be synced.").is_some());
 
     let mut h = app(BOX);
-    h.state_mut().open_keynotes();
+    h.state_mut().open_linked_keynotes();
     h.run();
     type_into(&mut h, "Key", "A1");
     type_into(&mut h, "Text", "Ours");
