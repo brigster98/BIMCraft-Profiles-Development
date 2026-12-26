@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1154 (any-or-all filters), which is on #1145 and the schedule pull requests under it.** The diff here includes their commits until they merge; this one's own are the last. The long tests are still running.
+**Depends on #1154 (any-or-all filters), which is on #1145 and the schedule pull requests under it.** The diff here includes their commits until they merge; this one's own are the last.
 
 ## In short
 
@@ -41,7 +41,7 @@ Nothing is typed twice. The finishes are the ones the Room Finish Schedule alrea
 
 - 21 new tests of its own (`crates/core/tests/room_finishes.rs`, `schedule/rows_tests.rs`), each held to sizes worked out by hand.
 - 120 random edits, some undone, with the rows kept between them held to the table made whole after each.
-- The full suites are running; this line changes when they are done.
+- Every test passes on Linux and Windows, in this pull request's own checks. Clippy, the formatting and the translation check are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
