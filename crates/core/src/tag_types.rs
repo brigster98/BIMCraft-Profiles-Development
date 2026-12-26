@@ -18,6 +18,7 @@ use std::sync::Arc;
 use bimcraft_i18n::msg;
 use serde::{Deserialize, Serialize};
 
+use crate::classification::keynotes::tags as keynotes;
 use crate::engine::Session;
 use crate::family::annotation::{self, PaperMark};
 use crate::family::{Align, Category, Family, LabelPart, MAX_LABEL_PARTS, Val};
@@ -64,7 +65,7 @@ pub const CATEGORIES: [&str; 31] = [
     "mass",
     "rebar",
     crate::tag_parts::KIND,
-    crate::keynotes::KIND,
+    keynotes::KIND,
     crate::revisions::CLOUD,
 ];
 
@@ -95,7 +96,7 @@ impl TagShape {
     pub fn usual(category: &str) -> TagShape {
         match category {
             "door" => TagShape::Box,
-            "window" | crate::keynotes::KIND => TagShape::Hexagon,
+            "window" | keynotes::KIND => TagShape::Hexagon,
             _ => TagShape::None,
         }
     }
@@ -382,7 +383,7 @@ impl TagType {
     pub fn new(kind: &str) -> TagType {
         let category = category_of(kind);
         // A material's or a keynote's is a note with a line to a dot in it.
-        let note = kind == crate::tag_parts::KIND || kind == crate::keynotes::KIND;
+        let note = kind == crate::tag_parts::KIND || kind == keynotes::KIND;
         TagType {
             of: kind.to_string(),
             // One for any kind says which it is, as much as a kind without a type can say.
@@ -452,7 +453,7 @@ impl TagType {
             return Err(format!("{who}: `width` is {MIN_WIDTH} to {MAX_WIDTH} mm on paper, or null for lines as long as what they say"));
         }
         if let Some(hf) = &self.family {
-            if matches!(self.of.as_str(), crate::tag_parts::KIND | crate::keynotes::KIND) {
+            if matches!(self.of.as_str(), crate::tag_parts::KIND | keynotes::KIND) {
                 return Err(format!("{who}: a family draws tags of elements, not of a {}", self.of));
             }
             if !hf.bindings.is_empty() || hf.offset != [0.0, 0.0] {
@@ -697,6 +698,11 @@ impl TagType {
     }
 }
 
+/// The fields a tag type for `kind` may say, with what each holds.
+pub fn fields(m: &Model, kind: &str) -> Vec<(String, crate::schedule::Kind)> {
+    if kind == keynotes::KIND { keynotes::fields() } else { crate::schedule::fields(m, category_of(kind)) }
+}
+
 /// The category of kind `kind`: what is before its slash.
 pub fn category_of(kind: &str) -> &str {
     kind.split_once('/').map_or(kind, |(c, _)| c)
@@ -889,7 +895,7 @@ impl Model {
     pub(crate) fn typed_tag(&self, t: &Tag, ty: &TagType, rooms: Option<&Rooms>) -> Arc<crate::derived::TagSpot> {
         let find = || {
             let said = |words: Words| if words.text.is_empty() { "?".to_string().into() } else { ty.wrapped(self, words) };
-            let keynote = ty.of == crate::keynotes::KIND;
+            let keynote = ty.of == keynotes::KIND;
             if self.by_part(t, ty) {
                 let material = self.tagged_material(t).map(|(name, _)| name).filter(|_| !keynote);
                 let words = said(ty.words_of(|field| match keynote {
@@ -1423,8 +1429,8 @@ pub(crate) fn load_starters(m: &mut Model) -> Vec<String> {
 /// The starters for keynotes `m` has none of the names of, the number alone their default where there is none; their names.
 pub(crate) fn keynote_starters(m: &mut Model) -> Vec<String> {
     let mut made = Vec::new();
-    let of = crate::keynotes::KIND;
-    for (name, t) in [(KEYNOTE_ALONE, TagType::new(of)), (KEYNOTE_WITH_TEXT, crate::keynotes::with_text())] {
+    let of = keynotes::KIND;
+    for (name, t) in [(KEYNOTE_ALONE, TagType::new(of)), (KEYNOTE_WITH_TEXT, keynotes::with_text())] {
         let name = m.language.word(name).to_string();
         if !m.tag_types.contains_key(&name) && m.tag_types.len() < MAX_TYPES {
             m.tag_types.insert(name.clone(), t);

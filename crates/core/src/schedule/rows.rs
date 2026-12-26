@@ -54,33 +54,22 @@ impl Key {
 #[derive(Debug)]
 pub(super) struct Made {
     pub(super) id: Id,
-    /// The other elements it lists: the windows of its unit.
+    /// The others it is of too: the windows of one unit, where the schedule lists units.
     pub(super) with: Vec<Id>,
     pub(super) cells: Vec<Value>,
     pub(super) keys: Vec<Key>,
 }
 
 impl Made {
-    /// Every element it lists.
-    pub(super) fn ids(&self) -> impl Iterator<Item = Id> + '_ {
-        std::iter::once(self.id).chain(self.with.iter().copied())
+    /// The elements it is of.
+    pub(super) fn ids(&self) -> Vec<Id> {
+        std::iter::once(self.id).chain(self.with.iter().copied()).collect()
     }
 
     /// Whether the two come together where rows are grouped.
     pub(super) fn groups_with(&self, other: &Made) -> bool {
         self.keys.iter().zip(&other.keys).all(|(a, b)| a.order(b) == Ordering::Equal)
     }
-}
-
-/// How row `a` stands to `b`, by the sort fields `sort` alone.
-pub(super) fn order(sort: &[(&str, bool)], a: &Made, b: &Made) -> Ordering {
-    for ((_, down), (x, y)) in sort.iter().zip(a.keys.iter().zip(&b.keys)) {
-        let o = x.order(y);
-        if o != Ordering::Equal {
-            return if *down { o.reverse() } else { o };
-        }
-    }
-    Ordering::Equal
 }
 
 /// What makes the rows of one schedule of one model.
@@ -188,8 +177,14 @@ impl Maker<'_> {
     }
 
     /// How row `a` stands to `b`, by its sort fields alone.
-    fn order(&self, a: &Made, b: &Made) -> Ordering {
-        order(self.sort, a, b)
+    pub(super) fn order(&self, a: &Made, b: &Made) -> Ordering {
+        for ((_, down), (x, y)) in self.sort.iter().zip(a.keys.iter().zip(&b.keys)) {
+            let o = x.order(y);
+            if o != Ordering::Equal {
+                return if *down { o.reverse() } else { o };
+            }
+        }
+        Ordering::Equal
     }
 
     /// Every row, sorted; rows that sort the same, in order of their elements.

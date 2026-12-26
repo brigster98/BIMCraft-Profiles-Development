@@ -212,6 +212,7 @@ pub(crate) fn insert_as(to: &mut Model, from: &Model, ids: &[Id], linked: bool, 
     for (id, by) in moved {
         to.instance_origin_moved(id, by);
     }
+    crate::classification::keynotes::tags::bring(to, from);
     tidy_graphics(to);
     Ok(out)
 }
@@ -401,18 +402,6 @@ fn bring_parameters(
     same: &BTreeSet<String>,
     out: &mut Inserted,
 ) -> Result<BTreeMap<String, String>, String> {
-    // The numbers its notes on places say, which are picked as an element's are.
-    let notes: BTreeSet<String> = (take.iter())
-        .filter_map(|id| match from.elements.get(*id) {
-            Some(Element::Tag(crate::model::Tag { note: Some(n), .. })) => Some(n.key.clone()),
-            _ => None,
-        })
-        .collect();
-    let keynote = crate::keynotes::parameter(from).map(|(n, _)| n.to_string());
-    if let (false, None, Some((list, _))) = (notes.is_empty(), &keynote, crate::keynotes::list(from)) {
-        let into = crate::keynotes::list(to).map(|(n, _)| n.clone());
-        crate::key_tables::bring(to, from, list, Some(&notes), into.as_deref(), &[], &mut out.library)?;
-    }
     // Links run this for every model they draw: one with no parameters has nothing to bring.
     if from.parameters.is_empty() {
         if whole {
@@ -425,9 +414,6 @@ fn bring_parameters(
     // What's used, and the categories of what holds a value of each.
     let mut used: BTreeSet<String> = if whole { from.parameters.keys().cloned().collect() } else { BTreeSet::new() };
     let mut holders: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    if !notes.is_empty() {
-        used.extend(keynote.clone());
-    }
     for &id in take {
         let Some(e) = from.elements.get(id) else { continue };
         // A type parameter comes along with an element whose type has a value of it.
@@ -464,6 +450,12 @@ fn bring_parameters(
     // A material that came in brings the parameters it holds values of.
     for (n, x) in &from.materials {
         if to.materials.get(n).is_some_and(|y| y.parameters == x.parameters) {
+            if let Some(g) = from.library.guid(&Kind::Material, n) {
+                for (name, _) in from.parameters.iter().filter(|(_, p)| p.type_values.contains_key(&g)) {
+                    used.insert(name.clone());
+                    holders.entry(name.clone()).or_default().insert(crate::materials::CATEGORY.to_string());
+                }
+            }
             for name in x.parameters.keys().filter(|k| from.parameters.contains_key(*k)) {
                 used.insert(name.clone());
                 holders.entry(name.clone()).or_default().insert(crate::materials::CATEGORY.to_string());
@@ -539,14 +531,6 @@ fn bring_parameters(
                 .iter()
                 .filter_map(|id| from.elements.get(*id))
                 .filter_map(|e| crate::parameters::value_of(from, e, name, p)?.as_str().map(String::from))
-                // And those of the materials that came in.
-                .chain(
-                    from.materials
-                        .iter()
-                        .filter(|(n, x)| to.materials.get(*n).is_some_and(|y| y.parameters == x.parameters))
-                        .filter_map(|(_, x)| Some(x.parameters.get(name)?.as_str()?.to_string())),
-                )
-                .chain(notes.iter().filter(|_| keynote.as_ref() == Some(name)).cloned())
                 .collect(),
             None => BTreeSet::new(),
         };
@@ -711,7 +695,6 @@ pub(crate) fn copy_definition(to: &mut Model, from: &Model, kind: &Kind, name: &
         Kind::DimensionType => one(&mut to.dimension_types, Some(&from.dimension_types), name),
         Kind::SpotCoordinateType => one(&mut to.spot_coordinate_types, Some(&from.spot_coordinate_types), name),
         Kind::SpotElevationType => one(&mut to.spot_elevation_types, Some(&from.spot_elevation_types), name),
-        Kind::TagType => one(&mut to.tag_types, Some(&from.tag_types), name),
         Kind::LevelType => one(&mut to.level_types, Some(&from.level_types), name),
         Kind::SectionType => one(&mut to.section_types, Some(&from.section_types), name),
         Kind::ElevationType => one(&mut to.elevation_types, Some(&from.elevation_types), name),
@@ -741,6 +724,7 @@ pub(crate) fn copy_definition(to: &mut Model, from: &Model, kind: &Kind, name: &
         Kind::PublishSet => one(&mut to.publish_sets, Some(&from.publish_sets), name),
         Kind::RevisionNumbering => one(&mut to.revision_numberings, Some(&from.revision_numberings), name),
         Kind::Dictionary => one(&mut to.dictionaries, Some(&from.dictionaries), name),
+        Kind::TagType => one(&mut to.tag_types, Some(&from.tag_types), name),
         Kind::Classification => one(&mut to.classification.tables, Some(&from.classification.tables), name),
         _ => false,
     }

@@ -1917,15 +1917,11 @@ fn taken(m: &Model, cat: &str, name: &str) -> bool {
 /// Category `cat`'s fields, each once, with what it holds: its own, then the project parameters
 /// for it and, for components, doors and windows, the parameters of their families.
 pub fn fields(m: &Model, cat: &str) -> Vec<(String, Kind)> {
-    if cat == crate::keynotes::KIND {
-        return crate::keynotes::fields(m);
-    }
     // A material's own, which a tag of it says.
     if cat == crate::materials::CATEGORY {
         let built_in = crate::materials::BUILT_IN.iter().map(|(n, k, _)| (n.to_string(), held(*k)));
         let project = m.parameters.iter().filter(|(_, p)| p.categories.iter().any(|c| c == cat)).map(|(n, p)| (n.clone(), held(p.kind)));
-        let looked = crate::key_tables::looked_up(m, cat).map(|l| (l.name(), held(l.column.kind)));
-        return std::iter::once((crate::tag_parts::NAME.to_string(), Kind::Text)).chain(built_in).chain(project).chain(looked).collect();
+        return std::iter::once((crate::tag_parts::NAME.to_string(), Kind::Text)).chain(built_in).chain(project).collect();
     }
     let mut out: Vec<(String, Kind)> = own(cat).1.iter().map(|(n, k, _)| (n.to_string(), *k)).collect();
     let mut seen: BTreeSet<String> = out.iter().map(|(n, _)| n.clone()).collect();
@@ -1983,7 +1979,8 @@ pub(crate) fn material_of(m: &Model, id: impl crate::ids::Key) -> Option<String>
     let id = m.elements.id(id)?;
     let e = m.elements.get(id)?;
     let by = Reckoning::default();
-    let row = Row { m, e, cat: m.filed_category(e), json: element_facts(m, id, &Rooms::new(m)), by: &by, done: BTreeMap::new() };
+    let json = element_facts_of(m, id, &Rooms::new(m), Parts { told: false, quantities: false });
+    let row = Row { m, e, cat: m.filed_category(e), json, by: &by, done: BTreeMap::new() };
     row.material().as_str().map(String::from)
 }
 
@@ -3541,14 +3538,15 @@ fn table_of(m: &Model, sc: &Schedule, on: Option<Id>, made: &mut dyn FnMut(&rows
         _ => sc.sort.iter().map(|s| (s.field.as_str(), s.descending)).collect(),
     };
     // Each element its filters keep: its cells, its sort fields' values, and itself.
-    let mut rows = made(&rows::Maker { m, sc, cat: &cat, on: on.map(|i| m.guid(i)), fields: &fields, by: &by, sort: &sort });
+    let maker = rows::Maker { m, sc, cat: &cat, on: on.map(|i| m.guid(i)), fields: &fields, by: &by, sort: &sort };
+    let mut rows = made(&maker);
     // A row that is a part of an element (a curtain wall's panel, a roof's fascia) is listed with it.
     if let Some(only) = listed_only(m, sc, on) {
         rows.retain(|r| only.contains(&r.id));
     }
     if sc.by_unit {
-        rows = by_unit(m, &fields, &rows, |f, v| by.counted(m, &f.name, v.clone()));
-        rows.sort_by(|a, b| rows::order(&sort, a, b));
+        rows = by_unit(m, &fields, rows, |f, v| by.counted(m, &f.name, v.clone()));
+        rows.sort_by(|a, b| maker.order(a, b));
     }
     let summed = |f: &Field| f.total || (f.formula.is_none() && f.name == "Count");
     let counted = |f: &Field, v: &Value| by.counted(m, &f.name, v.clone());
@@ -3641,7 +3639,7 @@ fn table_of(m: &Model, sc: &Schedule, on: Option<Id>, made: &mut dyn FnMut(&rows
                         *v = serde_json::json!(fine(crate::areas::rounded(m, m2 * 1e6) / 1e6));
                     }
                 }
-                (cells, r.ids().collect())
+                (cells, r.ids())
             })
             .unzip()
     };
@@ -4149,13 +4147,13 @@ fn cell(v: &Value) -> String {
 
 /// `rows` of windows, with those of one unit made one: what is the unit's, or alike in its windows, is said once; a totalled field adds
 /// them up, but Count, which counts the unit; and what differs says so. It sorts as the first of them.
-fn by_unit(m: &Model, fields: &[Field], rows: &[Arc<rows::Made>], counted: impl Fn(&Field, &Value) -> Value) -> Vec<Arc<rows::Made>> {
-    let mut units: BTreeMap<Id, Vec<&rows::Made>> = BTreeMap::new();
+fn by_unit(m: &Model, fields: &[Field], rows: Vec<Arc<rows::Made>>, counted: impl Fn(&Field, &Value) -> Value) -> Vec<Arc<rows::Made>> {
+    let mut units: BTreeMap<Id, Vec<Arc<rows::Made>>> = BTreeMap::new();
     for row in rows {
         let first = m.window_unit(row.id).and_then(|u| u.members.first().copied()).unwrap_or(row.id);
         units.entry(first).or_default().push(row);
     }
-    let one = |(first, mut rows): (Id, Vec<&rows::Made>)| {
+    let one = |(first, mut rows): (Id, Vec<Arc<rows::Made>>)| {
         // The unit's first window where the filters keep it, else the first they do.
         rows.sort_by_key(|r| r.id != first);
         let cells = (fields.iter().enumerate())
@@ -4175,11 +4173,10 @@ fn by_unit(m: &Model, fields: &[Field], rows: &[Arc<rows::Made>], counted: impl 
                 })
             })
             .collect();
-        let id = rows.first().map_or(first, |r| r.id);
-        let keys = rows.first().map(|r| r.keys.clone()).unwrap_or_default();
-        Arc::new(rows::Made { id, with: rows.iter().skip(1).flat_map(|r| r.ids()).collect(), cells, keys })
+        let (head, rest) = rows.split_first()?;
+        Some(Arc::new(rows::Made { id: head.id, with: rest.iter().map(|r| r.id).collect(), cells, keys: head.keys.clone() }))
     };
-    units.into_iter().map(one).collect()
+    units.into_iter().filter_map(one).collect()
 }
 
 /// The units a schedule's file is written in.

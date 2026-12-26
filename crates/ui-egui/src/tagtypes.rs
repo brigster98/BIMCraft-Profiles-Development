@@ -1,9 +1,9 @@
 //! Type Properties of a tag type: what its tags say of what they name (parameters, with words round them), its text type, its
 //! shape and its background. Edit Type opens it for a tag; for a tag of no type it starts one that draws the same.
 
+use bimcraft_core::classification::keynotes::tags as keynotes;
 use bimcraft_core::family::{Align as TextAlign, LabelPart, MAX_LABEL_PARTS};
 use bimcraft_core::geom::P2;
-use bimcraft_core::keynotes;
 use bimcraft_core::model::{Element, Id, Model, Tag, TagOrientation};
 use bimcraft_core::rooms::Rooms;
 use bimcraft_core::spots::Arrowhead;

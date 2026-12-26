@@ -309,7 +309,6 @@ mod join_cleanup_tests;
 #[cfg(test)]
 mod join_geometry_tests;
 pub mod key_tables;
-pub mod keynotes;
 #[cfg(test)]
 mod keynote_tests;
 #[cfg(test)]
