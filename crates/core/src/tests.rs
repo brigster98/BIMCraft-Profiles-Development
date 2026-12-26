@@ -7802,7 +7802,7 @@ fn a_file_of_the_family_editors_unreleased_formats_past_this_one_up_to_32_is_ref
     // 27 is the project's list of revisions.
     // The routing carriers, fittings, irrigation, graphic legends and schedules, and historic shaft exclusions came with
     // the provisional 23 of others and keep their keys here.
-    assert_eq!(FORMAT, 27);
+    assert_eq!(FORMAT, 28);
     let mut s = Session::new();
     house(&mut s);
     let v = serde_json::to_value(&*s.model).unwrap();

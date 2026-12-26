@@ -106,7 +106,7 @@ fn wall_function_is_additive_and_survives_round_trip() {
     let (back, left_out) = Model::read(&text).unwrap_or_else(|e| panic!("{e}"));
     assert!(left_out.is_empty(), "{left_out:?}");
     assert_eq!(back.format, FORMAT);
-    assert_eq!(FORMAT, 27);
+    assert_eq!(FORMAT, 28);
     assert_eq!(back.types.wall["Exterior - 300mm"].function, WallFunction::Interior);
     // A file of 22 without the field opens as generic.
     let mut file: Value = serde_json::from_str(&text).unwrap();

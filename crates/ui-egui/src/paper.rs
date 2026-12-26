@@ -12,7 +12,9 @@ use bimcraft_core::render::{Drawing, Prim, View};
 use bimcraft_core::schedule;
 use bimcraft_core::sheet::{self, DENSITY};
 use bimcraft_core::texture::Picture;
-use egui::{Color32, ColorImage, PointerButton, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, TextureHandle, TextureId, TextureOptions, Ui, vec2};
+use egui::{
+    Color32, ColorImage, PointerButton, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, TextureHandle, TextureId, TextureOptions, Ui, vec2,
+};
 use serde_json::json;
 
 use crate::browser::{BrowserDrag, DragPlace};

@@ -1005,7 +1005,8 @@ impl BimApp {
                 let color = if hidden { dim } else { look.text_color.map_or(text, ink) };
                 let can = shown.can(r, c);
                 let color = if can.is_err() && !view.dressed && !footer { edit::muted(color) } else { color };
-                let photo = if column.kind == Kind::Image && !footer { bimcraft_core::photos::of_row(shown.m, ids, &column.field) } else { None };
+                let photo =
+                    if column.kind == Kind::Image && !footer { bimcraft_core::photos::of_row(shown.m, ids, &column.field) } else { None };
                 let whole = match photo {
                     Some((id, photo)) => {
                         self.schedule_photos.draw(ui, id, photo, cell, area, column.alignment, k);

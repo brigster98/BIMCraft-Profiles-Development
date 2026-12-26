@@ -1643,7 +1643,9 @@ fn solids_cancellable(m: &Model, cancelled: &(dyn Fn() -> bool + Sync)) -> Optio
 pub(crate) fn solids_of_view(m: &Model, made_for: &ViewGeometry) -> Vec<Solid> {
     let ViewGeometry { omitted, shafts_not_cutting, phase } = made_for;
     let mut out = Vec::new();
-    let _ = solids_by_batch(m, None, &|| false, (Some(omitted), Plants::Simple), Some(shafts_not_cutting), phase.as_deref(), |batch| out.extend(batch));
+    let _ = solids_by_batch(m, None, &|| false, (Some(omitted), Plants::Simple), Some(shafts_not_cutting), phase.as_deref(), |batch| {
+        out.extend(batch)
+    });
     out
 }
 

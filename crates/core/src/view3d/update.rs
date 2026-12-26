@@ -63,7 +63,11 @@ impl Scene {
         let own_before = view.and_then(|id| crate::graphics::graphics_of(before, id)).cloned().unwrap_or_default();
         let phase_changed = crate::graphics::phase_of(before, &own_before) != crate::graphics::phase_of(after, &own)
             && [before, after].iter().any(|m| m.elements.values().any(|e| matches!(e, Element::Floor(f) if !f.compositions.is_empty())));
-        if self.geometry_view != view || omitted != self.omitted_by_phase || shafts_not_cutting != self.shafts_not_cutting || phase_changed || own.plants != self.plants
+        if self.geometry_view != view
+            || omitted != self.omitted_by_phase
+            || shafts_not_cutting != self.shafts_not_cutting
+            || phase_changed
+            || own.plants != self.plants
         {
             return Scene::new_for_view_cancellable(after, view, cancelled);
         }
