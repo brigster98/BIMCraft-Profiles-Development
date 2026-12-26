@@ -39,7 +39,7 @@ fn emptied(language: Language) -> Session {
 }
 
 #[test]
-fn a_new_project_has_all_of_it_and_listing_changes_nothing() {
+fn a_new_project_has_all_of_it_but_the_title_block_and_listing_changes_nothing() {
     for language in Language::ALL {
         let mut s = Session::new();
         s.reset(Model::new_in("New", language), None);
@@ -48,9 +48,10 @@ fn a_new_project_has_all_of_it_and_listing_changes_nothing() {
         let library = r["library"].as_object().unwrap();
         for (category, items) in library {
             for i in items.as_array().unwrap() {
-                assert_eq!(i["have"], "same", "{language:?} {category}: {i}");
+                assert_eq!(i["have"], if category == "title_block" { "no" } else { "same" }, "{language:?} {category}: {i}");
             }
         }
+        assert_eq!(library["title_block"].as_array().unwrap().len(), 1, "the plain one");
         for category in ["door", "wall", "curtainpanel", "ramp", "material"] {
             assert!(library.contains_key(category), "{category}");
         }
@@ -373,12 +374,13 @@ fn an_entry_is_pictured_by_what_it_looks_like() {
     // A window stands on the canvas, clear round it, and is not blank.
     let own = starters::own(Language::English);
     let items = starters::list(&own, &Model::new("P"));
-    let i = items.iter().find(|i| i.category == "window").unwrap();
-    let p = starters::picture(&own, i, 48).unwrap_or_else(|| panic!("{}", i.name));
-    let pixels = p.rgba.as_chunks::<4>().0;
-    let clear = pixels.iter().filter(|c| c[3] == 0).count();
-    assert!(p.on == starters::On::Canvas && clear > 48 && clear < 48 * 44, "{}: {clear}", i.name);
-    assert!(pixels.iter().any(|c| c[3] == 255 && c[..3] != [255; 3]), "{}", i.name);
+    for (category, on) in [("window", starters::On::Canvas), ("title_block", starters::On::Paper)] {
+        let i = items.iter().find(|i| i.category == category).unwrap();
+        let p = starters::picture(&own, i, 48).unwrap_or_else(|| panic!("{}", i.name));
+        let clear = p.rgba.as_chunks::<4>().0.iter().filter(|c| c[3] == 0).count();
+        assert!(p.on == on && clear > 48 && clear < 48 * 44, "{}: {clear}", i.name);
+        assert!(p.rgba.as_chunks::<4>().0.iter().any(|c| c[3] == 255 && c[..3] != [255; 3]), "{}", i.name);
+    }
 }
 
 #[test]
@@ -398,4 +400,60 @@ fn names_say_their_category_when_two_share_one() {
         assert!(s.execute("starters", &json!({"path": path, "names": wrong})).unwrap_err().contains("each `name` or"));
     }
     let _ = std::fs::remove_file(path);
+}
+
+/// What an entry says it brings is what `add` brings with it.
+#[test]
+fn what_an_entry_brings_is_told_before_it_is_added() {
+    let library = starters::own(Language::English);
+    let mut emptied = (*library.model).clone();
+    emptied.types = crate::model::Types::default().into();
+    emptied.families = std::collections::BTreeMap::new().into();
+    emptied.materials = std::collections::BTreeMap::new().into();
+    emptied.elements = crate::ids::Elements::new();
+    emptied.sync_library();
+    let items = starters::list(&library, &emptied);
+    let mut said = 0;
+    for i in items.iter().filter(|i| ["wall", "floor"].contains(&i.category.as_str())) {
+        let category = &i.category;
+        let told = starters::brings(&library, &emptied, &i.kind, &i.name);
+        assert!(told.uses.is_empty(), "{category} {}: {told:?}", i.name);
+        let mut to = emptied.clone();
+        let made = starters::add(&mut to, &library, &[(i.kind.clone(), i.name.clone())], crate::bima::Existing::Skip).unwrap();
+        let with: std::collections::BTreeSet<_> = made.with.into_iter().collect();
+        assert_eq!(told.with, with, "{category} {}", i.name);
+        assert_eq!(starters::brings(&library, &library.model, &i.kind, &i.name), starters::Brings::default(), "a project that has them");
+        // A material of that name that the project has otherwise is used in the library's place, and said.
+        let Some(name) = with.iter().find(|(k, _)| *k == Kind::Material).map(|(_, n)| n.clone()) else { continue };
+        let mut other = emptied.clone();
+        let mut changed = library.model.materials[&name].clone();
+        changed.color = [1, 2, 3];
+        other.materials.insert(name.clone(), changed);
+        other.sync_library();
+        let told = starters::brings(&library, &other, &i.kind, &i.name);
+        assert!(told.uses.contains(&(Kind::Material, name.clone())) && !told.with.contains(&(Kind::Material, name)), "{told:?}");
+        said += 1;
+    }
+    assert!(said > 1, "walls of layers bring their materials");
+}
+
+/// The plain title block goes on a sheet of each of its papers, letters what the sheet and the project say, and keeps its
+/// strip clear of the views.
+#[test]
+fn the_plain_title_block_is_lettered_on_every_paper_it_has() {
+    let mut s = Session::new();
+    run(&mut s, "starters", json!({"names": ["Plain Title Block"]}));
+    let types: Vec<String> = s.model.families["Plain Title Block"].types.keys().cloned().collect();
+    assert_eq!(types, ["ANSI B", "ARCH B", "ARCH C", "ARCH D", "ARCH E", "ARCH E1"]);
+    for (i, ty) in types.iter().enumerate() {
+        let number = format!("A{}", 201 + i);
+        let made = run(&mut s, "sheet", json!({"number": number, "name": "Floor Plan", "title_block": format!("Plain Title Block: {ty}")}));
+        let id = made["id"].as_u64().unwrap();
+        assert_eq!(s.model.families["Plain Title Block"].paper(ty), crate::model::paper(ty), "{ty}");
+        let said = format!("{:?}", crate::family::title_block::lettered(&s.model, id).unwrap());
+        assert!(said.contains(&number) && said.contains("Floor Plan"), "{ty}: {said}");
+    }
+    // Every label is in a text type the family has, without which a long name runs out of its cell.
+    let f = &s.model.families["Plain Title Block"];
+    assert!(f.symbols.iter().filter_map(|y| y.text.as_ref()).all(|l| l.text_type.as_ref().is_some_and(|t| f.text_types.contains_key(t))));
 }
