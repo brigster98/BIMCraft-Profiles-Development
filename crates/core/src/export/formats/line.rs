@@ -7,8 +7,8 @@
 //! - **Lines** are LINEs and LWPOLYLINEs with the pen's weight on paper (group 370) and their dashes as a linetype of their
 //!   own; fills are solid HATCHes. Colours are true colours (420), with the nearest standard index (62) for a reader that
 //!   knows only those. Lettering is the lines it is drawn with.
-//! - **Left out:** pictures (a section's shading, a 3D view, an image), which DXF holds only as files beside it, and white
-//!   fills, which only hide what is under them on paper.
+//! - **Left out:** pictures (a section's shading, a 3D view on a sheet, an image), which DXF holds only as files beside it, and
+//!   white fills, which only hide what is under them on paper. A 3D view by itself is all picture, so it is refused.
 //!
 //! The file is the sections AutoCAD asks of an AC1018 file: a header, the tables (each entry with a handle and its owner), the
 //! model and paper space blocks, the entities, and the objects' root dictionary.
@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use super::super::{Content, Ctx, Family, Format, Options, Out, Paged, Prepared, Takes};
+use super::super::{Content, Ctx, Family, Format, Kind, Options, Out, Paged, Prepared, Takes};
 use super::styled;
 use crate::render::{Prim, Rgb, View};
 use crate::sheet::DENSITY;
@@ -48,6 +48,12 @@ impl Format for Dxf {
     }
     fn write(&self, items: &[Prepared], options: &Options, ctx: &Ctx) -> Result<Vec<Out>, String> {
         let [item] = items else { return Err("a DXF file holds one view or sheet".to_string()) };
+        // Its lines (a dimension's, a triad's) aren't the model's: without its picture there is nothing of the model in it.
+        if item.kind == Kind::View3D {
+            return Err("a 3D view is a picture, which a line drawing doesn't hold: export it as PDF, PNG or a model (glTF, OBJ, IFC), \
+                        or export a plan, a section or an elevation"
+                .to_string());
+        }
         let Content::Drawing(paged) = &item.content else { return Err(format!("{} has no drawing to write", item.title)) };
         Ok(vec![Out { suffix: None, bytes: dxf(paged, options, ctx)?.into_bytes() }])
     }
