@@ -11,8 +11,8 @@ use bimcraft_core::alignment::{AlignmentAxis, AlignmentResult};
 use bimcraft_core::dims::Prefer;
 use bimcraft_core::geom::{self, P2, micron};
 use bimcraft_core::model::{
-    Annotation, Clearance, Component, DEFAULT_HEIGHT, DimKind, Dimension, Element, Extrusion, Face, Floor, Id, Landing, Line,
-    MAX_COORD, Mass, Model, Ramp, Reference, Roof, Section, Spot, Stair, TOL, Tag, ViewCamera, Wall,
+    Annotation, Clearance, Component, DEFAULT_HEIGHT, DimKind, Dimension, Element, Extrusion, Face, Floor, Id, Landing, Line, MAX_COORD,
+    Mass, Model, Ramp, Reference, Roof, Section, Spot, Stair, TOL, Tag, ViewCamera, Wall,
 };
 use bimcraft_core::project_geometry::{self, Candidate};
 use bimcraft_core::render::{self, Drawing, Prim, Rgb, View};
@@ -4652,7 +4652,8 @@ impl BimApp {
         let dimensioning = matches!(self.tool, Tool::Dimension(..)) || self.dimension_refs_edit.is_some();
         // Material Tag lights the layer alone.
         let painted_hover =
-            if matches!(self.tool, Tool::Align(_) | Tool::FramingTag | Tool::MaterialTag) || layer || sketch_trim || dimensioning || boxing {
+            if matches!(self.tool, Tool::Align(_) | Tool::FramingTag | Tool::MaterialTag) || layer || sketch_trim || dimensioning || boxing
+            {
                 None
             } else {
                 crate::curtain::tinted_hover(&model, &self.selection, hovered)

@@ -1601,9 +1601,7 @@ pub(crate) fn untagged_in(m: &Model, plan: impl crate::ids::Key, level: Guid, ce
         .values()
         .filter_map(|e| match e {
             // A framing tag names a member, or a field of them: not its host.
-            Element::Tag(t) if m.annotation_in(e, plan, ceiling) && t.member.is_none() && t.span.is_none() && !m.tags_note(t) => {
-                Some(t)
-            }
+            Element::Tag(t) if m.annotation_in(e, plan, ceiling) && t.member.is_none() && t.span.is_none() && !m.tags_note(t) => Some(t),
             _ => None,
         })
         .flat_map(|t| m.tag_names(t))

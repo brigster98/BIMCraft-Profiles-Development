@@ -2099,7 +2099,9 @@ impl BimApp {
             let Some(e) = m.elements.get(id) else { continue };
             let row = |label: &str| Node::leaf(label, Act::Select(id), self.selection.contains(&id));
             match e {
-                Element::Schedule(_) | Element::PanelSchedule(_) | Element::ColumnSchedule(_) | Element::RebarDetail(_) => scheduled.extend(self.placed_leaf(id)),
+                Element::Schedule(_) | Element::PanelSchedule(_) | Element::ColumnSchedule(_) | Element::RebarDetail(_) => {
+                    scheduled.extend(self.placed_leaf(id))
+                }
                 Element::Table(tb) => scheduled.push(row(&sheet_table_label(tb))),
                 _ => drawn.extend(sheet_element_label(e).map(|label| row(&label))),
             }

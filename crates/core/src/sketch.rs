@@ -211,7 +211,17 @@ impl From<Line> for SketchLine {
 
 impl From<Curve> for SketchLine {
     fn from(curve: Curve) -> SketchLine {
-        SketchLine { id: 0, guid: Guid::default(), curve, style: None, invisible: false, slope: None, defines_slope: None, picked: None, edge: None }
+        SketchLine {
+            id: 0,
+            guid: Guid::default(),
+            curve,
+            style: None,
+            invisible: false,
+            slope: None,
+            defines_slope: None,
+            picked: None,
+            edge: None,
+        }
     }
 }
 

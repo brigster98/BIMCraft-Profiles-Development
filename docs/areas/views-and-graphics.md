@@ -92,7 +92,7 @@ series, its object styles and BIMCraft Lettering text types, `UA – Standard`, 
 (Cyrillic `А—А`, skipping З Й О Ч Ь Ы Ъ), `UA – Level Head` (metres, three places, `±0.000`) and `UA – Spot Elevation` (a
 rectangle frame), with the four `UA – … Head` annotation families and their `Title ← {name}`, `Mark ← {number}`,
 `Name ← {name}`, `Elevation ← {value}` and `Value ← {value}` bindings. It owns no title block: a
-ДСТУ form 3 inscription is a title block family to load. Its numbers are a
+DSTU form 3 inscription is a title block family to load. Its numbers are a
 starting point checked against the standard where cited, not a certification. `custom_standard` makes that copy (`like` a built-in or another copy of the project's), and Duplicate starts
 it from what the project draws now (`from_project`), so switching to it changes no drawing. Its own copy is edited whole: name, region,
 references, description, projection, default units, sheet margins, pens, object styles, dimension style, and its own level heads and
@@ -1417,7 +1417,9 @@ line and reaches every line across the wall. Floors already follow a wall's core
 on for a floor, as Revit's.
 
 A dimension (`Dimension`, the `dimension` command) measures the model as it is, so it follows what it measures. Its `refs` are lines
-(`Reference {id, face}`: a wall's centre line, faces and ends, a door's or window's centre and jambs, a column's or structural column's two
+(`Reference {id, face}`: a wall's centre line, faces, ends and layer boundaries (`Face::Layer(k)`, `{"layer": k}`, file format 22: 0 its
+exterior/left face, `n` its interior/right face of an `n`-layer wall, 1 without layers, straight walls only; mirrored and flipped walls keep
+the number), a door's or window's centre and jambs, a column's or structural column's two
 centre lines, along its angle and across it (`Face::Across`, file format 18), its left and right faces and its start and end caps (`Model::column_reference_line`;
 a round one has only its centre lines), a grid, a straight detail line, a component's reference planes) or, with
 `point: start|end`, the point at that end of one (`Model::reference_point`: a wall's centre line ends where its location line does, a face where
@@ -1817,7 +1819,7 @@ already worked this way; the near clip is the same plane on the other side, so `
 `Clip { near: -near, far: depth - near }` (`Clip`'s depth runs toward the camera). `crop` limits a view along its line and up,
 not in depth, and `crop`, `scale` and `place` change neither clip. A `near` above 0 also cuts away the plane of the cut
 itself, on the line: that is the price of the band, so ordinary sections and elevations leave it at 0. The wall-elevations
-plugin of ТЗ-029.2 uses the band to see one wall and a little behind it.
+plugin of TZ-029.2 uses the band to see one wall and a little behind it.
 
 An elevation's mark is apart from its line (`Section::mark`; none while it has never been moved apart, and the mark is then at
 the line's middle). A drag of an elevation's mark runs `move` with `end: mark`: the mark alone goes anywhere. When it crosses

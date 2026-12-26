@@ -303,16 +303,16 @@ pub(crate) fn menu_body(ui: &mut Ui, groups: &[Vec<Item>], lists: &Lists, chosen
                 continue;
             }
             let mut button = Button::new(t(item.action.label())).selected(item.on);
-                let live = crate::shortcuts::hint_for_label(item.action.label());
-                if !live.is_empty() {
-                    button = button.shortcut_text(live.join(", "));
-                } else if let Some(keys) = item.action.shortcut() {
-                    button = button.shortcut_text(keys);
-                }
-                if ui.add_enabled(item.enabled, button).clicked() {
-                    *chosen = Some(item.action);
-                    ui.close();
-                }
+            let live = crate::shortcuts::hint_for_label(item.action.label());
+            if !live.is_empty() {
+                button = button.shortcut_text(live.join(", "));
+            } else if let Some(keys) = item.action.shortcut() {
+                button = button.shortcut_text(keys);
+            }
+            if ui.add_enabled(item.enabled, button).clicked() {
+                *chosen = Some(item.action);
+                ui.close();
+            }
         }
     }
 }

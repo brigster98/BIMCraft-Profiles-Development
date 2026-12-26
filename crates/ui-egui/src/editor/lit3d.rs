@@ -108,7 +108,6 @@ impl FamilyEditor {
             .collect()
     }
 
-
     /// The family's {3D} staged anew where what it shows has changed: the draft, the type and its values, Preview Visibility,
     /// the Detail Level, Temporary Hide/Isolate, or a void selected. Why it can't be, in `problem`.
     pub(crate) fn stage_3d(&mut self, base: &Model) {

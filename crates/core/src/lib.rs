@@ -37,6 +37,11 @@ pub mod browser;
 #[cfg(test)]
 mod browser_tests;
 pub mod building_demand;
+mod building_dims;
+#[cfg(test)]
+mod building_dims_tests;
+#[cfg(test)]
+mod building_plan_tests;
 pub mod cad;
 #[cfg(test)]
 mod cad_tests;
@@ -79,6 +84,8 @@ mod component_geometry;
 mod component_paint_plan_tests;
 #[cfg(test)]
 mod component_paint_tests;
+#[cfg(test)]
+mod components_area_tests;
 pub mod conduit;
 mod constraints;
 pub mod coordinates;
@@ -116,6 +123,11 @@ mod detail_line_based_tests;
 mod detail_order_tests;
 pub mod dims;
 pub mod dims3d;
+mod door_dims;
+#[cfg(test)]
+mod door_dims_tests;
+#[cfg(test)]
+mod door_plan_tests;
 mod doors;
 pub mod downspout;
 #[cfg(test)]
@@ -168,9 +180,9 @@ mod family_face_tests;
 #[cfg(test)]
 mod family_fineness_tests;
 #[cfg(test)]
-mod family_formula_inches_tests;
-#[cfg(test)]
 mod family_form_subcategory_tests;
+#[cfg(test)]
+mod family_formula_inches_tests;
 #[cfg(test)]
 mod family_group_tests;
 #[cfg(test)]
@@ -347,6 +359,7 @@ mod link_dims_tests;
 #[cfg(test)]
 mod links_tests;
 pub mod loads;
+pub mod luxcore;
 #[cfg(test)]
 mod macro_files_tests;
 pub mod map;
@@ -483,6 +496,10 @@ mod room_freeze_tests;
 mod room_height_tests;
 #[cfg(test)]
 mod room_of_tests;
+#[cfg(test)]
+mod room_outline_tests;
+#[cfg(test)]
+mod room_plan_tests;
 pub mod rooms;
 pub mod routing;
 #[cfg(test)]
@@ -576,9 +593,9 @@ mod underlay_tests;
 pub mod units;
 #[cfg(test)]
 mod units_tests;
-mod used_by;
 #[cfg(test)]
 mod unplaced_room_tests;
+mod used_by;
 #[cfg(test)]
 mod vertical_tools_tests;
 pub mod view3d;
@@ -593,8 +610,10 @@ mod view3d_shadow_tests;
 pub mod view_range;
 #[cfg(test)]
 mod view_range_tests;
-pub mod viewport;
 pub mod viewable;
+pub mod viewport;
+#[cfg(test)]
+mod wall_function_tests;
 #[cfg(test)]
 mod wall_mitre_tests;
 #[cfg(test)]
@@ -619,8 +638,8 @@ pub mod world;
 pub mod xlsx;
 
 pub use commands::{
-    command_of, element_exact, element_json, element_json_with, floor_outline, floor_outline_faces, floor_outline_faces_of,
-    floor_outline_only, opening_of, roof_footprint, run_category_of, runs_of, stood_of,
+    command_of, element_exact, element_json, element_json_with, element_json_with_at, floor_outline, floor_outline_faces,
+    floor_outline_faces_of, floor_outline_only, opening_of, roof_footprint, run_category_of, runs_of, stood_of,
 };
 
 #[cfg(test)]
@@ -631,6 +650,8 @@ mod delete_type_tests;
 mod detail_tests;
 #[cfg(test)]
 mod dimension_edit_tests;
+#[cfg(test)]
+mod dimension_marker_tests;
 #[cfg(test)]
 mod dimension_tests;
 #[cfg(test)]
@@ -649,6 +670,8 @@ mod panel_tests;
 mod plan_fineness_tests;
 #[cfg(test)]
 mod plan_view_tests;
+#[cfg(test)]
+mod plugin_query_tests;
 #[cfg(test)]
 mod purge_tests;
 pub mod steel;

@@ -91,7 +91,8 @@ pub enum Provider {
 }
 
 impl Provider {
-    pub const ALL: [Provider; 6] = [Provider::Anthropic, Provider::OpenAi, Provider::Gemini, Provider::OpenRouter, Provider::LiteLLM, Provider::Local];
+    pub const ALL: [Provider; 6] =
+        [Provider::Anthropic, Provider::OpenAi, Provider::Gemini, Provider::OpenRouter, Provider::LiteLLM, Provider::Local];
 
     /// What the palette calls it.
     pub fn name(self) -> &'static str {

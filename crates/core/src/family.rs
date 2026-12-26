@@ -27,10 +27,10 @@ pub mod code;
 pub mod connector_section;
 pub mod constraints;
 pub mod cutting;
-pub mod elevation;
 mod drill;
 #[cfg(test)]
 mod drill_tests;
+pub mod elevation;
 pub mod faces;
 pub mod forms;
 pub mod groups;
@@ -4454,7 +4454,8 @@ impl Family {
             let (own, others): (Vec<usize>, Vec<usize>) = cutting(target).into_iter().partition(|i| array(*i) == array(target));
             // A form whose lone solid is its whole profile: a form of several, each a loop of it, is cut.
             let lone = alone.get(&target) == Some(&1);
-            let holes: Vec<usize> = if lone { implicit(target).into_iter().filter(|i| array(*i) == array(target)).collect() } else { Vec::new() };
+            let holes: Vec<usize> =
+                if lone { implicit(target).into_iter().filter(|i| array(*i) == array(target)).collect() } else { Vec::new() };
             let by = holes.iter().flat_map(|i| cutters.get(i).into_iter().flatten().map(|cutter| (*i, cutter)));
             let drilled = !holes.is_empty() && kernel.drill(&mut solid, target, by, &mut profiles);
             for i in own.into_iter().filter(|i| !(drilled && holes.contains(i))) {

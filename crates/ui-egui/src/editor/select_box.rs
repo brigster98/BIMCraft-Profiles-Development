@@ -215,7 +215,6 @@ impl FamilyEditor {
         self.selection.apply(&[p], How::Replace);
     }
 
-
     /// The one thing selected, while exactly one is and the draft still has it: what the accessors of each kind read.
     pub(crate) fn only_selected(&self) -> Option<Picked> {
         self.selection.only().filter(|p| self.holds(*p))

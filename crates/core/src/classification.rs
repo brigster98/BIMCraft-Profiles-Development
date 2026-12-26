@@ -1128,7 +1128,12 @@ fn edit_rows(table: &mut Table, rows: Vec<Written>, gone: &[String]) -> Result<B
             }
             None => {
                 at.insert(code.clone(), table.items.len());
-                table.items.push(Item { code, title: r.title.unwrap_or_default().trim().to_string(), parent: parent.flatten(), ..Item::default() });
+                table.items.push(Item {
+                    code,
+                    title: r.title.unwrap_or_default().trim().to_string(),
+                    parent: parent.flatten(),
+                    ..Item::default()
+                });
             }
         }
     }

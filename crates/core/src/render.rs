@@ -7197,7 +7197,9 @@ fn plan_raw_capturing<'m>(
                     // A column is cut, with the walls and the other columns below: here, what is seen of it under the cut.
                     let cut = components.column_cut(c, range.cut);
                     let by_project = !c.void_cuts.is_empty();
-                    pieces = under_column_cut(&pieces, &cut, range.cut, by_project, |p| plan_draws(p, d.detail, range.cut) && !p.sub.is_some_and(|k| resolved.hides(k)));
+                    pieces = under_column_cut(&pieces, &cut, range.cut, by_project, |p| {
+                        plan_draws(p, d.detail, range.cut) && !p.sub.is_some_and(|k| resolved.hides(k))
+                    });
                     outlined(&mut d, m, &pieces, &pieces.iter().map(|p| p.sub).collect::<Vec<_>>(), look.no_fill(id, false), |_, _, _| {});
                 } else {
                     pieces.retain(|p| plan_draws(p, d.detail, range.cut) && !p.sub.is_some_and(|k| resolved.hides(k)));
@@ -8562,8 +8564,22 @@ fn component(d: &mut Drawing, m: &Model, pieces: &[crate::family::Piece], no_fil
 const HAIR: f64 = 0.01;
 
 /// [`component`] by its pieces' outlines, whatever cut them.
-fn outlined(d: &mut Drawing, m: &Model, pieces: &[crate::family::Piece], subs: &[Option<&'static str>], no_fill: bool, edge: impl FnMut(usize, P2, P2)) {
-    component_rings(d, m, pieces.iter().enumerate().map(|(i, p)| (i, p.outline.as_slice(), p.holes.as_slice(), p.top)), subs, no_fill, edge);
+fn outlined(
+    d: &mut Drawing,
+    m: &Model,
+    pieces: &[crate::family::Piece],
+    subs: &[Option<&'static str>],
+    no_fill: bool,
+    edge: impl FnMut(usize, P2, P2),
+) {
+    component_rings(
+        d,
+        m,
+        pieces.iter().enumerate().map(|(i, p)| (i, p.outline.as_slice(), p.holes.as_slice(), p.top)),
+        subs,
+        no_fill,
+        edge,
+    );
 }
 
 fn component_rings<'a>(

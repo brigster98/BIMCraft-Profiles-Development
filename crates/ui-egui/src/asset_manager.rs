@@ -667,46 +667,50 @@ impl BimApp {
         let mut asked = Asked::default();
         let kept = self.library_files.clone();
         // Of one size whatever it lists or shows of the entry picked, so nothing it shows moves it on the screen.
-        let r = Modal::new(UiId::unique("asset-manager"), t("Asset Manager")).icon(crate::icons::Icon::Component).width(WIDTH).min_height(LIST + 150.0).show(ctx, |ui| {
-            crate::popup::body(ui, |ui| {
-                rows::columns(ui, &mut d, &kept, &mut asked);
-                if let Some(held) = d.held.as_ref().filter(|h| h.left_out > 0) {
-                    let text = tf("{} things in this file are left out: this BIMCraft can't read them.", &[&held.left_out.to_string()]);
-                    ui.label(RichText::new(text).color(pal().muted));
-                }
-                if let Some(note) = &d.note {
-                    ui.add(egui::Label::new(RichText::new(note).color(pal().muted)).wrap());
-                }
-                if let Some(e) = &d.error {
-                    ui.add(egui::Label::new(RichText::new(e).color(pal().error)).wrap());
-                }
-                if d.of_this_project() {
-                    ui.separator();
-                    asked.import = ui.button(t("Import…")).clicked();
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(t("When importing duplicates:"));
-                        for (i, (_, label)) in EXISTING.iter().enumerate() {
-                            ui.radio_value(&mut d.existing, i, t(label));
-                        }
-                    });
-                }
-            });
-            crate::popup::footer(ui, |ui| {
-                ui.horizontal(|ui| {
-                    if d.of_this_project() {
-                        project_foot(ui, &d, &mut asked);
-                    } else if !d.chosen.is_empty() {
-                        ui.label(RichText::new(tf("{} chosen", &[&d.chosen.len().to_string()])).color(pal().muted));
+        let r = Modal::new(UiId::unique("asset-manager"), t("Asset Manager"))
+            .icon(crate::icons::Icon::Component)
+            .width(WIDTH)
+            .min_height(LIST + 150.0)
+            .show(ctx, |ui| {
+                crate::popup::body(ui, |ui| {
+                    rows::columns(ui, &mut d, &kept, &mut asked);
+                    if let Some(held) = d.held.as_ref().filter(|h| h.left_out > 0) {
+                        let text = tf("{} things in this file are left out: this BIMCraft can't read them.", &[&held.left_out.to_string()]);
+                        ui.label(RichText::new(text).color(pal().muted));
                     }
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        asked.close = ui.button(t("Close")).clicked();
-                        if !d.of_this_project() && ui.add_enabled(!d.chosen.is_empty(), Button::new(t("Add to Project"))).clicked() {
-                            asked.add = Some(d.chosen.clone());
+                    if let Some(note) = &d.note {
+                        ui.add(egui::Label::new(RichText::new(note).color(pal().muted)).wrap());
+                    }
+                    if let Some(e) = &d.error {
+                        ui.add(egui::Label::new(RichText::new(e).color(pal().error)).wrap());
+                    }
+                    if d.of_this_project() {
+                        ui.separator();
+                        asked.import = ui.button(t("Import…")).clicked();
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(t("When importing duplicates:"));
+                            for (i, (_, label)) in EXISTING.iter().enumerate() {
+                                ui.radio_value(&mut d.existing, i, t(label));
+                            }
+                        });
+                    }
+                });
+                crate::popup::footer(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        if d.of_this_project() {
+                            project_foot(ui, &d, &mut asked);
+                        } else if !d.chosen.is_empty() {
+                            ui.label(RichText::new(tf("{} chosen", &[&d.chosen.len().to_string()])).color(pal().muted));
                         }
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            asked.close = ui.button(t("Close")).clicked();
+                            if !d.of_this_project() && ui.add_enabled(!d.chosen.is_empty(), Button::new(t("Add to Project"))).clicked() {
+                                asked.add = Some(d.chosen.clone());
+                            }
+                        });
                     });
                 });
             });
-        });
         let mut close = asked.close;
         if let Some(chosen) = &asked.add
             && let Some(made) = self.add_starters(&mut d, chosen)

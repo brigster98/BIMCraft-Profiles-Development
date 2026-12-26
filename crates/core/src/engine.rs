@@ -239,6 +239,9 @@ pub struct Session {
     tags_gone: Vec<crate::tag_hosts::Gone>,
     /// Those the steps before a transaction remember, the latest first, while it runs.
     tags_before: Vec<crate::tag_hosts::Gone>,
+    /// The front end's current selection, a snapshot the plugin calls read through `host_info`: element ids, empty
+    /// without a front end selection. Not saved, not undoable and unused by commands.
+    pub selection: Vec<crate::ids::Id>,
     undo: Vec<(Step, Arc<Model>)>,
     redo: Vec<(Step, Arc<Model>)>,
     /// How many times a command's model was checked, for tests that it was or wasn't.
@@ -246,6 +249,9 @@ pub struct Session {
     pub(crate) checks: usize,
     /// How many times the project was replaced, so a transaction knows its history went with it.
     resets: usize,
+    /// Whether a replacing command (`new`, `open`) put another project in since the model was taken. A worker started with
+    /// [`Session::reset_shared`] has this false: it shares the model, it did not replace the project.
+    replaced: bool,
     /// How many of the oldest undo steps were dropped past [`UNDO_LIMIT`], so a [`Mark`] still finds its place.
     dropped: usize,
     /// What reads a DWG drawing, when the app has one (`cad::DwgReader`); none says to save it as DXF.
@@ -313,6 +319,19 @@ pub struct Session {
     pub(crate) group_fix: Option<crate::groups::commands::Fix>,
     /// The group in Edit Group, if one is: its members change freely until Finish or Cancel.
     pub(crate) group_edit: Option<Box<crate::groups::commands::GroupEdit>>,
+    /// LuxCore's console executable when set in Settings (none: host search, then `BIMCRAFT_LUXCORE_CONSOLE`).
+    pub luxcore_console: Option<PathBuf>,
+    /// Keep a LuxCore job's temporary scene and log after it ends, instead of removing them.
+    pub luxcore_keep_temp: bool,
+    /// CPU render threads a LuxCore job asks for; 0 lets LuxCore choose.
+    pub luxcore_threads: u32,
+    /// The most triangles a LuxCore scene may hold.
+    pub luxcore_max_triangles: u64,
+    /// Latitude and longitude, degrees, for `sun_sky` when the project has no WGS84 position.
+    pub luxcore_sun_latitude: f64,
+    pub luxcore_sun_longitude: f64,
+    /// LuxCore jobs and the cached probe of the console binary.
+    pub(crate) luxcore: crate::luxcore::Jobs,
     /// What the views draw of the model, with what its links build ([`Session::seen`]), kept from one model to the next.
     pub views: crate::link::Views,
 }
@@ -382,7 +401,19 @@ pub fn touches_files(cmd: &Command, params: &Value) -> Option<Files> {
             // The favorites are a file of their own: saving, loading or deleting one writes it, listing only reads it.
             let favorites = params.get("action").and_then(Value::as_str).is_some_and(|a| a != "list");
             // A file may be named deep in the parameters too: a material's picture, a family nested in another.
-            if file_key(params).is_some() || favorites { Some(Files::Write) } else { None }
+            // Placing components reads a family file only when `family` names one; a loaded family's name touches nothing.
+            let family_file = cmd.id == "component_place"
+                && params
+                    .get("family")
+                    .and_then(Value::as_str)
+                    .is_some_and(|name| name.to_ascii_lowercase().ends_with(".bimf") || name.contains('/') || name.contains('\\'));
+            if family_file {
+                Some(Files::Read)
+            } else if file_key(params).is_some() || favorites {
+                Some(Files::Write)
+            } else {
+                None
+            }
         }
     }
 }
@@ -518,6 +549,7 @@ impl Session {
             phase: None,
             option: None,
             demolish: None,
+            selection: Vec::new(),
             undo: Vec::new(),
             redo: Vec::new(),
             tags_gone: Vec::new(),
@@ -525,6 +557,7 @@ impl Session {
             #[cfg(test)]
             checks: 0,
             resets: 0,
+            replaced: false,
             dropped: 0,
             dwg: None,
             exports: crate::export::Registry::default(),
@@ -550,10 +583,59 @@ impl Session {
             verified: None,
             group_fix: None,
             group_edit: None,
+            luxcore_console: None,
+            luxcore_keep_temp: false,
+            luxcore_threads: 0,
+            luxcore_max_triangles: crate::luxcore::DEFAULT_MAX_TRIANGLES,
+            luxcore_sun_latitude: crate::luxcore::DEFAULT_SUN_LATITUDE,
+            luxcore_sun_longitude: crate::luxcore::DEFAULT_SUN_LONGITUDE,
+            luxcore: crate::luxcore::Jobs::default(),
             views: crate::link::Views::default(),
         }
     }
+}
 
+/// A window's LuxCore configuration and shared job registry, handed to a worker session that runs plugin commands:
+/// the worker finds the configured console and starts/polls jobs in the same registry as the window, so a render
+/// survives across plugin batches and its progress/result windows work.
+#[derive(Clone)]
+pub struct LuxCoreHandle {
+    console: Option<PathBuf>,
+    keep_temp: bool,
+    threads: u32,
+    max_triangles: u64,
+    sun_latitude: f64,
+    sun_longitude: f64,
+    jobs: crate::luxcore::Jobs,
+}
+
+impl Session {
+    /// A snapshot of this session's LuxCore configuration and a shared handle to its jobs, for a worker session.
+    pub fn luxcore_handle(&self) -> LuxCoreHandle {
+        LuxCoreHandle {
+            console: self.luxcore_console.clone(),
+            keep_temp: self.luxcore_keep_temp,
+            threads: self.luxcore_threads,
+            max_triangles: self.luxcore_max_triangles,
+            sun_latitude: self.luxcore_sun_latitude,
+            sun_longitude: self.luxcore_sun_longitude,
+            jobs: self.luxcore.clone(),
+        }
+    }
+
+    /// Gives this session the LuxCore configuration and shared job registry from a handle.
+    pub fn use_luxcore_handle(&mut self, handle: &LuxCoreHandle) {
+        self.luxcore_console = handle.console.clone();
+        self.luxcore_keep_temp = handle.keep_temp;
+        self.luxcore_threads = handle.threads;
+        self.luxcore_max_triangles = handle.max_triangles;
+        self.luxcore_sun_latitude = handle.sun_latitude;
+        self.luxcore_sun_longitude = handle.sun_longitude;
+        self.luxcore = handle.jobs.clone();
+    }
+}
+
+impl Session {
     /// The model the views draw: this one with what its links build ([`crate::link::seen`]), brought up to date from the one
     /// before by what changed since, where it can be.
     pub fn seen(&self) -> Arc<Model> {
@@ -592,6 +674,7 @@ impl Session {
         self.disk = None;
         (self.phase, self.option, self.demolish) = (None, None, None);
         self.resets += 1;
+        self.replaced = true;
         self.undo.clear();
         self.redo.clear();
         self.group_edit = None;
@@ -655,6 +738,7 @@ impl Session {
         self.disk = None;
         (self.phase, self.option, self.demolish) = (None, None, None);
         self.resets += 1;
+        self.replaced = false;
         self.undo.clear();
         self.redo.clear();
         self.group_edit = None;
@@ -665,6 +749,7 @@ impl Session {
     pub fn adopt(&mut self, model: Model) {
         self.model = Arc::new(model);
         self.verified = Some(Arc::clone(&self.model));
+        self.replaced = false;
         self.undo.clear();
         self.redo.clear();
     }
@@ -673,8 +758,49 @@ impl Session {
     pub fn adopt_shared(&mut self, model: Arc<Model>) {
         self.model = model;
         self.verified = Some(Arc::clone(&self.model));
+        self.replaced = false;
         self.undo.clear();
         self.redo.clear();
+    }
+
+    /// Takes a worker session's finished call as the receiver's: the work a plugin did on a session of its own, in one
+    /// transaction, becomes one undo step here. A project the worker replaced (`new`/`open`) takes its place with the
+    /// history the worker began, and adds no step. A model the worker didn't change leaves the history alone. `saved`,
+    /// `verified`, the path and the phase/option follow the worker, so a file it saved is not dirty here.
+    pub fn accept_background(&mut self, mut worker: Session, label: &str) {
+        self.replaced = false;
+        if worker.replaced {
+            self.model = worker.model;
+            self.path = worker.path;
+            self.saved = worker.saved;
+            self.verified = worker.verified;
+            (self.phase, self.option, self.demolish) = (worker.phase, worker.option, worker.demolish);
+            self.undo = std::mem::take(&mut worker.undo);
+            self.redo = std::mem::take(&mut worker.redo);
+            self.resets = self.resets.saturating_add(worker.resets);
+            self.dropped = worker.dropped;
+            self.steps_made = self.steps_made.saturating_add(worker.steps_made);
+            return;
+        }
+        // A worker that changed nothing still may have saved the project, or changed the phase a command makes things in.
+        let checked = self.verified.as_ref().is_some_and(|v| Arc::ptr_eq(v, &self.model));
+        self.path = worker.path;
+        self.saved = worker.saved;
+        self.verified = worker.verified;
+        (self.phase, self.option, self.demolish) = (worker.phase, worker.option, worker.demolish);
+        if Arc::ptr_eq(&self.model, &worker.model) {
+            return;
+        }
+        let before = Arc::clone(&self.model);
+        let step = self.stamped(Step { checked, ..Step::new(label, &before, &worker.model) });
+        before.derived.forget();
+        self.model = worker.model;
+        self.redo.clear();
+        self.undo.push((step, before));
+        if self.undo.len() > UNDO_LIMIT {
+            self.undo.remove(0);
+            self.dropped += 1;
+        }
     }
 
     /// Reads the scan `point_cloud` with `params` would bring into `model` (opened from `path`), without changing anything:
@@ -1215,6 +1341,11 @@ impl Session {
                     }
                     // Area lines go where the walls they were taken from went.
                     v = crate::commands::follow_area_lines(self, &before, v);
+                    // Automatic door-position dimensions follow the door, its host wall or a wall on its level.
+                    if !REPLACES.contains(&cmd.id) && !matches!(cmd.id, "undo" | "redo") {
+                        crate::door_dims::keep(self, &before, verified);
+                        crate::building_dims::keep(self, &before, verified);
+                    }
                 }
                 // A stair type's nosing and cove drawn by profiles stand out as far as those do now.
                 if cmd.undoable
@@ -2826,6 +2957,38 @@ mod stamp_tests {
 #[cfg(test)]
 mod named_tests {
     use super::*;
+
+    #[test]
+    fn a_background_batch_is_one_undo_step_and_a_redo_brings_it_back() {
+        let mut host = Session::new();
+        let before = host.model.levels().len();
+        let mut worker = Session::new();
+        worker.reset_shared(Arc::clone(&host.model), None);
+        worker.execute("level", &json!({"elevation": 1200, "name": "From a batch"})).unwrap();
+        host.accept_background(worker, "BIMCraft Scripts: Run Script");
+        assert_eq!(host.model.levels().len(), before + 1);
+        assert_eq!(host.undo_len(), 1, "one batch, one step");
+        host.execute("undo", &json!({})).unwrap();
+        assert_eq!(host.model.levels().len(), before);
+        host.execute("redo", &json!({})).unwrap();
+        assert_eq!(host.model.levels().len(), before + 1);
+
+        // A batch that changed nothing adds no step.
+        let mut worker = Session::new();
+        worker.reset_shared(Arc::clone(&host.model), None);
+        host.accept_background(worker, "BIMCraft Scripts: Run Script");
+        assert_eq!(host.undo_len(), 1, "a batch that changed nothing is no step");
+
+        // A later batch adds its step on top: the run keeps the earlier one, and an undo takes back only this batch.
+        let mut worker = Session::new();
+        worker.reset_shared(Arc::clone(&host.model), None);
+        worker.execute("level", &json!({"elevation": 2400, "name": "From another batch"})).unwrap();
+        host.accept_background(worker, "BIMCraft Scripts: Run Script");
+        assert_eq!(host.model.levels().len(), before + 2);
+        assert_eq!(host.undo_len(), 2, "a changed batch adds one step on top");
+        host.execute("undo", &json!({})).unwrap();
+        assert_eq!(host.model.levels().len(), before + 1, "and an undo takes back only that batch");
+    }
 
     #[test]
     fn a_target_or_key_stays_a_guid_for_classifications_commands_alone() {

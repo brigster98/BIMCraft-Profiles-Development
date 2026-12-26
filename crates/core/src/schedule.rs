@@ -2433,7 +2433,15 @@ pub fn check(m: &Model, sc: &Schedule) -> Result<(), String> {
             .filter(|c| {
                 !matches!(
                     *c,
-                    "massfloor" | "framingmember" | "wallsweep" | "fascia" | "gutter" | "sheet" | "keynote" | crate::revisions::LIST | crate::revisions::CLOUD
+                    "massfloor"
+                        | "framingmember"
+                        | "wallsweep"
+                        | "fascia"
+                        | "gutter"
+                        | "sheet"
+                        | "keynote"
+                        | crate::revisions::LIST
+                        | crate::revisions::CLOUD
                 )
             })
             .collect();
@@ -3392,7 +3400,12 @@ fn sources<'a>(m: &'a Model, cat: &str, on: Option<crate::ids::Guid>) -> Vec<(Id
     }
     if cat != "massfloor" {
         let rooms = Rooms::new(m);
-        return m.elements.iter().filter(|(_, e)| m.filed_category(e) == cat).map(|(id, e)| (*id, e, element_facts(m, *id, &rooms))).collect();
+        return m
+            .elements
+            .iter()
+            .filter(|(_, e)| m.filed_category(e) == cat)
+            .map(|(id, e)| (*id, e, element_facts(m, *id, &rooms)))
+            .collect();
     }
     let mut out = Vec::new();
     for (&id, e) in &m.elements {

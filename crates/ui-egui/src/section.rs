@@ -875,7 +875,8 @@ impl BimApp {
             .map(|(surface, (cam, _))| crate::sketch3d::Plane { cam, rect, ppp: 1.0, surface });
         let gripped = self.sketch3d_grab(ui, &response, profile);
         let dragged_text = self.dimension_text_drag(ui, &response, rect, &view, id, false, &model);
-        let boxed = if gripped || dragged_text || shifted.is_some() { Vec::new() } else { self.drag_box(ui, &response, rect, shown, inside) };
+        let boxed =
+            if gripped || dragged_text || shifted.is_some() { Vec::new() } else { self.drag_box(ui, &response, rect, shown, inside) };
         self.cut.image = held;
         p.extend(boxed);
         p.extend(datum);

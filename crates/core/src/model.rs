@@ -330,6 +330,8 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// Readers through 21 refuse a file of 22 as newer. Earlier project readers of 22 list these fields as
 /// left out and apply only the order rule. Saving in those builds loses the explicit relationships.
 /// See `family::cutting` for validation and cutter order.
+/// 22 also: a dimension may carry a script `marker` (`marker`, up to 64 characters, not drawn); earlier readers of 22 list
+/// it as left out and lose it on save.
 /// 22 also: a viewport's title styling belongs to its viewport type (`viewport_types`, library entries of kind
 /// `viewport-type`, a project starting with `Title and Scale`): `title_visible`, `title_scale_visible`, `title_rule_visible`,
 /// `title_rule_extra`, `title_alignment`, `title_margin`, `title_format`, `title_text`; hidden, its automatic
@@ -359,6 +361,12 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// `CurtainEdits.openings`, and a curtain wall type has a typical panel (`CurtainLayout.default_panel`). A build that reads up
 /// to 21 refuses a file of 22 as newer, and an earlier build of 22 would leave them out, standing the door in the curtain wall
 /// as a wall-hosted opening it cannot cut; a file of 21 holds none of them, and needs no step.
+/// 22 also: a wall type may carry a `function` (its Wall Function) and a dimension may carry an `auto` rule
+/// (`door_position`); an earlier build of 22 lists them as left out and loses them on save, and a file of 21 holds
+/// neither and needs no step.
+/// 22 also: a dimension may reference a wall's layer boundary (`face: {"layer": n}`) and carry a `building_chain`
+/// automatic rule (`level`, `key`); earlier builds of 22 refuse a file with either (unknown face variant/auto kind)
+/// and lose nothing from files that don't use them. A file of 21 holds neither and needs no step.
 /// 22 also: a mullion type may be shaped by a profile family (`MullionProfile::Family`, `{kind: "family", family, type}`). A
 /// build that reads up to 21 refuses a file of 22 as newer, and an earlier build of 22 lists such a type as left out (and its
 /// walls' mullions with it). A file of 21 needs no step: its mullions are all rectangles.
@@ -2087,15 +2095,36 @@ pub enum Face {
     #[serde(rename = "core-centre", alias = "core-center")]
     CoreCentre,
     /// The boundary on the exterior (left) side of a wall's layer, by the layer's GUID in the wall's type: the exterior face of
-    /// its studs, say. New in file format 22.
-    Layer(Guid),
+    /// its studs, say; or, by a number, a boundary counted from the wall's left (exterior) face to its right one: 0 is the exterior
+    /// face, `n` the interior face of an `n`-layer wall (1 without layers). New in file format 22.
+    Layer(LayerAt),
     /// The boundary on the interior (right) side of a wall's layer, by its GUID: what a flipped wall's `layer` becomes. New in
     /// file format 22.
     #[serde(rename = "layer-inside")]
     LayerInside(Guid),
 }
 
+/// Which boundary of a wall's layers [`Face::Layer`] is: a file and a command write either as `{"layer": …}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum LayerAt {
+    /// By its number, counted from the wall's left (exterior) face, 0, to its right one.
+    Line(u32),
+    /// The exterior side of the layer of this GUID.
+    Of(Guid),
+}
+
 impl Face {
+    /// A wall's layer boundary by its number: 0 its left (exterior) face, `n` the right one of an `n`-layer wall.
+    pub const fn boundary(k: u32) -> Face {
+        Face::Layer(LayerAt::Line(k))
+    }
+
+    /// The exterior side of a wall's layer, by the layer's GUID.
+    pub const fn layer(guid: Guid) -> Face {
+        Face::Layer(LayerAt::Of(guid))
+    }
+
     /// The same line of a mirrored wall, which runs back the other way: its start and end swap
     /// (a door's or a window's jambs too), its exterior and interior faces stay its left and right.
     pub fn mirrored(self) -> Face {
@@ -2114,8 +2143,8 @@ impl Face {
             Face::Right => Face::Left,
             Face::CoreLeft => Face::CoreRight,
             Face::CoreRight => Face::CoreLeft,
-            Face::Layer(g) => Face::LayerInside(g),
-            Face::LayerInside(g) => Face::Layer(g),
+            Face::Layer(LayerAt::Of(g)) => Face::LayerInside(g),
+            Face::LayerInside(g) => Face::Layer(LayerAt::Of(g)),
             other => other.mirrored(),
         }
     }
@@ -2183,7 +2212,7 @@ impl Reference {
     /// The same of a mirrored element, which runs back the other way ([`Face::mirrored`]): the end of a line along it
     /// swaps, and a line across it (a wall's end, any of an `opening`'s lines) still runs from its inside to its outside.
     pub fn mirrored(self, opening: bool) -> Reference {
-        let along = !opening && matches!(self.face, Face::Centre | Face::Left | Face::Right);
+        let along = !opening && (self.face.of_layers() || matches!(self.face, Face::Centre | Face::Left | Face::Right));
         Reference { face: self.face.mirrored(), point: self.point.map(|p| if along { p.other() } else { p }), ..self }
     }
 
@@ -2239,6 +2268,19 @@ fn nearest(lines: &[(Reference, Line)], at: P2, toward: P2) -> Option<Clearance>
             (distance > TOL && geom::dist_to_segment(hit, a, b) <= 1e-6).then_some(Clearance { from: at, toward, distance, to })
         })
         .min_by(|x, y| x.distance.total_cmp(&y.distance))
+}
+
+/// An automatic placement rule of a dimension: the host keeps it placed as the rule says after each
+/// command that changes what it depends on. New in file format 22 (additive).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum AutoDimension {
+    /// The door's position relative to the nearest adjacent wall (`door_dimension_plan`).
+    DoorPosition { door: Guid },
+    /// A chain of the building dimension plan of `level`, identified by `key`: after commands that
+    /// change the level's walls, openings or rooms the host replans it and keeps `refs` and `at`
+    /// up to date (`building_dimension_plan`). New in file format 22 (additive).
+    BuildingChain { level: Guid, key: String },
 }
 
 /// A dimension in a level's plan. Aligned: the distances between parallel references, along a
@@ -2299,6 +2341,15 @@ pub struct Dimension {
     /// Whether a number too wide for its segment moves past the outer witness line; on unless turned off.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub auto_text_outside: bool,
+    /// A script's own mark on the dimension it made (`bimcraft-scripts:09`): never drawn or reported, kept in
+    /// the file so a script can find and replace only its own dimensions. New in file format 22 (additive).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marker: Option<String>,
+    /// Its automatic placement rule (`door_position` or `building_chain`): refs and `at` are kept
+    /// up to date by the host after commands that change what it depends on; never drawn.
+    /// New in file format 22 (additive).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto: Option<AutoDimension>,
 }
 
 impl Default for Dimension {
@@ -2323,6 +2374,8 @@ impl Default for Dimension {
             locked: Vec::new(),
             alignment: false,
             auto_text_outside: true,
+            marker: None,
+            auto: None,
         }
     }
 }
@@ -5848,6 +5901,54 @@ impl Element {
     }
 }
 
+/// Revit's Wall Function: what a wall type is for. Tells internal walls and their doors from external
+/// ones; `Generic` (the default) leaves it to the wall's geometry. New in file format 22 (additive).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WallFunction {
+    Exterior,
+    Interior,
+    Foundation,
+    Retaining,
+    Soffit,
+    CoreShaft,
+    #[default]
+    Generic,
+}
+
+impl WallFunction {
+    pub const ALL: [WallFunction; 7] = [
+        WallFunction::Exterior,
+        WallFunction::Interior,
+        WallFunction::Foundation,
+        WallFunction::Retaining,
+        WallFunction::Soffit,
+        WallFunction::CoreShaft,
+        WallFunction::Generic,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            WallFunction::Exterior => "exterior",
+            WallFunction::Interior => "interior",
+            WallFunction::Foundation => "foundation",
+            WallFunction::Retaining => "retaining",
+            WallFunction::Soffit => "soffit",
+            WallFunction::CoreShaft => "core_shaft",
+            WallFunction::Generic => "generic",
+        }
+    }
+
+    /// A function by its name, as [`WallFunction::name`] gives it.
+    pub fn parse(name: &str) -> Option<WallFunction> {
+        WallFunction::ALL.into_iter().find(|function| function.name() == name)
+    }
+}
+
+fn is_generic_function(function: &WallFunction) -> bool {
+    *function == WallFunction::Generic
+}
+
 /// A wall type: how thick its walls are and, a compound one, its layers from the exterior side in,
 /// which make up that thickness. Its core runs from its first structure layer to its last (all of
 /// it, without one).
@@ -5864,12 +5965,15 @@ pub struct WallType {
     /// ([`crate::framing`]) in the layer marked `framed`, which is kept as thick as the framing type's `depth`. None, not framed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub framing: Option<String>,
+    /// Its Wall Function; `Generic` when not set. New in file format 22 (additive).
+    #[serde(default, skip_serializing_if = "is_generic_function")]
+    pub function: WallFunction,
 }
 
 impl WallType {
     /// The names it holds of library entries.
     pub(crate) fn names_mut(&mut self, f: &mut crate::names::Sink) {
-        let WallType { thickness: _, layers, curtain, framing } = self;
+        let WallType { thickness: _, layers, curtain, framing, function: _ } = self;
         crate::names::layers(layers, crate::names::Written::Guid, f);
         if let Some(curtain) = curtain {
             curtain.names_mut(&mut |k, n| f(crate::names::Slot::on("curtain"), k, n));
@@ -9040,8 +9144,8 @@ impl Model {
             m.materials.insert(language.word(name).into(), material);
         }
         m.families = crate::family::library(language).into();
-        for (n, t) in [("Generic - 200mm", 200.0), ("Interior - 100mm", 100.0)] {
-            m.types.wall.insert(n.into(), WallType { thickness: t, layers: Vec::new(), curtain: None, framing: None });
+        for (n, t, function) in [("Generic - 200mm", 200.0, WallFunction::Generic), ("Interior - 100mm", 100.0, WallFunction::Interior)] {
+            m.types.wall.insert(n.into(), WallType { thickness: t, layers: Vec::new(), curtain: None, framing: None, function });
         }
         // An exterior wall's layers, outside in: brick, insulation, a block core, plaster.
         let layer = |function, material: &str, thickness| Layer {
@@ -9056,7 +9160,10 @@ impl Model {
             layer(Function::Structure, "Concrete block", 140.0),
             layer(Function::Finish, "Plaster", 10.0),
         ];
-        m.types.wall.insert("Exterior - 300mm".into(), WallType { thickness: 300.0, layers, curtain: None, framing: None });
+        m.types.wall.insert(
+            "Exterior - 300mm".into(),
+            WallType { thickness: 300.0, layers, curtain: None, framing: None, function: WallFunction::Exterior },
+        );
         // Timber frame walls, siding outside, gypsum board each side of a stud layer of pine, framed: 89 mm of 2x4s, 160 of
         // KVH 60x160.
         let pine = language.word(msg!("Pine")).to_string();
@@ -9072,7 +9179,10 @@ impl Model {
                 layer(Function::Finish, msg!("Gypsum board"), 12.5),
             ];
             let thickness = SIDING + studs + 25.0;
-            m.types.wall.insert(name.into(), WallType { thickness, layers, curtain: None, framing: Some(framing.into()) });
+            m.types.wall.insert(
+                name.into(),
+                WallType { thickness, layers, curtain: None, framing: Some(framing.into()), function: WallFunction::Generic },
+            );
         }
         // A framed exterior wall, outside in: siding on rigid insulation over OSB sheathing on 2x6 studs, gypsum board inside.
         let exterior = vec![
@@ -9083,9 +9193,10 @@ impl Model {
             layer(Function::Finish, msg!("Gypsum board"), 13.0),
         ];
         let framing = Some(crate::framing::EXTERIOR_TYPE.into());
-        m.types
-            .wall
-            .insert("Timber Frame Exterior - 235mm".into(), WallType { thickness: 235.0, layers: exterior, curtain: None, framing });
+        m.types.wall.insert(
+            "Timber Frame Exterior - 235mm".into(),
+            WallType { thickness: 235.0, layers: exterior, curtain: None, framing, function: WallFunction::Exterior },
+        );
         // The framing types a new project starts with: North American 2x4s and 2x6s 16" on centre, and German KVH 60x160 at 625.
         m.types.framing.insert(crate::framing::DEFAULT_TYPE.into(), crate::framing::FramingType::american(Some(pine.clone())));
         m.types.framing.insert(crate::framing::EXTERIOR_TYPE.into(), crate::framing::FramingType::exterior(Some(pine.clone())));
@@ -14103,7 +14214,18 @@ impl Model {
             })
             .collect();
         let mut ids: BTreeSet<Id> = lookup.levels().filter(|id| !primary.contains(&self.guid(*id))).collect();
-        for cat in ["planview", "section", "elevation", "detail", "drafting", "schedule", "panelschedule", "rebardetail", "columnschedule", "view3d"] {
+        for cat in [
+            "planview",
+            "section",
+            "elevation",
+            "detail",
+            "drafting",
+            "schedule",
+            "panelschedule",
+            "rebardetail",
+            "columnschedule",
+            "view3d",
+        ] {
             ids.extend(lookup.rare(cat));
         }
         ids
@@ -14986,6 +15108,7 @@ impl Model {
                 let off = match r.face {
                     Face::Left => ext,
                     Face::Right => int,
+                    Face::Layer(_) => return Err(format!("wall {}'s layer boundaries are lines; {what}", r.id)),
                     _ => (ext + int) / 2.0,
                 };
                 let c = axis.centre().ok_or_else(|| format!("wall {} is straight; {what}", r.id))?;

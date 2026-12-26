@@ -134,7 +134,7 @@ fn a_section_measures_to_a_walls_core_and_its_layers_and_offers_them_to_pick() {
     assert!((out[0] - 20.0).abs() < 1e-6, "{out:?}");
     // The view offers them to pick.
     let offered: Vec<Face> = drawing_plane::references(&s.model, s.model.guid(view), wall).into_iter().map(|(r, _)| r.face).collect();
-    for f in [Face::CoreLeft, Face::CoreRight, Face::CoreCentre, Face::Layer(sheathing)] {
+    for f in [Face::CoreLeft, Face::CoreRight, Face::CoreCentre, Face::layer(sheathing)] {
         assert!(offered.contains(&f), "{f:?} in {offered:?}");
     }
 }

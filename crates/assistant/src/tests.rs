@@ -14,8 +14,8 @@ use crate::attach::base64;
 use crate::net::{Net, Request, Ureq, allowed};
 use crate::testing::{Fake, Pipe};
 use crate::{
-    Attached, Body, Call, Chat, Done, Line, MAX_FILES, MAX_FILES_TOTAL, Msg, Provider, Status, Usage, acp, anthropic, clip, complete, gemini,
-    key_ok, litellm, model_ok, openai, openrouter, tools,
+    Attached, Body, Call, Chat, Done, Line, MAX_FILES, MAX_FILES_TOTAL, Msg, Provider, Status, Usage, acp, anthropic, clip, complete,
+    gemini, key_ok, litellm, model_ok, openai, openrouter, tools,
 };
 
 const KEY: &str = "sk-test-0123456789abcdef";

@@ -357,7 +357,7 @@ pub fn face_offset(m: &Model, w: &Wall, face: Face) -> Option<f64> {
 /// its layers' boundaries, by the layer's GUID in its type. None for a face that isn't a line along a wall (its ends, a
 /// column's), and why for a layer its type doesn't have.
 pub fn reference_offset(m: &Model, w: &Wall, face: crate::model::Face) -> Option<Result<f64, String>> {
-    use crate::model::Face as F;
+    use crate::model::{Face as F, LayerAt};
     let (ext, int) = faces(m, w);
     let core = core_faces(m, w);
     let layer = |g: Guid, inside: bool| {
@@ -373,7 +373,14 @@ pub fn reference_offset(m: &Model, w: &Wall, face: crate::model::Face) -> Option
         F::CoreLeft => Ok(core.map_or(ext, |c| c.0)),
         F::CoreRight => Ok(core.map_or(int, |c| c.1)),
         F::CoreCentre => Ok(core.map_or((ext + int) / 2.0, |c| (c.0 + c.1) / 2.0)),
-        F::Layer(g) => layer(g, false),
+        F::Layer(LayerAt::Of(g)) => layer(g, false),
+        F::Layer(LayerAt::Line(k)) => {
+            let bounds = boundaries(m, w);
+            bounds.get(k as usize).copied().ok_or_else(|| {
+                let n = bounds.len().saturating_sub(1);
+                format!("it has no layer boundary {k}; it has {n} layer(s), so 0 to {n}")
+            })
+        }
         F::LayerInside(g) => layer(g, true),
         F::Start | F::End | F::Across | F::Edge(_) | F::Plane(_) | F::Top | F::Bottom => return None,
     })
@@ -388,9 +395,9 @@ pub fn layer_references(m: &Model, w: &Wall) -> Vec<crate::model::Face> {
         [F::Centre, F::Left, F::Right].into_iter().filter_map(|f| reference_offset(m, w, f).and_then(Result::ok)).collect();
     let layers = m.types.wall.get(&w.type_name).map(|t| t.layers.as_slice()).unwrap_or_default();
     let mut out = Vec::new();
-    let candidates = [F::CoreLeft, F::CoreRight, F::CoreCentre].into_iter().chain(layers.iter().map(|l| F::Layer(l.guid)));
+    let candidates = [F::CoreLeft, F::CoreRight, F::CoreCentre].into_iter().chain(layers.iter().map(|l| F::layer(l.guid)));
     for face in candidates {
-        if matches!(face, F::Layer(g) if g.is_nil()) {
+        if matches!(face, F::Layer(crate::model::LayerAt::Of(g)) if g.is_nil()) {
             continue;
         }
         let Some(Ok(at)) = reference_offset(m, w, face) else { continue };
