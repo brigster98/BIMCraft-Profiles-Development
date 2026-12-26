@@ -1220,7 +1220,14 @@ fn stands(m: &Model, id: Id, e: &Element, index: Option<&walls::Index>) -> Optio
 
 /// The walls and columns a plan sees below its cut plane, down to its view depth: their outlines,
 /// and their tops; but for those `look` hides.
-fn seen_below(m: &Model, elements: &[(Id, &Element)], r: &PlanRange, look: &Look, index: Option<&walls::Index>) -> Vec<(Id, Vec<P2>, f64)> {
+fn seen_below(
+    m: &Model,
+    elements: &[(Id, &Element)],
+    level: Guid,
+    r: &PlanRange,
+    look: &Look,
+    index: Option<&walls::Index>,
+) -> Vec<(Id, Vec<P2>, f64)> {
     use rayon::prelude::*;
     // Each joined on its own, on every core, in the order of the elements.
     elements
@@ -1240,8 +1247,11 @@ fn seen_below(m: &Model, elements: &[(Id, &Element)], r: &PlanRange, look: &Look
                     }
                     (walls::outline_in(m, id, index), top)
                 }
-                // A curb is seen with the ground it edges, which the plan draws whole however high or low it lies.
-                Element::Curb(_) => {
+                // A curb is seen with the ground it edges, which its level's plan draws whole however high or low it lies.
+                Element::Curb(x) => {
+                    if !curb_shows(m, e, x, level, r) {
+                        return None;
+                    }
                     let (outline, _, top) = stands(m, id, e, index)?;
                     return Some((id, outline, top));
                 }
@@ -1404,6 +1414,16 @@ fn model_line_in_plan([a, b]: [[f64; 3]; 2], r: &PlanRange) -> bool {
     a[2].min(b[2]) <= r.cut + TOL && a[2].max(b[2]) >= r.depth - TOL
 }
 
+/// Whether a plan of `level`, range `r`, shows curb `e`, its run `x`: on its own level's, at any height, as the ground it
+/// edges; on another's, where that one's range reaches it.
+fn curb_shows(m: &Model, e: &Element, x: &crate::model::Run, level: Guid, r: &PlanRange) -> bool {
+    x.level == level
+        || m.run_geom(e).is_none_or(|g| {
+            let (bottom, top) = g.z_span();
+            r.zone(bottom, top).is_some_and(|z| z != Zone::Above)
+        })
+}
+
 /// Of `candidates`, those that may show in plan `key` of `level`, range `r`.
 fn plan_filter<'a>(
     m: &'a Model,
@@ -1451,8 +1471,8 @@ fn plan_filter<'a>(
             Element::ModelGroup(_) => false,
             Element::FramingMember(mb) => reaches(mb.start[2].min(mb.end[2]), mb.start[2].max(mb.end[2])),
             _ if e.column().is_some() => stands(m, *id, e, None).is_none_or(|(_, bottom, top)| reaches(bottom, top)),
-            // A curb shows with the ground, at any height.
-            Element::Curb(_) => true,
+            // A curb shows with the ground: on its own level's plan at any height, on another's where its range reaches it.
+            Element::Curb(x) => curb_shows(m, e, x, level, r),
             _ if e.run().is_some() => m.run_geom(e).is_none_or(|g| {
                 let (bottom, top) = g.z_span();
                 reaches(bottom, top)
@@ -2152,7 +2172,7 @@ fn plan_shows_among(m: &Model, key: Guid, among: bool) -> Vec<P2> {
         m.elements.iter().map(|(id, e)| (*id, e)).collect()
     };
     let mut extent: Vec<P2> = cut_outlines(m, &elements, r.cut, &look, index).into_iter().flat_map(|(_, o)| o).collect();
-    extent.extend(seen_below(m, &elements, &r, &look, index).into_iter().flat_map(|(_, o, _)| o));
+    extent.extend(seen_below(m, &elements, level, &r, &look, index).into_iter().flat_map(|(_, o, _)| o));
     // Industrial doors include equipment above and off the opening: Zoom to Fit must retain those dashed outlines too.
     for (_, e) in elements.iter().filter(|(id, _)| look.shows(*id)) {
         if let Element::Door(o) = e
@@ -5926,7 +5946,7 @@ pub(crate) fn plan_raw(
     }
     // Walls and columns below the cut plane, as seen from it; past the bottom, faint.
     d.stage(stage::SEEN);
-    for (id, o, top) in seen_below(m, mine, &range, &look, index).into_iter().filter(|_| !up) {
+    for (id, o, top) in seen_below(m, mine, level, &range, &look, index).into_iter().filter(|_| !up) {
         d.drawing(Some(id));
         d.owner = Some(id);
         if !look.no_fill(id, false) {
