@@ -448,8 +448,8 @@ A curb is an element of the **`curb`** category (`site/curb.rs`): a run, as a be
   the edge and against it, mitred where two curbed edges meet, its top the host's top there plus `lift`, in as many
   pieces as the top has slopes along the edge. An edge that has one is refused. `remove: true` takes the curbs along
   those edges away. A curb is not hosted: it stays where it was put when the host changes.
-- A plan draws a curb seen from above whatever the view range, as it draws the ground, its top in its material at fine
-  detail; sections and the 3D view cut and show its shape; IFC writes it as an `IfcMember` (user defined, `CURB`) with
+- Its level's plan draws a curb seen from above whatever the view range, and another level's where its range reaches it, as
+  they draw the ground, its top in its material at fine detail; sections and the 3D view cut and show its shape; IFC writes it as an `IfcMember` (user defined, `CURB`) with
   its section's outline as the profile; schedules list curbs by type and length.
 
 In the window: Site > Surface > **Curb**. Its Options Bar has **Draw** (a line, click by click, as a beam), **Add to
