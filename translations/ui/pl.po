@@ -6174,7 +6174,7 @@ msgstr ""
 msgid "Compact"
 msgstr "Kompaktowy"
 
-#: crates/core/src/phasing.rs:133
+#: crates/core/src/phasing.rs:134
 #: crates/ui-egui/src/phasing.rs:87
 msgid "Comparative"
 msgstr "Porównawczy"
@@ -8037,7 +8037,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr ""
 
-#: crates/core/src/commands.rs:23227
+#: crates/core/src/commands.rs:23239
 msgid "Dependent"
 msgstr "Zależny"
 
@@ -8143,7 +8143,7 @@ msgstr "Odłącz górę/podstawę"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr "Odłącz górę/podstawę: przywróć niezależność górnych i dolnych końców ścian oraz słupów"
 
-#: crates/core/src/commands.rs:23020
+#: crates/core/src/commands.rs:23032
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -10056,7 +10056,7 @@ msgstr "Wykluczono"
 msgid "Excluded Members"
 msgstr "Wykluczone elementy"
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "Existing"
 msgstr "Istniejące"
 
@@ -16860,7 +16860,7 @@ msgstr "Nigdy"
 msgid "New"
 msgstr "Nowy"
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "New Construction"
 msgstr "Nowa konstrukcja"
 
@@ -21190,7 +21190,7 @@ msgid "Properties over the Project Browser on the left, every panel and tool sho
 msgstr "Właściwości nad Przeglądarką projektu po lewej stronie, wszystkie panele i narzędzia ponownie widoczne jak na początku"
 
 #: crates/core/src/commands.rs:1007
-#: crates/core/src/commands.rs:14593
+#: crates/core/src/commands.rs:14605
 #: crates/ui-egui/src/site/toposolid.rs:111
 msgid "Property Line"
 msgstr "Linia graniczna działki"
@@ -24578,7 +24578,7 @@ msgstr "Pokaż"
 msgid "Show + for positive values"
 msgstr "Pokaż znak + dla wartości dodatnich"
 
-#: crates/core/src/phasing.rs:140
+#: crates/core/src/phasing.rs:141
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show All"
 msgstr "Pokaż wszystko"
@@ -24595,7 +24595,7 @@ msgstr "Pokaż środek"
 msgid "Show Comparative"
 msgstr "Pokaż porównanie"
 
-#: crates/core/src/phasing.rs:141
+#: crates/core/src/phasing.rs:142
 msgid "Show Complete"
 msgstr "Pokaż komplet"
 
@@ -24628,7 +24628,7 @@ msgstr "Pokaż bryłę"
 msgid "Show Mass (MH): hides the masses in this view, or shows them again"
 msgstr "Pokaż bryłę (MH): ukryj bryły w tym widoku lub wyświetl je ponownie"
 
-#: crates/core/src/phasing.rs:142
+#: crates/core/src/phasing.rs:143
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show New"
 msgstr "Pokaż nowe elementy"
@@ -24637,11 +24637,11 @@ msgstr "Pokaż nowe elementy"
 msgid "Show Placement Number"
 msgstr "Pokaż numer umieszczenia"
 
-#: crates/core/src/phasing.rs:143
+#: crates/core/src/phasing.rs:144
 msgid "Show Previous + Demolished"
 msgstr "Pokaż poprzednie + wyburzone"
 
-#: crates/core/src/phasing.rs:144
+#: crates/core/src/phasing.rs:145
 msgid "Show Previous + New"
 msgstr "Pokaż poprzednie + nowe"
 
@@ -29308,7 +29308,7 @@ msgid "Topology: {} ({} triangles)"
 msgstr "Topologia: {} ({} trójkąty)"
 
 #: crates/core/src/commands.rs:1057
-#: crates/core/src/commands.rs:14676
+#: crates/core/src/commands.rs:14688
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -30130,7 +30130,7 @@ msgstr "Odblokuj"
 msgid "Unlock alignment"
 msgstr "Odblokuj wyrównanie"
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23612
 msgid "Unnamed"
 msgstr "Bez nazwy"
 

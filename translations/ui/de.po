@@ -6173,7 +6173,7 @@ msgstr ""
 msgid "Compact"
 msgstr "Kompakt"
 
-#: crates/core/src/phasing.rs:133
+#: crates/core/src/phasing.rs:134
 #: crates/ui-egui/src/phasing.rs:87
 msgid "Comparative"
 msgstr ""
@@ -8036,7 +8036,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr ""
 
-#: crates/core/src/commands.rs:23227
+#: crates/core/src/commands.rs:23239
 msgid "Dependent"
 msgstr "Abhängig"
 
@@ -8142,7 +8142,7 @@ msgstr "Oberkante/Unterkante lösen"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr ""
 
-#: crates/core/src/commands.rs:23020
+#: crates/core/src/commands.rs:23032
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -10055,7 +10055,7 @@ msgstr ""
 msgid "Excluded Members"
 msgstr ""
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "Existing"
 msgstr "Bestand"
 
@@ -16859,7 +16859,7 @@ msgstr "Nie"
 msgid "New"
 msgstr "Neu"
 
-#: crates/core/src/phasing.rs:117
+#: crates/core/src/phasing.rs:118
 msgid "New Construction"
 msgstr "Neubau"
 
@@ -21189,7 +21189,7 @@ msgid "Properties over the Project Browser on the left, every panel and tool sho
 msgstr ""
 
 #: crates/core/src/commands.rs:1007
-#: crates/core/src/commands.rs:14593
+#: crates/core/src/commands.rs:14605
 #: crates/ui-egui/src/site/toposolid.rs:111
 msgid "Property Line"
 msgstr ""
@@ -24577,7 +24577,7 @@ msgstr ""
 msgid "Show + for positive values"
 msgstr ""
 
-#: crates/core/src/phasing.rs:140
+#: crates/core/src/phasing.rs:141
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show All"
 msgstr "Alle anzeigen"
@@ -24594,7 +24594,7 @@ msgstr "Mitte anzeigen"
 msgid "Show Comparative"
 msgstr ""
 
-#: crates/core/src/phasing.rs:141
+#: crates/core/src/phasing.rs:142
 msgid "Show Complete"
 msgstr "Vollständig anzeigen"
 
@@ -24627,7 +24627,7 @@ msgstr "Volumenkörper anzeigen"
 msgid "Show Mass (MH): hides the masses in this view, or shows them again"
 msgstr "Volumenkörper anzeigen (MH): blendet die Volumenkörper in dieser Ansicht aus oder wieder ein"
 
-#: crates/core/src/phasing.rs:142
+#: crates/core/src/phasing.rs:143
 #: crates/ui-egui/src/phasing.rs:96
 msgid "Show New"
 msgstr "Neu anzeigen"
@@ -24636,11 +24636,11 @@ msgstr "Neu anzeigen"
 msgid "Show Placement Number"
 msgstr ""
 
-#: crates/core/src/phasing.rs:143
+#: crates/core/src/phasing.rs:144
 msgid "Show Previous + Demolished"
 msgstr "Vorherige + Abgebrochen anzeigen"
 
-#: crates/core/src/phasing.rs:144
+#: crates/core/src/phasing.rs:145
 msgid "Show Previous + New"
 msgstr "Vorherige + Neu anzeigen"
 
@@ -29307,7 +29307,7 @@ msgid "Topology: {} ({} triangles)"
 msgstr ""
 
 #: crates/core/src/commands.rs:1057
-#: crates/core/src/commands.rs:14676
+#: crates/core/src/commands.rs:14688
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -30129,7 +30129,7 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr "Ausrichtung entsperren"
 
-#: crates/core/src/commands.rs:23600
+#: crates/core/src/commands.rs:23612
 msgid "Unnamed"
 msgstr "Unbenannt"
 
