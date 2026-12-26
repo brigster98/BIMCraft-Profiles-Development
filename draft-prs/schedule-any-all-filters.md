@@ -2,6 +2,8 @@
 
 **Depends on #1145, and through it on the schedule pull requests under it.** The diff here includes their commits until they merge.
 
+**Still a draft:** one more small commit follows, and the full test suites' results aren't in yet.
+
 ## In short
 
 A schedule's filters all have to hold today. "Doors on Level 1" works, and "doors marked D-2 or D-5" can't be asked for, so people make two schedules, or a parameter whose only job is to be filtered on.
