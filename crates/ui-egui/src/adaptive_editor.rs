@@ -347,6 +347,8 @@ pub(crate) enum Slot {
     Row,
     /// The width of a revision table's column, by its place.
     Column(usize),
+    /// An ellipse's number, by its place among them (`SymbolCurve::exprs`).
+    Number(usize),
 }
 
 /// What Associate Family Parameter ties a row of: an adaptive definition's element, or a family's own forms.

@@ -461,6 +461,10 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// plan and loses the plane on save; a file of 23 holds none and needs no step.
 /// 24 also: a family's group may hold `forms` and `instances`, and its array a `host` plane and a `fit` of `between` (`family/groups.rs`),
 /// all left out of a file where there are none; a file without them needs no step.
+/// 24 also: a line of a form's or a profile family's sketch may be an ellipse, whole or part of one (`radii`, `angle`, `span`),
+/// or a spline (`control` and `knots`, or `fit` and its end tangents), and a dimension may measure to the ends of an ellipse's
+/// axes (`q0` to `q270`); a family's symbol may be such a curve (`Symbol.curve`). An earlier build of 24 refuses them; a file
+/// without them needs no step.
 pub const FORMAT: u32 = 27;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;

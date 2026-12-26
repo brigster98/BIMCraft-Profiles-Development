@@ -37,18 +37,22 @@ const GHOST: Color32 = Color32::from_rgb(140, 140, 150);
 /// How near a line, in points, a click picks it.
 const REACH: f32 = 8.0;
 
-/// The shapes a form's Draw panel offers, in its order: lines and arcs, as Revit's Create Extrusion has them (no spline or
-/// ellipse), and Pick Lines.
-pub(crate) const GALLERY: [Shape; 9] = [
+/// The shapes a form's Draw panel offers, in its order, two rows of seven with Pick Lines last: line to
+/// ellipse, then the arcs and the splines.
+pub(crate) const GALLERY: [Shape; 13] = [
     Shape::Line,
     Shape::Rectangle,
     Shape::Inscribed,
     Shape::Circumscribed,
     Shape::Circle,
+    Shape::Ellipse,
+    Shape::PartialEllipse,
     Shape::Arc,
     Shape::CentreArc,
     Shape::TangentArc,
     Shape::Fillet,
+    Shape::Spline,
+    Shape::FitSpline,
 ];
 
 /// Which of a form's sketches is on screen (F6): its sketch (an extrusion's or a revolve's profile, a Blend's base, a sweep's
@@ -155,6 +159,8 @@ pub(crate) struct FormSketch {
     /// A fill symbol's rings sketched rather than a form (Annotate > Filled Region, on Ref. Level in a plan): the symbol
     /// they are of, none a new one.
     pub(crate) region: Option<Option<usize>>,
+    /// The family's symbolic lines sketched rather than a form (`linework.rs`), on Ref. Level in a plan.
+    pub(crate) linework: Option<super::linework::Linework>,
     /// A new annotation region's filled region type (Masking Region's `Masking`; blank, the default), a new component
     /// region's pattern (blank, solid): what Properties picks while it is sketched.
     pub(crate) region_type: String,
@@ -300,6 +306,11 @@ impl FormSketch {
         self.selected_dim = None;
     }
 
+    /// Whether it draws a symbol of the family's plan rather than a form: on Ref. Level, with no depth, lock or dimension.
+    pub(crate) fn symbolic(&self) -> bool {
+        self.region.is_some() || self.linework.is_some()
+    }
+
     /// The path (a sweep's sketch) as drawn, chained, its numbers as they are.
     pub(crate) fn path(&self) -> Result<forms::Path, String> {
         let lines = fs::lines_of(self.part_lines(Part::Main));
@@ -316,6 +327,8 @@ impl FormSketch {
             Some(Some(_)) => return "Edit Boundary",
             None => {}
         }
+        if self.linework.is_some() {
+            return msg!("Modify | Symbolic Lines");
         // A profile's outline, edited as its twin's one form: Revit's tab for drawing a profile's lines.
         if self.guid == bimcraft_core::family::PROFILE_SKETCH {
             return msg!("Modify | Place Lines");
@@ -506,6 +519,19 @@ impl FormSketch {
                     Some(_) => None,
                 }
             }
+            // A spline takes points until Enter, a double click or Finish Edit Mode; back on its first point, it closes.
+            Some(shape) if shape.open_ended() => {
+                let again = |q: Option<&P2>| q.is_some_and(|q| q.dist(p) <= bimcraft_core::model::TOL);
+                if again(self.points.last()) {
+                    return None;
+                }
+                let closes = self.points.len() >= 3 && again(self.points.first());
+                self.points.push(p);
+                if closes {
+                    self.finish_curve();
+                }
+                None
+            }
             Some(shape) => {
                 self.points.push(p);
                 let o = self.options();
@@ -522,6 +548,19 @@ impl FormSketch {
                 None
             }
         }
+    }
+
+    /// Whether a spline being drawn has points enough to be made: what Enter and a double click do.
+    pub(crate) fn curve_ready(&self) -> bool {
+        self.tool.is_some_and(Shape::open_ended) && self.points.len() >= 2
+    }
+
+    /// The spline of the points clicked made a line of the sketch. False when none is ready.
+    pub(crate) fn finish_curve(&mut self) -> bool {
+        let Some(shape) = self.tool.filter(|_| self.curve_ready()) else { return false };
+        let points = std::mem::take(&mut self.points);
+        self.add(shapes::make(shape, &points, &self.options(), None).unwrap_or_default());
+        true
     }
 
     /// Escape: the shape's points let go, then the tool (Modify).
@@ -976,6 +1015,7 @@ impl FamilyEditor {
             pasting: None,
             nested: None,
             region: None,
+            linework: None,
             region_type: String::new(),
             profile: None,
             outline: None,
@@ -1014,6 +1054,9 @@ impl FamilyEditor {
     /// Cancel Edit Mode: the lines dropped, and the dimensions, locks and parameters made, changed or taken off while
     /// sketching; the draft as it was.
     pub(crate) fn cancel_form_sketch(&mut self) {
+        if self.sketch.as_ref().is_some_and(|s| s.linework.is_some()) {
+            self.cancel_linework();
+        }
         // The form it was of, selected again; or the region symbol.
         let taken = self.sketch.as_mut().map(|s| std::mem::take(&mut s.taken)).unwrap_or_default();
         match self.sketch.take().map(|s| (s.index, s.region)) {
@@ -1031,6 +1074,10 @@ impl FamilyEditor {
     /// put in the draft (a new one last, an edited one where it was, keeping its id and GUID) and selected. Refused, saying
     /// what to fix (the lines it is about shown in red, the part they are in put on screen), the draft left as it was.
     pub(crate) fn finish_form_sketch(&mut self, units: bimcraft_core::units::Units) -> Result<(), String> {
+        // A spline still being drawn is finished with it.
+        if let Some(s) = self.sketch.as_mut() {
+            s.finish_curve();
+        }
         let Some(s) = self.sketch.as_mut() else { return Ok(()) };
         // Every line a GUID of its own (F7b), so a lock or a dimension can name it: one drawn new gets a new one.
         for l in s.sketch.lines.iter_mut().chain(s.parts.iter_mut().flatten()).filter(|l| l.guid.is_nil()) {
@@ -1038,6 +1085,9 @@ impl FamilyEditor {
         }
         if s.nested.is_some() {
             return self.finish_nested(units);
+        }
+        if s.linework.is_some() {
+            return self.finish_linework();
         }
         if let Some(symbol) = s.region {
             return self.finish_region(symbol, units);
@@ -1116,11 +1166,6 @@ impl FamilyEditor {
         }
         if lines.len() > fs::MAX_SKETCH {
             return Err(tf("A filled region takes up to {} lines: draw fewer.", &[&fs::MAX_SKETCH.to_string()]));
-        }
-        // What a family's sketch can't hold (an ellipse, a spline) is said, never left out unseen.
-        if let Some(k) = lines.iter().position(|l| fs::line_of(l).is_none() && !l.curve.is_poly()) {
-            s.sketch.wrong = [k].into();
-            return Err(t("A filled region of a family is drawn with lines, arcs and circles: draw this one with them.").to_string());
         }
         let drawn = fs::lines_of(&lines);
         let old = index.and_then(|i| self.symbols.get(i)).filter(|y| y.part == super::Part::Fill).map(|y| y.fill.clone());
@@ -1658,6 +1703,9 @@ impl FamilyEditor {
                     let shift = ui.input(|i| i.modifiers.shift);
                     let p = if s.types_numbers() { s.typed_point(p, options.units) } else { p };
                     problem = s.click(p, reach, shift, &|| pick(pos));
+                    if response.double_clicked() {
+                        s.finish_curve();
+                    }
                     s.numbers_spent();
                 }
                 None if !usable => {
@@ -2013,11 +2061,17 @@ pub(crate) fn prompt(s: &FormSketch, o: &super::modify::Options) -> &'static str
         None => {}
     }
     match s.tool {
+        Some(shape) if shape.open_ended() => {
+            msg!("Click the spline's points; Enter or a double click ends it, and its first point again closes it.")
+        }
+        Some(shape @ (Shape::Ellipse | Shape::PartialEllipse)) if !s.points.is_empty() => {
+            crate::draw::points_prompt(shape, s.points.len(), false).unwrap_or_default()
+        }
         Some(Shape::PickLines) if s.kind.swept() && s.part == Part::Main => {
             msg!("Click a reference plane, a reference line or a form's edge: a line of the path along it.")
         }
         Some(_) if s.kind.swept() && s.part == Part::Main => {
-            msg!("Draw the path: lines and arcs end to end, open or closed; then Finish Edit Mode.")
+            msg!("Draw the path: lines, arcs and curves end to end, open or closed; then Finish Edit Mode.")
         }
         None => msg!("Click a line to pick it, Shift to add; drag a picked line's end; Delete takes the lines picked away."),
         Some(_) if s.axis_tool => msg!("Click two points: the axis the profile turns about."),
@@ -2026,6 +2080,7 @@ pub(crate) fn prompt(s: &FormSketch, o: &super::modify::Options) -> &'static str
         }
         Some(Shape::PickLines) => msg!("Click a reference plane, a reference line or a form's edge: a line along it."),
         Some(Shape::Fillet) => msg!("Click two lines that meet: they are rounded by an arc of the Options Bar's radius."),
+        Some(_) if s.linework.is_some() => msg!("Click the points of the shape; Finish Edit Mode keeps what is drawn."),
         Some(_) => msg!("Click the points of the shape; Finish Edit Mode when the lines close into loops."),
     }
 }
@@ -2045,7 +2100,7 @@ pub(crate) fn options_bar(ui: &mut Ui, ed: &mut FamilyEditor, units: bimcraft_co
         return;
     }
     // A profile's outline has no depth: it is lines.
-    if matches!(s.kind, FormKind::Extrusion | FormKind::Blend) && s.region.is_none() && s.guid != bimcraft_core::family::PROFILE_SKETCH {
+    if matches!(s.kind, FormKind::Extrusion | FormKind::Blend) && !s.symbolic() && s.region.is_none() && s.guid != bimcraft_core::family::PROFILE_SKETCH {
         let l = ui.label(t("Depth"));
         let (from, to) =
             (crate::adaptive_editor::worth(&text_expr(&s.from), &values), crate::adaptive_editor::worth(&text_expr(&s.to), &values));
@@ -2185,7 +2240,7 @@ impl BimApp {
         ribbon::panel(ui, msg!("Mode"), |ui| {
             let (tip, cancel_tip) = match nested {
                 Some(Part::Main) => (
-                    msg!("Finish Edit Mode: the path, lines and arcs end to end, back to the sweep"),
+                    msg!("Finish Edit Mode: the path, lines, arcs and curves end to end, back to the sweep"),
                     msg!("Cancel Edit Mode: the path as it was, back to the sweep"),
                 ),
                 Some(_) => (
@@ -2195,6 +2250,10 @@ impl BimApp {
                 None if ed.sketch.as_ref().is_some_and(|s| s.guid == bimcraft_core::family::PROFILE_SKETCH) => (
                     msg!("Finish Edit Mode: the lines, closed into loops, become the profile's outline"),
                     msg!("Cancel Edit Mode: drop the lines, keep the outline as it was"),
+                ),
+                None if ed.sketch.as_ref().is_some_and(|s| s.linework.is_some()) => (
+                    msg!("Finish Edit Mode: the lines and curves become symbolic lines the family's plans draw"),
+                    msg!("Cancel Edit Mode: drop the lines, keep it as it was"),
                 ),
                 None if ed.sketch.as_ref().is_some_and(|s| s.region.is_some()) => (
                     msg!("Finish Edit Mode: the lines, closed into loops, become the outline and its holes"),
@@ -2228,7 +2287,7 @@ impl BimApp {
                 FormKind::Sweep | FormKind::SweptBlend if !parent => {}
                 FormKind::Sweep | FormKind::SweptBlend => {
                     ribbon::panel(ui, if kind == FormKind::Sweep { msg!("Sweep") } else { msg!("Swept Blend") }, |ui| {
-                        let tip = msg!("Sketch Path: draw the path on the work plane, lines and arcs end to end");
+                        let tip = msg!("Sketch Path: draw the path on the work plane, lines, arcs and curves end to end");
                         if crate::big_button(ui, Icon::Line, msg!("Sketch Path"), false, tip).clicked() {
                             part = Some(Part::Main);
                         }
@@ -2316,8 +2375,12 @@ impl BimApp {
         let Some(s) = ed.sketch.as_mut() else { return };
         ribbon::panel(ui, msg!("Draw"), |ui| {
             crate::stacked(ui, |ui| {
-                let tip = msg!("Boundary Line: the lines of the profile");
-                if crate::stacked_button(ui, Icon::Line, msg!("Boundary Line"), !s.axis_tool, tip).clicked() {
+                let (label, tip) = if s.linework.is_some() {
+                    (msg!("Symbolic Line"), msg!("Symbolic Line: lines and curves the family's plans draw, not part of its forms"))
+                } else {
+                    (msg!("Boundary Line"), msg!("Boundary Line: the lines of the profile"))
+                };
+                if crate::stacked_button(ui, Icon::Line, label, !s.axis_tool, tip).clicked() {
                     let tool = s.tool.or(Some(Shape::Line));
                     s.set_tool(tool, false);
                 }
@@ -2345,8 +2408,8 @@ impl BimApp {
         tools.extend(super::modify::SKETCH_TOOLS);
         let states = super::modify::states(ed, &tools);
         let Some(s) = ed.sketch.as_mut() else { return };
-        // A region symbol's loops lie on Ref. Level and keep no locks or dimensions: no Align, Dimension or Work Plane.
-        let region = s.region.is_some();
+        // A region symbol's loops and symbolic lines lie on Ref. Level and keep no locks or dimensions: no Align, Dimension or Work Plane.
+        let region = s.symbolic();
         // Two rows, as the project's Clipboard panel has (`clipboard::row`): the sketch's own tools over the Modify tools, so
         // the panel leaves the Dimension and Work Plane panels room.
         let (view_tools, sketch_tools) = states.split_at(super::modify::VIEW_TOOLS.len());
@@ -2442,7 +2505,7 @@ impl BimApp {
             let replaced = replaced.and_then(|s| s.profile.as_ref()).map(|p| p.used.family.clone());
             match ed.finish_form_sketch(units) {
                 Ok(()) => {
-                    self.status = Status::default();
+                    self.status = Status { text: ed.views.note.take().unwrap_or_default(), ..Status::default() };
                     if let Some(by) = replaced {
                         self.status.text = tf("The sketched profile was replaced by {}: Undo brings it back.", &[&by]);
                     }
@@ -2484,6 +2547,10 @@ impl BimApp {
         let mut materials = vec![String::new()];
         materials.extend(ed.params.iter().filter(|p| p.kind == Holds::Material).map(|p| p.name.clone()));
         materials.extend(self.session.model.materials.keys().cloned());
+        if ed.sketch.as_ref().is_some_and(|s| s.linework.is_some()) {
+            ui.label(RichText::new(t("Symbolic Lines")).strong());
+            return;
+        }
         if ed.sketch.as_ref().is_some_and(|s| s.region.is_some()) {
             self.region_type_head(ui, ed, super::own_styles::RegionSubject::Sketch);
             return;
