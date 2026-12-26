@@ -160,6 +160,24 @@ fn a_long_description_takes_more_lines_and_its_row_grows() {
 }
 
 #[test]
+fn a_word_wider_than_its_column_is_broken_and_stays_inside_the_rules() {
+    let (mut s, _, [a, b, _]) = three();
+    office(&mut s, json!({}));
+    let word = "MEP-COORDINATION-2026-REVISED-ISSUE-0123456789";
+    run(&mut s, "revision", json!({"id": a, "description": format!("See {word} now")}));
+    let (words, box_) = drawn(&s, "A2");
+    let lines: Vec<&str> = words.iter().filter(|(_, p)| p.0 > 330.0 && p.0 < 340.0).map(|(t, _)| t.as_str()).collect();
+    let lines: Vec<&str> = lines.into_iter().filter(|t| !["Description", "b"].contains(t)).collect();
+    assert!(lines.iter().all(|t| f64::from(crate::font::width(t, 2.5)) <= 28.0), "none runs over its rule: {lines:?}");
+    assert_eq!(lines.concat().replace(' ', ""), format!("See{word}now"), "and nothing is lost");
+    assert!(box_[1].1 > 38.0, "its row grew: {box_:?}");
+    // A column narrower than a letter still gives one a line, and ends.
+    office(&mut s, json!({"columns": [{"say": "description", "width": 2.5}]}));
+    run(&mut s, "revision", json!({"id": b, "description": "WWW"}));
+    assert_eq!(drawn(&s, "A2").0.iter().filter(|(t, _)| t == "W").count(), 3);
+}
+
+#[test]
 fn a_table_that_cannot_be_is_refused() {
     let mut s = Session::new();
     let family = |table: Value, category: &str| {
@@ -227,4 +245,111 @@ fn an_issued_revision_keeps_its_number_on_each_sheet_it_was_issued_with() {
     assert!(refused(&mut s, "revision_settings", json!({"by_sheet": false})).contains("issued"));
     run(&mut s, "revision", json!({"id": c, "issued": false}));
     run(&mut s, "revision_settings", json!({"by_sheet": false}));
+}
+
+/// A family's own tools take the table as they do any symbol: a group's copy stands where it is put and Scale makes all of it
+/// bigger, and a line drawn beside it snaps to its rules.
+#[test]
+fn a_table_in_a_title_block_moves_scales_and_is_snapped_to_as_its_other_symbols_are() {
+    use crate::family::{Expr, Family, SnapShape, groups::transformed};
+    let f: Family = serde_json::from_value(json!({
+        "category": "title_block",
+        "symbols": [{"revisions": {
+            "at": [100, 50], "row": 6, "height": 2.5, "up": true,
+            "columns": [{"say": "number", "width": 12}, {"say": "description", "width": 60}],
+        }}],
+    }))
+    .unwrap();
+    let values = std::collections::BTreeMap::new();
+    let shapes = f.snap_shapes(&values).unwrap();
+    let from =
+        |p: P2| shapes.iter().any(|(_, s)| matches!(s, SnapShape::Curve(crate::curves::Curve::Poly { points, .. }) if points.contains(&p)));
+    assert!(from(P2(100.0, 50.0)) && from(P2(172.0, 50.0)), "{shapes:?}");
+    let moved = transformed(&f.symbols[0], &|p| p * 2.0 + P2(10.0, 0.0), 0.0, 2.0, &values).revisions.unwrap();
+    assert_eq!(moved.at, [Expr::Number(210.0), Expr::Number(100.0)]);
+    assert_eq!((&moved.row, &moved.height, &moved.columns[1].width), (&Expr::Number(12.0), &Expr::Number(5.0), &Expr::Number(120.0)));
+}
+
+/// A title block family of nothing but revision table `table`.
+fn only(table: Value) -> Value {
+    let length = |n: &str, v: f64| json!({"name": n, "kind": "length", "value": v});
+    json!({"name": "Only", "category": "title_block", "types": {"A3": {}}, "symbols": [{"revisions": table}],
+        "parameters": [length(SHEET_WIDTH, 420.0), length(SHEET_HEIGHT, 297.0)]})
+}
+
+/// A fourth revision, on A2, which then has three.
+fn one_more(s: &mut Session) {
+    let d = revision(s, "d");
+    run(s, "revision", json!({"id": d, "add_to": ["A2"]}));
+}
+
+fn notes(s: &Session, sheet: &str) -> Vec<String> {
+    crate::sheet::draw(&s.model, s.model.sheet_numbered(sheet).expect("a sheet")).expect("drawn").notes
+}
+
+#[test]
+fn a_table_is_sorted_either_way_and_a_hidden_column_takes_no_room() {
+    let (mut s, _, _) = three();
+    one_more(&mut s);
+    office(&mut s, json!({"descending": true, "rows": 2}));
+    let (words, b) = drawn(&s, "A2");
+    // The latest by the headings, whichever way it grows; the first of them still makes way for it.
+    assert_eq!((high(&words, "REV"), high(&words, "d"), high(&words, "b")), (23.0, 29.0, 35.0));
+    assert!(b[1].1 == 38.0 && !words.iter().any(|(t, _)| t == "a"), "{words:?}");
+    let column = |say: &str, width: f64, hidden: bool| json!({"say": say, "width": width, "hidden": hidden});
+    office(&mut s, json!({"columns": [column("number", 10.0, false), column("date", 20.0, true), column("description", 30.0, false)]}));
+    let (words, b) = drawn(&s, "A2");
+    assert_eq!((b[1].0 - b[0].0, words.iter().any(|(t, _)| t == "Date")), (40.0, false), "{words:?}");
+    let all = json!({"at": [0, 0], "row": 6, "height": 2.5, "columns": [column("number", 10.0, true)]});
+    assert!(refused(&mut s, "family", only(all)).contains("hidden"));
+}
+
+#[test]
+fn a_table_of_a_set_height_shows_the_latest_that_fit_it() {
+    let (mut s, _, [_, b, _]) = three();
+    one_more(&mut s);
+    // Headings and two rows of 6 in 20.
+    office(&mut s, json!({"tall": 20}));
+    let (words, r) = drawn(&s, "A2");
+    assert_eq!(r[1].1 - r[0].1, 18.0);
+    assert!(words.iter().any(|(t, _)| t == "d") && !words.iter().any(|(t, _)| t == "a"), "{words:?}");
+    assert!(notes(&s, "A2").iter().any(|n| n.contains("latest 2 of its 3") && n.contains("taller")), "{:?}", notes(&s, "A2"));
+    // A row of two lines or more takes the room of those before it.
+    run(&mut s, "revision", json!({"id": b, "description": "Moved the stair and the wall beside it, added a door"}));
+    assert!(!drawn(&s, "A2").0.iter().any(|(t, _)| t.starts_with("Moved")));
+    // Ruled to its height with blank rows, on a sheet with fewer.
+    office(&mut s, json!({"tall": 45, "blank": true}));
+    let r = drawn(&s, "A1").1;
+    assert_eq!(r[1].1 - r[0].1, 42.0, "seven rows, whole ones");
+    assert!(notes(&s, "A2").is_empty());
+    let bad = |tall: f64| only(json!({"at": [0, 0], "row": 6, "height": 2.5, "tall": tall, "columns": [{"say": "number", "width": 10}]}));
+    assert!(refused(&mut s, "family", bad(0.0)).contains("above zero"));
+    refused(&mut s, "family", bad(1e300));
+}
+
+#[test]
+fn a_table_turned_on_its_side_turns_about_its_corner() {
+    let (mut s, _, _) = three();
+    let marks = |s: &Session| {
+        let m = &s.model;
+        let (_, a) = m.title_block_on(m.sheet_numbered("A2").expect("a sheet")).expect("a title block");
+        let f = &m.families[&a.family];
+        crate::family::annotation::marks(f, &values_on(m, a, f).expect("values")).expect("marks")
+    };
+    let near = |b: [P2; 2], lo: P2, hi: P2| b[0].dist(lo) < 1e-9 && b[1].dist(hi) < 1e-9;
+    office(&mut s, json!({"rotation": 90}));
+    let b = drawn(&s, "A2").1;
+    assert!(near(b, P2(302.0, 20.0), P2(320.0, 80.0)), "read from the right, growing left: {b:?}");
+    assert!(marks(&s).iter().all(|m| !matches!(m, PaperMark::Label { angle, .. } if *angle != 90.0)));
+    office(&mut s, json!({"rotation": -90}));
+    let b = drawn(&s, "A2").1;
+    assert!(near(b, P2(320.0, -40.0), P2(338.0, 20.0)), "{b:?}");
+    // Modify > Rotate turns it by quarters, as its words can only read along the sheet or up it.
+    use crate::family::groups::transformed;
+    let f = s.model.families["Office"].clone();
+    let values = f.values_in("A3", &Default::default(), crate::family::DEFAULT_WALL).expect("values");
+    let turned = |by: f64| transformed(&f.symbols[0], &|p| p, by, 1.0, &values).revisions.expect("a table").rotation;
+    assert_eq!((turned(90.0), turned(180.0), turned(-90.0), turned(30.0)), (0, 90, 180, -90));
+    let p = only(json!({"at": [0, 0], "row": 6, "height": 2.5, "rotation": 45, "columns": [{"say": "number", "width": 10}]}));
+    assert!(refused(&mut s, "family", p).contains("90"));
 }

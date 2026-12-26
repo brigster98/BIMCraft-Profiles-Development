@@ -525,7 +525,7 @@ pub const MAX_SLOPE: f64 = 75.0;
 ///
 /// 27: the project's revisions, in order, and the numberings they go by (`Model::revisions`, `Model::revision_numberings`), a
 /// cloud's revision one of them by GUID, a cloud's arcs as long on paper as the project says (`cloud: paper`), the revisions
-/// ticked for a sheet, and clouds a category of their own (`revisioncloud`). A cloud of a file of 26 names its revision as
+/// ticked for a sheet, and clouds a category of their own (`revisioncloud`) with a mark and comments. A cloud of a file of 26 names its revision as
 /// text: each text becomes a revision of that number, and a view that hid or overrode `line` does the same to clouds. A build
 /// that reads up to 26 would leave the list out and letter a GUID.
 /// 22 also: a family's formula may say feet and inches (`Width - 3 1/2"`). An earlier build of 22 refuses such a formula; a file

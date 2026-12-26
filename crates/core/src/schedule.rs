@@ -1922,6 +1922,33 @@ const OWN: &[(&str, usize, &[Own])] = &[
             (msg!("Scale Override"), Kind::Text, From::Key("scale_override")),
             // Its sheet type's, read only: `Family: Type`, or nothing.
             (msg!("Title Block"), Kind::Text, From::Key("title_block")),
+            // The last of its revisions, as a title block's labels name it.
+            ("Current Revision", Kind::Text, From::Key("current_revision")),
+            ("Current Revision Date", Kind::Text, From::Key("current_revision_date")),
+            ("Current Revision Description", Kind::Text, From::Key("current_revision_description")),
+            ("Current Revision Issued To", Kind::Text, From::Key("current_revision_issued_to")),
+            ("Current Revision Issued By", Kind::Text, From::Key("current_revision_issued_by")),
+        ],
+    ),
+    // The revision clouds of the project's own views and sheets, never a linked model's.
+    (
+        crate::revisions::CLOUD,
+        4,
+        &[
+            (ui_msg!("Revision"), Kind::Text, From::Key("revision_number")),
+            (ui_msg!("Revision Description"), Kind::Text, From::Key("revision_description")),
+            (msg!("Sheet Number"), Kind::Text, From::Key("sheet_number")),
+            (msg!("Comments"), Kind::Text, From::Key("comments")),
+            (ui_msg!("Revision Date"), Kind::Text, From::Key("revision_date")),
+            (ui_msg!("Issued To"), Kind::Text, From::Key("issued_to")),
+            (ui_msg!("Issued By"), Kind::Text, From::Key("issued_by")),
+            MARK,
+            (msg!("Sheet Name"), Kind::Text, From::Key("sheet_name")),
+            (msg!("View Name"), Kind::Text, From::Key("view_name")),
+            ("Line Style", Kind::Text, From::Key("style")),
+            LENGTH,
+            ID,
+            COUNT,
         ],
     ),
 ];
@@ -1930,19 +1957,6 @@ const OWN: &[(&str, usize, &[Own])] = &[
 /// (`selection::common`) and a tag may show. Each one's count is 0: no schedule shows them.
 const MORE: &[(&str, usize, &[Own])] = &[
     ("line", 0, &[("Line Style", Kind::Text, From::Key("style")), LENGTH]),
-    (
-        crate::revisions::CLOUD,
-        0,
-        &[
-            (ui_msg!("Revision"), Kind::Text, From::Key("revision_number")),
-            (ui_msg!("Revision Date"), Kind::Text, From::Key("revision_date")),
-            (ui_msg!("Revision Description"), Kind::Text, From::Key("revision_description")),
-            (ui_msg!("Issued To"), Kind::Text, From::Key("issued_to")),
-            (ui_msg!("Issued By"), Kind::Text, From::Key("issued_by")),
-            ("Line Style", Kind::Text, From::Key("style")),
-            LENGTH,
-        ],
-    ),
     ("region", 0, &[TYPE, ("Line Style", Kind::Text, From::Key("line_style"))]),
     ("detailgroup", 0, &[TYPE]),
     ("repeatingdetail", 0, &[TYPE, LENGTH]),
@@ -1988,6 +2002,7 @@ pub fn built() -> Vec<&'static str> {
                     | "sheet"
                     | crate::revisions::LIST
                     | "keynote"
+                    | crate::revisions::CLOUD
             )
         })
         .collect()
@@ -2418,7 +2433,7 @@ pub fn check(m: &Model, sc: &Schedule) -> Result<(), String> {
             .filter(|c| {
                 !matches!(
                     *c,
-                    "massfloor" | "framingmember" | "wallsweep" | "fascia" | "gutter" | "sheet" | "keynote" | crate::revisions::LIST
+                    "massfloor" | "framingmember" | "wallsweep" | "fascia" | "gutter" | "sheet" | "keynote" | crate::revisions::LIST | crate::revisions::CLOUD
                 )
             })
             .collect();
@@ -3513,7 +3528,7 @@ pub fn table_kept(m: &Model, view: Option<Id>, sc: &Schedule) -> Result<Arc<Tabl
 /// [`table_kept`] as sheet `on` has it: another table there only for one that lists what its sheet's plans show.
 pub fn table_kept_on(m: &Model, view: Option<Id>, sc: &Schedule, on: Option<Id>) -> Result<Arc<Table>, String> {
     // The project's list of revisions is no element's, and each sheet has its own of it.
-    if sc.by_sheet() {
+    if sc.by_sheet() || says_revisions(sc) {
         return table_on(m, sc, on).map(Arc::new);
     }
     let on = on.filter(|_| sc.visible_in.as_ref().is_some_and(VisibleIn::is_sheet));
@@ -3540,6 +3555,20 @@ fn reads_types(sc: &Schedule) -> bool {
     sc.takeoff.is_some() || matches!(category(&sc.of).as_str(), "wallsweep" | "fascia" | "gutter" | "area" | keynotes::KEYNOTE)
 }
 
+/// Whether `sc` says something of the project's list of revisions, an edit of which is no element's: the clouds' tables, and a
+/// list of sheets with their current revisions.
+fn says_revisions(sc: &Schedule) -> bool {
+    match category(&sc.of).as_str() {
+        crate::revisions::CLOUD => true,
+        "sheet" => {
+            let fields = sc.fields.iter().map(|f| &f.name).chain(sc.filters.iter().map(|f| &f.field));
+            let mut named = fields.chain(sc.sort.iter().map(|s| &s.field));
+            sc.fields.iter().any(|f| f.formula.is_some()) || named.any(|n| n.starts_with("Current Revision"))
+        }
+        _ => false,
+    }
+}
+
 fn key_of(m: &Model, view: Option<Id>, sc: &Schedule) -> TableKey {
     match view {
         Some(id) => TableKey::Element(m.guid(id)),
@@ -3555,7 +3584,7 @@ pub fn table_with_hidden(m: &Model, view: Option<Id>, sc: &Schedule) -> Result<A
     }
     let mut all = sc.clone();
     all.fields.iter_mut().for_each(|f| f.hidden = false);
-    if sc.by_sheet() {
+    if sc.by_sheet() || says_revisions(sc) {
         return table_on(m, &all, None).map(Arc::new);
     }
     let key = TableKey::WithHidden(Box::new(key_of(m, view, sc)));

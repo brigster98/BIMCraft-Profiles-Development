@@ -156,6 +156,8 @@ pub(crate) enum SymbolNode {
     Box(usize),
     /// An ellipse's or a spline's handle, by its place among them (`Curve::handles`).
     Curve(usize),
+    /// A revision table's far edge, which sets its height.
+    Height,
 }
 
 /// A symbol coordinate moved by `d`: a number by adding it, a formula by adding it to the formula, so the expression stays
@@ -1607,6 +1609,12 @@ impl FamilyEditor {
             return Some((i, Some(SymbolNode::Box(k))));
         }
         let f = self.shown_family().ok()?;
+        // The grip of a selected revision table's height, before the rule it stands on.
+        if let Some(i) = self.selected_symbol()
+            && self.table_grip(i).is_some_and(|(p, _)| p.dist(q) <= reach)
+        {
+            return Some((i, Some(SymbolNode::Height)));
+        }
         let values = self.values();
         let marks = bimcraft_core::family::annotation::marks_indexed(&f, &values).unwrap_or_default();
         for (i, mark) in marks {
@@ -1693,6 +1701,9 @@ impl FamilyEditor {
         if let (Some(SymbolNode::Curve(k)), Some((_, _, to))) = (node, self.views.symbol_drag) {
             return self.drag_curve(i, k, to);
         }
+        if node == Some(SymbolNode::Height) {
+            return self.drag_table(i, d);
+        }
         let Some(y) = self.symbols.get_mut(i) else { return };
         shift_symbol(y, node, d);
     }
@@ -1708,6 +1719,9 @@ impl FamilyEditor {
             painter.circle_stroke(screen(p), 4.0, Stroke::new(1.0, Color32::WHITE));
         };
         let selected = self.selected_symbol().and_then(|i| self.symbols.get(i));
+        if let Some((p, _)) = self.selected_symbol().and_then(|i| self.table_grip(i)) {
+            grip(p);
+        }
         // The selection's own highlight is `select_box`'s, for every element; here are the grips a drag takes.
         match mark {
             PaperMark::Line { pts, .. } => match selected.map(|y| y.part) {

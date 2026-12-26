@@ -1842,6 +1842,8 @@ pub struct BimApp {
     print_sets: Option<printsets::Dialog>,
     /// The Revisions window, while open.
     revisions: Option<revisions::Dialog>,
+    /// Revisions on Sheet, while open.
+    sheet_revisions: Option<revisions::on_sheet::Dialog>,
     /// The Publisher, while it is open.
     publisher: Option<publisher::Dialog>,
     /// The name asked for a print set of the views picked in the Project Browser.
@@ -3241,6 +3243,7 @@ impl BimApp {
             export_dialog: None,
             print_sets: None,
             revisions: None,
+            sheet_revisions: None,
             publisher: None,
             name_set: None,
             browser_picked: Vec::new(),
@@ -4286,6 +4289,7 @@ impl BimApp {
             || self.display_dialog.is_some()
             || self.background_dialog.is_some()
             || self.view_range_dialog.is_some()
+            || self.sheet_revisions.is_some()
             || self.halftone_dialog.is_some()
             || self.routing.prefs.is_some()
             || self.project_info_dialog.is_some()
@@ -12195,6 +12199,7 @@ impl BimApp {
         self.publisher_window(ctx);
         self.print_sets_window(ctx);
         self.revisions_window(ctx);
+        self.sheet_revisions_window(ctx);
         self.name_set_window(ctx);
         self.browser_org_window(ctx);
         if self.pending.is_none() {
