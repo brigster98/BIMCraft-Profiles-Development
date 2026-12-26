@@ -82,43 +82,69 @@ pub const MAX_SPLINE: usize = 256;
 /// A sketch line as a file and a command give it.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RawFormLine {
+pub(super) struct RawFormLine {
     #[serde(default, skip_serializing_if = "crate::ids::unset")]
-    id: Id,
+    pub(super) id: Id,
     #[serde(default, skip_serializing_if = "Guid::is_nil")]
-    guid: Guid,
+    pub(super) guid: Guid,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    start: Option<[Expr; 2]>,
+    pub(super) start: Option<[Expr; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    end: Option<[Expr; 2]>,
+    pub(super) end: Option<[Expr; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    turn: Option<Expr>,
+    pub(super) turn: Option<Expr>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    centre: Option<[Expr; 2]>,
+    pub(super) centre: Option<[Expr; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    radius: Option<Expr>,
+    pub(super) radius: Option<Expr>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    radii: Option<[Expr; 2]>,
+    pub(super) radii: Option<[Expr; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    angle: Option<Expr>,
+    pub(super) angle: Option<Expr>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    span: Option<[Expr; 2]>,
+    pub(super) span: Option<[Expr; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    control: Option<Vec<[Expr; 2]>>,
+    pub(super) control: Option<Vec<[Expr; 2]>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    knots: Option<Vec<f64>>,
+    pub(super) knots: Option<Vec<f64>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    fit: Option<Vec<[Expr; 2]>>,
+    pub(super) fit: Option<Vec<[Expr; 2]>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    start_tangent: Option<P2>,
+    pub(super) start_tangent: Option<P2>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    end_tangent: Option<P2>,
+    pub(super) end_tangent: Option<P2>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    axis: bool,
+    pub(super) axis: bool,
 }
 
 /// What a sketch line may be given as, said when it is none of them.
 const FORMS: &str = "a sketch line takes `start` and `end` (and a `turn` for an arc), a circle's `centre` and `radius`, an ellipse's `centre` and `radii` (and `angle`, and a `span` for part of one), a spline's `control` points (and `knots`), or the points it passes through, `fit` (and `start_tangent`, `end_tangent`)";
+
+impl RawFormLine {
+    /// Which of the fields of its shape are given.
+    fn given(&self) -> [bool; 13] {
+        [
+            self.start.is_some(),
+            self.end.is_some(),
+            self.turn.is_some(),
+            self.centre.is_some(),
+            self.radius.is_some(),
+            self.radii.is_some(),
+            self.angle.is_some(),
+            self.span.is_some(),
+            self.control.is_some(),
+            self.knots.is_some(),
+            self.fit.is_some(),
+            self.start_tangent.is_some(),
+            self.end_tangent.is_some(),
+        ]
+    }
+
+    /// Whether any shape is given.
+    pub(super) fn any(&self) -> bool {
+        self.given().contains(&true)
+    }
+}
 
 impl TryFrom<RawFormLine> for FormLine {
     type Error = String;
@@ -135,25 +161,8 @@ impl TryFrom<RawFormLine> for FormLine {
             _ => return Err(FORMS.into()),
         };
         // Nothing given that the shape doesn't take: what it is written back as has as many fields.
-        let given = |r: &RawFormLine| {
-            [
-                r.start.is_some(),
-                r.end.is_some(),
-                r.turn.is_some(),
-                r.centre.is_some(),
-                r.radius.is_some(),
-                r.radii.is_some(),
-                r.angle.is_some(),
-                r.span.is_some(),
-                r.control.is_some(),
-                r.knots.is_some(),
-                r.fit.is_some(),
-                r.start_tangent.is_some(),
-                r.end_tangent.is_some(),
-            ]
-        };
         let line = FormLine { id: 0, guid: Guid::default(), curve, axis: false };
-        if given(&RawFormLine::from(line.clone())) != given(&r) {
+        if RawFormLine::from(line.clone()).given() != r.given() {
             return Err(FORMS.into());
         }
         let curve = line.curve;
@@ -206,26 +215,12 @@ impl FormLine {
 
     /// Its numbers, each once.
     pub fn exprs(&self) -> Vec<&Expr> {
-        match &self.curve {
-            FormCurve::Line { start, end, turn } => start.iter().chain(end).chain(turn).collect(),
-            FormCurve::Circle { centre, radius } => centre.iter().chain([radius]).collect(),
-            FormCurve::Ellipse { centre, radii, angle, span } => {
-                centre.iter().chain(radii).chain(angle).chain(span.iter().flatten()).collect()
-            }
-            FormCurve::Spline { control: points, .. } | FormCurve::Fit { points, .. } => points.iter().flatten().collect(),
-        }
+        self.curve.exprs()
     }
 
     /// Its numbers, each once, to change.
     pub fn exprs_mut(&mut self) -> Vec<&mut Expr> {
-        match &mut self.curve {
-            FormCurve::Line { start, end, turn } => start.iter_mut().chain(end.iter_mut()).chain(turn.iter_mut()).collect(),
-            FormCurve::Circle { centre, radius } => centre.iter_mut().chain([radius]).collect(),
-            FormCurve::Ellipse { centre, radii, angle, span } => {
-                centre.iter_mut().chain(radii).chain(angle).chain(span.iter_mut().flatten()).collect()
-            }
-            FormCurve::Spline { control: points, .. } | FormCurve::Fit { points, .. } => points.iter_mut().flatten().collect(),
-        }
+        self.curve.exprs_mut()
     }
 
     /// Its points (its ends, a circle's or an ellipse's centre, a spline's points), to change: not its turn or its radii.
@@ -272,10 +267,41 @@ impl FormLine {
     /// It as the project's sketches draw it, its numbers read by `num`: a line, an arc, or a circle. Refused where a number
     /// can't be read, or what it comes to is no line.
     pub fn curve<'a>(&'a self, num: &mut dyn FnMut(&'a Expr) -> Result<f64, String>) -> Result<SketchLine, String> {
+        Ok(SketchLine { id: self.id, guid: self.guid, ..SketchLine::from(self.curve.drawn(num)?) })
+    }
+}
+
+impl FormCurve {
+    /// Its numbers, each once.
+    pub fn exprs(&self) -> Vec<&Expr> {
+        match self {
+            FormCurve::Line { start, end, turn } => start.iter().chain(end).chain(turn).collect(),
+            FormCurve::Circle { centre, radius } => centre.iter().chain([radius]).collect(),
+            FormCurve::Ellipse { centre, radii, angle, span } => {
+                centre.iter().chain(radii).chain(angle).chain(span.iter().flatten()).collect()
+            }
+            FormCurve::Spline { control: points, .. } | FormCurve::Fit { points, .. } => points.iter().flatten().collect(),
+        }
+    }
+
+    /// Its numbers, each once, to change.
+    pub fn exprs_mut(&mut self) -> Vec<&mut Expr> {
+        match self {
+            FormCurve::Line { start, end, turn } => start.iter_mut().chain(end.iter_mut()).chain(turn.iter_mut()).collect(),
+            FormCurve::Circle { centre, radius } => centre.iter_mut().chain([radius]).collect(),
+            FormCurve::Ellipse { centre, radii, angle, span } => {
+                centre.iter_mut().chain(radii).chain(angle).chain(span.iter_mut().flatten()).collect()
+            }
+            FormCurve::Spline { control: points, .. } | FormCurve::Fit { points, .. } => points.iter_mut().flatten().collect(),
+        }
+    }
+
+    /// The line, arc or circle its numbers, read by `num`, make ([`FormLine::curve`]).
+    pub fn drawn<'a>(&'a self, num: &mut dyn FnMut(&'a Expr) -> Result<f64, String>) -> Result<crate::curves::Curve, String> {
         let pt = |p: &'a [Expr; 2], num: &mut dyn FnMut(&'a Expr) -> Result<f64, String>| -> Result<P2, String> {
             Ok(P2(num(&p[0])?, num(&p[1])?))
         };
-        let curve = match &self.curve {
+        let curve = match self {
             FormCurve::Line { start, end, turn } => {
                 let (a, b) = (pt(start, num)?, pt(end, num)?);
                 let turn = match turn {
@@ -329,7 +355,7 @@ impl FormLine {
         if matches!(curve, crate::curves::Curve::Spline { .. } | crate::curves::Curve::Fit { .. }) {
             curve.sound("it").map_err(|e| e.trim_start_matches("it: ").to_string())?;
         }
-        Ok(SketchLine { id: self.id, guid: self.guid, ..SketchLine::from(curve) })
+        Ok(curve)
     }
 }
 
@@ -712,6 +738,11 @@ impl Form {
         if let (Some(s), Some(o)) = (self.sweep.as_mut(), old.sweep.as_ref()) {
             keep(&mut s.profile, &o.profile);
             keep(&mut s.end, &o.end);
+            for (l, o) in s.path.iter_mut().zip(&o.path) {
+                if crate::ids::unset(&l.id) && l.guid.is_nil() {
+                    (l.id, l.guid) = (o.id, o.guid);
+                }
+            }
         }
     }
 
