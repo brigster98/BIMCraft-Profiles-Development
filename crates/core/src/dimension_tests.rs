@@ -5,7 +5,7 @@
 use serde_json::{Value, json};
 
 use crate::engine::Session;
-use crate::model::{Id, Model};
+use crate::model::{Element, Id, Model};
 
 fn run(s: &mut Session, c: &str, p: Value) -> Value {
     s.execute(c, &p).unwrap_or_else(|e| panic!("{c} {p}: {e}"))
@@ -820,8 +820,8 @@ fn a_walls_core_and_layer_lines_are_offered_once_each_after_its_faces() {
             F::CoreLeft,
             F::CoreRight,
             F::CoreCentre,
-            F::Layer(layers[1].guid),
-            F::Layer(layers[2].guid)
+            F::layer(layers[1].guid),
+            F::layer(layers[2].guid)
         ]
     );
     // A wall of one layer has no lines across it but its own.

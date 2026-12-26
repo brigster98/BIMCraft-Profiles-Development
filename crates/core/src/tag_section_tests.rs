@@ -201,48 +201,6 @@ fn a_tag_sketched_before_the_click_is_drawn_where_the_one_placed_will_be() {
                 leader_bend: None,
                 leader_end: None,
                 leader_side: None,
-                found: false,
-                by_view: false,
-                part: None,
-                label: None,
-                member: None,
-                span: None,
-                attach: Default::default(),
-                orientation: Default::default(),
-                // As `tag` gives it: its kind's default, if the project has one.
-                type_name: s.model.default_tag_type(host).cloned(),
-            };
-            render::section_tag_sketch(&s.model, view, pixels, &t).map(|d| owned_box(&d, s.model.next_id).unwrap())
-        };
-        let before = sketched(&s, window).unwrap();
-        assert!(sketched(&s, door).is_none(), "what the view doesn't see isn't sketched");
-        let t =
-            run(&mut s, "tag", json!({"ids": [window], "view": view, "offset": [300, 700], "leader": true}))["ids"][0].as_u64().unwrap();
-        let placed = owned_box(&render::section(&s.model, view, pixels), t).unwrap();
-        for (a, b) in [before.0, before.1].concat().iter().zip([placed.0, placed.1].concat()) {
-            assert!((a - b).abs() < 0.5, "sketched {before:?}, placed {placed:?}");
-        }
-    }
-}
-
-#[test]
-fn a_tag_sketched_before_the_click_is_drawn_where_the_one_placed_will_be() {
-    let mut s = Session::new();
-    let (window, door, south, _) = house(&mut s);
-    let callout =
-        run(&mut s, "detail_view", json!({"parent": "South", "region": [[2000, 0], [4500, 3000]], "name": "Sill"}))["id"].as_u64().unwrap();
-    for view in [south, callout] {
-        let pixels = render::section_fit(&s.model, view, 1200, 800);
-        let sketched = |s: &Session, host: u64| {
-            let t = Tag {
-                host: s.model.elements.guid(host).unwrap(),
-                view: s.model.elements.guid(view),
-                ceiling: false,
-                offset: Some(crate::geom::P2(300.0, 700.0)),
-                leader: Some(true),
-                leader_bend: None,
-                leader_end: None,
-                leader_side: None,
                 member: None,
                 span: None,
                 attach: Default::default(),

@@ -206,7 +206,7 @@ fn arrows(s: &Session, id: u64) -> Vec<(FlipWay, [i64; 2])> {
 fn mark(s: &Session, id: u64) -> Vec<[i64; 2]> {
     let Element::Component(c) = &s.model.elements[&id] else { panic!("no component {id}") };
     let marks = s.model.component_marks(c);
-    let Some((Mark::Line { pts, .. }, _)) = marks.first() else { panic!("no line") };
+    let Some((Mark::Line { pts, .. }, ..)) = marks.first() else { panic!("no line") };
     pts.iter().map(|p| [p.0.round() as i64, p.1.round() as i64]).collect()
 }
 
