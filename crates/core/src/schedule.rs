@@ -925,6 +925,8 @@ enum From {
     /// The id of the element it points at under a key (by GUID in its JSON).
     Ref(&'static str),
     Level,
+    /// The level its top is held to; blank where it is held to none.
+    TopLevel,
     Metres(&'static str),
     PathLength,
     Count,
@@ -952,6 +954,9 @@ const ID: Own = ("Id", Kind::Number, From::Key("id"));
 const TYPE: Own = ("Type", Kind::Text, From::Key("type"));
 const FAMILY: Own = (msg!("Family"), Kind::Text, From::Key("family"));
 const LEVEL: Own = ("Level", Kind::Text, From::Level);
+const BASE_OFFSET: Own = (msg!("Base Offset"), Kind::Length, From::Key("base_offset"));
+const TOP_LEVEL: Own = (msg!("Top Level"), Kind::Text, From::TopLevel);
+const TOP_OFFSET: Own = (msg!("Top Offset"), Kind::Length, From::Key("top_offset"));
 const AREA: Own = (msg!("Area"), Kind::Area, From::Key("area_m2"));
 const OPENINGS_AREA: Own = (msg!("Openings Area"), Kind::Area, From::Key("openings_area_m2"));
 const OPENING_AREA: Own = (msg!("Opening Area"), Kind::Area, From::FamilyArea(crate::family::OPENING_AREA));
@@ -1235,9 +1240,13 @@ const OWN: &[(&str, usize, &[Own])] = &[
             ("Depth", Kind::Length, From::Key("depth")),
             HEIGHT,
             COUNT,
+            FAMILY,
             PHASE_CREATED,
             PHASE_DEMOLISHED,
             DESIGN_OPTION,
+            BASE_OFFSET,
+            TOP_LEVEL,
+            TOP_OFFSET,
             SHARED_EAST,
             SHARED_NORTH,
             SHARED_ELEVATION,
@@ -1265,6 +1274,9 @@ const OWN: &[(&str, usize, &[Own])] = &[
             SECTION_AREA,
             WEIGHT_PER_METRE,
             WEIGHT,
+            BASE_OFFSET,
+            TOP_LEVEL,
+            TOP_OFFSET,
             SHARED_EAST,
             SHARED_NORTH,
             SHARED_ELEVATION,
@@ -1836,6 +1848,7 @@ pub(crate) fn held(kind: ParameterKind) -> Kind {
 fn families<'a>(m: &'a Model, cat: &'a str) -> impl Iterator<Item = &'a family::Family> + 'a {
     m.families.values().filter(move |f| match cat {
         "component" => true,
+        "column" => f.category == family::Category::Column,
         "door" => f.category == family::Category::Door,
         "window" => f.category == family::Category::Window,
         _ => false,
@@ -1930,7 +1943,7 @@ pub(crate) fn material_of(m: &Model, id: impl crate::ids::Key) -> Option<String>
     let id = m.elements.id(id)?;
     let e = m.elements.get(id)?;
     let by = Reckoning::default();
-    let row = Row { m, e, cat: e.category(), json: element_facts(m, id, &Rooms::new(m)), by: &by, done: BTreeMap::new() };
+    let row = Row { m, e, cat: m.filed_category(e), json: element_facts(m, id, &Rooms::new(m)), by: &by, done: BTreeMap::new() };
     row.material().as_str().map(String::from)
 }
 
@@ -1947,8 +1960,9 @@ pub(crate) fn field_value_with(m: &Model, id: impl crate::ids::Key, name: &str, 
     let id = m.elements.id(id)?;
     let e = m.elements.get(id)?;
     let of = |cat: &str| fields(m, cat).into_iter().find(|(n, _)| n == name).map(|(_, kind)| kind);
-    let (cat, kind) = match of(e.category()) {
-        Some(kind) => (e.category(), kind),
+    let filed = m.filed_category(e);
+    let (cat, kind) = match of(filed) {
+        Some(kind) => (filed, kind),
         None => (MULTI, of(MULTI)?),
     };
     let by = Reckoning::default();
@@ -2622,8 +2636,9 @@ pub fn picks(m: &Model, cats: &[String], rules: &[Filter]) -> BTreeSet<Id> {
     let mut out = BTreeSet::new();
     let rooms = Rooms::new(m);
     for (&id, e) in &m.elements {
-        let Some(of) = kinds.get(e.category()) else { continue };
-        let mut row = Row { m, e, cat: e.category(), json: element_facts(m, id, &rooms), by: &by, done: BTreeMap::new() };
+        let cat = m.filed_category(e);
+        let Some(of) = kinds.get(cat) else { continue };
+        let mut row = Row { m, e, cat, json: element_facts(m, id, &rooms), by: &by, done: BTreeMap::new() };
         if rules.iter().all(|f| keeps(f, &row.get(&f.field), of.get(&f.field).copied(), m.units)) {
             out.insert(id);
         }
@@ -2832,8 +2847,8 @@ impl Row<'_> {
                     let to = j.get(k).and_then(|g| serde_json::from_value::<crate::model::Guid>(g.clone()).ok());
                     serde_json::json!(to.and_then(|g| m.elements.id(g)).map_or(0.0, |id| id as f64))
                 }
-                From::Level => j
-                    .get("level")
+                From::Level | From::TopLevel => j
+                    .get(if matches!(from, From::Level) { "level" } else { "top_level" })
                     .and_then(|l| serde_json::from_value::<crate::model::Guid>(l.clone()).ok())
                     .and_then(|l| m.level(l))
                     .map_or(Value::Null, |l| Value::String(l.name.clone())),
@@ -2857,7 +2872,7 @@ impl Row<'_> {
                     _ if name == phasing::CREATED => m.phases.first().map_or(Value::Null, |p| Value::String(p.clone())),
                     _ => Value::Null,
                 },
-                From::Category => Value::String(self.e.category().to_string()),
+                From::Category => Value::String(self.m.filed_category(self.e).to_string()),
                 From::Material => self.material(),
                 From::FamilyArea(k) => {
                     j.get("values").and_then(|v| v.get(k)).and_then(Value::as_f64).map_or(Value::Null, |x| serde_json::json!(fine(x / 1e6)))
@@ -2922,7 +2937,7 @@ impl Row<'_> {
 
     /// Field `name`, holding `kind`, as its element's own category has it; else an area worked out from its sizes.
     fn shared(&self, name: &str, kind: Kind, exact: bool) -> Value {
-        let cat = self.e.category();
+        let cat = self.m.filed_category(self.e);
         if own(cat).1.iter().any(|(n, k, _)| *n == name && *k == kind) {
             return self.field_of(cat, name, exact);
         }
@@ -3030,7 +3045,7 @@ fn sources<'a>(m: &'a Model, sc: &Schedule, cat: &str, on: Option<crate::ids::Gu
         return m
             .elements
             .iter()
-            .filter(|(_, e)| cats.iter().any(|c| c == e.category()))
+            .filter(|(_, e)| cats.iter().any(|c| c == m.filed_category(e)))
             .map(|(id, e)| (*id, e, element_facts(m, *id, &rooms)))
             .collect();
     }
@@ -3042,7 +3057,7 @@ fn sources<'a>(m: &'a Model, sc: &Schedule, cat: &str, on: Option<crate::ids::Gu
     }
     if cat != "massfloor" {
         let rooms = Rooms::new(m);
-        return m.elements.iter().filter(|(_, e)| e.category() == cat).map(|(id, e)| (*id, e, element_facts(m, *id, &rooms))).collect();
+        return m.elements.iter().filter(|(_, e)| m.filed_category(e) == cat).map(|(id, e)| (*id, e, element_facts(m, *id, &rooms))).collect();
     }
     let mut out = Vec::new();
     for (&id, e) in &m.elements {

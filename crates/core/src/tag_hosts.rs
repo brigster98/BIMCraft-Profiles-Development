@@ -51,7 +51,7 @@ impl Lost {
         };
         Some(Lost {
             was: t.clone(),
-            category: host.category(),
+            category: m.filed_category(host),
             level: m.level_of(host)?,
             at: [end, anchor],
             head,
@@ -126,7 +126,7 @@ impl Spot {
             },
             _ => None,
         };
-        Some(Spot { id, category: e.category(), level: m.level_of(e)?, within })
+        Some(Spot { id, category: m.filed_category(e), level: m.level_of(e)?, within })
     }
 
     fn may_hold(&self, p: P2) -> bool {
@@ -145,7 +145,7 @@ impl Model {
         if vertical(self, t) || self.tags_material(t) || on_element(self, own, p).is_some() {
             return None;
         }
-        let like = |e: &Element| e.category() == host.category() && self.level_of(e) == Some(level);
+        let like = |e: &Element| self.filed_category(e) == self.filed_category(host) && self.level_of(e) == Some(level);
         let there = self.elements.iter().filter(|(_, e)| like(e)).filter_map(|(id, _)| Spot::of(self, *id));
         element_at(self, there.filter(|s| s.may_hold(p) && fits(self, t, s.id, level)).map(|s| s.id), p)
     }
@@ -270,7 +270,7 @@ pub(crate) fn keep(s: &mut Session, before: &Model, named: &BTreeSet<Id>) -> (Ve
     let kinds: BTreeSet<&str> = gone.iter().filter_map(|g| Some(g.lost.as_ref()?.category)).collect();
     if !kinds.is_empty() {
         let there: Vec<Spot> =
-            m.elements.iter().filter(|(_, e)| kinds.contains(e.category())).filter_map(|(id, _)| Spot::of(m, *id)).collect();
+            m.elements.iter().filter(|(_, e)| kinds.contains(m.filed_category(e))).filter_map(|(id, _)| Spot::of(m, *id)).collect();
         gone.retain(|g| !g.lost.as_ref().is_some_and(|lost| give(g.tag, lost, &there)));
     }
     // What a command before it took, the latest first: what this one made.
@@ -314,7 +314,7 @@ pub(crate) fn pasted(to: &Model, from: &Model, t: &Tag, now: &Tag, level: Guid, 
     lost.at = lost.at.map(|p| p + by);
     lost.head = lost.head + by;
     let there: Vec<Spot> =
-        to.elements.iter().filter(|(_, e)| e.category() == lost.category).filter_map(|(id, _)| Spot::of(to, *id)).collect();
+        to.elements.iter().filter(|(_, e)| to.filed_category(e) == lost.category).filter_map(|(id, _)| Spot::of(to, *id)).collect();
     let plan = plan_of(now, level);
     match lost.found(to, &there, |id| !tagged(to, id, plan, level)) {
         Some(id) => Ok(Tag { type_name: now.type_name.clone(), ..lost.on(to, id).ok_or(NOTHING)? }),
@@ -337,7 +337,7 @@ pub(crate) fn landed(m: &Model, ids: impl IntoIterator<Item = Id>, to: &dyn Fn(P
     let there: Vec<Spot> = if kinds.is_empty() {
         Vec::new()
     } else {
-        m.elements.iter().filter(|(_, e)| kinds.contains(e.category())).filter_map(|(id, _)| Spot::of(m, *id)).collect()
+        m.elements.iter().filter(|(_, e)| kinds.contains(m.filed_category(e))).filter_map(|(id, _)| Spot::of(m, *id)).collect()
     };
     (copied.into_iter())
         .filter_map(|(id, lost)| {

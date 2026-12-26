@@ -223,6 +223,15 @@ const SUBDIVISION: &[Row] = &[
     ("Other", "host", msg!("Toposolid"), Link),
 ];
 
+/// What [`rows`] knows the columns of a column family by, which are filed with the columns.
+const COLUMN_OF_FAMILY: &str = "column of a family";
+
+/// The rows of elements `ids`, all filed under `category`.
+fn filed_rows(m: &Model, ids: &[Id], category: &str) -> &'static [Row] {
+    let of_family = category == "column" && ids.iter().any(|id| matches!(m.elements.get(*id), Some(Element::Component(_))));
+    rows(if of_family { COLUMN_OF_FAMILY } else { category })
+}
+
 fn rows(category: &str) -> &'static [Row] {
     match category {
         "wall" => &[
@@ -587,6 +596,16 @@ fn rows(category: &str) -> &'static [Row] {
             ("Constraints", "work_plane", "Work Plane", Shown),
             ("Constraints", "offset_from_host", msg!("Offset from Host"), Length),
             ("Dimensions", "values.Opening Area", msg!("Opening Area"), Mm2Shown),
+            ("Other", "at", "Location", Point),
+            ("Other", "angle", "Rotation", Angle),
+        ],
+        // A column family's, and those of columns of both kinds: what they share. The levels make its Height.
+        COLUMN_OF_FAMILY => &[
+            ("Constraints", "level", msg!("Base Level"), Level),
+            ("Constraints", "base_offset", "Base Offset", Length),
+            ("Constraints", "top_level", msg!("Top Level"), TopLevel),
+            ("Constraints", "top_offset", "Top Offset", Length),
+            ("Constraints", "height", "Unconnected Height", Height),
             ("Other", "at", "Location", Point),
             ("Other", "angle", "Rotation", Angle),
         ],
@@ -2948,7 +2967,7 @@ impl BimApp {
         let m = &self.session.model;
         let narrowed = match &self.palette_filter {
             Some((category, picked_for)) if *picked_for == self.selection => {
-                self.selection.iter().copied().filter(|id| m.elements.get(id).is_some_and(|e| e.category() == *category)).collect()
+                self.selection.iter().copied().filter(|id| m.elements.get(id).is_some_and(|e| m.filed_category(e) == *category)).collect()
             }
             _ => Vec::new(),
         };
@@ -2980,7 +2999,7 @@ impl BimApp {
     fn selection_categories(&self) -> BTreeMap<&'static str, usize> {
         let mut counts = BTreeMap::new();
         for e in self.selection.iter().filter_map(|id| self.session.model.elements.get(id)) {
-            *counts.entry(e.category()).or_insert(0) += 1;
+            *counts.entry(self.session.model.filed_category(e)).or_insert(0) += 1;
         }
         counts
     }
@@ -3006,7 +3025,8 @@ impl BimApp {
         match (ids.as_slice(), &self.tool, self.sheet) {
             (&[id], _, _) => Subject::Element(id),
             ([_, _, ..], _, _) => {
-                let categories: BTreeSet<&'static str> = ids.iter().filter_map(|id| m.elements.get(id)).map(|e| e.category()).collect();
+                let categories: BTreeSet<&'static str> =
+                    ids.iter().filter_map(|id| m.elements.get(id)).map(|e| m.filed_category(e)).collect();
                 match categories.first() {
                     Some(c) if categories.len() == 1 => Subject::Elements(c),
                     _ => Subject::Mixed(ids.len()),
@@ -3116,7 +3136,7 @@ impl BimApp {
             return r.gutters.get(n).map(|g| ("gutter", g.type_name.clone(), Vec::new()));
         }
         let category = match self.subject() {
-            Subject::Element(id) => m.elements.get(id)?.category(),
+            Subject::Element(id) => m.filed_category(m.elements.get(id)?),
             Subject::Elements(category) | Subject::New(category) => category,
             Subject::Mixed(_) | Subject::Plan(_) | Subject::CeilingPlan | Subject::View3D | Subject::Schedule => return None,
         };
@@ -3128,7 +3148,7 @@ impl BimApp {
         if category == "component" {
             return self.component_type().map(|(_, ty)| (category, ty, ids));
         }
-        // A door or window of a family: that family's type.
+        // A door, a window or a column of a family: that family's type.
         if let Some((_, ty)) = self.opening_pair(m, self.subject(), category) {
             return Some((category, ty, ids));
         }
@@ -3148,11 +3168,14 @@ impl BimApp {
         Some((category, name?, ids))
     }
 
-    /// The family and type a door or window is of: the selected ones', while they share them; with none selected, what the tool places.
+    /// The family and type a door, a window or a column is of: the selected ones', while they share them; with none selected, what the tool places.
     /// None for one of the project's own types.
     fn opening_pair(&self, m: &Model, subject: Subject, category: &str) -> Option<(String, String)> {
         let of = |id: &Id| {
-            m.elements.get(id).filter(|e| e.category() == category).and_then(|e| e.family().map(|(f, t)| (f.to_string(), t.to_string())))
+            m.elements
+                .get(id)
+                .filter(|e| m.filed_category(e) == category)
+                .and_then(|e| e.family().map(|(f, t)| (f.to_string(), t.to_string())))
         };
         match subject {
             Subject::Element(id) => of(&id),
@@ -3168,8 +3191,8 @@ impl BimApp {
         }
     }
 
-    /// The family and type the Door or Window tool places: the ones picked, while the project still has them, else the project's usual
-    /// door or window of a family, else its own default type.
+    /// The family and type the Door, Window or Column tool places: the ones picked, while the project still has them, else the
+    /// project's usual door or window of a family, else its own default type (a column's always, until a family is picked).
     pub(crate) fn opening_pick(&self, category: &str) -> (Option<String>, Option<String>) {
         let m = &self.session.model;
         if let Some(ty) = self.types.get(category) {
@@ -3355,14 +3378,14 @@ impl BimApp {
                     match e {
                         _ if camera_view => &[][..],
                         Element::Toposolid(t) if t.host.is_some() => SUBDIVISION,
-                        _ => rows(e.category()),
+                        _ => filed_rows(&model, &[id], model.filed_category(e)),
                     },
                 ),
                 None => return,
             },
             Subject::Elements(category) => {
                 let ids = self.palette_ids();
-                (format!("{} ({})", lang::category(category, true), ids.len()), ids, rows(category))
+                (format!("{} ({})", lang::category(category, true), ids.len()), ids.clone(), filed_rows(&model, &ids, category))
             }
             Subject::Mixed(n) => (tf("Multiple Categories ({})", &[&n.to_string()]), Vec::new(), &[][..]),
             Subject::New(category) => (tf("New {}", &[&lang::category(category, true)]), Vec::new(), &[][..]),
@@ -3906,7 +3929,9 @@ impl BimApp {
     fn type_selector(&mut self, ui: &mut Ui, model: &Model, subject: Subject) {
         let (category, mut current) = match subject {
             Subject::Element(id) => match model.elements.get(id) {
-                Some(e) => (e.category(), self.elements_json(model, &[id]).first().and_then(|j| j["type"].as_str().map(String::from))),
+                Some(e) => {
+                    (model.filed_category(e), self.elements_json(model, &[id]).first().and_then(|j| j["type"].as_str().map(String::from)))
+                }
                 None => return,
             },
             Subject::Elements(category) => (category, self.shared_type(model)),
@@ -3928,11 +3953,12 @@ impl BimApp {
         {
             current = Some(sk.region.0.clone());
         }
-        // A component's: its family over its type; every family's types to pick from. A door's or a window's: the project's own
-        // types, then those of its families, each as `Family: Type`.
+        // A component's: its family over its type; every family's types to pick from. A door's, a window's or a column's: the
+        // project's own types, then those of its families, each as `Family: Type`.
         let hosted = match category {
             "door" => Some(bimcraft_core::family::Category::Door),
             "window" => Some(bimcraft_core::family::Category::Window),
+            "column" => Some(bimcraft_core::family::Category::Column),
             _ => None,
         };
         // An annotation's: its family over its type. A title block's, each title block family's types to pick from, its sheet's
@@ -3950,7 +3976,10 @@ impl BimApp {
             .iter()
             .filter(|(_, x)| match (category, &self.tool) {
                 ("component", Tool::Fixture(key)) => crate::mep::kinds(key).contains(&x.category),
-                ("component", _) => !x.category.hosted() && !x.is_profile() && x.category != bimcraft_core::family::Category::Baluster,
+                ("component", _) => {
+                    use bimcraft_core::family::Category::{Baluster, Column};
+                    !x.category.hosted() && !x.is_profile() && !matches!(x.category, Baluster | Column)
+                }
                 ("annotation", _) => title_block && x.is_title_block(),
                 _ => hosted == Some(x.category),
             })
@@ -4101,14 +4130,14 @@ impl BimApp {
                 }
             }
             (Some(_), Subject::New("component")) => self.component = pair,
-            (Some(_), Subject::New(category @ ("door" | "window"))) if pair.is_some() => {
+            (Some(_), Subject::New(category @ ("door" | "window" | "column"))) if pair.is_some() => {
                 if let Some((f, t)) = pair {
                     self.opening_families.insert(category, f);
                     self.types.insert(category, t);
                 }
             }
             (Some(n), Subject::Element(_) | Subject::Elements(_)) if current.as_ref() != Some(&n) => {
-                // One of the project's own types takes a door or window off the family it was of.
+                // One of the project's own types takes a door, a window or a column off the family it was of.
                 let mut p = json!({"ids": targets, "type": n});
                 if tags.is_some() && n == no_type {
                     p["type"] = Value::Null;
@@ -5207,7 +5236,8 @@ impl BimApp {
         let bound = |n: &str| {
             ids.iter().any(|i| model.elements.get(i).is_some_and(|e| bimcraft_core::family::title_block::read_from(model, e, n).is_some()))
         };
-        let listed = |p: &&bimcraft_core::family::Parameter| p.instance && !bound(&p.name);
+        let column = matches!(model.elements.get(id), Some(Element::Component(c)) if model.is_column(c));
+        let listed = |p: &&bimcraft_core::family::Parameter| p.instance && !(column && p.name == "Height") && !bound(&p.name);
         // The parameter groups, then the family's own headings; a parameter group the element's own fields headed already holds its
         // parameters (`parameters`).
         for g in Under::listed(f.parameters.iter().filter(listed).map(|p| p.group())) {
@@ -5269,7 +5299,13 @@ impl BimApp {
         let mut change = None;
         // A line-based detail item's Length is the distance between its points, which its grips and `modify` move.
         let line_based = matches!(self.session.model.elements.get(id), Some(Element::Annotation(a)) if a.end.is_some());
+        // A column's Height is what its levels make it, or its Unconnected Height: a row of its own says which.
+        let m = &self.session.model;
+        let column = matches!(m.elements.get(id), Some(Element::Component(c)) if m.is_column(c));
         for p in params {
+            if column && p.name == "Height" {
+                continue;
+            }
             let val = shared(&p.name);
             let name = ui.label(&p.name);
             let kind = match p.kind {
@@ -6936,7 +6972,7 @@ impl BimApp {
         }
         if ok {
             if d.elements.is_empty() {
-                self.component = Some((d.family.clone(), d.name.clone()));
+                self.pick_to_place(d.family.clone(), d.name.clone());
             } else if self.of_another_type(&d.elements, "type", &d.name) {
                 self.run("modify", json!({"ids": d.elements, "type": d.name}));
             }
@@ -9768,10 +9804,13 @@ fn nested_instance(ui: &mut Ui, model: &bimcraft_core::model::Model, n: &bimcraf
 }
 
 /// The category a selected element is counted under: a detail item's is Detail Items, as Revit's, though it is an annotation
-/// symbol to the model; another's, its parameters' category.
+/// symbol to the model; `titleblock` for a sheet's title block; another's, what it's filed under.
 fn shown_category<'m>(model: &'m Model, e: &'m Element) -> &'m str {
     match e {
         Element::Annotation(a) if model.families.get(&a.family).is_some_and(|f| f.is_detail_item()) => "detailitem",
-        _ => model.parameter_category(e),
+        _ => match model.parameter_category(e) {
+            "titleblock" => "titleblock",
+            _ => model.filed_category(e),
+        },
     }
 }

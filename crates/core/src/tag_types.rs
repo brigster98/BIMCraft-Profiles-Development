@@ -488,7 +488,7 @@ impl TagType {
     pub(crate) fn words(&self, m: &Model, host: Guid, rooms: &Rooms) -> Words {
         self.words_of(|field| match m.elements.get(host) {
             // As the lists of kinds name it, in the project's language.
-            Some(e) if self.of == MULTI && field == "Category" => Some(m.language.word(category_word(e.category())).to_string()),
+            Some(e) if self.of == MULTI && field == "Category" => Some(m.language.word(category_word(m.filed_category(e))).to_string()),
             _ => crate::schedule::field_said_with(m, host, field, rooms),
         })
     }
@@ -1254,8 +1254,8 @@ impl Model {
     pub fn tag_kinds(&self, host: impl crate::ids::Key) -> Vec<String> {
         let Some(e) = self.elements.get(host) else { return Vec::new() };
         let own = matches!(e, Element::Component(_)).then(|| self.family_of(e).and_then(|f| component_kind(f.category))).flatten();
-        let any = CATEGORIES.contains(&e.category()).then(|| MULTI.to_string());
-        own.into_iter().chain([e.category().to_string()]).chain(any).collect()
+        let any = CATEGORIES.contains(&self.filed_category(e)).then(|| MULTI.to_string());
+        own.into_iter().chain([self.filed_category(e).to_string()]).chain(any).collect()
     }
 
     /// The type a new tag of `host` takes: its kind's default, else its category's; none, a tag of no type.
@@ -1442,7 +1442,7 @@ pub fn untagged(m: &Model, plan: Id, ceiling: bool) -> Vec<(&'static str, usize)
     let Some(level) = m.plan_level(plan).map(|l| m.guid(l)) else { return Vec::new() };
     let mut open = Vec::new();
     for c in CATEGORIES {
-        let n = untagged_in(m, plan, level, ceiling, &|_, e| e.category() == c).len();
+        let n = untagged_in(m, plan, level, ceiling, &|_, e| m.filed_category(e) == c).len();
         if n > 0 {
             open.push((c, n));
         }
