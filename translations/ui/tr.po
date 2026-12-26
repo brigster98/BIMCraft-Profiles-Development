@@ -592,7 +592,7 @@ msgstr "Bir görünümde seçili çizgi, bölge, not ve ölçülerden bir detay 
 msgid "A dictionary is a file of parameter definitions that projects can share. Load one, then choose the active one to work with below."
 msgstr "Sözlük, projelerin paylaşabileceği parametre tanımlarından oluşan bir dosyadır. Bir sözlük yükleyin, sonra aşağıda üzerinde çalışılacak etkin sözlüğü seçin."
 
-#: crates/ui-egui/src/canvas.rs:8931
+#: crates/ui-egui/src/canvas.rs:8934
 msgid "A dimension has two references at least."
 msgstr "Bir ölçünün en az iki referansı olmalı."
 
@@ -5701,7 +5701,7 @@ msgstr ""
 msgid "Centre Y"
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:10819
+#: crates/ui-egui/src/canvas.rs:10822
 msgid "Centreline"
 msgstr "Orta çizgi"
 
@@ -10723,13 +10723,13 @@ msgstr "Ölçü etiketi {} bu kenarı belirliyor: Aile Tipleri'nde değiştirin.
 msgid "Dimension label {} sets this end: change it in Family Types."
 msgstr "Ölçü etiketi {} bu ucu belirliyor: Aile Tipleri'nde değiştirin."
 
-#: crates/ui-egui/src/canvas.rs:8693
+#: crates/ui-egui/src/canvas.rs:8696
 msgid "Dimension text"
 msgstr "Ölçü metni"
 
 #: crates/ui-egui/src/canvas.rs:8581
 #: crates/ui-egui/src/canvas.rs:8607
-#: crates/ui-egui/src/canvas.rs:8762
+#: crates/ui-egui/src/canvas.rs:8765
 msgid "Dimension {}"
 msgstr "Ölçü {}"
 
@@ -12356,7 +12356,7 @@ msgstr ""
 
 #: crates/core/src/commands.rs:3566
 #: crates/core/src/site/colours.rs:51
-#: crates/ui-egui/src/canvas.rs:9713
+#: crates/ui-egui/src/canvas.rs:9716
 #: crates/ui-egui/src/clouds.rs:516
 #: crates/ui-egui/src/coordinates.rs:576
 #: crates/ui-egui/src/coordinates.rs:793
@@ -12655,7 +12655,7 @@ msgstr "Kayıt"
 msgid "Envelope and Energy"
 msgstr "Bina Kabuğu ve Enerji"
 
-#: crates/ui-egui/src/canvas.rs:8856
+#: crates/ui-egui/src/canvas.rs:8859
 msgid "Equal"
 msgstr "Eşit"
 
@@ -13100,7 +13100,7 @@ msgstr "Kapsam"
 msgid "Exterior"
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:10817
+#: crates/ui-egui/src/canvas.rs:10820
 #: crates/ui-egui/src/sketch.rs:113
 msgid "Exterior Face"
 msgstr "Dış Yüz"
@@ -17164,7 +17164,7 @@ msgstr ""
 msgid "Inside of studs"
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:9560
+#: crates/ui-egui/src/canvas.rs:9563
 #: crates/ui-egui/src/stairgrips.rs:154
 msgid "Inside the rules"
 msgstr "Kuralların içinde"
@@ -17317,7 +17317,7 @@ msgstr "Arayüz ölçeği"
 msgid "Interior"
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:10818
+#: crates/ui-egui/src/canvas.rs:10821
 #: crates/ui-egui/src/sketch.rs:112
 msgid "Interior Face"
 msgstr "İç Yüz"
@@ -19542,7 +19542,7 @@ msgstr "Basamak Derinliğini Kilitle"
 msgid "Lock Tread Depth: keep every tread the same depth. Turn it off to let each flight stretch or squeeze its treads, within the rules, so it ends exactly where you click."
 msgstr "Basamak Derinliğini Kilitle: her basamağı aynı derinlikte tutun. Kapatırsanız her kol, tıkladığınız yerde tam bitsin diye basamaklarını kurallar içinde uzatıp kısaltır."
 
-#: crates/ui-egui/src/canvas.rs:9047
+#: crates/ui-egui/src/canvas.rs:9050
 msgid "Lock alignment"
 msgstr "Hizalamayı kilitle"
 
@@ -19550,11 +19550,11 @@ msgstr "Hizalamayı kilitle"
 msgid "Lock locks a line picked with no Offset, in a plan or an elevation"
 msgstr "Kilitle, bir planda veya görünüşte Ötele değeri olmadan seçilen bir çizgiyi kilitler"
 
-#: crates/ui-egui/src/canvas.rs:8650
+#: crates/ui-egui/src/canvas.rs:8653
 msgid "Lock segment {}"
 msgstr "{} parçasını kilitle"
 
-#: crates/ui-egui/src/canvas.rs:8666
+#: crates/ui-egui/src/canvas.rs:8669
 msgid "Lock segment {} at its length, so what it measures to moves together"
 msgstr "{} parçasını uzunluğunda kilitle; böylece ölçtüğü şeyler birlikte hareket eder"
 
@@ -19570,7 +19570,7 @@ msgstr "Kilitle: seçilen her çizgi, Hizala'nın kilidinin yaptığı gibi, se�
 msgid "Lock: the dimensions this parameter labels keep its value when planes are dragged"
 msgstr "Kilitle: bu parametrenin etiketlediği ölçüler, düzlemler sürüklendiğinde değerini korur"
 
-#: crates/ui-egui/src/canvas.rs:9026
+#: crates/ui-egui/src/canvas.rs:9029
 msgid "Locked segment {}"
 msgstr "Kilitli parça {}"
 
@@ -19771,7 +19771,7 @@ msgstr "İşaretlileri Örnek Yap"
 msgid "Make Checked Type"
 msgstr "İşaretlileri Tip Yap"
 
-#: crates/ui-egui/src/canvas.rs:9126
+#: crates/ui-egui/src/canvas.rs:9129
 msgid "Make Dimension Permanent"
 msgstr "Ölçüyü Kalıcı Yap"
 
@@ -21869,7 +21869,7 @@ msgstr "Çizgilerden yeni desen"
 msgid "New pitch: {}°"
 msgstr "Yeni eğim: {}°"
 
-#: crates/ui-egui/src/canvas.rs:9621
+#: crates/ui-egui/src/canvas.rs:9624
 msgid "New point: {}"
 msgstr ""
 
@@ -21940,7 +21940,7 @@ msgstr "Sonraki Kol Genişliği"
 msgid "Next Unclassified"
 msgstr "Sonraki Sınıflandırılmamış"
 
-#: crates/core/src/schedule.rs:4286
+#: crates/core/src/schedule.rs:4293
 #: crates/core/src/table.rs:1075
 #: crates/ui-egui/src/properties.rs:1887
 #: crates/ui-egui/src/properties.rs:5031
@@ -23960,7 +23960,7 @@ msgstr "Dış Hat Ötelemesi: {} cinsinden bir sayı"
 msgid "Output"
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:9561
+#: crates/ui-egui/src/canvas.rs:9564
 #: crates/ui-egui/src/properties.rs:4955
 #: crates/ui-egui/src/stairgrips.rs:155
 msgid "Outside 1 rule"
@@ -23974,7 +23974,7 @@ msgstr ""
 msgid "Outside of studs"
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:9562
+#: crates/ui-egui/src/canvas.rs:9565
 #: crates/ui-egui/src/properties.rs:4955
 #: crates/ui-egui/src/stairgrips.rs:156
 msgid "Outside {} rules"
@@ -26806,8 +26806,8 @@ msgstr "Proje Konumu"
 msgid "Project Name"
 msgstr "Proje Adı"
 
-#: crates/ui-egui/src/canvas.rs:9914
-#: crates/ui-egui/src/canvas.rs:9926
+#: crates/ui-egui/src/canvas.rs:9917
+#: crates/ui-egui/src/canvas.rs:9929
 #: crates/ui-egui/src/graphics.rs:748
 #: crates/ui-rune/src/messages.rs:297
 msgid "Project North"
@@ -30521,7 +30521,7 @@ msgstr "Parça {} Aralığı"
 msgid "Segment {} Text"
 msgstr "Parça {} Metni"
 
-#: crates/ui-egui/src/canvas.rs:8662
+#: crates/ui-egui/src/canvas.rs:8665
 msgid "Segment {} is locked at its length: what it measures to moves together. Click to unlock it"
 msgstr "Parça {} uzunluğunda kilitli: ölçtüğü şeyler birlikte hareket eder. Kilidini açmak için tıklayın"
 
@@ -32090,15 +32090,15 @@ msgstr "Sola Yakala"
 msgid "Snap Right"
 msgstr "Sağa Yakala"
 
-#: crates/ui-egui/src/canvas.rs:10642
+#: crates/ui-egui/src/canvas.rs:10645
 msgid "Snap reference cleared"
 msgstr "Yakalama referansı temizlendi"
 
-#: crates/ui-egui/src/canvas.rs:10641
+#: crates/ui-egui/src/canvas.rs:10644
 msgid "Snap reference marked"
 msgstr "Yakalama referansı işaretlendi"
 
-#: crates/ui-egui/src/canvas.rs:10643
+#: crates/ui-egui/src/canvas.rs:10646
 msgid "Snap reference moved"
 msgstr "Yakalama referansı taşındı"
 
@@ -33040,7 +33040,7 @@ msgstr ""
 msgid "Step in"
 msgstr "İçeri gir"
 
-#: crates/ui-egui/src/canvas.rs:9530
+#: crates/ui-egui/src/canvas.rs:9533
 msgid "Step {} of {} - {}"
 msgstr "Adım {} / {} - {}"
 
@@ -33838,7 +33838,7 @@ msgstr ""
 msgid "Tab: select the chain, Shift+Tab: previous"
 msgstr "Tab: zinciri seç, Shift+Tab: önceki"
 
-#: crates/ui-egui/src/canvas.rs:9573
+#: crates/ui-egui/src/canvas.rs:9576
 msgid "Tab: {} risers of {}, treads {}"
 msgstr "Tab: {} basamak, yüksekliği {}, derinliği {}"
 
@@ -34527,7 +34527,7 @@ msgstr ""
 msgid "That wall already has its line there."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11028
+#: crates/ui-egui/src/canvas.rs:11031
 msgid "That would close a loop of joins, each cutting the next: {}. Join these two the other way round, or unjoin one of the loop first."
 msgstr ""
 
@@ -34804,19 +34804,19 @@ msgstr ""
 msgid "The command that starts a local agent speaking ACP (Agent Client Protocol) over standard input and output. It is given BIMCraft's own tools, so it works on the project open in this window; its key and its model are its own, and nothing of them passes through BIMCraft."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11053
+#: crates/ui-egui/src/canvas.rs:11056
 msgid "The component cuts this wall already."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11055
+#: crates/ui-egui/src/canvas.rs:11058
 msgid "The component doesn't cut this wall: there is nothing to uncut."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11051
+#: crates/ui-egui/src/canvas.rs:11054
 msgid "The component stands on a face of this wall and cuts it already."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11049
+#: crates/ui-egui/src/canvas.rs:11052
 msgid "The component's voids don't reach the wall. Move it so they pass into the wall, then cut."
 msgstr ""
 
@@ -35338,7 +35338,7 @@ msgstr ""
 msgid "The numbers each standard sets (margins, folds, pens) came with a contribution and have not been checked against the standards named."
 msgstr "Her standardın belirlediği değerler (kenar boşlukları, katlama payları, kalemler) bir katkıyla geldi ve adı geçen standartlara göre denetlenmedi."
 
-#: crates/ui-egui/src/canvas.rs:11033
+#: crates/ui-egui/src/canvas.rs:11036
 msgid "The one to cut is joined to {} that cut it already, the most there may be. Unjoin one of them first."
 msgstr ""
 
@@ -36502,15 +36502,15 @@ msgstr "Bu mahallere bağlı döşemeler veya tavanlar var. Onlar da silinsin mi
 msgid "These tags name different kinds of element, and a tag type is for one."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11021
+#: crates/ui-egui/src/canvas.rs:11024
 msgid "These two are joined already. Switch Join Order changes which cuts which."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11023
+#: crates/ui-egui/src/canvas.rs:11026
 msgid "These two aren't joined."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11019
+#: crates/ui-egui/src/canvas.rs:11022
 msgid "These two don't meet. Move one so they overlap or share a face, then join them."
 msgstr ""
 
@@ -37380,7 +37380,7 @@ msgstr ""
 msgid "Toposurface: kept as it came"
 msgstr ""
 
-#: crates/core/src/schedule.rs:4049
+#: crates/core/src/schedule.rs:4056
 #: crates/core/src/takeoff.rs:326
 #: crates/ui-rune/src/sched.rs:192
 msgid "Total"
@@ -37621,8 +37621,8 @@ msgstr "Destek ve Lento Katları"
 msgid "Trip"
 msgstr "Açma Akımı"
 
-#: crates/ui-egui/src/canvas.rs:9915
-#: crates/ui-egui/src/canvas.rs:9927
+#: crates/ui-egui/src/canvas.rs:9918
+#: crates/ui-egui/src/canvas.rs:9930
 #: crates/ui-egui/src/graphics.rs:749
 #: crates/ui-rune/src/messages.rs:379
 msgid "True North"
@@ -38401,7 +38401,7 @@ msgstr "Kaldırıldı"
 msgid "Unlock"
 msgstr "Kilidi Aç"
 
-#: crates/ui-egui/src/canvas.rs:9004
+#: crates/ui-egui/src/canvas.rs:9007
 msgid "Unlock alignment"
 msgstr "Hizalama kilidini aç"
 
@@ -40512,7 +40512,7 @@ msgstr ""
 msgid "Years to Maturity"
 msgstr ""
 
-#: crates/core/src/schedule.rs:4286
+#: crates/core/src/schedule.rs:4293
 #: crates/core/src/table.rs:1075
 #: crates/ui-egui/src/properties.rs:1886
 #: crates/ui-egui/src/properties.rs:5031
@@ -40765,12 +40765,12 @@ msgstr "`{}` bir yükseklik değil"
 #: crates/ui-egui/src/camera.rs:168
 #: crates/ui-egui/src/camera.rs:185
 #: crates/ui-egui/src/canvas.rs:7670
-#: crates/ui-egui/src/canvas.rs:8709
-#: crates/ui-egui/src/canvas.rs:8766
-#: crates/ui-egui/src/canvas.rs:9157
-#: crates/ui-egui/src/canvas.rs:9174
-#: crates/ui-egui/src/canvas.rs:9291
-#: crates/ui-egui/src/canvas.rs:9313
+#: crates/ui-egui/src/canvas.rs:8712
+#: crates/ui-egui/src/canvas.rs:8769
+#: crates/ui-egui/src/canvas.rs:9160
+#: crates/ui-egui/src/canvas.rs:9177
+#: crates/ui-egui/src/canvas.rs:9294
+#: crates/ui-egui/src/canvas.rs:9316
 #: crates/ui-egui/src/curtain.rs:171
 #: crates/ui-egui/src/curtain.rs:185
 #: crates/ui-egui/src/draw.rs:440
@@ -42024,7 +42024,7 @@ msgstr "iç içe örnek artık yok"
 msgid "the next free name"
 msgstr "sonraki boş ad"
 
-#: crates/ui-egui/src/canvas.rs:9288
+#: crates/ui-egui/src/canvas.rs:9291
 #: crates/ui-rune/src/tempdim.rs:142
 msgid "the opening has to stay on its wall"
 msgstr "boşluk kendi duvarında kalmalı"
@@ -42299,10 +42299,10 @@ msgstr "{} (birincil)"
 msgid "{} ({} without a tag)"
 msgstr ""
 
-#: crates/core/src/schedule.rs:4156
-#: crates/core/src/schedule.rs:4157
-#: crates/core/src/schedule.rs:4196
-#: crates/core/src/schedule.rs:4552
+#: crates/core/src/schedule.rs:4163
+#: crates/core/src/schedule.rs:4164
+#: crates/core/src/schedule.rs:4203
+#: crates/core/src/schedule.rs:4559
 #: crates/ui-egui/src/chain.rs:73
 #: crates/ui-egui/src/steel.rs:338
 #: crates/ui-rune/src/discipline/quantities.rs:282
@@ -42696,7 +42696,7 @@ msgstr ""
 msgid "{} has no keynote number yet."
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11047
+#: crates/ui-egui/src/canvas.rs:11050
 msgid "{} has no void that cuts a host. Give it one in the Family Editor (a void that cuts the host, or both), then cut."
 msgstr ""
 
@@ -42735,7 +42735,7 @@ msgstr "{} artık oturum sahibi: diğerleri oraya geçti"
 msgid "{} in · {} out · {} total"
 msgstr "{} giriş · {} çıkış · {} toplam"
 
-#: crates/ui-egui/src/canvas.rs:11011
+#: crates/ui-egui/src/canvas.rs:11014
 msgid "{} is a curtain wall: its panels and mullions can't be joined or cut."
 msgstr ""
 
@@ -42894,7 +42894,7 @@ msgstr "{} bu görünüme paralel değil. Onu düz gösteren bir görünüm aç�
 msgid "{} isn't scaled: Scale takes reference planes and reference lines; a form is sized by its dimensions and parameters."
 msgstr "{} ölçeklenmez: Ölçekle referans düzlemlerini ve referans çizgilerini alır; bir form ölçüleri ve parametreleriyle boyutlandırılır."
 
-#: crates/ui-egui/src/canvas.rs:11045
+#: crates/ui-egui/src/canvas.rs:11048
 msgid "{} isn't set to Cut with Voids When Loaded. Turn it on in the family's Family Category and Parameters, then cut."
 msgstr ""
 
@@ -43077,7 +43077,7 @@ msgstr ""
 msgid "{} of {} pages ({} × {})"
 msgstr "{} / {} sayfa ({} × {})"
 
-#: crates/ui-egui/src/canvas.rs:9533
+#: crates/ui-egui/src/canvas.rs:9536
 #: crates/ui-egui/src/stairgrips.rs:140
 msgid "{} of {} risers"
 msgstr "{} / {} basamak"
@@ -43086,11 +43086,11 @@ msgstr "{} / {} basamak"
 msgid "{} of {} types selected"
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:9545
+#: crates/ui-egui/src/canvas.rs:9548
 msgid "{} of {} up, at {}"
 msgstr "{} / {} yükseldi, eğim {}"
 
-#: crates/ui-egui/src/canvas.rs:10822
+#: crates/ui-egui/src/canvas.rs:10825
 #: crates/ui-egui/src/orbit/gutters.rs:156
 #: crates/ui-egui/src/orbit.rs:3885
 #: crates/ui-egui/src/route_draw.rs:151
@@ -43293,7 +43293,7 @@ msgstr ""
 msgid "{} solids, {} triangles"
 msgstr ""
 
-#: crates/ui-egui/src/canvas.rs:11010
+#: crates/ui-egui/src/canvas.rs:11013
 msgid "{} stands in a curtain wall's panel: it can't be joined or cut."
 msgstr ""
 

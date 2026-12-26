@@ -2043,7 +2043,7 @@ pub(crate) fn head_height(m: &Model, cat: &str, name: &str) -> bool {
 pub const FROM_LEVEL: &str = msg!("Elevation from Level");
 
 /// The categories it is a field of beside components, whose own field it is.
-const OVER_LEVEL: [&str; 36] = [
+const OVER_LEVEL: [&str; 43] = [
     "propertyline",
     "room",
     "door",
@@ -2065,6 +2065,13 @@ const OVER_LEVEL: [&str; 36] = [
     "beam",
     "stripfooting",
     "pipe",
+    "irrigationpipe",
+    "irrigationsprinkler",
+    "irrigationvalve",
+    "pipefitting",
+    "ductfitting",
+    "cabletrayfitting",
+    "conduitfitting",
     "conduit",
     "cabletray",
     "duct",

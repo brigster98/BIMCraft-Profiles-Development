@@ -138,7 +138,8 @@ mod tests {
             assert_eq!(stands(&s, id), says, "{what}");
         }
         // Every built category has both fields: an area is a figure on its level, never over it, and a
-        // revision is on none; a keynote is no thing that stands anywhere. A soffit, a gutter and a downspout have it to come.
+        // revision is on none; a keynote is no thing that stands anywhere. A cloud is drawn on a view; an irrigation zone is no one
+        // thing that stands. A soffit, a gutter and a downspout have it to come.
         for cat in schedule::categories().into_iter().filter(|c| {
             !matches!(
                 *c,
@@ -150,9 +151,11 @@ mod tests {
                     | "rebar"
                     | "keynote"
                     | "revision"
+                    | "revisioncloud"
                     | "soffit"
                     | "gutter"
                     | "downspout"
+                    | "irrigationzone"
             )
         }) {
             let names: Vec<String> = schedule::fields(&s.model, cat).into_iter().map(|(n, _)| n).collect();

@@ -1278,7 +1278,7 @@ msgstr ""
 msgid "New Construction"
 msgstr "Nouvelle construction"
 
-#: crates/core/src/schedule.rs:4286
+#: crates/core/src/schedule.rs:4293
 #: crates/core/src/table.rs:1075
 msgid "No"
 msgstr "Non"
@@ -2246,7 +2246,7 @@ msgstr ""
 msgid "Toposurface"
 msgstr ""
 
-#: crates/core/src/schedule.rs:4049
+#: crates/core/src/schedule.rs:4056
 #: crates/core/src/takeoff.rs:326
 msgid "Total"
 msgstr "Total"
@@ -2527,7 +2527,7 @@ msgstr "Plan de travail"
 msgid "Years to Maturity"
 msgstr ""
 
-#: crates/core/src/schedule.rs:4286
+#: crates/core/src/schedule.rs:4293
 #: crates/core/src/table.rs:1075
 msgid "Yes"
 msgstr "Oui"

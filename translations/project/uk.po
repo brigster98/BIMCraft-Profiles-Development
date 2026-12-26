@@ -1278,7 +1278,7 @@ msgstr "Ніколи"
 msgid "New Construction"
 msgstr "Нове будівництво"
 
-#: crates/core/src/schedule.rs:4286
+#: crates/core/src/schedule.rs:4293
 #: crates/core/src/table.rs:1075
 msgid "No"
 msgstr "Ні"
@@ -2246,7 +2246,7 @@ msgstr "Топоверхня"
 msgid "Toposurface"
 msgstr "Топоповерхня"
 
-#: crates/core/src/schedule.rs:4049
+#: crates/core/src/schedule.rs:4056
 #: crates/core/src/takeoff.rs:326
 msgid "Total"
 msgstr "Усього"
@@ -2527,7 +2527,7 @@ msgstr "Стільниця"
 msgid "Years to Maturity"
 msgstr "Років до зрілості"
 
-#: crates/core/src/schedule.rs:4286
+#: crates/core/src/schedule.rs:4293
 #: crates/core/src/table.rs:1075
 msgid "Yes"
 msgstr "Так"
