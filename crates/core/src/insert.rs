@@ -730,7 +730,15 @@ pub(crate) fn copy_definition(to: &mut Model, from: &Model, kind: &Kind, name: &
         Kind::RevisionNumbering => one(&mut to.revision_numberings, Some(&from.revision_numberings), name),
         Kind::BrowserScheme => one(&mut to.browser_schemes, Some(&from.browser_schemes), name),
         Kind::Dictionary => one(&mut to.dictionaries, Some(&from.dictionaries), name),
-        Kind::Classification => one(&mut to.classification.tables, Some(&from.classification.tables), name),
+        Kind::Classification => {
+            let put = one(&mut to.classification.tables, Some(&from.classification.tables), name);
+            // A link's keynotes come as this project's own: the link stays where it was.
+            if let Some(t) = to.classification.tables.get_mut(name.1).filter(|t| t.link.is_some()) {
+                t.link = None;
+                t.items.iter_mut().for_each(|i| i.change = None);
+            }
+            put
+        }
         _ => false,
     }
 }
