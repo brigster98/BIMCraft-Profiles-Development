@@ -2077,7 +2077,7 @@ msgstr ""
 
 #: crates/ui-egui/src/canvas.rs:3015
 msgid "Align to Wall"
-msgstr ""
+msgstr "Natočit podle stěny"
 
 #: crates/ui-egui/src/lib.rs:11024
 msgid "Align with True North ({}°)"
@@ -9288,7 +9288,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:835
 msgid "Crop Region Visible"
-msgstr ""
+msgstr "Oblast oříznutí viditelná"
 
 #: crates/core/src/commands.rs:3697
 #: crates/ui-egui/src/lib.rs:8883
@@ -19423,7 +19423,7 @@ msgstr ""
 
 #: crates/ui-egui/src/canvas.rs:3005
 msgid "Local Origin"
-msgstr ""
+msgstr "Lokální počátek"
 
 #: crates/core/src/places.rs:280
 msgid "Local grid"
@@ -25841,17 +25841,17 @@ msgstr ""
 #: crates/ui-egui/src/canvas.rs:2051
 #: crates/ui-egui/src/context.rs:137
 msgid "Place by Centre"
-msgstr ""
+msgstr "Umístit středem"
 
 #: crates/ui-egui/src/canvas.rs:2052
 #: crates/ui-egui/src/context.rs:138
 msgid "Place by End"
-msgstr ""
+msgstr "Umístit koncem"
 
 #: crates/ui-egui/src/canvas.rs:2050
 #: crates/ui-egui/src/context.rs:136
 msgid "Place by Start"
-msgstr ""
+msgstr "Umístit začátkem"
 
 #: crates/ui-egui/src/coordinates.rs:864
 #: crates/ui-rune/src/discipline/mapsystem.rs:219
@@ -32075,11 +32075,11 @@ msgstr ""
 
 #: crates/ui-egui/src/context.rs:135
 msgid "Snap From"
-msgstr ""
+msgstr "Lokální počátek"
 
 #: crates/ui-egui/src/lib.rs:5169
 msgid "Snap From: pick a reference point."
-msgstr ""
+msgstr "Lokální počátek: klikněte na bod."
 
 #: crates/ui-egui/src/dock.rs:1719
 msgid "Snap Left"
@@ -36997,7 +36997,7 @@ msgstr ""
 
 #: crates/ui-egui/src/canvas.rs:3046
 msgid "Tick to move along this axis alone"
-msgstr ""
+msgstr "Zatrhněte pro pohyb jen v této ose"
 
 #: crates/ui-egui/src/editor/purge.rs:53
 #: crates/ui-rune/src/family/dialogs/purge.rs:62
@@ -37669,7 +37669,7 @@ msgstr "Vypnout přepsání přichycení"
 
 #: crates/ui-egui/src/canvas.rs:3018
 msgid "Turn X along the wall at the origin; again for east"
-msgstr ""
+msgstr "Natočí osu X podél stěny v počátku; znovu vrátí na východ"
 
 #: crates/ui-egui/src/underlay.rs:450
 msgid "Turn the underlay about a point picked in the view"
@@ -37833,7 +37833,7 @@ msgstr "Výběr typu"
 
 #: crates/ui-egui/src/canvas.rs:2961
 msgid "Type a length in each field, or a length and an angle."
-msgstr ""
+msgstr "Zadejte délku do každého pole, nebo délku a úhel."
 
 #: crates/ui-rune/src/reading.rs:105
 msgid "Type a length: no pointer is over the plan to measure to"

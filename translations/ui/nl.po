@@ -13428,7 +13428,7 @@ msgstr "Gebouwen ophalen uit OpenStreetMap…"
 #: crates/ui-egui/src/properties.rs:10135
 #: crates/ui-egui/src/schedgrid/exchange.rs:243
 msgid "Field"
-msgstr ""
+msgstr "Veld"
 
 #: crates/ui-egui/src/properties.rs:9607
 msgid "Field Formatting"
@@ -14513,7 +14513,7 @@ msgstr ""
 
 #: crates/ui-egui/src/texttypes.rs:362
 msgid "Font"
-msgstr ""
+msgstr "Lettertype"
 
 #: crates/ui-egui/src/properties.rs:896
 #: crates/ui-rune/src/props/table.rs:434
@@ -34304,7 +34304,7 @@ msgstr "Tekstgrootte"
 #: crates/ui-egui/src/tagtypes.rs:159
 #: crates/ui-egui/src/tagtypes.rs:558
 msgid "Text Type"
-msgstr ""
+msgstr "Teksttype"
 
 #: crates/core/src/commands.rs:3217
 #: crates/ui-egui/src/standards.rs:732

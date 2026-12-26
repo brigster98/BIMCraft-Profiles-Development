@@ -1109,7 +1109,7 @@ msgstr "Ширина секції вище нуля."
 
 #: crates/ui-egui/src/editor/revision_table.rs:276
 msgid "A sheet with more revisions shows the latest"
-msgstr ""
+msgstr "Аркуш, на якому змін більше, показує останні"
 
 #: crates/ui-egui/src/browser.rs:1135
 msgid "A sheet's number changes in Properties."
@@ -1614,11 +1614,11 @@ msgstr "Додати розділену лінію: клацніть дві то
 
 #: crates/core/src/commands.rs:5001
 msgid "Add Starter Fascias"
-msgstr ""
+msgstr "Додати початкові лобові дошки"
 
 #: crates/core/src/commands.rs:5052
 msgid "Add Starter Gutters"
-msgstr ""
+msgstr "Додати початкові жолоби"
 
 #: crates/ui-egui/src/codes/catalog.rs:120
 msgid "Add System"
@@ -1779,7 +1779,7 @@ msgstr "Додати до проєкту"
 
 #: crates/ui-egui/src/revisions.rs:654
 msgid "Add to Sheet…"
-msgstr ""
+msgstr "Додати на аркуш…"
 
 #: crates/ui-egui/src/shortcuts.rs:4023
 msgid "Add to the current set"
@@ -1849,7 +1849,7 @@ msgstr ""
 
 #: crates/ui-egui/src/revisions.rs:634
 msgid "Added to the sheet by hand"
-msgstr ""
+msgstr "Додано на аркуш вручну"
 
 #: crates/ui-egui/src/asset_manager.rs:619
 #: crates/ui-egui/src/favorites.rs:198
@@ -2040,7 +2040,7 @@ msgstr "Вирівняти (AL): виберіть посилання, потім
 
 #: crates/core/src/commands.rs:5369
 msgid "Align Pattern"
-msgstr ""
+msgstr "Вирівняти візерунок"
 
 #: crates/ui-egui/src/editor/text_box.rs:150
 msgid "Align can't find that text's box."
@@ -2161,7 +2161,7 @@ msgstr ""
 
 #: crates/ui-egui/src/pattern_pick.rs:450
 msgid "Aligned, but not locked: one of the two has no line a lock can hold."
-msgstr ""
+msgstr "Вирівняно, але не зафіксовано: в одного з двох немає лінії, на яку можна поставити замок."
 
 #: crates/ui-egui/src/editor/handles3d.rs:267
 msgid "Aligned."
@@ -2169,7 +2169,7 @@ msgstr "Вирівняні."
 
 #: crates/ui-egui/src/pattern_pick.rs:394
 msgid "Aligned. The line it was lined up with holds no lock: pick an edge or a level for one."
-msgstr ""
+msgstr "Вирівняно. Лінія, за якою вирівняно, не тримає замка: виберіть для нього край або рівень."
 
 #: crates/ui-egui/src/editor/views.rs:3746
 msgid "Aligned: let go, then click the padlock to lock it there."
@@ -3222,7 +3222,7 @@ msgstr "Стрілка заповнена"
 
 #: crates/ui-egui/src/spots.rs:93
 msgid "Arrow Filled Wide"
-msgstr ""
+msgstr "Стрілка заповнена широка"
 
 #: crates/ui-egui/src/spots.rs:289
 #: crates/ui-egui/src/tagtypes.rs:599
@@ -3264,7 +3264,7 @@ msgstr "Як і в типі"
 
 #: crates/ui-egui/src/properties.rs:6838
 msgid "As its roof"
-msgstr ""
+msgstr "Як у даху"
 
 #: crates/ui-egui/src/schedgrid.rs:747
 msgid "As on Sheet"
@@ -3769,11 +3769,11 @@ msgstr "Назад"
 
 #: crates/core/src/gutter/starters.rs:105
 msgid "Back Height"
-msgstr ""
+msgstr "Висота задньої стінки"
 
 #: crates/core/src/gutter/starters.rs:78
 msgid "Back Rise"
-msgstr ""
+msgstr "Підйом задньої стінки"
 
 #: crates/ui-egui/src/cowork.rs:172
 #: crates/ui-rune/src/app/cowork.rs:366
@@ -4043,7 +4043,7 @@ msgstr "Ванна"
 
 #: crates/core/src/gutter/starters.rs:78
 msgid "Bead"
-msgstr ""
+msgstr "Валик"
 
 #: crates/core/src/commands.rs:2616
 #: crates/core/src/shortcuts.rs:101
@@ -4078,7 +4078,7 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/revision_table.rs:328
 msgid "Before the column above it here"
-msgstr ""
+msgstr "Перед стовпцем, що тут над ним"
 
 #: crates/ui-egui/src/stairtype.rs:372
 #: crates/ui-rune/src/messages.rs:41
@@ -4143,7 +4143,7 @@ msgstr "Чорно-білий"
 
 #: crates/ui-egui/src/editor/revision_table.rs:279
 msgid "Blank Rows"
-msgstr ""
+msgstr "Порожні рядки"
 
 #: crates/ui-egui/src/site/stormwater.rs:216
 msgid "Blank: 10 mm apart on the view's paper, 2 m at 1:200"
@@ -4305,7 +4305,7 @@ msgstr "Нижнє значення"
 
 #: crates/core/src/gutter/starters.rs:105
 msgid "Bottom Width"
-msgstr ""
+msgstr "Ширина дна"
 
 #: crates/ui-egui/src/reinforce.rs:48
 #: crates/ui-rune/src/messages.rs:49
@@ -4779,16 +4779,16 @@ msgstr "За відсотками"
 
 #: crates/ui-egui/src/revisions.rs:680
 msgid "By project"
-msgstr ""
+msgstr "За проєктом"
 
 #: crates/ui-egui/src/revisions.rs:500
 #: crates/ui-egui/src/revisions.rs:680
 msgid "By sheet"
-msgstr ""
+msgstr "За аркушем"
 
 #: crates/ui-egui/src/revisions.rs:689
 msgid "By sheet, the first revision on every sheet is number 1"
-msgstr ""
+msgstr "За аркушем: перша зміна на кожному аркуші має номер 1"
 
 #: crates/ui-egui/src/site/landscape.rs:473
 msgid "By slope"
@@ -6496,7 +6496,7 @@ msgstr "Клацніть площину посилання, лінію поси�
 
 #: crates/ui-egui/src/orbit/downspouts.rs:57
 msgid "Click a roof's gutter to run a downspout from it."
-msgstr ""
+msgstr "Клацніть жолоб даху, щоб провести від нього водостічну трубу."
 
 #: crates/ui-egui/src/lib.rs:11576
 msgid "Click a roof's slope where the dormer's front wall goes, across the slope."
@@ -7702,11 +7702,11 @@ msgstr "Закрити {}"
 
 #: crates/ui-egui/src/revisions.rs:135
 msgid "Cloud and tag"
-msgstr ""
+msgstr "Хмарка і марка"
 
 #: crates/ui-egui/src/revisions.rs:665
 msgid "Cloud arcs on paper"
-msgstr ""
+msgstr "Дуги хмарки на папері"
 
 #: crates/core/src/shortcuts.rs:72
 #: crates/ui-egui/src/cowork.rs:540
@@ -8793,11 +8793,11 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/revision_table.rs:240
 msgid "Corner X"
-msgstr ""
+msgstr "Кут X"
 
 #: crates/ui-egui/src/editor/revision_table.rs:240
 msgid "Corner Y"
-msgstr ""
+msgstr "Кут Y"
 
 #: crates/ui-egui/src/reinforce.rs:175
 #: crates/ui-rune/src/messages.rs:95
@@ -8942,7 +8942,7 @@ msgstr ""
 
 #: crates/ui-egui/src/revisions.rs:679
 msgid "Count revisions"
-msgstr ""
+msgstr "Лічба змін"
 
 #: crates/ui-egui/src/lib.rs:10379
 msgid "Count the elevation from the project's zero instead of the element's level"
@@ -10051,7 +10051,7 @@ msgstr "Видалити індекс…"
 
 #: crates/ui-egui/src/revisions.rs:282
 msgid "Delete Numbering"
-msgstr ""
+msgstr "Видалити нумерацію"
 
 #: crates/ui-egui/src/phasing.rs:539
 msgid "Delete Option"
@@ -10070,7 +10070,7 @@ msgstr "Видалити попередні налаштування"
 
 #: crates/core/src/commands.rs:5697
 msgid "Delete Revision"
-msgstr ""
+msgstr "Видалити зміну"
 
 #: crates/ui-egui/src/revisions.rs:396
 msgid "Delete Revisions"
@@ -10898,7 +10898,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:359
 msgid "Distance Back from Gutter"
-msgstr ""
+msgstr "Відстань назад від жолоба"
 
 #: crates/ui-egui/src/array.rs:106
 msgid "Distribute"
@@ -11139,15 +11139,15 @@ msgstr "Завантажує та перевіряє оновлення; Пот�
 
 #: crates/ui-egui/src/lib.rs:3377
 msgid "Downspout {}: {}"
-msgstr ""
+msgstr "Водостічна труба {}: {}"
 
 #: crates/ui-egui/src/orbit/gutters.rs:184
 msgid "Downspouts deleted with their gutter: {}"
-msgstr ""
+msgstr "Водостічні труби, видалені разом із жолобом: {}"
 
 #: crates/ui-egui/src/editor/revision_table.rs:246
 msgid "Downward"
-msgstr ""
+msgstr "Вниз"
 
 #: crates/core/src/commands.rs:28985
 #: crates/ui-egui/src/fillpatterns.rs:594
@@ -11410,7 +11410,7 @@ msgstr "Малювання…"
 
 #: crates/ui-egui/src/tagtypes.rs:515
 msgid "Drawn By"
-msgstr ""
+msgstr "Накреслив"
 
 #: crates/core/src/starters/sheet.rs:70
 msgid "Drawn by"
@@ -12965,7 +12965,7 @@ msgstr "Формати експорту"
 
 #: crates/core/src/commands.rs:2308
 msgid "Export Key Table"
-msgstr ""
+msgstr "Експортувати таблицю ключів"
 
 #: crates/core/src/commands.rs:1914
 msgid "Export LandXML"
@@ -13350,7 +13350,7 @@ msgstr "Далекий зсув кліпу"
 
 #: crates/core/src/fascia/starters.rs:35
 msgid "Fascia Board"
-msgstr ""
+msgstr "Лобова дошка"
 
 #: crates/ui-egui/src/properties.rs:821
 msgid "Fascia Depth"
@@ -14134,7 +14134,7 @@ msgstr ""
 
 #: crates/ui-egui/src/orbit/gutters.rs:303
 msgid "Flip About Horizontal Axis: the profile turned upside down about the gutter's run"
-msgstr ""
+msgstr "Перевернути відносно горизонтальної осі: профіль перевернуто догори дном відносно лінії жолоба"
 
 #: crates/ui-egui/src/orbit/fascias.rs:481
 #: crates/ui-egui/src/orbit/gutters.rs:308
@@ -14534,7 +14534,7 @@ msgstr "Для креслення, надрукованого на кілько�
 
 #: crates/ui-egui/src/revisions.rs:658
 msgid "For a sheet with a change and no cloud"
-msgstr ""
+msgstr "Для аркуша зі зміною, але без хмари"
 
 #: crates/ui-egui/src/classification.rs:723
 msgid "For an agent with no command line (a chat window): copy the instructions and the brief, then paste its answer below"
@@ -14974,7 +14974,7 @@ msgstr ""
 
 #: crates/core/src/gutter/starters.rs:105
 msgid "Front Height"
-msgstr ""
+msgstr "Висота передньої стінки"
 
 #: crates/ui-egui/src/editor.rs:2099
 msgid "Front view"
@@ -15602,7 +15602,7 @@ msgstr "Групи"
 #: crates/ui-egui/src/editor/revision_table.rs:245
 #: crates/ui-egui/src/editor/revision_table.rs:246
 msgid "Grows"
-msgstr ""
+msgstr "Росте"
 
 #: crates/core/src/schedule.rs:1734
 #: crates/ui-egui/src/plants.rs:604
@@ -15685,7 +15685,7 @@ msgstr ""
 #: crates/core/src/gutter/starters.rs:25
 #: crates/core/src/gutter/starters.rs:99
 msgid "Half Round Gutter"
-msgstr ""
+msgstr "Напівкруглий жолоб"
 
 #: crates/ui-egui/src/graphics.rs:1059
 #: crates/ui-egui/src/graphics.rs:1139
@@ -15751,7 +15751,7 @@ msgstr "Маєте оглядовий креслення або повʼязан
 #: crates/ui-egui/src/properties.rs:287
 #: crates/ui-rune/src/props/table.rs:52
 msgid "Head Height"
-msgstr ""
+msgstr "Висота верху"
 
 #: crates/ui-egui/src/levelheads.rs:156
 msgid "Head at the left of {}"
@@ -15833,7 +15833,7 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/revision_table.rs:320
 msgid "Heading of the column that says: {}"
-msgstr ""
+msgstr "Заголовок стовпця: {}"
 
 #: crates/ui-egui/src/properties.rs:9086
 msgid "Heading orientation"
@@ -15849,7 +15849,7 @@ msgstr ""
 
 #: crates/ui-egui/src/editor/revision_table.rs:279
 msgid "Headings"
-msgstr ""
+msgstr "Заголовки"
 
 #: crates/core/src/graphics.rs:255
 msgid "Headroom"
@@ -16726,7 +16726,7 @@ msgstr "Імпортувати зображення…"
 #: crates/core/src/commands.rs:2297
 #: crates/ui-egui/src/key_tables.rs:689
 msgid "Import Key Table"
-msgstr ""
+msgstr "Імпортувати таблицю ключів"
 
 #: crates/core/src/commands.rs:1880
 #: crates/ui-egui/src/site/toposurface.rs:111
@@ -16917,7 +16917,7 @@ msgstr ""
 
 #: crates/ui-egui/src/lib.rs:11316
 msgid "In a 3D view, click a gutter to run a downspout from it."
-msgstr ""
+msgstr "У 3D-виді клацніть жолоб, щоб провести від нього водостічну трубу."
 
 #: crates/ui-egui/src/lib.rs:11315
 msgid "In a 3D view, click a roof's eaves and gable edges to run a fascia along them."
@@ -16960,11 +16960,11 @@ msgstr "У ньому: {} і {}"
 
 #: crates/ui-egui/src/materials.rs:654
 msgid "In plans only"
-msgstr ""
+msgstr "Лише на планах"
 
 #: crates/ui-egui/src/materials.rs:662
 msgid "In plans, elevations and sections"
-msgstr ""
+msgstr "На планах, фасадах і розрізах"
 
 #: crates/ui-egui/src/asset_manager/rows.rs:374
 #: crates/ui-egui/src/properties.rs:8533
@@ -17518,33 +17518,33 @@ msgstr ""
 #: crates/ui-egui/src/revisions.rs:460
 #: crates/ui-egui/src/revisions.rs:483
 msgid "Issued"
-msgstr ""
+msgstr "Видано"
 
 #: crates/core/src/family/revision_table.rs:55
 #: crates/core/src/schedule.rs:1216
 #: crates/core/src/schedule.rs:1944
 #: crates/ui-egui/src/properties.rs:521
 msgid "Issued By"
-msgstr ""
+msgstr "Ким видано"
 
 #: crates/core/src/family/revision_table.rs:54
 #: crates/core/src/schedule.rs:1215
 #: crates/core/src/schedule.rs:1943
 #: crates/ui-egui/src/properties.rs:520
 msgid "Issued To"
-msgstr ""
+msgstr "Кому видано"
 
 #: crates/ui-egui/src/revisions.rs:34
 msgid "Issued by"
-msgstr ""
+msgstr "Ким видано"
 
 #: crates/ui-egui/src/revisions.rs:33
 msgid "Issued to"
-msgstr ""
+msgstr "Кому видано"
 
 #: crates/ui-egui/src/revisions.rs:635
 msgid "Issued with this sheet"
-msgstr ""
+msgstr "Випущено з цим аркушем"
 
 #: crates/ui-egui/src/keynote_tool.rs:306
 msgid "It becomes a note on this spot and no longer follows the element. The others are unchanged."
@@ -17552,7 +17552,7 @@ msgstr ""
 
 #: crates/ui-egui/src/tagtypes.rs:529
 msgid "It can show"
-msgstr ""
+msgstr "Може показувати"
 
 #: crates/ui-egui/src/editor/modify.rs:1939
 msgid "It can't be offset by so much: an arc or a circle would close up."
@@ -17608,7 +17608,7 @@ msgstr "Він побудований як намальований, але по
 #: crates/ui-egui/src/revisions/on_sheet.rs:89
 #: crates/ui-egui/src/revisions.rs:569
 msgid "It is issued: clear Issued first"
-msgstr ""
+msgstr "Її видано: спершу зніміть «Видано»"
 
 #: crates/ui-egui/src/editor/pivot.rs:174
 #: crates/ui-rune/src/app/family/handles.rs:207
@@ -17630,7 +17630,7 @@ msgstr ""
 #: crates/ui-egui/src/revisions/on_sheet.rs:89
 #: crates/ui-egui/src/revisions.rs:633
 msgid "It shows a cloud of this revision"
-msgstr ""
+msgstr "На ньому показано хмару цієї зміни"
 
 #: crates/ui-egui/src/editor/options.rs:203
 msgid "It turns over as its flip arrows say. Delete them for a family that turns neither way."
@@ -17680,11 +17680,11 @@ msgstr "Його базова точка проєкту на цьому проє
 
 #: crates/ui-egui/src/revisions.rs:595
 msgid "Its clouds and sheets go to the revision above, whose words are kept; this row goes"
-msgstr ""
+msgstr "Її хмари й аркуші переходять до зміни вище, слова якої зберігаються; цей рядок зникає"
 
 #: crates/ui-egui/src/revisions.rs:600
 msgid "Its clouds and sheets go to the revision below, whose words are kept; this row goes"
-msgstr ""
+msgstr "Її хмари й аркуші переходять до зміни нижче, слова якої зберігаються; цей рядок зникає"
 
 #: crates/ui-egui/src/cad.rs:129
 #: crates/ui-egui/src/clouds.rs:130
@@ -17719,7 +17719,7 @@ msgstr ""
 
 #: crates/ui-egui/src/tagtypes.rs:522
 msgid "Its lines, labels and lettering are the family's: change them in the Family Editor."
-msgstr ""
+msgstr "Її лінії, написи й шрифт належать сімейству: змінюйте їх у редакторі сімейств."
 
 #: crates/ui-egui/src/links.rs:101
 msgid "Its location"
@@ -17917,7 +17917,7 @@ msgstr "Обґрунтування:"
 #: crates/core/src/gutter/starters.rs:27
 #: crates/core/src/gutter/starters.rs:141
 msgid "K-Style Gutter"
-msgstr ""
+msgstr "Жолоб K-типу"
 
 #: crates/ui-egui/src/keynote_list.rs:174
 msgid "Keep"
@@ -18022,7 +18022,7 @@ msgstr "Ключ"
 #: crates/core/src/commands.rs:2281
 #: crates/ui-egui/src/key_tables.rs:297
 msgid "Key Tables"
-msgstr ""
+msgstr "Таблиці ключів"
 
 #: crates/ui-egui/src/lib.rs:9234
 msgid "Key Tables: your own tables, each a list you fill in once and pick a row of from Properties"
@@ -18742,11 +18742,11 @@ msgstr "Дозволити чату цього сеансу використов
 #: crates/core/src/revisions.rs:46
 #: crates/ui-egui/src/revisions.rs:144
 msgid "Letters"
-msgstr ""
+msgstr "Літери"
 
 #: crates/ui-egui/src/revisions.rs:218
 msgid "Letters Left Out"
-msgstr ""
+msgstr "Пропущені літери"
 
 #: crates/ui-egui/src/properties.rs:9261
 msgid "Letters this column's cells as typed, in capitals or in lowercase on the sheet. Use schedule setting follows Cells > Case in Appearance."
@@ -19560,7 +19560,7 @@ msgstr "Зафіксуйте сегмент {} на його довжині, щ�
 
 #: crates/ui-egui/src/lib.rs:10540
 msgid "Lock to the line picked"
-msgstr ""
+msgstr "Прив'язати до вибраної лінії"
 
 #: crates/ui-egui/src/editor/sketch.rs:2256
 msgid "Lock: each line picked is locked to what it was picked from, as Align's padlock locks it"
@@ -20382,7 +20382,7 @@ msgstr "Обʼєднати зареєстровані в:"
 
 #: crates/ui-egui/src/revisions.rs:599
 msgid "Merge Down"
-msgstr ""
+msgstr "Об’єднати з нижньою"
 
 #: crates/ui-egui/src/parameters.rs:2040
 msgid "Merge File..."
@@ -20394,11 +20394,11 @@ msgstr "Параметри злиття"
 
 #: crates/core/src/commands.rs:5689
 msgid "Merge Revisions"
-msgstr ""
+msgstr "Об’єднати зміни"
 
 #: crates/ui-egui/src/revisions.rs:594
 msgid "Merge Up"
-msgstr ""
+msgstr "Об’єднати з верхньою"
 
 #: crates/ui-egui/src/editor/extrusion.rs:360
 #: crates/ui-egui/src/editor.rs:297
@@ -21139,7 +21139,7 @@ msgstr "Більше параметрів"
 
 #: crates/ui-egui/src/editor/revision_table.rs:272
 msgid "Most Rows"
-msgstr ""
+msgstr "Найбільше рядків"
 
 #: crates/ui-egui/src/railingtype.rs:539
 msgid "Most space between"
@@ -21192,11 +21192,11 @@ msgstr ""
 
 #: crates/core/src/commands.rs:5396
 msgid "Move Pattern"
-msgstr ""
+msgstr "Перемістити візерунок"
 
 #: crates/core/src/commands.rs:5682
 msgid "Move Revision"
-msgstr ""
+msgstr "Перемістити зміну"
 
 #: crates/ui-egui/src/cells.rs:677
 msgid "Move Right"
@@ -21301,7 +21301,7 @@ msgstr "Рухатися вгору"
 
 #: crates/ui-egui/src/editor/revision_table.rs:326
 msgid "Move {} Before"
-msgstr ""
+msgstr "Перемістити {} вперед"
 
 #: crates/ui-egui/src/adaptive_view.rs:285
 #: crates/ui-egui/src/editor/modify.rs:513
@@ -21733,7 +21733,7 @@ msgstr "Новий проєкт"
 
 #: crates/ui-egui/src/revisions.rs:551
 msgid "New Revision"
-msgstr ""
+msgstr "Нова зміна"
 
 #: crates/ui-egui/src/properties.rs:8519
 msgid "New Schedule"
@@ -21875,7 +21875,7 @@ msgstr ""
 
 #: crates/ui-egui/src/revisions.rs:118
 msgid "New revision"
-msgstr ""
+msgstr "Нова зміна"
 
 #: crates/ui-egui/src/schedgrid/checks.rs:245
 msgid "New rows: {}"
@@ -22209,7 +22209,7 @@ msgstr ""
 
 #: crates/ui-egui/src/revisions.rs:549
 msgid "No revisions yet. The first cloud you draw starts one too."
-msgstr ""
+msgstr "Змін ще немає. Перша накреслена хмарка теж створює зміну."
 
 #: crates/ui-egui/src/revisions/on_sheet.rs:70
 msgid "No revisions yet. View > Revisions makes them."
@@ -22324,7 +22324,7 @@ msgstr "Жоден вид не показує {} плоский: відкрит�
 
 #: crates/ui-egui/src/orbit/downspouts.rs:72
 msgid "No wall stands behind the gutter here, so the downspout runs straight down."
-msgstr ""
+msgstr "За жолобом тут немає стіни, тож водостічна труба йде прямо вниз."
 
 #: crates/core/src/irrigation/colours.rs:102
 msgid "No zone"
@@ -22341,7 +22341,7 @@ msgstr "Ще немає шаблонів {}: нове з цього перегл
 #: crates/core/src/family/revision_table.rs:50
 #: crates/ui-egui/src/revisions.rs:30
 msgid "No."
-msgstr ""
+msgstr "№"
 
 #: crates/ui-egui/src/codes.rs:1054
 msgid "Nobody has checked these numbers against the official documents yet. Check a number before you rely on it."
@@ -22943,7 +22943,7 @@ msgstr "Нумерація"
 
 #: crates/ui-egui/src/revisions.rs:200
 msgid "Numbering Name"
-msgstr ""
+msgstr "Назва нумерації"
 
 #: crates/ui-egui/src/revisions.rs:691
 msgid "Numbering…"
@@ -22951,7 +22951,7 @@ msgstr ""
 
 #: crates/core/src/revisions.rs:44
 msgid "Numbers"
-msgstr ""
+msgstr "Числа"
 
 #: crates/ui-egui/src/codes.rs:1514
 msgid "Numbers for the project's location, taken from the code's maps. Write where each number comes from. Storm drain sizing uses the rainfall."
@@ -23365,11 +23365,11 @@ msgstr "На кожному … кроці"
 
 #: crates/ui-egui/src/revisions.rs:628
 msgid "On no sheet yet"
-msgstr ""
+msgstr "Ще на жодному аркуші"
 
 #: crates/ui-egui/src/revisions.rs:628
 msgid "On sheets"
-msgstr ""
+msgstr "На аркушах"
 
 #: crates/ui-egui/src/railingtype.rs:1077
 msgid "On the Level Above"
@@ -24526,7 +24526,7 @@ msgstr "Зсув візерунка"
 
 #: crates/ui-egui/src/pattern_pick.rs:226
 msgid "Pattern picked: Move and the arrow keys shift it, Rotate turns it, Delete resets it."
-msgstr ""
+msgstr "Візерунок вибрано: «Перемістити» і клавіші зі стрілками зсувають його, «Повернути» повертає, Delete скидає."
 
 #: crates/ui-egui/src/fillpatterns.rs:1013
 msgid "Pattern preview"
@@ -24534,11 +24534,11 @@ msgstr "Попередній перегляд шаблону"
 
 #: crates/ui-egui/src/pattern_pick.rs:531
 msgid "Pattern unlocked: it no longer follows {}."
-msgstr ""
+msgstr "Візерунок відв'язано: він більше не слідує за «{}»."
 
 #: crates/ui-egui/src/pattern_pick.rs:532
 msgid "Pattern unlocked: it stays where it is."
-msgstr ""
+msgstr "Візерунок розблоковано: він лишається на місці."
 
 #: crates/ui-egui/src/graphics.rs:947
 msgid "Patterns"
@@ -24855,7 +24855,7 @@ msgstr "Виберіть лінію та використовуйте робоч
 
 #: crates/ui-egui/src/lib.rs:11153
 msgid "Pick a line of a wall's or a roof's pattern: the whole pattern turns and moves onto the reference."
-msgstr ""
+msgstr "Виберіть лінію візерунка стіни або даху: увесь візерунок повернеться і стане на опорну лінію."
 
 #: crates/ui-egui/src/editor/modify.rs:545
 #: crates/ui-egui/src/editor/modify.rs:1953
@@ -24910,7 +24910,7 @@ msgstr "Виберіть частину ліворуч або на зображ�
 
 #: crates/ui-egui/src/pattern_pick.rs:372
 msgid "Pick a pattern line of a wall or a roof to align it. Zoom in if the lines are hidden."
-msgstr ""
+msgstr "Виберіть лінію візерунка стіни або даху, щоб його вирівняти. Наблизьте вид, якщо ліній не видно."
 
 #: crates/ui-egui/src/editor/work_plane.rs:243
 #: crates/ui-egui/src/workplane.rs:311
@@ -25095,7 +25095,7 @@ msgstr "Виберіть актив, щоб побачити, де він вик
 #: crates/ui-egui/src/lib.rs:11150
 #: crates/ui-egui/src/pattern_pick.rs:363
 msgid "Pick an edge, a level, a grid, a roof's slope or a pattern's line to line a pattern up with."
-msgstr ""
+msgstr "Виберіть край, рівень, вісь, схил даху або лінію візерунка, за якою вирівняти візерунок."
 
 #: crates/ui-egui/src/editor/modify.rs:1957
 msgid "Pick another line of the sketch, on the part to keep."
@@ -25626,7 +25626,7 @@ msgstr "Розмістіть понижувальний провідник"
 
 #: crates/ui-egui/src/lib.rs:3594
 msgid "Place Downspout"
-msgstr ""
+msgstr "Розмістити водостічну трубу"
 
 #: crates/ui-egui/src/structure.rs:29
 msgid "Place Duct"
@@ -26269,7 +26269,7 @@ msgstr ""
 
 #: crates/ui-egui/src/lib.rs:11204
 msgid "Point to a gutter: the line its downspout will run down lights. Click to place it; Esc ends."
-msgstr ""
+msgstr "Наведіть на жолоб: підсвітиться лінія, якою пройде водостічна труба. Клацніть, щоб розмістити її; Esc завершує."
 
 #: crates/ui-egui/src/lib.rs:11200
 msgid "Point to a roof's eave edge or a fascia's edge: it lights where the gutter will hang. Click to add it, click one that has it to take it off; Esc ends."
@@ -28749,11 +28749,11 @@ msgstr "Хмара змін: хмара навколо того, що зміни
 #: crates/core/src/schedule.rs:1942
 #: crates/ui-egui/src/properties.rs:519
 msgid "Revision Date"
-msgstr ""
+msgstr "Дата зміни"
 
 #: crates/core/src/schedule.rs:1939
 msgid "Revision Description"
-msgstr ""
+msgstr "Опис зміни"
 
 #: crates/ui-egui/src/properties.rs:518
 msgid "Revision Number"
@@ -28761,30 +28761,30 @@ msgstr ""
 
 #: crates/core/src/commands.rs:5706
 msgid "Revision Numbering"
-msgstr ""
+msgstr "Нумерація змін"
 
 #: crates/core/src/schedule.rs:888
 msgid "Revision Schedule"
-msgstr ""
+msgstr "Відомість змін"
 
 #: crates/core/src/commands.rs:5717
 msgid "Revision Settings"
-msgstr ""
+msgstr "Налаштування змін"
 
 #: crates/ui-egui/src/editor/document.rs:1753
 #: crates/ui-egui/src/editor/text_types.rs:149
 #: crates/ui-egui/src/editor.rs:2451
 #: crates/ui-egui/src/editor.rs:2476
 msgid "Revision Table"
-msgstr ""
+msgstr "Таблиця змін"
 
 #: crates/ui-egui/src/editor/document.rs:1751
 msgid "Revision Table: click where its corner stands; on a sheet it lists that sheet's revisions, and grows up or down from there"
-msgstr ""
+msgstr "Таблиця змін: клацніть, де стоятиме її кут; на аркуші вона перелічує зміни цього аркуша і росте звідти догори або донизу"
 
 #: crates/core/src/revisions.rs:329
 msgid "Revision Tag"
-msgstr ""
+msgstr "Марка зміни"
 
 #: crates/ui-egui/src/revisions.rs:402
 msgid "Revision clouds deleted with them: {}, and their tags."
@@ -28793,7 +28793,7 @@ msgstr ""
 #: crates/ui-egui/src/revisions.rs:92
 #: crates/ui-egui/src/revisions.rs:471
 msgid "Revision {}"
-msgstr ""
+msgstr "Зміна {}"
 
 #: crates/ui-egui/src/parameters.rs:2015
 msgid "Revision {}, saved {}"
@@ -28816,7 +28816,7 @@ msgstr "Редакція:"
 #: crates/ui-egui/src/revisions.rs:242
 #: crates/ui-egui/src/revisions.rs:328
 msgid "Revisions"
-msgstr ""
+msgstr "Зміни"
 
 #: crates/ui-egui/src/revisions.rs:288
 msgid "Revisions are numbered by it: give them another numbering first"
@@ -28837,11 +28837,11 @@ msgstr ""
 
 #: crates/ui-egui/src/lib.rs:9054
 msgid "Revisions: the list of what was issued, each with its number, date and description, and its clouds"
-msgstr ""
+msgstr "Зміни: перелік виданого, кожна з номером, датою й описом, та її хмарки"
 
 #: crates/ui-egui/src/revisions.rs:127
 msgid "Revisions…"
-msgstr ""
+msgstr "Зміни…"
 
 #: crates/ui-egui/src/shortcuts.rs:4120
 msgid "Revit XML import is supported; export it from Revit."
@@ -29105,19 +29105,19 @@ msgstr "Дах {}: висота звісу {} → {}"
 #: crates/core/src/commands.rs:5080
 #: crates/ui-egui/src/lib.rs:2746
 msgid "Roof: Downspout"
-msgstr ""
+msgstr "Дах: водостічна труба"
 
 #: crates/ui-egui/src/canvas.rs:5855
 msgid "Roof: Downspout places in a 3D view: open one and click a gutter."
-msgstr ""
+msgstr "«Дах: водостічна труба» розміщує в 3D-виді: відкрийте його й клацніть жолоб."
 
 #: crates/ui-egui/src/lib.rs:11207
 msgid "Roof: Downspout works in 3D views: open one from the Project Browser."
-msgstr ""
+msgstr "«Дах: водостічна труба» працює в 3D-видах: відкрийте один із диспетчера проєкту."
 
 #: crates/ui-egui/src/lib.rs:2748
 msgid "Roof: Downspout: in a 3D view, click a gutter to run a pipe from it back to the wall and down to the ground"
-msgstr ""
+msgstr "Дах: водостічна труба: у 3D-виді клацніть жолоб, щоб провести від нього трубу до стіни й униз до землі"
 
 #: crates/core/src/commands.rs:4969
 #: crates/ui-egui/src/lib.rs:2735
@@ -29317,7 +29317,7 @@ msgstr "Повернути (RO): вибраний обʼєкт навколо й
 
 #: crates/core/src/commands.rs:5386
 msgid "Rotate Pattern"
-msgstr ""
+msgstr "Повернути візерунок"
 
 #: crates/core/src/commands.rs:2565
 #: crates/ui-egui/src/coordinates.rs:827
@@ -29563,7 +29563,7 @@ msgstr "Підігнати рядок"
 #: crates/ui-egui/src/editor/revision_table.rs:256
 #: crates/ui-egui/src/editor/revision_table.rs:257
 msgid "Row Height"
-msgstr ""
+msgstr "Висота рядка"
 
 #: crates/ui-egui/src/curtain.rs:376
 #: crates/ui-rune/src/discipline/curtain.rs:368
@@ -29869,7 +29869,7 @@ msgstr ""
 
 #: crates/ui-egui/src/revisions.rs:296
 msgid "Save Numbering"
-msgstr ""
+msgstr "Зберегти нумерацію"
 
 #: crates/ui-egui/src/linestyles/creator.rs:249
 msgid "Save Pattern"
@@ -31004,7 +31004,7 @@ msgstr "Сепаратор"
 #: crates/core/src/family/revision_table.rs:53
 #: crates/core/src/schedule.rs:1213
 msgid "Sequence"
-msgstr ""
+msgstr "Послідовність"
 
 #: crates/core/src/codes.rs:557
 msgid "Service Categories"
@@ -32915,7 +32915,7 @@ msgstr ""
 #: crates/ui-egui/src/revisions.rs:219
 #: crates/ui-egui/src/revisions.rs:223
 msgid "Starts at"
-msgstr ""
+msgstr "Починається з"
 
 #: crates/ui-egui/src/reinforce.rs:110
 #: crates/ui-egui/src/reinforce.rs:138
@@ -33918,7 +33918,7 @@ msgstr ""
 
 #: crates/ui-egui/src/revisions.rs:136
 msgid "Tag only"
-msgstr ""
+msgstr "Лише марка"
 
 #: crates/ui-egui/src/lib.rs:8656
 msgid "Tag what has no tag in this view: doors, windows and the kinds you tick"
@@ -33987,11 +33987,11 @@ msgstr ""
 
 #: crates/ui-egui/src/revisions.rs:643
 msgid "Take it off this sheet"
-msgstr ""
+msgstr "Прибрати з цього аркуша"
 
 #: crates/ui-egui/src/revisions.rs:644
 msgid "Take off {}"
-msgstr ""
+msgstr "Прибрати з {}"
 
 #: crates/ui-egui/src/site/excavate.rs:147
 msgid "Take the ground away where an element sits in it."
@@ -34260,7 +34260,7 @@ msgstr "Текстовий шрифт"
 #: crates/ui-egui/src/editor/revision_table.rs:353
 #: crates/ui-egui/src/editor/revision_table.rs:354
 msgid "Text Height"
-msgstr ""
+msgstr "Висота тексту"
 
 #: crates/ui-egui/src/spots.rs:310
 msgid "Text Location"
@@ -35195,7 +35195,7 @@ msgstr ""
 
 #: crates/ui-egui/src/pattern_pick.rs:367
 msgid "The line to line up with is this same pattern's. Pick a line of another pattern, or press Esc and pick an edge."
-msgstr ""
+msgstr "Лінія, за якою вирівнювати, належить цьому самому візерунку. Виберіть лінію іншого візерунка або натисніть Esc і виберіть край."
 
 #: crates/ui-egui/src/cowork.rs:177
 #: crates/ui-rune/src/app/cowork.rs:367
@@ -38535,7 +38535,7 @@ msgstr "Навігація"
 
 #: crates/ui-egui/src/editor/revision_table.rs:246
 msgid "Upward"
-msgstr ""
+msgstr "Вгору"
 
 #: crates/ui-egui/src/presets.rs:414
 msgid "Use"
@@ -38747,7 +38747,7 @@ msgstr ""
 
 #: crates/ui-egui/src/revisions.rs:216
 msgid "Values, by commas"
-msgstr ""
+msgstr "Значення через коми"
 
 #: crates/ui-egui/src/schedgrid/checks.rs:640
 msgid "Values, check {}"
@@ -39657,7 +39657,7 @@ msgstr "Захід"
 
 #: crates/ui-egui/src/lib.rs:10541
 msgid "What Align lines up is locked there, and follows when what it is lined up with moves or turns."
-msgstr ""
+msgstr "Вирівняне фіксується на місці й рухається та обертається разом із тим, за чим його вирівняно."
 
 #: crates/ui-egui/src/schedgrid/checks.rs:532
 msgid "What Changed"
@@ -40306,7 +40306,7 @@ msgstr "Дерево"
 
 #: crates/ui-egui/src/tagtypes.rs:507
 msgid "Words and a shape"
-msgstr ""
+msgstr "Слова і фігура"
 
 #: crates/ui-egui/src/properties.rs:10117
 msgid "Words the first empty cell of the totals row. The row appears because a field's Calculation is set to Calculate totals."
@@ -41782,7 +41782,7 @@ msgstr "Вимоги"
 
 #: crates/core/src/library.rs:162
 msgid "revision numbering"
-msgstr ""
+msgstr "нумерація змін"
 
 #: crates/ui-egui/src/orbit/gutters.rs:156
 msgid "roof"
@@ -42332,7 +42332,7 @@ msgstr "{} = {}"
 
 #: crates/ui-egui/src/editor/revision_table.rs:323
 msgid "{} Align"
-msgstr ""
+msgstr "{}: вирівнювання"
 
 #: crates/ui-egui/src/coordination.rs:316
 msgid "{} BCF components could not be located."
@@ -42340,7 +42340,7 @@ msgstr "{} компоненти BCF не можуть бути розміщен�
 
 #: crates/ui-egui/src/editor/revision_table.rs:304
 msgid "{} Heading"
-msgstr ""
+msgstr "{}: заголовок"
 
 #: crates/ui-egui/src/properties.rs:8052
 #: crates/ui-egui/src/site/irrigation_check.rs:232
@@ -42362,7 +42362,7 @@ msgstr "{} Шаблон"
 
 #: crates/ui-egui/src/editor/revision_table.rs:321
 msgid "{} Width"
-msgstr ""
+msgstr "{}: ширина"
 
 #: crates/ui-egui/src/orbit/tools3d.rs:383
 msgid "{} across, {} up"
@@ -43099,7 +43099,7 @@ msgstr "{} з {} {}"
 
 #: crates/ui-egui/src/revisions.rs:80
 msgid "{} on paper"
-msgstr ""
+msgstr "{} на папері"
 
 #: crates/ui-egui/src/key_tables.rs:225
 msgid "{} on {}"
@@ -44115,7 +44115,7 @@ msgstr "Струмовідвід"
 #: crates/ui-egui/src/lang.rs:368
 msgctxt "category"
 msgid "Downspout"
-msgstr ""
+msgstr "Водостічна труба"
 
 #: crates/ui-egui/src/lang.rs:360
 msgctxt "category"
@@ -44468,12 +44468,12 @@ msgstr "Повторювана деталь"
 #: crates/ui-egui/src/lang.rs:454
 msgctxt "category"
 msgid "Revision"
-msgstr ""
+msgstr "Зміна"
 
 #: crates/ui-egui/src/lang.rs:455
 msgctxt "category"
 msgid "Revision Cloud"
-msgstr ""
+msgstr "Хмарка зміни"
 
 #: crates/ui-egui/src/lang.rs:402
 #: crates/ui-rune/src/props/names.rs:53
@@ -44806,7 +44806,7 @@ msgstr "Струмовідводи"
 #: crates/ui-egui/src/lang.rs:368
 msgctxt "category-plural"
 msgid "Downspouts"
-msgstr ""
+msgstr "Водостічні труби"
 
 #: crates/ui-egui/src/lang.rs:360
 msgctxt "category-plural"
@@ -45169,12 +45169,12 @@ msgstr "Повторювані деталі"
 #: crates/ui-egui/src/lang.rs:455
 msgctxt "category-plural"
 msgid "Revision Clouds"
-msgstr ""
+msgstr "Хмарки змін"
 
 #: crates/ui-egui/src/lang.rs:454
 msgctxt "category-plural"
 msgid "Revisions"
-msgstr ""
+msgstr "Зміни"
 
 #: crates/ui-egui/src/lang.rs:404
 msgctxt "category-plural"

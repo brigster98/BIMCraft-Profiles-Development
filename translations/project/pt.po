@@ -42,7 +42,7 @@ msgstr ""
 #: crates/core/src/routing/starters.rs:661
 #: crates/core/src/schedule.rs:1009
 msgid "Angle"
-msgstr ""
+msgstr "Ângulo"
 
 #: crates/core/src/family/title_block.rs:174
 #: crates/core/src/model.rs:4521
@@ -52,7 +52,7 @@ msgstr ""
 
 #: crates/core/src/schedule.rs:1557
 msgid "Arc"
-msgstr ""
+msgstr "Arco"
 
 #: crates/core/src/schedule.rs:989
 #: crates/core/src/schedule.rs:1082
@@ -62,16 +62,16 @@ msgstr "Área"
 
 #: crates/core/src/commands/areas.rs:673
 msgid "Area Plan"
-msgstr ""
+msgstr "Planta de áreas"
 
 #: crates/core/src/schedule.rs:1116
 msgid "Area Set"
-msgstr ""
+msgstr "Conjunto de áreas"
 
 #: crates/core/src/commands/areas.rs:715
 #: crates/core/src/ready_made.rs:172
 msgid "Area Summary"
-msgstr ""
+msgstr "Resumo de áreas"
 
 #: crates/core/src/family.rs:5401
 msgid "Arm Width"
@@ -91,7 +91,7 @@ msgstr ""
 
 #: crates/core/src/irrigation/starters.rs:142
 msgid "Backflow Preventer"
-msgstr ""
+msgstr "Válvula antirrefluxo"
 
 #: crates/core/src/model.rs:9057
 msgid "Bark"
@@ -103,11 +103,11 @@ msgstr "Armário inferior"
 
 #: crates/core/src/ready_made.rs:34
 msgid "Base Finish"
-msgstr ""
+msgstr "Acabamento do rodapé"
 
 #: crates/core/src/schedule.rs:986
 msgid "Base Offset"
-msgstr ""
+msgstr "Deslocamento da base"
 
 #: crates/core/src/family.rs:5499
 msgid "Bathtub"
@@ -157,18 +157,18 @@ msgstr ""
 #: crates/core/src/routing/starters.rs:751
 #: crates/core/src/routing/starters.rs:798
 msgid "Branch Depth"
-msgstr ""
+msgstr "Profundidade do Ramal"
 
 #: crates/core/src/routing/starters.rs:676
 #: crates/core/src/routing/starters.rs:733
 #: crates/core/src/routing/starters.rs:840
 msgid "Branch Diameter"
-msgstr ""
+msgstr "Diâmetro do Ramal"
 
 #: crates/core/src/routing/starters.rs:751
 #: crates/core/src/routing/starters.rs:798
 msgid "Branch Width"
-msgstr ""
+msgstr "Largura do Ramal"
 
 #: crates/core/src/model.rs:9038
 msgid "Brick"
@@ -180,7 +180,7 @@ msgstr "Tijolo 225 x 75"
 
 #: crates/core/src/irrigation/starters.rs:20
 msgid "Bubbler"
-msgstr ""
+msgstr "Borbulhador"
 
 #: crates/core/src/schedule.rs:1905
 msgid "Building Story"
@@ -192,47 +192,47 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:895
 msgid "Cable Tray"
-msgstr ""
+msgstr "Eletrocalha"
 
 #: crates/core/src/routing/starters.rs:824
 #: crates/core/src/routing/starters.rs:994
 msgid "Cable Tray Coupler"
-msgstr ""
+msgstr "Emenda de Eletrocalha"
 
 #: crates/core/src/routing/starters.rs:817
 #: crates/core/src/routing/starters.rs:992
 msgid "Cable Tray Cross"
-msgstr ""
+msgstr "Cruzeta de Eletrocalha"
 
 #: crates/core/src/routing/starters.rs:825
 #: crates/core/src/routing/starters.rs:995
 msgid "Cable Tray End Cap"
-msgstr ""
+msgstr "Tampa de Extremidade de Eletrocalha"
 
 #: crates/core/src/routing/starters.rs:810
 #: crates/core/src/routing/starters.rs:990
 msgid "Cable Tray Horizontal Bend"
-msgstr ""
+msgstr "Curva Horizontal de Eletrocalha"
 
 #: crates/core/src/routing/starters.rs:819
 #: crates/core/src/routing/starters.rs:993
 msgid "Cable Tray Reducer"
-msgstr ""
+msgstr "Redução de Eletrocalha"
 
 #: crates/core/src/routing/starters.rs:816
 #: crates/core/src/routing/starters.rs:991
 msgid "Cable Tray Tee"
-msgstr ""
+msgstr "Tê de Eletrocalha"
 
 #: crates/core/src/routing/starters.rs:811
 #: crates/core/src/routing/starters.rs:990
 msgid "Cable Tray Vertical Inside Bend"
-msgstr ""
+msgstr "Curva Vertical Interna de Eletrocalha"
 
 #: crates/core/src/routing/starters.rs:812
 #: crates/core/src/routing/starters.rs:990
 msgid "Cable Tray Vertical Outside Bend"
-msgstr ""
+msgstr "Curva Vertical Externa de Eletrocalha"
 
 #: crates/core/src/commands.rs:12837
 msgid "Camera"
@@ -253,11 +253,11 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:884
 msgid "Ceiling"
-msgstr ""
+msgstr "Forro"
 
 #: crates/core/src/ready_made.rs:44
 msgid "Ceiling Finish"
-msgstr ""
+msgstr "Acabamento do teto"
 
 #: crates/core/src/fixtures.rs:319
 msgid "Ceiling Luminaire"
@@ -318,11 +318,11 @@ msgstr "Pilar"
 #: crates/core/src/schedule.rs:1941
 #: crates/core/src/type_mark.rs:20
 msgid "Comments"
-msgstr ""
+msgstr "Comentários"
 
 #: crates/core/src/areas.rs:170
 msgid "Common"
-msgstr ""
+msgstr "Comum"
 
 #: crates/core/src/schedule.rs:1719
 msgid "Common Name"
@@ -334,7 +334,7 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:882
 msgid "Component"
-msgstr ""
+msgstr "Componente"
 
 #: crates/core/src/tag_types.rs:1483
 msgid "Component Tag"
@@ -350,37 +350,37 @@ msgstr "Bloco de concreto"
 
 #: crates/core/src/tag_types.rs:894
 msgid "Conduit"
-msgstr ""
+msgstr "Eletroduto"
 
 #: crates/core/src/routing/starters.rs:848
 #: crates/core/src/routing/starters.rs:1004
 msgid "Conduit Cap"
-msgstr ""
+msgstr "Tampão de Eletroduto"
 
 #: crates/core/src/routing/starters.rs:847
 #: crates/core/src/routing/starters.rs:1003
 msgid "Conduit Coupling"
-msgstr ""
+msgstr "Luva de Eletroduto"
 
 #: crates/core/src/routing/starters.rs:842
 #: crates/core/src/routing/starters.rs:1001
 msgid "Conduit Cross"
-msgstr ""
+msgstr "Cruzeta de Eletroduto"
 
 #: crates/core/src/routing/starters.rs:839
 #: crates/core/src/routing/starters.rs:999
 msgid "Conduit Elbow"
-msgstr ""
+msgstr "Curva de Eletroduto"
 
 #: crates/core/src/routing/starters.rs:844
 #: crates/core/src/routing/starters.rs:1002
 msgid "Conduit Reducer"
-msgstr ""
+msgstr "Redução de Eletroduto"
 
 #: crates/core/src/routing/starters.rs:841
 #: crates/core/src/routing/starters.rs:1000
 msgid "Conduit Tee"
-msgstr ""
+msgstr "Tê de Eletroduto"
 
 #: crates/core/src/panel_schedule.rs:380
 #: crates/core/src/panel_schedule.rs:391
@@ -502,7 +502,7 @@ msgstr "Fator de demanda"
 #: crates/core/src/phasing.rs:289
 #: crates/core/src/site/graded.rs:83
 msgid "Demolition"
-msgstr ""
+msgstr "Demolição"
 
 #: crates/core/src/schedule.rs:1755
 msgid "Density"
@@ -520,7 +520,7 @@ msgstr "Profundidade"
 #: crates/core/src/routing/starters.rs:752
 #: crates/core/src/routing/starters.rs:820
 msgid "Depth 2"
-msgstr ""
+msgstr "Profundidade 2"
 
 #: crates/core/src/family/revision_table.rs:52
 #: crates/core/src/panel_schedule.rs:267
@@ -557,7 +557,7 @@ msgstr "Diâmetro"
 #: crates/core/src/routing/starters.rs:733
 #: crates/core/src/routing/starters.rs:777
 msgid "Diameter 2"
-msgstr ""
+msgstr "Diâmetro 2"
 
 #: crates/core/src/lines.rs:170
 msgid "Diamond"
@@ -575,7 +575,7 @@ msgstr "Sistema de distribuição"
 #: crates/core/src/table.rs:1107
 #: crates/core/src/tag_types.rs:875
 msgid "Door"
-msgstr ""
+msgstr "Porta"
 
 #: crates/core/src/schedule.rs:882
 msgid "Door Schedule"
@@ -603,7 +603,7 @@ msgstr "De abrir, duas folhas"
 
 #: crates/core/src/tag_types.rs:897
 msgid "Down Conductor"
-msgstr ""
+msgstr "Condutor de descida"
 
 #: crates/core/src/commands.rs:28985
 msgid "Drafting"
@@ -615,23 +615,23 @@ msgstr "Desenhista"
 
 #: crates/core/src/irrigation/starters.rs:20
 msgid "Drip Emitter"
-msgstr ""
+msgstr "Gotejador"
 
 #: crates/core/src/schedule.rs:1597
 msgid "Drip Length"
-msgstr ""
+msgstr "Comprimento de gotejamento"
 
 #: crates/core/src/schedule.rs:1538
 msgid "Drip Rate"
-msgstr ""
+msgstr "Taxa de Gotejamento"
 
 #: crates/core/src/tag_types.rs:893
 msgid "Duct"
-msgstr ""
+msgstr "Duto"
 
 #: crates/core/src/tag_types.rs:898
 msgid "Earthing Conductor"
-msgstr ""
+msgstr "Condutor de aterramento"
 
 #: crates/core/src/fixtures.rs:423
 msgid "Earthing Electrode"
@@ -706,7 +706,7 @@ msgstr ""
 
 #: crates/core/src/ready_made.rs:25
 msgid "Fire Rating"
-msgstr ""
+msgstr "Resistência ao fogo"
 
 #: crates/core/src/model.rs:7448
 msgid "Fixed"
@@ -727,7 +727,7 @@ msgstr "Ralo"
 
 #: crates/core/src/ready_made.rs:29
 msgid "Floor Finish"
-msgstr ""
+msgstr "Acabamento do piso"
 
 #: crates/core/src/schedule.rs:885
 msgid "Floor Schedule"
@@ -740,7 +740,7 @@ msgstr ""
 #: crates/core/src/irrigation/colours.rs:49
 #: crates/core/src/schedule.rs:1020
 msgid "Flow"
-msgstr ""
+msgstr "Vazão"
 
 #: crates/core/src/schedule.rs:1745
 msgid "Flower Colour"
@@ -793,7 +793,7 @@ msgstr ""
 
 #: crates/core/src/areas.rs:173
 msgid "Garage"
-msgstr ""
+msgstr "Garagem"
 
 #: crates/core/src/fixtures.rs:265
 msgid "Gate Valve"
@@ -887,7 +887,7 @@ msgstr ""
 #: crates/core/src/areas.rs:161
 #: crates/core/src/areas.rs:169
 msgid "Gross Building"
-msgstr ""
+msgstr "Área bruta da edificação"
 
 #: crates/core/src/schedule.rs:1838
 msgid "Gross Floor Area"
@@ -928,11 +928,11 @@ msgstr ""
 
 #: crates/core/src/ready_made.rs:27
 msgid "Hardware Set"
-msgstr ""
+msgstr "Conjunto de ferragens"
 
 #: crates/core/src/schedule.rs:2032
 msgid "Head Height"
-msgstr ""
+msgstr "Altura da verga"
 
 #: crates/core/src/family.rs:5379
 msgid "Headboard Height"
@@ -980,15 +980,15 @@ msgstr "Tipo do hospedeiro"
 
 #: crates/core/src/irrigation/starters.rs:20
 msgid "Impact Sprinkler"
-msgstr ""
+msgstr "Aspersor de Impacto"
 
 #: crates/core/src/routing/starters.rs:711
 msgid "Insert Elbow"
-msgstr ""
+msgstr "Joelho de Inserção"
 
 #: crates/core/src/routing/starters.rs:714
 msgid "Insert Tee"
-msgstr ""
+msgstr "Tê de Inserção"
 
 #: crates/core/src/fixtures.rs:433
 msgid "Inspection Box"
@@ -1008,15 +1008,15 @@ msgstr ""
 
 #: crates/core/src/routing/starters.rs:715
 msgid "Irrigation End Cap"
-msgstr ""
+msgstr "Tampão Final de Irrigação"
 
 #: crates/core/src/irrigation/starters.rs:169
 msgid "Irrigation Pump"
-msgstr ""
+msgstr "Bomba de irrigação"
 
 #: crates/core/src/routing/starters.rs:717
 msgid "Irrigation Saddle Tap"
-msgstr ""
+msgstr "Colar de Tomada de Irrigação"
 
 #: crates/core/src/framing/tags.rs:163
 msgid "JOISTS"
@@ -1106,7 +1106,7 @@ msgstr ""
 
 #: crates/core/src/areas.rs:170
 msgid "Livable"
-msgstr ""
+msgstr "Habitável"
 
 #: crates/core/src/fixtures.rs:289
 msgid "Load"
@@ -1138,7 +1138,7 @@ msgstr ""
 
 #: crates/core/src/routing/starters.rs:747
 msgid "Main Diameter"
-msgstr ""
+msgstr "Diâmetro Principal"
 
 #: crates/core/src/panel_schedule.rs:368
 msgid "Mains"
@@ -1146,7 +1146,7 @@ msgstr "Geral"
 
 #: crates/core/src/irrigation/starters.rs:169
 msgid "Mains Tap"
-msgstr ""
+msgstr "Tomada da rede"
 
 #: crates/core/src/model.rs:9113
 msgid "Marble"
@@ -1176,7 +1176,7 @@ msgstr ""
 #: crates/core/src/irrigation/starters.rs:141
 #: crates/core/src/schedule.rs:1023
 msgid "Master Valve"
-msgstr ""
+msgstr "Válvula mestra"
 
 #: crates/core/src/schedule.rs:1084
 #: crates/core/src/takeoff.rs:319
@@ -1294,19 +1294,19 @@ msgstr ""
 
 #: crates/core/src/irrigation/colours.rs:105
 msgid "No flow"
-msgstr ""
+msgstr "Sem vazão"
 
 #: crates/core/src/irrigation/colours.rs:104
 msgid "No size"
-msgstr ""
+msgstr "Sem diâmetro"
 
 #: crates/core/src/irrigation/colours.rs:103
 msgid "No valve"
-msgstr ""
+msgstr "Sem válvula"
 
 #: crates/core/src/irrigation/colours.rs:102
 msgid "No zone"
-msgstr ""
+msgstr "Sem setor"
 
 #: crates/core/src/family/revision_table.rs:50
 msgid "No."
@@ -1314,12 +1314,12 @@ msgstr ""
 
 #: crates/core/src/routing/starters.rs:676
 msgid "Nominal Diameter"
-msgstr ""
+msgstr "Diâmetro Nominal"
 
 #: crates/core/src/routing/starters.rs:676
 #: crates/core/src/routing/starters.rs:845
 msgid "Nominal Diameter 2"
-msgstr ""
+msgstr "Diâmetro Nominal 2"
 
 #: crates/core/src/tag_types.rs:88
 msgid "None"
@@ -1331,7 +1331,7 @@ msgstr "Norte"
 
 #: crates/core/src/irrigation/symbol.rs:23
 msgid "Not to scale"
-msgstr ""
+msgstr "Sem escala"
 
 #: crates/core/src/takeoff.rs:327
 msgid "Note"
@@ -1380,7 +1380,7 @@ msgstr "Operação"
 
 #: crates/core/src/areas.rs:170
 msgid "Other"
-msgstr ""
+msgstr "Outros"
 
 #: crates/core/src/fixtures.rs:357
 msgid "Outlet"
@@ -1425,7 +1425,7 @@ msgstr ""
 
 #: crates/core/src/areas.rs:174
 msgid "Patio"
-msgstr ""
+msgstr "Pátio"
 
 #: crates/core/src/model.rs:9091
 #: crates/core/src/model.rs:9212
@@ -1456,59 +1456,59 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:892
 msgid "Pipe"
-msgstr ""
+msgstr "Tubulação"
 
 #: crates/core/src/routing/starters.rs:691
 #: crates/core/src/routing/starters.rs:968
 msgid "Pipe Cap"
-msgstr ""
+msgstr "Tampão de Tubo"
 
 #: crates/core/src/routing/starters.rs:687
 #: crates/core/src/routing/starters.rs:929
 msgid "Pipe Combination Wye"
-msgstr ""
+msgstr "Junção com Curva de Tubo"
 
 #: crates/core/src/routing/starters.rs:690
 #: crates/core/src/routing/starters.rs:967
 msgid "Pipe Coupling"
-msgstr ""
+msgstr "Luva de Tubo"
 
 #: crates/core/src/routing/starters.rs:688
 #: crates/core/src/routing/starters.rs:965
 msgid "Pipe Cross"
-msgstr ""
+msgstr "Cruzeta de Tubo"
 
 #: crates/core/src/routing/starters.rs:681
 #: crates/core/src/routing/starters.rs:963
 msgid "Pipe Elbow"
-msgstr ""
+msgstr "Curva de Tubo"
 
 #: crates/core/src/routing/starters.rs:689
 #: crates/core/src/routing/starters.rs:966
 msgid "Pipe Reducer"
-msgstr ""
+msgstr "Redução de Tubo"
 
 #: crates/core/src/routing/starters.rs:693
 #: crates/core/src/routing/starters.rs:969
 msgid "Pipe Saddle Tap"
-msgstr ""
+msgstr "Colar de Tomada"
 
 #: crates/core/src/routing/starters.rs:686
 #: crates/core/src/routing/starters.rs:928
 msgid "Pipe Sanitary Tee"
-msgstr ""
+msgstr "Tê Sanitário de Tubo"
 
 #: crates/core/src/routing/starters.rs:684
 #: crates/core/src/routing/starters.rs:930
 #: crates/core/src/routing/starters.rs:964
 msgid "Pipe Tee"
-msgstr ""
+msgstr "Tê de Tubo"
 
 #: crates/core/src/routing/starters.rs:685
 #: crates/core/src/routing/starters.rs:927
 #: crates/core/src/routing/starters.rs:964
 msgid "Pipe Wye"
-msgstr ""
+msgstr "Junção de Tubo"
 
 #: crates/core/src/schedule.rs:1136
 msgid "Placed"
@@ -1536,7 +1536,7 @@ msgstr ""
 
 #: crates/core/src/schedule.rs:1607
 msgid "Plants"
-msgstr ""
+msgstr "Plantas"
 
 #: crates/core/src/fixtures.rs:288
 msgid "Plaster"
@@ -1561,15 +1561,15 @@ msgstr "Porcelana"
 
 #: crates/core/src/areas.rs:175
 msgid "Porch"
-msgstr ""
+msgstr "Varanda"
 
 #: crates/core/src/schedule.rs:1021
 msgid "Precipitation Rate"
-msgstr ""
+msgstr "Taxa de precipitação"
 
 #: crates/core/src/schedule.rs:1561
 msgid "Pressure"
-msgstr ""
+msgstr "Pressão"
 
 #: crates/core/src/schedule.rs:1038
 msgid "Profile"
@@ -1597,7 +1597,7 @@ msgstr ""
 
 #: crates/core/src/irrigation/starters.rs:144
 msgid "Quick Coupler"
-msgstr ""
+msgstr "Válvula de engate rápido"
 
 #: crates/core/src/framing/tags.rs:162
 msgid "RAFTERS"
@@ -1615,23 +1615,23 @@ msgstr "Rack"
 #: crates/core/src/routing/starters.rs:661
 #: crates/core/src/schedule.rs:1556
 msgid "Radius"
-msgstr ""
+msgstr "Raio"
 
 #: crates/core/src/routing/starters.rs:661
 msgid "Radius Ratio"
-msgstr ""
+msgstr "Razão do Raio"
 
 #: crates/core/src/tag_types.rs:900
 msgid "Railing"
-msgstr ""
+msgstr "Guarda-corpo"
 
 #: crates/core/src/tag_types.rs:887
 msgid "Ramp"
-msgstr ""
+msgstr "Rampa"
 
 #: crates/core/src/tag_types.rs:902
 msgid "Rebar"
-msgstr ""
+msgstr "Armadura"
 
 #: crates/core/src/schedule.rs:1058
 msgid "Rebar Ratio"
@@ -1648,55 +1648,55 @@ msgstr "Luminária embutida"
 #: crates/core/src/routing/starters.rs:780
 #: crates/core/src/routing/starters.rs:986
 msgid "Rectangular Duct Cap"
-msgstr ""
+msgstr "Tampão de Duto Retangular"
 
 #: crates/core/src/routing/starters.rs:779
 #: crates/core/src/routing/starters.rs:985
 msgid "Rectangular Duct Coupling"
-msgstr ""
+msgstr "União de Duto Retangular"
 
 #: crates/core/src/routing/starters.rs:770
 #: crates/core/src/routing/starters.rs:983
 msgid "Rectangular Duct Cross"
-msgstr ""
+msgstr "Cruzeta de Duto Retangular"
 
 #: crates/core/src/routing/starters.rs:764
 #: crates/core/src/routing/starters.rs:939
 #: crates/core/src/routing/starters.rs:981
 msgid "Rectangular Duct Elbow"
-msgstr ""
+msgstr "Curva de Duto Retangular"
 
 #: crates/core/src/routing/starters.rs:767
 #: crates/core/src/routing/starters.rs:939
 #: crates/core/src/routing/starters.rs:981
 msgid "Rectangular Duct Square Throat Elbow"
-msgstr ""
+msgstr "Curva de Duto Retangular de Garganta Reta"
 
 #: crates/core/src/routing/starters.rs:782
 #: crates/core/src/routing/starters.rs:987
 msgid "Rectangular Duct Tap"
-msgstr ""
+msgstr "Colarinho de Duto Retangular"
 
 #: crates/core/src/routing/starters.rs:768
 #: crates/core/src/routing/starters.rs:982
 msgid "Rectangular Duct Tee"
-msgstr ""
+msgstr "Tê de Duto Retangular"
 
 #: crates/core/src/routing/starters.rs:772
 #: crates/core/src/routing/starters.rs:984
 msgid "Rectangular Duct Transition"
-msgstr ""
+msgstr "Transição de Duto Retangular"
 
 #: crates/core/src/routing/starters.rs:769
 #: crates/core/src/routing/starters.rs:982
 msgid "Rectangular Duct Wye"
-msgstr ""
+msgstr "Junção Y de Duto Retangular"
 
 #: crates/core/src/routing/starters.rs:776
 #: crates/core/src/routing/starters.rs:975
 #: crates/core/src/routing/starters.rs:984
 msgid "Rectangular to Round Transition"
-msgstr ""
+msgstr "Transição Retangular para Circular"
 
 #: crates/core/src/commands.rs:5020
 msgid "Remove Fascia"
@@ -1717,7 +1717,7 @@ msgstr ""
 #: crates/core/src/areas.rs:161
 #: crates/core/src/areas.rs:169
 msgid "Rentable"
-msgstr ""
+msgstr "Locável"
 
 #: crates/core/src/walls/sweeps/reveals.rs:436
 msgid "Reveal"
@@ -1745,7 +1745,7 @@ msgstr ""
 
 #: crates/core/src/routing/starters.rs:642
 msgid "Rise"
-msgstr ""
+msgstr "Subida"
 
 #: crates/core/src/schedule.rs:1799
 msgid "Riser Height"
@@ -1767,7 +1767,7 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:885
 msgid "Roof"
-msgstr ""
+msgstr "Telhado"
 
 #: crates/core/src/tag_types.rs:1482
 msgid "Roof Tag"
@@ -1797,11 +1797,11 @@ msgstr "Ambiente"
 
 #: crates/core/src/ready_made.rs:147
 msgid "Room Areas"
-msgstr ""
+msgstr "Áreas dos ambientes"
 
 #: crates/core/src/ready_made.rs:128
 msgid "Room Finish Schedule"
-msgstr ""
+msgstr "Tabela de acabamentos"
 
 #: crates/core/src/schedule.rs:1047
 msgid "Room Name"
@@ -1829,7 +1829,7 @@ msgstr ""
 
 #: crates/core/src/irrigation/starters.rs:20
 msgid "Rotor Sprinkler"
-msgstr ""
+msgstr "Aspersor Rotor"
 
 #: crates/core/src/lines.rs:167
 msgid "Round"
@@ -1838,46 +1838,46 @@ msgstr ""
 #: crates/core/src/routing/starters.rs:746
 #: crates/core/src/routing/starters.rs:977
 msgid "Round Duct Cap"
-msgstr ""
+msgstr "Tampão de Duto Circular"
 
 #: crates/core/src/routing/starters.rs:745
 #: crates/core/src/routing/starters.rs:976
 msgid "Round Duct Coupling"
-msgstr ""
+msgstr "União de Duto Circular"
 
 #: crates/core/src/routing/starters.rs:742
 #: crates/core/src/routing/starters.rs:974
 msgid "Round Duct Cross"
-msgstr ""
+msgstr "Cruzeta de Duto Circular"
 
 #: crates/core/src/routing/starters.rs:737
 #: crates/core/src/routing/starters.rs:972
 msgid "Round Duct Elbow"
-msgstr ""
+msgstr "Curva de Duto Circular"
 
 #: crates/core/src/routing/starters.rs:744
 #: crates/core/src/routing/starters.rs:975
 msgid "Round Duct Reducer"
-msgstr ""
+msgstr "Redução de Duto Circular"
 
 #: crates/core/src/routing/starters.rs:748
 #: crates/core/src/routing/starters.rs:978
 msgid "Round Duct Tap"
-msgstr ""
+msgstr "Colarinho de Duto Circular"
 
 #: crates/core/src/routing/starters.rs:740
 #: crates/core/src/routing/starters.rs:973
 msgid "Round Duct Tee"
-msgstr ""
+msgstr "Tê de Duto Circular"
 
 #: crates/core/src/routing/starters.rs:741
 #: crates/core/src/routing/starters.rs:973
 msgid "Round Duct Wye"
-msgstr ""
+msgstr "Junção de Duto Circular"
 
 #: crates/core/src/schedule.rs:1602
 msgid "Run Time per Week"
-msgstr ""
+msgstr "Tempo de irrigação por semana"
 
 #: crates/core/src/framing/tags.rs:164
 msgid "STUDS"
@@ -1978,13 +1978,13 @@ msgstr ""
 #: crates/core/src/model.rs:4518
 #: crates/core/src/schedule.rs:1946
 msgid "Sheet Name"
-msgstr ""
+msgstr "Nome da folha"
 
 #: crates/core/src/family/title_block.rs:170
 #: crates/core/src/model.rs:4517
 #: crates/core/src/schedule.rs:1940
 msgid "Sheet Number"
-msgstr ""
+msgstr "Número da folha"
 
 #: crates/core/src/family/title_block.rs:24
 msgid "Sheet Right"
@@ -2036,7 +2036,7 @@ msgstr ""
 
 #: crates/core/src/routing/starters.rs:743
 msgid "Side Angle"
-msgstr ""
+msgstr "Ângulo Lateral"
 
 #: crates/core/src/model.rs:9105
 #: crates/core/src/model.rs:9176
@@ -2125,11 +2125,11 @@ msgstr ""
 
 #: crates/core/src/irrigation/starters.rs:20
 msgid "Spray Sprinkler"
-msgstr ""
+msgstr "Aspersor Spray"
 
 #: crates/core/src/schedule.rs:1019
 msgid "Sprinklers"
-msgstr ""
+msgstr "Aspersores"
 
 #: crates/core/src/lines.rs:168
 msgid "Square"
@@ -2137,11 +2137,11 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:886
 msgid "Stair"
-msgstr ""
+msgstr "Escada"
 
 #: crates/core/src/routing/starters.rs:660
 msgid "Standard"
-msgstr ""
+msgstr "Padrão"
 
 #: crates/core/src/steel.rs:544
 msgid "Steel List"
@@ -2157,11 +2157,11 @@ msgstr "Comprimento comercial"
 
 #: crates/core/src/tag_types.rs:891
 msgid "Strip Footing"
-msgstr ""
+msgstr "Sapata corrida"
 
 #: crates/core/src/tag_types.rs:880
 msgid "Structural Column"
-msgstr ""
+msgstr "Pilar estrutural"
 
 #: crates/core/src/tag_types.rs:1484
 msgid "Structural Column Tag"
@@ -2177,7 +2177,7 @@ msgstr "De abrir"
 
 #: crates/core/src/routing/starters.rs:720
 msgid "Swing Joint Riser"
-msgstr ""
+msgstr "Subida com Junta Articulada"
 
 #: crates/core/src/fixtures.rs:384
 msgid "Switch"
@@ -2227,11 +2227,11 @@ msgstr ""
 
 #: crates/core/src/schedule.rs:987
 msgid "Top Level"
-msgstr ""
+msgstr "Nível superior"
 
 #: crates/core/src/schedule.rs:988
 msgid "Top Offset"
-msgstr ""
+msgstr "Deslocamento superior"
 
 #: crates/core/src/commands.rs:17917
 #: crates/core/src/site/graded.rs:100
@@ -2253,7 +2253,7 @@ msgstr "Total"
 
 #: crates/core/src/schedule.rs:1117
 msgid "Total Group"
-msgstr ""
+msgstr "Grupo de total"
 
 #: crates/core/src/steel.rs:524
 msgid "Total Length"
@@ -2342,12 +2342,12 @@ msgstr "VA"
 #: crates/core/src/irrigation/colours.rs:47
 #: crates/core/src/schedule.rs:1595
 msgid "Valve"
-msgstr ""
+msgstr "Válvula"
 
 #: crates/core/src/irrigation/starters.rs:143
 #: crates/core/src/schedule.rs:1022
 msgid "Valve Box"
-msgstr ""
+msgstr "Caixa de válvulas"
 
 #: crates/core/src/fills.rs:426
 msgid "Vertical"
@@ -2355,7 +2355,7 @@ msgstr "Vertical"
 
 #: crates/core/src/schedule.rs:1947
 msgid "View Name"
-msgstr ""
+msgstr "Nome da vista"
 
 #: crates/core/src/fixtures.rs:478
 msgid "Voice Outlet"
@@ -2386,7 +2386,7 @@ msgstr "Parede"
 
 #: crates/core/src/ready_made.rs:39
 msgid "Wall Finish"
-msgstr ""
+msgstr "Acabamento da parede"
 
 #: crates/core/src/commands.rs:4933
 msgid "Wall Reveal"
@@ -2479,13 +2479,13 @@ msgstr "Largura"
 #: crates/core/src/routing/starters.rs:752
 #: crates/core/src/routing/starters.rs:820
 msgid "Width 2"
-msgstr ""
+msgstr "Largura 2"
 
 #: crates/core/src/commands.rs:24070
 #: crates/core/src/table.rs:1107
 #: crates/core/src/tag_types.rs:876
 msgid "Window"
-msgstr ""
+msgstr "Janela"
 
 #: crates/core/src/schedule.rs:883
 msgid "Window Schedule"
@@ -2513,7 +2513,7 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:896
 msgid "Wire"
-msgstr ""
+msgstr "Fio"
 
 #: crates/core/src/model.rs:9089
 msgid "Wood"
@@ -2536,11 +2536,11 @@ msgstr "Sim"
 #: crates/core/src/irrigation/colours.rs:46
 #: crates/core/src/schedule.rs:1018
 msgid "Zone"
-msgstr ""
+msgstr "Setor"
 
 #: crates/core/src/irrigation/starters.rs:140
 msgid "Zone Valve"
-msgstr ""
+msgstr "Válvula de setor"
 
 #: crates/core/src/sheet/detail.rs:361
 msgid "spatial"

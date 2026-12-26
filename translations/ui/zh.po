@@ -319,7 +319,7 @@ msgstr "三维视图"
 
 #: crates/ui-egui/src/properties.rs:7820
 msgid "3D Wall End Drag"
-msgstr ""
+msgstr "三维墙端拖拽"
 
 #: crates/ui-egui/src/mesh.rs:16
 msgid "3D models (OBJ, glTF)"
@@ -2157,7 +2157,7 @@ msgstr ""
 
 #: crates/ui-egui/src/orbit.rs:3820
 msgid "Aligned to wall"
-msgstr ""
+msgstr "已与邻墙对齐"
 
 #: crates/ui-egui/src/pattern_pick.rs:450
 msgid "Aligned, but not locked: one of the two has no line a lock can hold."
@@ -2269,7 +2269,7 @@ msgstr ""
 #: crates/ui-egui/src/context.rs:167
 #: crates/ui-rune/src/messages.rs:22
 msgid "Allow Join"
-msgstr ""
+msgstr "允许连接"
 
 #: crates/ui-egui/src/settings.rs:1518
 #: crates/ui-rune/src/ui/control.rs:76
@@ -2311,7 +2311,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:4924
 msgid "Allows connections at both ends of this wall. Connected walls can move together when dragged."
-msgstr ""
+msgstr "允许此墙两端形成接头。拖动时，已连接的墙可以一起移动。"
 
 #: crates/ui-egui/src/array.rs:46
 #: crates/ui-egui/src/array.rs:944
@@ -9289,7 +9289,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:835
 msgid "Crop Region Visible"
-msgstr ""
+msgstr "裁剪区域可见"
 
 #: crates/core/src/commands.rs:3697
 #: crates/ui-egui/src/lib.rs:8883
@@ -10799,7 +10799,7 @@ msgstr ""
 #: crates/ui-egui/src/context.rs:166
 #: crates/ui-rune/src/messages.rs:113
 msgid "Disallow Join"
-msgstr ""
+msgstr "禁止连接"
 
 #: crates/ui-egui/src/autosave.rs:363
 #: crates/ui-egui/src/classification.rs:793
@@ -18672,7 +18672,7 @@ msgstr "长度"
 
 #: crates/ui-egui/src/properties.rs:7822
 msgid "Length step"
-msgstr ""
+msgstr "长度步长"
 
 #: crates/ui-rune/src/reading.rs:148
 msgid "Length {} | Angle {} | Tab switches the field, Enter places the point"
@@ -29522,7 +29522,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:7825
 msgid "Rounds the wall length during a free drag. Set to zero to keep the free length."
-msgstr ""
+msgstr "自由拖动时按步长取整墙长。设为 0 时保留自由拖动的长度。"
 
 #: crates/core/src/commands.rs:6891
 msgid "Route"
@@ -35070,7 +35070,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:7831
 msgid "The gap to a nearby wall face. Set to zero to turn off clearance guides."
-msgstr ""
+msgstr "到邻墙表面的净距。设为 0 时关闭净距引导。"
 
 #: crates/ui-egui/src/site/surface.rs:189
 msgid "The grade from the first point, percent, rising when positive; blank keeps the far end's height"
@@ -39469,11 +39469,11 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:7828
 msgid "Wall clearance"
-msgstr ""
+msgstr "墙体净距"
 
 #: crates/ui-egui/src/orbit.rs:3819
 msgid "Wall clearance {}"
-msgstr ""
+msgstr "墙体净距 {}"
 
 #: crates/core/src/dims.rs:505
 msgid "Wall faces"

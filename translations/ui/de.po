@@ -9288,7 +9288,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:835
 msgid "Crop Region Visible"
-msgstr ""
+msgstr "Zuschnittbereich sichtbar"
 
 #: crates/core/src/commands.rs:3697
 #: crates/ui-egui/src/lib.rs:8883
@@ -15750,7 +15750,7 @@ msgstr ""
 #: crates/ui-egui/src/properties.rs:287
 #: crates/ui-rune/src/props/table.rs:52
 msgid "Head Height"
-msgstr ""
+msgstr "Sturzhöhe"
 
 #: crates/ui-egui/src/levelheads.rs:156
 msgid "Head at the left of {}"

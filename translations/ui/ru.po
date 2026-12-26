@@ -124,7 +124,7 @@ msgstr "Укажите 0 для выбора свободного порта. Е
 
 #: crates/ui-egui/src/browser_org.rs:251
 msgid "0 groups by the whole value."
-msgstr ""
+msgstr "Укажите 0, чтобы группировать по полному значению."
 
 #: crates/ui-egui/src/cowork.rs:844
 msgid "0.0.0.0 listens on every address of this machine's. From outside this network, guests need the port forwarded to it, which is for you to set up."
@@ -276,7 +276,7 @@ msgstr "3D"
 
 #: crates/ui-egui/src/shortcuts.rs:551
 msgid "3D Axonometry"
-msgstr ""
+msgstr "Аксонометрия"
 
 #: crates/ui-egui/src/plant_pick.rs:181
 #: crates/ui-egui/src/properties.rs:7512
@@ -290,7 +290,7 @@ msgstr "3D-модели"
 
 #: crates/ui-egui/src/shortcuts.rs:550
 msgid "3D Perspective"
-msgstr ""
+msgstr "Перспектива"
 
 #: crates/core/src/shortcuts.rs:17
 #: crates/ui-egui/src/browser.rs:1857
@@ -1084,7 +1084,7 @@ msgstr ""
 
 #: crates/ui-egui/src/browser_org.rs:202
 msgid "A scheme of its own, grouped as the one in force is to begin with."
-msgstr ""
+msgstr "Создать схему на основе текущей группировки."
 
 #: crates/ui-egui/src/pyaddins.rs:374
 #: crates/ui-rune/src/discipline/pyaddins.rs:253
@@ -1614,11 +1614,11 @@ msgstr "Укажите две точки линии разделения. По �
 
 #: crates/core/src/commands.rs:5001
 msgid "Add Starter Fascias"
-msgstr ""
+msgstr "Добавить начальные лобовые доски"
 
 #: crates/core/src/commands.rs:5052
 msgid "Add Starter Gutters"
-msgstr ""
+msgstr "Добавить начальные жёлоба"
 
 #: crates/ui-egui/src/codes/catalog.rs:120
 msgid "Add System"
@@ -1666,7 +1666,7 @@ msgstr "Добавить тип провода"
 
 #: crates/ui-egui/src/browser_org.rs:260
 msgid "Add a Level"
-msgstr ""
+msgstr "Добавить уровень"
 
 #: crates/ui-egui/src/shortcuts.rs:3741
 msgid "Add a binding"
@@ -3264,7 +3264,7 @@ msgstr "Как в типе"
 
 #: crates/ui-egui/src/properties.rs:6838
 msgid "As its roof"
-msgstr ""
+msgstr "Как у крыши"
 
 #: crates/ui-egui/src/schedgrid.rs:747
 msgid "As on Sheet"
@@ -3769,11 +3769,11 @@ msgstr "Назад"
 
 #: crates/core/src/gutter/starters.rs:105
 msgid "Back Height"
-msgstr ""
+msgstr "Высота задней стенки"
 
 #: crates/core/src/gutter/starters.rs:78
 msgid "Back Rise"
-msgstr ""
+msgstr "Подъём задней стенки"
 
 #: crates/ui-egui/src/cowork.rs:172
 #: crates/ui-rune/src/app/cowork.rs:366
@@ -4043,7 +4043,7 @@ msgstr "Ванна"
 
 #: crates/core/src/gutter/starters.rs:78
 msgid "Bead"
-msgstr ""
+msgstr "Валик"
 
 #: crates/core/src/commands.rs:2616
 #: crates/core/src/shortcuts.rs:101
@@ -4305,7 +4305,7 @@ msgstr "Нижнее значение"
 
 #: crates/core/src/gutter/starters.rs:105
 msgid "Bottom Width"
-msgstr ""
+msgstr "Ширина дна"
 
 #: crates/ui-egui/src/reinforce.rs:48
 #: crates/ui-rune/src/messages.rs:49
@@ -4485,20 +4485,20 @@ msgstr "Обзор"
 
 #: crates/core/src/commands.rs:2441
 msgid "Browser Folder"
-msgstr ""
+msgstr "Папка диспетчера проекта"
 
 #: crates/core/src/commands.rs:2416
 #: crates/ui-egui/src/browser_org.rs:114
 msgid "Browser Organization"
-msgstr ""
+msgstr "Организация диспетчера проекта"
 
 #: crates/core/src/commands.rs:2429
 msgid "Browser Organization Scheme"
-msgstr ""
+msgstr "Схема организации диспетчера проекта"
 
 #: crates/ui-egui/src/browser.rs:2454
 msgid "Browser Organization…"
-msgstr ""
+msgstr "Организация диспетчера проекта…"
 
 #: crates/ui-egui/src/background.rs:290
 #: crates/ui-egui/src/central.rs:405
@@ -4771,7 +4771,7 @@ msgstr "По расстоянию между двумя точками"
 
 #: crates/ui-egui/src/browser_org.rs:120
 msgid "By parameters"
-msgstr ""
+msgstr "По параметрам"
 
 #: crates/ui-egui/src/scale.rs:109
 msgid "By percentage"
@@ -6496,7 +6496,7 @@ msgstr "Выберите опорную плоскость, опорную ли�
 
 #: crates/ui-egui/src/orbit/downspouts.rs:57
 msgid "Click a roof's gutter to run a downspout from it."
-msgstr ""
+msgstr "Щёлкните жёлоб крыши, чтобы провести от него водосточную трубу."
 
 #: crates/ui-egui/src/lib.rs:11576
 msgid "Click a roof's slope where the dormer's front wall goes, across the slope."
@@ -9238,11 +9238,11 @@ msgstr ""
 
 #: crates/ui-egui/src/archicad.rs:397
 msgid "Create a section or elevation first."
-msgstr ""
+msgstr "Сначала создайте разрез или фасад."
 
 #: crates/ui-egui/src/archicad.rs:398
 msgid "Create a sheet first."
-msgstr ""
+msgstr "Сначала создайте лист."
 
 #: crates/ui-egui/src/site/toposurface.rs:164
 msgid "Create as"
@@ -9829,11 +9829,11 @@ msgstr ""
 
 #: crates/ui-egui/src/browser_org.rs:49
 msgid "Default (by type)"
-msgstr ""
+msgstr "По умолчанию (по типу)"
 
 #: crates/ui-egui/src/browser_org.rs:48
 msgid "Default (one list)"
-msgstr ""
+msgstr "По умолчанию (единый список)"
 
 #: crates/ui-egui/src/lib.rs:7359
 #: crates/ui-egui/src/view_house.rs:1038
@@ -10396,7 +10396,7 @@ msgstr "Описание «{}»"
 #: crates/ui-egui/src/archicad.rs:65
 #: crates/ui-egui/src/archicad.rs:305
 msgid "Design"
-msgstr ""
+msgstr "Конструирование"
 
 #: crates/core/src/codes.rs:677
 msgid "Design Conditions"
@@ -10898,7 +10898,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:359
 msgid "Distance Back from Gutter"
-msgstr ""
+msgstr "Отступ назад от жёлоба"
 
 #: crates/ui-egui/src/array.rs:106
 msgid "Distribute"
@@ -11139,11 +11139,11 @@ msgstr "Загружает и проверяет обновление. Зате�
 
 #: crates/ui-egui/src/lib.rs:3377
 msgid "Downspout {}: {}"
-msgstr ""
+msgstr "Водосточная труба {}: {}"
 
 #: crates/ui-egui/src/orbit/gutters.rs:184
 msgid "Downspouts deleted with their gutter: {}"
-msgstr ""
+msgstr "Водосточные трубы, удалённые вместе с жёлобом: {}"
 
 #: crates/ui-egui/src/editor/revision_table.rs:246
 msgid "Downward"
@@ -11208,7 +11208,7 @@ msgstr "Перетащите грань для перемещения объек
 
 #: crates/ui-egui/src/archicad.rs:269
 msgid "Drag a rectangle to select elements in the plan"
-msgstr ""
+msgstr "Обведите элементы на плане прямоугольной рамкой"
 
 #: crates/ui-egui/src/editor/document.rs:2725
 msgid "Drag a selected form's arrows to move its sides and ends; click a form, a nested instance, a reference plane, a reference line or a dimension to select it, Ctrl to add, Shift to take away; drag from nothing to box."
@@ -11690,7 +11690,7 @@ msgstr "Использовать настройки отображения на 
 
 #: crates/ui-egui/src/browser_org.rs:121
 msgid "Each tree grouped by a scheme of its own, as Revit does."
-msgstr ""
+msgstr "Для каждого дерева задаётся своя схема группировки, как в Revit."
 
 #: crates/ui-egui/src/site/landscape.rs:602
 msgid "Each turned its own way"
@@ -12328,7 +12328,7 @@ msgstr "Напряжения, системы распределения и ти�
 
 #: crates/ui-egui/src/shortcuts.rs:555
 msgid "Element Settings"
-msgstr ""
+msgstr "Параметры элемента"
 
 #: crates/ui-egui/src/chain.rs:76
 msgid "Element {}"
@@ -13350,7 +13350,7 @@ msgstr "Смещение дальней плоскости отсечения"
 
 #: crates/core/src/fascia/starters.rs:35
 msgid "Fascia Board"
-msgstr ""
+msgstr "Лобовая доска"
 
 #: crates/ui-egui/src/properties.rs:821
 msgid "Fascia Depth"
@@ -13983,7 +13983,7 @@ msgstr ""
 
 #: crates/ui-egui/src/browser_org.rs:248
 msgid "First characters"
-msgstr ""
+msgstr "Первые символы"
 
 #: crates/ui-egui/src/background.rs:293
 #: crates/ui-rune/src/ui/topbar.rs:98
@@ -14134,7 +14134,7 @@ msgstr ""
 
 #: crates/ui-egui/src/orbit/gutters.rs:303
 msgid "Flip About Horizontal Axis: the profile turned upside down about the gutter's run"
-msgstr ""
+msgstr "Перевернуть относительно горизонтальной оси: профиль перевёрнут вверх дном относительно линии жёлоба"
 
 #: crates/ui-egui/src/orbit/fascias.rs:481
 #: crates/ui-egui/src/orbit/gutters.rs:308
@@ -14464,7 +14464,7 @@ msgstr "Папка: открыть папку скриптов в файлово
 
 #: crates/ui-egui/src/browser_org.rs:124
 msgid "Folders you make, nest and drag views, sheets and schedules into, as Archicad does."
-msgstr ""
+msgstr "Создавайте папки, вкладывайте их друг в друга и перетаскивайте в них виды, листы и спецификации, как в Archicad."
 
 #: crates/core/src/model.rs:7447
 msgid "Folding"
@@ -14974,7 +14974,7 @@ msgstr ""
 
 #: crates/core/src/gutter/starters.rs:105
 msgid "Front Height"
-msgstr ""
+msgstr "Высота передней стенки"
 
 #: crates/ui-egui/src/editor.rs:2099
 msgid "Front view"
@@ -15198,7 +15198,7 @@ msgstr "Перейти"
 
 #: crates/ui-egui/src/shortcuts.rs:549
 msgid "Go Down One Story"
-msgstr ""
+msgstr "На этаж ниже"
 
 #: crates/ui-egui/src/view_house.rs:1007
 msgid "Go Home"
@@ -15211,7 +15211,7 @@ msgstr "Перейти к виду"
 
 #: crates/ui-egui/src/shortcuts.rs:548
 msgid "Go Up One Story"
-msgstr ""
+msgstr "На этаж выше"
 
 #: crates/ui-egui/src/site/excavate.rs:117
 msgid "Go on to step 2: choose how to dig. Enter does the same."
@@ -15560,7 +15560,7 @@ msgstr ""
 
 #: crates/ui-egui/src/browser_org.rs:239
 msgid "Group by"
-msgstr ""
+msgstr "Группировать по"
 
 #: crates/ui-egui/src/takeoff.rs:59
 msgid "Group by:"
@@ -15593,7 +15593,7 @@ msgstr "Группа:"
 
 #: crates/ui-egui/src/browser_org.rs:225
 msgid "Grouped by type, as the browser always has."
-msgstr ""
+msgstr "Стандартная группировка по типу."
 
 #: crates/core/src/commands.rs:5546
 msgid "Groups"
@@ -15685,7 +15685,7 @@ msgstr ""
 #: crates/core/src/gutter/starters.rs:25
 #: crates/core/src/gutter/starters.rs:99
 msgid "Half Round Gutter"
-msgstr ""
+msgstr "Полукруглый жёлоб"
 
 #: crates/ui-egui/src/graphics.rs:1059
 #: crates/ui-egui/src/graphics.rs:1139
@@ -15751,7 +15751,7 @@ msgstr "Если чертёж съёмки или связанная модел�
 #: crates/ui-egui/src/properties.rs:287
 #: crates/ui-rune/src/props/table.rs:52
 msgid "Head Height"
-msgstr ""
+msgstr "Высота верха"
 
 #: crates/ui-egui/src/levelheads.rs:156
 msgid "Head at the left of {}"
@@ -15956,7 +15956,7 @@ msgstr "Удерживайте эту клавишу и основную кно�
 
 #: crates/ui-egui/src/archicad.rs:107
 msgid "Help"
-msgstr ""
+msgstr "Помощь"
 
 #: crates/ui-egui/src/shortcuts.rs:3496
 msgid "Help (Markdown)…"
@@ -16445,7 +16445,7 @@ msgstr ""
 
 #: crates/ui-egui/src/browser_org.rs:118
 msgid "How the Project Browser organizes views, sheets and schedules."
-msgstr ""
+msgstr "Настройка группировки видов, листов и спецификаций в диспетчере проекта."
 
 #: crates/ui-egui/src/railingtype.rs:618
 msgid "How the rails connect at a landing, and how the railing shows on plans, are in Type Properties."
@@ -16917,7 +16917,7 @@ msgstr ""
 
 #: crates/ui-egui/src/lib.rs:11316
 msgid "In a 3D view, click a gutter to run a downspout from it."
-msgstr ""
+msgstr "В 3D-виде щёлкните жёлоб, чтобы провести от него водосточную трубу."
 
 #: crates/ui-egui/src/lib.rs:11315
 msgid "In a 3D view, click a roof's eaves and gable edges to run a fascia along them."
@@ -17917,7 +17917,7 @@ msgstr "Выравнивание:"
 #: crates/core/src/gutter/starters.rs:27
 #: crates/core/src/gutter/starters.rs:141
 msgid "K-Style Gutter"
-msgstr ""
+msgstr "Жёлоб K-типа"
 
 #: crates/ui-egui/src/keynote_list.rs:174
 msgid "Keep"
@@ -18330,11 +18330,11 @@ msgstr ""
 
 #: crates/ui-egui/src/shortcuts.rs:545
 msgid "Last 3D View"
-msgstr ""
+msgstr "Последний 3D-вид"
 
 #: crates/ui-egui/src/shortcuts.rs:544
 msgid "Last Floor Plan"
-msgstr ""
+msgstr "Последний план этажа"
 
 #: crates/ui-egui/src/curtain.rs:405
 #: crates/ui-rune/src/messages.rs:195
@@ -18343,11 +18343,11 @@ msgstr "Переменный последний шаг"
 
 #: crates/ui-egui/src/shortcuts.rs:546
 msgid "Last Section"
-msgstr ""
+msgstr "Последний разрез"
 
 #: crates/ui-egui/src/shortcuts.rs:547
 msgid "Last Sheet"
-msgstr ""
+msgstr "Последний лист"
 
 #: crates/ui-egui/src/plugin_panels.rs:1772
 msgid "Last report"
@@ -19901,7 +19901,7 @@ msgstr "Вручную"
 
 #: crates/ui-egui/src/browser_org.rs:122
 msgid "Manual folders"
-msgstr ""
+msgstr "Папки вручную"
 
 #: crates/core/src/materials.rs:27
 msgid "Manufacturer"
@@ -20005,7 +20005,7 @@ msgstr "Маркер"
 
 #: crates/ui-egui/src/archicad.rs:226
 msgid "Marquee"
-msgstr ""
+msgstr "Бегущая рамка"
 
 #: crates/core/src/fills.rs:409
 #: crates/ui-egui/src/fillpatterns.rs:525
@@ -20611,7 +20611,7 @@ msgstr "Отразить выделение относительно выбра�
 
 #: crates/ui-egui/src/shortcuts.rs:553
 msgid "Mirror About Line"
-msgstr ""
+msgstr "Зеркально отразить относительно оси"
 
 #: crates/core/src/shortcuts.rs:22
 #: crates/ui-egui/src/lib.rs:709
@@ -20625,7 +20625,7 @@ msgstr "Отразить по выбранной оси"
 
 #: crates/ui-egui/src/shortcuts.rs:554
 msgid "Mirror a Copy"
-msgstr ""
+msgstr "Зеркально отразить копию"
 
 #: crates/ui-egui/src/lib.rs:9582
 #: crates/ui-egui/src/sketch.rs:1962
@@ -21289,7 +21289,7 @@ msgstr ""
 
 #: crates/core/src/commands.rs:2452
 msgid "Move to Folder"
-msgstr ""
+msgstr "Переместить в папку"
 
 #: crates/ui-egui/src/array.rs:116
 msgid "Move to Last"
@@ -21685,7 +21685,7 @@ msgstr "Новый фильтр"
 #: crates/ui-egui/src/browser.rs:935
 #: crates/ui-egui/src/browser_org.rs:73
 msgid "New Folder"
-msgstr ""
+msgstr "Новая папка"
 
 #: crates/ui-egui/src/coordinates.rs:257
 msgid "New Location"
@@ -22324,7 +22324,7 @@ msgstr "Нет вида, параллельного плоскости «{}». �
 
 #: crates/ui-egui/src/orbit/downspouts.rs:72
 msgid "No wall stands behind the gutter here, so the downspout runs straight down."
-msgstr ""
+msgstr "За жёлобом здесь нет стены, поэтому водосточная труба идёт прямо вниз."
 
 #: crates/core/src/irrigation/colours.rs:102
 msgid "No zone"
@@ -23622,7 +23622,7 @@ msgstr "Чтобы создать шаблон, откройте вид нужн
 
 #: crates/ui-egui/src/browser.rs:875
 msgid "Open or close {}"
-msgstr ""
+msgstr "Развернуть или свернуть «{}»"
 
 #: crates/ui-egui/src/lib.rs:9103
 msgid "Open publishing sets and export their print sets"
@@ -23758,7 +23758,7 @@ msgstr "Набор вариантов:"
 
 #: crates/ui-egui/src/archicad.rs:67
 msgid "Options"
-msgstr ""
+msgstr "Параметры"
 
 #: crates/ui-egui/src/phasing.rs:482
 msgid "Options:"
@@ -23810,7 +23810,7 @@ msgstr "Название организации"
 
 #: crates/ui-egui/src/browser_org.rs:133
 msgid "Organizing by parameters takes every folder away: the organization is reset to the default."
-msgstr ""
+msgstr "При переходе к группировке по параметрам все папки будут удалены, а группировка вернётся к настройкам по умолчанию."
 
 #: crates/core/src/commands.rs:6497
 #: crates/ui-egui/src/view_house.rs:1037
@@ -25626,7 +25626,7 @@ msgstr "Проложить токоотвод"
 
 #: crates/ui-egui/src/lib.rs:3594
 msgid "Place Downspout"
-msgstr ""
+msgstr "Разместить водосточную трубу"
 
 #: crates/ui-egui/src/structure.rs:29
 msgid "Place Duct"
@@ -26269,7 +26269,7 @@ msgstr ""
 
 #: crates/ui-egui/src/lib.rs:11204
 msgid "Point to a gutter: the line its downspout will run down lights. Click to place it; Esc ends."
-msgstr ""
+msgstr "Наведите на жёлоб: подсветится линия, по которой пройдёт водосточная труба. Щёлкните, чтобы разместить её; Esc завершает."
 
 #: crates/ui-egui/src/lib.rs:11200
 msgid "Point to a roof's eave edge or a fascia's edge: it lights where the gutter will hang. Click to add it, click one that has it to take it off; Esc ends."
@@ -26305,7 +26305,7 @@ msgstr ""
 
 #: crates/ui-egui/src/archicad.rs:226
 msgid "Pointer"
-msgstr ""
+msgstr "Указатель"
 
 #: crates/core/src/schedule.rs:1330
 #: crates/ui-egui/src/coordinates.rs:33
@@ -28160,7 +28160,7 @@ msgstr "Удалить последнюю внутреннюю линию сет
 
 #: crates/ui-egui/src/browser_org.rs:252
 msgid "Remove the Level"
-msgstr ""
+msgstr "Удалить уровень"
 
 #: crates/ui-egui/src/framing_ui.rs:994
 msgid "Remove the system's members whose keys are not here"
@@ -29105,19 +29105,19 @@ msgstr "Крыша {}: отметка карниза {} → {}"
 #: crates/core/src/commands.rs:5080
 #: crates/ui-egui/src/lib.rs:2746
 msgid "Roof: Downspout"
-msgstr ""
+msgstr "Крыша: водосточная труба"
 
 #: crates/ui-egui/src/canvas.rs:5855
 msgid "Roof: Downspout places in a 3D view: open one and click a gutter."
-msgstr ""
+msgstr "«Крыша: водосточная труба» размещает в 3D-виде: откройте его и щёлкните жёлоб."
 
 #: crates/ui-egui/src/lib.rs:11207
 msgid "Roof: Downspout works in 3D views: open one from the Project Browser."
-msgstr ""
+msgstr "«Крыша: водосточная труба» работает в 3D-видах: откройте один из диспетчера проекта."
 
 #: crates/ui-egui/src/lib.rs:2748
 msgid "Roof: Downspout: in a 3D view, click a gutter to run a pipe from it back to the wall and down to the ground"
-msgstr ""
+msgstr "Крыша: водосточная труба: в 3D-виде щёлкните жёлоб, чтобы провести от него трубу к стене и вниз до земли"
 
 #: crates/core/src/commands.rs:4969
 #: crates/ui-egui/src/lib.rs:2735
@@ -29343,7 +29343,7 @@ msgstr "Повернуть подложку: укажите центр пово�
 
 #: crates/ui-egui/src/shortcuts.rs:552
 msgid "Rotate a Copy"
-msgstr ""
+msgstr "Повернуть копию"
 
 #: crates/ui-egui/src/lib.rs:10820
 #: crates/ui-egui/src/lib.rs:10830
@@ -30214,7 +30214,7 @@ msgstr ""
 
 #: crates/ui-egui/src/browser_org.rs:192
 msgid "Scheme"
-msgstr ""
+msgstr "Схема"
 
 #: crates/core/src/commands.rs:1286
 #: crates/core/src/scope_box.rs:668
@@ -30313,7 +30313,7 @@ msgstr ""
 
 #: crates/ui-egui/src/browser.rs:685
 msgid "Search Project Map…"
-msgstr ""
+msgstr "Поиск по карте проекта…"
 
 #: crates/ui-egui/src/materials.rs:1206
 msgid "Search by code or name"
@@ -31279,7 +31279,7 @@ msgstr "Правый край листа"
 
 #: crates/core/src/browser.rs:140
 msgid "Sheet Size"
-msgstr ""
+msgstr "Формат листа"
 
 #: crates/core/src/family/title_block.rs:26
 msgid "Sheet Top"
@@ -31308,7 +31308,7 @@ msgstr "Все листы"
 
 #: crates/ui-egui/src/browser_org.rs:224
 msgid "Sheets are listed by number."
-msgstr ""
+msgstr "Листы упорядочены по номеру."
 
 #: crates/ui-egui/src/coordinates.rs:798
 msgid "Shift All"
@@ -33130,7 +33130,7 @@ msgstr "Недопустимая высота этажа «{}». Введите 
 
 #: crates/ui-egui/src/browser.rs:1795
 msgid "Stories"
-msgstr ""
+msgstr "Этажи"
 
 #: crates/core/src/codes.rs:775
 msgid "Storm Drainage"
@@ -35106,7 +35106,7 @@ msgstr ""
 
 #: crates/ui-egui/src/browser_org.rs:139
 msgid "The groups below become folders, to rename, nest and fill by dragging. New views go at the top."
-msgstr ""
+msgstr "Группы ниже станут папками. Их можно переименовывать, вкладывать друг в друга и наполнять перетаскиванием. Новые виды появятся в корне дерева."
 
 #: crates/ui-egui/src/railingtype.rs:424
 msgid "The height is measured from the stair nosing or the floor. A side offset moves it to the left (plus) or right (minus) of the railing line."
@@ -36280,7 +36280,7 @@ msgstr "Тема"
 
 #: crates/ui-egui/src/browser_org.rs:239
 msgid "Then by"
-msgstr ""
+msgstr "Затем по"
 
 #: crates/ui-egui/src/properties.rs:8909
 msgid "Then by:"
@@ -37199,11 +37199,11 @@ msgstr "Инструмент: {}"
 
 #: crates/ui-egui/src/settings.rs:953
 msgid "Toolbox on the left, Navigator above Properties on the right"
-msgstr ""
+msgstr "Панель инструментов слева, Навигатор над палитрой свойств справа"
 
 #: crates/ui-egui/src/settings.rs:972
 msgid "Toolbox, Info Box and Navigator. Unmodified default shortcuts follow this profile."
-msgstr ""
+msgstr "Панель инструментов, информационное табло и Навигатор. Если вы не меняли стандартные сочетания клавиш, включатся сочетания Archicad."
 
 #: crates/ui-egui/src/dock.rs:189
 #: crates/ui-egui/src/presets.rs:527
@@ -39055,7 +39055,7 @@ msgstr "Видов с этим шаблоном: {}"
 
 #: crates/ui-egui/src/browser.rs:834
 msgid "Views on {}"
-msgstr ""
+msgstr "Виды на листе «{}»"
 
 #: crates/core/src/family.rs:618
 #: crates/ui-egui/src/editor/document.rs:3847
@@ -41167,7 +41167,7 @@ msgstr "начинается с"
 
 #: crates/core/src/library.rs:169
 msgid "browser organization"
-msgstr ""
+msgstr "организация диспетчера проекта"
 
 #: crates/ui-egui/src/codes.rs:227
 msgid "built-in: {}"
@@ -41679,7 +41679,7 @@ msgstr "в локальной сети нет"
 
 #: crates/ui-egui/src/lib.rs:4174
 msgid "open a sheet to drop a view or a schedule on it"
-msgstr ""
+msgstr "откройте лист, чтобы перетащить на него вид или спецификацию"
 
 #: crates/ui-egui/src/script.rs:75
 msgid "opened {}"
@@ -43259,7 +43259,7 @@ msgstr ""
 
 #: crates/ui-egui/src/browser_org.rs:207
 msgid "{} scheme"
-msgstr ""
+msgstr "Схема «{}»"
 
 #: crates/ui-egui/src/pyaddins.rs:421
 msgid "{} scripts, {} buttons."
@@ -44115,7 +44115,7 @@ msgstr "Токоотвод"
 #: crates/ui-egui/src/lang.rs:368
 msgctxt "category"
 msgid "Downspout"
-msgstr ""
+msgstr "Водосточная труба"
 
 #: crates/ui-egui/src/lang.rs:360
 msgctxt "category"
@@ -44806,7 +44806,7 @@ msgstr "Токоотводы"
 #: crates/ui-egui/src/lang.rs:368
 msgctxt "category-plural"
 msgid "Downspouts"
-msgstr ""
+msgstr "Водосточные трубы"
 
 #: crates/ui-egui/src/lang.rs:360
 msgctxt "category-plural"
@@ -45372,12 +45372,12 @@ msgstr ""
 #: crates/ui-egui/src/archicad.rs:66
 msgctxt "menu"
 msgid "Document"
-msgstr ""
+msgstr "Документ"
 
 #: crates/ui-egui/src/archicad.rs:63
 msgctxt "menu"
 msgid "Edit"
-msgstr ""
+msgstr "Редактор"
 
 #: crates/core/src/triad.rs:113
 msgctxt "side"

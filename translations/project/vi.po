@@ -107,7 +107,7 @@ msgstr ""
 
 #: crates/core/src/schedule.rs:986
 msgid "Base Offset"
-msgstr ""
+msgstr "Độ lệch chân"
 
 #: crates/core/src/family.rs:5499
 msgid "Bathtub"
@@ -192,7 +192,7 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:895
 msgid "Cable Tray"
-msgstr ""
+msgstr "Máng cáp"
 
 #: crates/core/src/routing/starters.rs:824
 #: crates/core/src/routing/starters.rs:994
@@ -253,7 +253,7 @@ msgstr "Danh mục"
 
 #: crates/core/src/tag_types.rs:884
 msgid "Ceiling"
-msgstr ""
+msgstr "Trần"
 
 #: crates/core/src/ready_made.rs:44
 msgid "Ceiling Finish"
@@ -318,7 +318,7 @@ msgstr "Cột"
 #: crates/core/src/schedule.rs:1941
 #: crates/core/src/type_mark.rs:20
 msgid "Comments"
-msgstr ""
+msgstr "Ghi chú"
 
 #: crates/core/src/areas.rs:170
 msgid "Common"
@@ -334,7 +334,7 @@ msgstr "So sánh hiện trạng"
 
 #: crates/core/src/tag_types.rs:882
 msgid "Component"
-msgstr ""
+msgstr "Thành phần"
 
 #: crates/core/src/tag_types.rs:1483
 msgid "Component Tag"
@@ -350,7 +350,7 @@ msgstr "Gạch block bê tông"
 
 #: crates/core/src/tag_types.rs:894
 msgid "Conduit"
-msgstr ""
+msgstr "Ống luồn dây"
 
 #: crates/core/src/routing/starters.rs:848
 #: crates/core/src/routing/starters.rs:1004
@@ -502,7 +502,7 @@ msgstr "Hệ số nhu cầu"
 #: crates/core/src/phasing.rs:289
 #: crates/core/src/site/graded.rs:83
 msgid "Demolition"
-msgstr ""
+msgstr "Phá dỡ"
 
 #: crates/core/src/schedule.rs:1755
 msgid "Density"
@@ -575,7 +575,7 @@ msgstr "Hệ thống phân phối"
 #: crates/core/src/table.rs:1107
 #: crates/core/src/tag_types.rs:875
 msgid "Door"
-msgstr ""
+msgstr "Cửa đi"
 
 #: crates/core/src/schedule.rs:882
 msgid "Door Schedule"
@@ -603,7 +603,7 @@ msgstr "Mở quay hai chiều"
 
 #: crates/core/src/tag_types.rs:897
 msgid "Down Conductor"
-msgstr ""
+msgstr "Dây dẫn sét xuống"
 
 #: crates/core/src/commands.rs:28985
 msgid "Drafting"
@@ -627,11 +627,11 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:893
 msgid "Duct"
-msgstr ""
+msgstr "Ống gió"
 
 #: crates/core/src/tag_types.rs:898
 msgid "Earthing Conductor"
-msgstr ""
+msgstr "Dây nối đất"
 
 #: crates/core/src/fixtures.rs:423
 msgid "Earthing Electrode"
@@ -1456,7 +1456,7 @@ msgstr "Gỗ thông"
 
 #: crates/core/src/tag_types.rs:892
 msgid "Pipe"
-msgstr ""
+msgstr "Ống"
 
 #: crates/core/src/routing/starters.rs:691
 #: crates/core/src/routing/starters.rs:968
@@ -1623,15 +1623,15 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:900
 msgid "Railing"
-msgstr ""
+msgstr "Lan can"
 
 #: crates/core/src/tag_types.rs:887
 msgid "Ramp"
-msgstr ""
+msgstr "Đường dốc"
 
 #: crates/core/src/tag_types.rs:902
 msgid "Rebar"
-msgstr ""
+msgstr "Cốt thép"
 
 #: crates/core/src/schedule.rs:1058
 msgid "Rebar Ratio"
@@ -1767,7 +1767,7 @@ msgstr "Cửa cuốn"
 
 #: crates/core/src/tag_types.rs:885
 msgid "Roof"
-msgstr ""
+msgstr "Mái"
 
 #: crates/core/src/tag_types.rs:1482
 msgid "Roof Tag"
@@ -1978,13 +1978,13 @@ msgstr "Danh mục bản vẽ"
 #: crates/core/src/model.rs:4518
 #: crates/core/src/schedule.rs:1946
 msgid "Sheet Name"
-msgstr ""
+msgstr "Tên bản vẽ"
 
 #: crates/core/src/family/title_block.rs:170
 #: crates/core/src/model.rs:4517
 #: crates/core/src/schedule.rs:1940
 msgid "Sheet Number"
-msgstr ""
+msgstr "Số bản vẽ"
 
 #: crates/core/src/family/title_block.rs:24
 msgid "Sheet Right"
@@ -2137,7 +2137,7 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:886
 msgid "Stair"
-msgstr ""
+msgstr "Cầu thang"
 
 #: crates/core/src/routing/starters.rs:660
 msgid "Standard"
@@ -2157,11 +2157,11 @@ msgstr "Chiều dài cây thép"
 
 #: crates/core/src/tag_types.rs:891
 msgid "Strip Footing"
-msgstr ""
+msgstr "Móng băng"
 
 #: crates/core/src/tag_types.rs:880
 msgid "Structural Column"
-msgstr ""
+msgstr "Cột kết cấu"
 
 #: crates/core/src/tag_types.rs:1484
 msgid "Structural Column Tag"
@@ -2227,7 +2227,7 @@ msgstr ""
 
 #: crates/core/src/schedule.rs:987
 msgid "Top Level"
-msgstr ""
+msgstr "Tầng đỉnh"
 
 #: crates/core/src/schedule.rs:988
 msgid "Top Offset"
@@ -2355,7 +2355,7 @@ msgstr "Đứng"
 
 #: crates/core/src/schedule.rs:1947
 msgid "View Name"
-msgstr ""
+msgstr "Tên khung nhìn"
 
 #: crates/core/src/fixtures.rs:478
 msgid "Voice Outlet"
@@ -2485,7 +2485,7 @@ msgstr ""
 #: crates/core/src/table.rs:1107
 #: crates/core/src/tag_types.rs:876
 msgid "Window"
-msgstr ""
+msgstr "Cửa sổ"
 
 #: crates/core/src/schedule.rs:883
 msgid "Window Schedule"
@@ -2513,7 +2513,7 @@ msgstr ""
 
 #: crates/core/src/tag_types.rs:896
 msgid "Wire"
-msgstr ""
+msgstr "Dây dẫn"
 
 #: crates/core/src/model.rs:9089
 msgid "Wood"

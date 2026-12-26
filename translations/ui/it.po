@@ -5573,7 +5573,7 @@ msgstr ""
 
 #: crates/ui-egui/src/tagtypes.rs:572
 msgid "Center"
-msgstr ""
+msgstr "Centro"
 
 #: crates/ui-egui/src/adaptive_editor.rs:273
 #: crates/ui-rune/src/messages.rs:59
@@ -9289,7 +9289,7 @@ msgstr ""
 
 #: crates/ui-egui/src/properties.rs:835
 msgid "Crop Region Visible"
-msgstr ""
+msgstr "Area di ritaglio visibile"
 
 #: crates/core/src/commands.rs:3697
 #: crates/ui-egui/src/lib.rs:8883
@@ -9799,7 +9799,7 @@ msgstr "Cifre decimali"
 
 #: crates/ui-egui/src/properties.rs:8403
 msgid "Decimal places"
-msgstr ""
+msgstr "Cifre decimali"
 
 #: crates/ui-egui/src/project_units.rs:303
 msgid "Decimal symbol/digit grouping:"
@@ -13428,7 +13428,7 @@ msgstr ""
 #: crates/ui-egui/src/properties.rs:10135
 #: crates/ui-egui/src/schedgrid/exchange.rs:243
 msgid "Field"
-msgstr ""
+msgstr "Campo"
 
 #: crates/ui-egui/src/properties.rs:9607
 msgid "Field Formatting"
@@ -14513,7 +14513,7 @@ msgstr ""
 
 #: crates/ui-egui/src/texttypes.rs:362
 msgid "Font"
-msgstr ""
+msgstr "Carattere"
 
 #: crates/ui-egui/src/properties.rs:896
 #: crates/ui-rune/src/props/table.rs:434
@@ -15751,7 +15751,7 @@ msgstr "Hai un rilievo o un modello collegato già nella posizione giusta? Acqui
 #: crates/ui-egui/src/properties.rs:287
 #: crates/ui-rune/src/props/table.rs:52
 msgid "Head Height"
-msgstr ""
+msgstr "Altezza architrave"
 
 #: crates/ui-egui/src/levelheads.rs:156
 msgid "Head at the left of {}"
