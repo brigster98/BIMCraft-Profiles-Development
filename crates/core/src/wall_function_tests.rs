@@ -99,14 +99,14 @@ fn walls_report_their_type_function_in_elements_and_only_projects_it() {
 }
 
 #[test]
-fn wall_function_is_additive_in_format_22_and_survives_round_trip() {
+fn wall_function_is_additive_and_survives_round_trip() {
     let mut s = Session::new();
     run(&mut s, "type", json!({"category": "wall", "name": "Exterior - 300mm", "function": "interior"}));
     let text = s.model.to_json().unwrap();
     let (back, left_out) = Model::read(&text).unwrap_or_else(|e| panic!("{e}"));
     assert!(left_out.is_empty(), "{left_out:?}");
     assert_eq!(back.format, FORMAT);
-    assert_eq!(FORMAT, 22);
+    assert_eq!(FORMAT, 27);
     assert_eq!(back.types.wall["Exterior - 300mm"].function, WallFunction::Interior);
     // A file of 22 without the field opens as generic.
     let mut file: Value = serde_json::from_str(&text).unwrap();

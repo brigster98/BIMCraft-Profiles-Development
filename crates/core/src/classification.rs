@@ -1056,7 +1056,14 @@ fn write_rows(s: &mut Session, p: &Value) -> R {
     if let Some(e) = string(c, p, "edition")? {
         table.edition = e;
     }
+    if table.link.is_some() {
+        return Err(bad(c, format!("`{name}` is a link's: edit it with `keynote_edit`, or write the rows under another `name`")));
+    }
     let renamed = edit_rows(&mut table, rows, &gone).map_err(|e| bad(c, format!("table `{name}`: {e}")))?;
+    if table.system == keynotes::KEYNOTE {
+        // A keynote written here is one of its own from now on, whatever its key becomes.
+        table.items.iter_mut().filter(|i| i.guid.pending().is_some()).for_each(|i| i.guid = Guid::new());
+    }
     table.check(&name).map_err(|e| bad(c, e))?;
     let held = keynotes::tags::used(&s.model, &name);
     let still: BTreeMap<&String, &usize> =
