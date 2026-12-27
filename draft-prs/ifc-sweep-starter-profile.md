@@ -1,10 +1,8 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-Depends on #1031.
-
 ## In short
 
-#1031 gives a new project a starter profile, Fascia Board. Put it on a wall as a wall sweep, export to IFC and open that IFC in BIMCraft: the file was refused, with "`Fascia Board` isn't a profile family".
+A new project comes with a starter profile, Fascia Board. Put it on a wall as a wall sweep, export to IFC and open that IFC in BIMCraft: the file was refused, with "`Fascia Board` isn't a profile family".
 
 After this PR the file opens. The sweep comes back as solids in a family beside the profile, named Fascia Board (2), and the profile stays a profile.
 
@@ -20,11 +18,9 @@ A wall sweep comes back from IFC as solids in a family named after its profile. 
 
 ## Tests
 
-- `ifc_sweep_tests::a_sweep_of_a_starter_profile_comes_back_beside_the_profile`: exported and opened, the profile is still a profile, the sweep is there beside it, and the project passes its check. The same steps are refused on #1031 without it.
+- `ifc_sweep_tests::a_sweep_of_a_starter_profile_comes_back_beside_the_profile`: exported and opened, the profile is still a profile, the sweep is there beside it, and the project passes its check. Without the fix the same steps are refused.
 
-The full test suites pass on Linux, Windows and macOS in this PR's checks, and the core's 4,893 tests pass locally too. `cargo fmt --check` passes.
-
-It also carries #1122's one commit, so the checks can run.
+Before main was merged in, the full test suites passed on Linux, Windows and macOS in this PR's checks. On the new main, 361 core tests on IFC export and import pass locally, with `cargo fmt --check` and the core's clippy.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
