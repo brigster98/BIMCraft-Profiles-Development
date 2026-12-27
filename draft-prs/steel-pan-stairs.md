@@ -2,19 +2,17 @@
 
 ## In short
 
-Commercial stairs are usually steel: thin bent sheets shaped like shallow trays, filled with concrete, between two steel channels. BIMCraft can draw concrete stairs and stairs with solid treads, but not this one.
+Commercial stairs are usually steel: thin bent sheets shaped like shallow trays, filled with concrete, between two steel channels. BIMCraft can't draw that stair, and what goes with it on the drawings is done by hand: the number of each stair, the strip on its steps, and dimensions like "12 risers at 6 7/8 in = 6 ft 10 1/2 in".
 
-This adds it as a stair type. A new project has "Steel Pan - Channel Stringers" ready to pick, and it draws right with nothing to set: trays, fill, leaning risers, and channels that carry on round the landing.
+This adds the steel pan stair as a stair type, ready to pick in a new project, and three tools for any stair: numbers with a stair schedule, contrast strips on the steps, and dimensions that count the steps themselves.
 
-The payoff is that sections, 3D views and IFC files show the sheet and the concrete as the two materials they are. It also mends something on every stair with stringers round its landings: today one of them runs across the landing where the flights meet it, and now it doesn't.
+The payoff is a commercial stair that can be drawn, listed and dimensioned without typing, and stays right when a floor height changes. It also mends something on every stair with stringers round its landings: today one of them runs across the landing where the flights meet it, and now it doesn't.
 
 ![A steel pan stair with channel stringers that carry on round its landing](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/steel-pan-stairs/steel-pan-from-above.png)
 
-![The same stair in plan](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/steel-pan-stairs/steel-pan-plan.png)
+**This is a draft.** The tests of each part pass. Still to come on this branch: the full test suites, and the window's buttons and rows for numbers, strips and dimensions, which are commands today.
 
-**This is a draft.** The stair, code, type dialog and language tests pass. Still to come on this branch: the full test suites.
-
-## What changes
+## Steel pan stairs
 
 - `pan` on a stair type: the thickness of the sheet its treads and landings are made of. `tread_thickness` is then the pan and its fill together, `fill_material` is what fills it, and the riser is a plate that leans out by the `nosing`. With `riser_thickness` 0 the pan keeps an upturned front edge. Pans stand between closed stringers.
 - `stringer_web` and `stringer_flange`: closed side stringers become channels with their toes turned out, inside `stringer_width` by `stringer_depth`, the depth square to the slope.
@@ -28,12 +26,44 @@ The payoff is that sections, 3D views and IFC files show the sheet and the concr
 
 The meshes are kept with the other shaped treads, so turning the camera makes none again (tested).
 
-No file format change: an older build leaves the four new values out and draws solid treads and plain stringers of the same sizes.
+## Stair numbers and a stair schedule
+
+![The Stair Schedule: a line for each storey of two stairs, one of them three storeys tall](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/steel-pan-stairs/stair-schedule.png)
+
+- `stair_numbers` numbers stairs from the lowest up, and across a floor from the top of the plan down and left to right. A stair that has a number keeps it, the newer of two alike gets the next, and `again` starts over from 1. `prefix` sets what stands before the number.
+- The number is the stair's Mark, so tags and schedules read it already.
+- Once a project's stairs are numbered, a new stair gets the next number as it is placed, and so does a copy, an array's stair or one in a second instance of a group.
+- Stair Schedule is in New Schedule's ready-made list. Its category has a row for each storey of each stair, and picking a row picks the stair.
+- Every schedule now sorts a number after words by its value: Stair 2 before Stair 10, D-2 before D-10.
+
+## Contrast strips
+
+![Yellow strips on every step of a steel pan stair](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/steel-pan-stairs/strips-3d.png)
+
+- `strip_width`, `strip_setback`, `strip_material` and `strip_ends` on a stair type. A width of 0 is no strip, which is what every stair type has today.
+- It goes on straight flights, winders, spirals and landings, and stops at closed stringers.
+- Plans draw its two lines. 3D gives it its material. IFC writes it as a covering of the stair with that material.
+- The strips are kept with the other parts of a stair, so turning the camera makes none again.
+
+## Dimensions that count the steps
+
+- A stair's flights can be dimensioned by name: foot, head, first and last riser, and the clear sides between closed stringers. The names hold when risers are added or taken away. Sections and elevations can measure them too.
+- The headroom is measured where it is least, and the dimension follows that place.
+- `steps` on a dimension reads the count and the size of each step as well as the length. Where the steps aren't all one size it reads the length alone.
+- `stair_dimensions` places them all in a plan, a section or an elevation. Asked twice, it places nothing twice. A plan gets the flights of the stair's own storey, whatever levels are drawn between.
+- A riser size rounded to a sixteenth, so that the count times it isn't the total shown, is marked ±.
+- A count too long for its flight breaks onto two lines, then three. The three lines stand level beside a riser count, so it stays by its flight at 1:100.
+
+## File format
+
+46: an older build can't read a stair schedule, or a dimension on a stair in a section, and now says why. The pan's and the strips' values it leaves out, and draws solid treads and plain stringers of the same sizes.
 
 ## Not done
 
 - Framed landings (a header channel under the landing's front edge) and grating treads.
 - A stringer named from the steel catalogue, so it has a real size and its steel is weighed. Today the steel of a stair is weighed nowhere.
+- The turn of a stair with winders isn't dimensioned in plan, and in a section its rise reads as a length alone.
+- A stair can't lose a flight that a dimension measures: the message names the view, and the dimension is deleted there first.
 
 ## Worth knowing
 
