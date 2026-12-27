@@ -185,9 +185,9 @@ impl Form {
     }
 }
 
-/// Lines as straight pieces, an arc's [`super::sketch::SEGMENTS`] to a whole turn (`sketch::chorded`).
+/// Lines as straight pieces, an arc's [`super::sketch::SEGMENTS`] to a whole turn (`sketch::outline`).
 fn drawn<'a>(lines: &'a [FormLine], num: &mut dyn FnMut(&'a Expr) -> Result<f64, String>) -> Result<Vec<SketchLine>, String> {
-    lines.iter().map(|l| Ok(super::sketch::chorded(&l.curve(num)?))).collect()
+    lines.iter().map(|l| Ok(super::sketch::outline(&l.curve(num)?))).collect()
 }
 
 /// The loops a profile's `lines` make, read by `num`, as a sketch's are ([`Form::loops`]): each outline counter-clockwise
@@ -257,7 +257,7 @@ pub struct Path {
     pub way: P2,
     /// The way it runs at its last point: a Swept Blend's end profile plane.
     pub end_way: P2,
-    /// The way an open path runs at its two ends: along its line, or square to its arc's radius there, not along the arc's
+    /// The way an open path runs at its two ends: along its line, or its curve's own way there, not along the curve's
     /// first chord. None, a closed one.
     pub ends: Option<[P2; 2]>,
     /// The place in the sketch of the line each segment (from each point to the next) is of.
@@ -291,11 +291,21 @@ pub fn path<'a>(lines: &'a [FormLine], num: &mut dyn FnMut(&'a Expr) -> Result<f
         let path = Path { at: (points[0] + points[1]) * 0.5, way, end_way: way, points, closed: true, ends: None, lines };
         return checked(path);
     }
-    if curves.iter().any(|c| matches!(c.curve, crate::curves::Curve::Circle { .. })) {
-        return Err("its path has a circle among other lines: a path is one chain of lines and arcs, or one circle".into());
-    }
     // Each line's chords, start to end.
-    let pieces: Vec<Vec<P2>> = curves.iter().map(|c| super::sketch::chorded(c).curve.points()).collect();
+    let chorded: Vec<SketchLine> = curves.iter().map(super::sketch::chorded).collect();
+    // A lone ellipse, or a spline that ends where it starts: a closed path round it.
+    if let [one] = chorded.as_slice()
+        && let crate::curves::Curve::Poly { points, closed: true, .. } = &one.curve
+        && points.len() > 2
+    {
+        let points = points.clone();
+        let (way, at) = ((points[1] - points[0]).unit(), (points[0] + points[1]) * 0.5);
+        return checked(Path { at, way, end_way: way, lines: vec![0; points.len()], points, closed: true, ends: None });
+    }
+    if chorded.iter().any(|c| c.curve.is_closed()) {
+        return Err("its path has a circle or an ellipse among other lines: a path is one chain, or one closed curve".into());
+    }
+    let pieces: Vec<Vec<P2>> = chorded.iter().map(|c| c.curve.points()).collect();
     for (k, p) in pieces.iter().enumerate() {
         let len: f64 = p.windows(2).map(|w| w[0].dist(w[1])).sum();
         if p.len() < 2 || len <= TOL {
@@ -341,7 +351,7 @@ pub fn path<'a>(lines: &'a [FormLine], num: &mut dyn FnMut(&'a Expr) -> Result<f
     let (at, way) = first.unwrap_or((points[0], P2(1.0, 0.0)));
     let n = points.len();
     let end_way = if closed { (points[1] - points[0]).unit() } else { (points[n - 1] - points[n - 2]).unit() };
-    // An arc's own tangent where the path starts or ends on one.
+    // A curve's own tangent where the path starts or ends on one.
     let tangent = |k: usize, p: P2, chord: P2| match curves.get(k).map(|c| &c.curve) {
         // The arc's own way at an end is its chord turned by half its sweep.
         Some(crate::curves::Curve::Poly { points: ends, arcs, closed: false }) => match (ends.as_slice(), arcs.first()) {
@@ -354,6 +364,16 @@ pub fn path<'a>(lines: &'a [FormLine], num: &mut dyn FnMut(&'a Expr) -> Result<f
             }
             _ => chord,
         },
+        Some(c @ (crate::curves::Curve::Ellipse { .. } | crate::curves::Curve::Spline { .. } | crate::curves::Curve::Fit { .. })) => {
+            let (from, to) = c.domain();
+            let t = c.tangent(if p.dist(c.start()) <= p.dist(c.end()) { from } else { to });
+            match t.dot(chord) {
+                d if d > 0.5 => t,
+                d if d < -0.5 => t * -1.0,
+                // Points of it at one place leave it no way of its own there.
+                _ => chord,
+            }
+        }
         _ => chord,
     };
     let ends = match (closed, order.first(), order.last()) {
