@@ -676,6 +676,9 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// 52: a text note may carry on in others (`Note::then`, `continues`, `part`), which have no text of their own; a build that
 /// reads up to 51 refuses a note without text. A text type may be all capitals (`all_caps`), and a project
 /// has words of its own (`spelling_words`). An older file needs no step: it holds none.
+///
+/// 47: a dimension's witness lines may each keep a gap of their own from what they measure (`Dimension::gaps`); a build that
+/// reads up to 46 would draw them all at their type's gap, and lose them on save. A file of 46 needs no step: it holds none.
 pub const FORMAT: u32 = 56;
 /// The most a newel at a landing runs down below it, mm.
 pub const MAX_LANDING_DROP: f64 = 3000.0;
@@ -2530,6 +2533,23 @@ pub struct Dimension {
     /// ([`crate::stairs::measure::between`]). New in file format 46.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub steps: bool,
+    /// Witness lines that keep a gap of their own from what they measure, over their type's Witness Line Gap to Element.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gaps: Vec<WitnessGap>,
+    /// Of a dimension being placed, never stored: where its string runs to while there is nothing under the pointer to
+    /// measure to, as one more point it measures.
+    #[serde(skip)]
+    pub loose: Option<P2>,
+}
+
+/// One witness line's own gap: how far from what it measures it starts, model mm, so it stays clear of the same things at
+/// any scale.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WitnessGap {
+    /// Which of the dimension's references it is of.
+    pub of: Reference,
+    pub gap: f64,
 }
 
 impl Default for Dimension {
@@ -2555,6 +2575,8 @@ impl Default for Dimension {
             alignment: false,
             auto_text_outside: true,
             steps: false,
+            gaps: Vec::new(),
+            loose: None,
         }
     }
 }
@@ -2627,6 +2649,22 @@ impl SegmentText {
 }
 
 impl Dimension {
+    /// The gap reference `r`'s witness line keeps for itself, model mm; none, its type's.
+    pub fn gap(&self, r: &Reference) -> Option<f64> {
+        self.gaps.iter().find(|g| g.of == *r).map(|g| g.gap)
+    }
+
+    /// Gives references `refs`, each witness line that is still there keeping its gap.
+    pub(crate) fn measure(&mut self, refs: Vec<Reference>) {
+        self.refs = refs;
+        self.gaps.retain(|g| self.refs.contains(&g.of));
+    }
+
+    /// Each reference as `f` makes it, in place, its witness line's gap going with it.
+    pub(crate) fn map_refs(&mut self, mut f: impl FnMut(&mut Reference)) {
+        self.refs.iter_mut().chain(self.gaps.iter_mut().map(|g| &mut g.of)).for_each(&mut f);
+    }
+
     /// Segment `i`'s text `field` (prefix, suffix, above, below or replace): its own, else the dimension's.
     pub fn text(&self, i: usize, field: &str) -> &str {
         let own =
@@ -5445,6 +5483,12 @@ macro_rules! visit_refs {
                     match & $($m)? r.link {
                         Some(link) => f(link),
                         None => f(& $($m)? r.id),
+                    }
+                }
+                for g in & $($m)? d.gaps {
+                    match & $($m)? g.of.link {
+                        Some(link) => f(link),
+                        None => f(& $($m)? g.of.id),
                     }
                 }
             }
@@ -15855,7 +15899,8 @@ impl Model {
         if let Some(o) = d.orient {
             return Some(o.along());
         }
-        let geo: Vec<Line> = d.refs.iter().filter_map(|r| crate::drawing_plane::reference(self, d.view, r).ok()).collect();
+        let mut geo: Vec<Line> = d.refs.iter().filter_map(|r| crate::drawing_plane::reference(self, d.view, r).ok()).collect();
+        geo.extend(d.loose.map(|p| (p, p)));
         if let Some((a, b)) = geo.iter().find(|(a, b)| a.dist(*b) > 1e-9) {
             return Some((*b - *a).unit().perp());
         }
@@ -16157,8 +16202,9 @@ impl Model {
 
     /// [`Model::crossings`], each with the reference it is of.
     pub fn stations(&self, d: &Dimension) -> (P2, Vec<(f64, Line, Reference)>) {
-        let lines: Vec<(Line, Reference)> =
+        let mut lines: Vec<(Line, Reference)> =
             d.refs.iter().filter_map(|r| Some((crate::drawing_plane::reference(self, d.view, r).ok()?, *r))).collect();
+        lines.extend(d.loose.map(|p| ((p, p), Reference::line(Guid::default(), Face::Centre))));
         let Some(n) = self.measured_along(d) else { return (P2(0.0, 0.0), Vec::new()) };
         let n = if n.0 < -1e-9 || (n.0.abs() <= 1e-9 && n.1 < 0.0) { n * -1.0 } else { n };
         let mut v: Vec<(f64, Line, Reference)> = lines
@@ -19324,6 +19370,14 @@ impl Model {
                 for l in &d.locked {
                     if l.segment >= MAX_POINTS || !locks.insert(l.segment) || !(l.length.is_finite() && l.length.abs() <= MAX_COORD) {
                         return Err(format!("{who}: segment {} is locked twice, at no length, or isn't a segment", l.segment));
+                    }
+                }
+                for (i, g) in d.gaps.iter().enumerate() {
+                    if !d.refs.contains(&g.of) || d.gaps.iter().take(i).any(|o| o.of == g.of) {
+                        return Err(format!("{who}: a witness line's gap is of one of its references, given once"));
+                    }
+                    if !(0.0..=MAX_COORD).contains(&g.gap) {
+                        return Err(format!("{who}: a witness line's gap is 0 to {MAX_COORD} mm, not {}", g.gap));
                     }
                 }
                 let mut segments = BTreeSet::new();

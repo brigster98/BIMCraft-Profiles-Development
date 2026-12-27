@@ -7795,7 +7795,9 @@ fn a_file_of_a_format_past_this_one_is_refused_as_newer() {
     // 41 and 42 are other changes' (pictures pasted on sheets, sloped ceilings). 43 is schedules standing in blocks that go on on other
     // sheets.
     // 44 is dormer cuts'; 41 to 43 are other changes', on their way.
-    assert_eq!(FORMAT, 44);
+    // 45 and 49 to 56 railings', 46 a dimension of a stair's lines, 52 a text note's columns.
+    // 47 a dimension's witness lines' own gaps.
+    assert_eq!(FORMAT, 56);
     let mut s = Session::new();
     house(&mut s);
     let v = serde_json::to_value(&*s.model).unwrap();
