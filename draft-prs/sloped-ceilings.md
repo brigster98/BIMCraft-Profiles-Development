@@ -24,18 +24,19 @@ It is one ceiling, not several fitted together: change a slope and the ridges, t
 - `ceiling` and `modify` take `slopes` (one number for every edge, or one for each) and `flat_at` (the height over the level where the slopes stop). `edit_boundary` takes a slope on each line. The ceiling's height is its underside at the sloped edges.
 - Ridges, hips and valleys are drawn in the ceiling plan. Sections, 3D views, areas, volumes, spot elevations, things hung from the ceiling and IFC export all use the real slopes, and a sloped ceiling in an IFC file comes in with its slopes.
 - The solving is the roofs' own. The shape is kept, so turning the camera or moving a level never works it out again.
-- A slope that can't reach part of a room is refused with a message that says why, and nothing changes.
+- A slope that can't reach part of a room is refused with a message that says why, and nothing changes. So are slopes that would stand apart where they meet, with the edges they rise from.
 
 ## Good to know
 
 - The file format goes to 31, since an older version would show these ceilings level. 30 is #1156's; an older file needs no change.
 - A ceiling that follows a room's walls has to be disconnected from them before it can slope.
-- A tile grid isn't drawn on a sloped ceiling, and walls don't trim to one.
+- Where a sloping wall has a jog: for a chimney breast, leave its own edge upright. For a bay, draw the ceiling straight across and give the bay its own ceiling. A single slope over a room with a bay works as it is, level in the bay.
+- A tile grid isn't drawn on a sloped ceiling, and its properties say so; a material's pattern is drawn. Walls don't trim to a sloped ceiling.
 - When it meets #1155 (room finish areas), the ceiling finish needs a small join to count along the slope.
 
 ## Tests
 
-New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the new main, 315 engine tests around ceilings, imports, roofs, hosting and patterns and 160 window tests around slopes, ceilings and menus pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems before the last merge of main. The full suites are still to run.
+New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the new main, 315 engine tests around ceilings, imports, roofs, hosting and patterns (121 of them around ceilings, spot elevations and imports run again on the latest version) and 199 window tests around slopes, ceilings and properties pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems before the last merge of main. The full suites are still to run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
