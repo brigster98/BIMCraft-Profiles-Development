@@ -26,11 +26,11 @@ The string that follows the pointer after the first pick.
 
 ## What changes
 
-- **Prefer wins.** However near another of the wall's lines is, a click takes the one Prefer names. Tab goes on to every other line across the wall, nearest first, and the first press already moves.
+- **Prefer wins.** However near another of the wall's lines is, a click takes the one Prefer names. Tab goes on to every other line across the wall, nearest first, and the first press already moves. It is the same in sections and elevations, where a wall's top or bottom right under the pointer is taken as it is.
 - **Prefer starts on Faces of core**, is remembered between starts, and is in the Options Bar while a dimension is selected or its references are edited too.
 - **A dimension string follows the pointer.** After the first pick, a half-toned string runs from it to the pointer, with its length. Over something it can measure to, it shows the dimension that click would make. It is painted over the drawing, which isn't drawn again as the pointer moves. In plans, sections and elevations.
-- **Edit Dimension References.** Every line and point the dimension has is lit. A click on one takes it out, and Tab reaches them too. The dimension's numbers and padlocks step aside meanwhile, so they don't take the click.
-- **The filled grip, on the dimension line.** Drag it onto something else to measure to that; over a wall it follows Prefer, and Tab steps on while the button is down. Click it to go on to the next line of the same element: a wall's centre, faces and core faces, or a door's or a window's centre, left and right. Clicking again in the same place goes on stepping, though the grip has moved. Right-click it for Delete Witness Line, while two others are left.
+- **Edit Dimension References.** Every line and point the dimension has is lit. A click on one takes it out, and Tab reaches them too. The dimension's numbers and padlocks step aside meanwhile, so they don't take the click, and the dimension is shown as it is so far. Finish and Cancel stand in the Options Bar.
+- **The filled grip, on the dimension line.** Drag it onto something else to measure to that, with the new numbers shown in place of the old; over a wall it follows Prefer, and Tab steps on while the button is down. Click it to go on to the next line of the same element: a wall's centre, faces and core faces, or a door's or a window's centre, left and right. Clicking again in the same place goes on stepping, though the grip has moved. Right-click it for Delete Witness Line, while two others are left.
 - **The open grip, at the witness line's start.** Drag it to set that witness line's own gap. The others keep their type's.
 - The `dimension` command takes the same gaps as `gaps`, each a reference and a length in millimetres, or null for the type's.
 - File format 47, for the gaps. Older files open as before.
@@ -38,6 +38,7 @@ The string that follows the pointer after the first pick.
 ## Not in it
 
 - 3D views keep the grips they had, without the gap grip or the click, and the preview they had.
+- Sections and elevations have the picking, not the grips.
 - A locked, equal or pinned dimension has no grips, as before.
 
 ## Checked
