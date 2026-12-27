@@ -41,7 +41,7 @@ Nothing is typed twice. The finishes are the ones the Room Finish Schedule alrea
 
 - 21 new tests of its own (`crates/core/tests/room_finishes.rs`, `schedule/rows_tests.rs`), each held to sizes worked out by hand.
 - 120 random edits, some undone, with the rows kept between them held to the table made whole after each.
-- 599 integration tests, 333 schedule and room tests and the New Schedule window's 10 pass on the merge with main; this pull request's own checks run the rest. Clippy, the formatting and the translation check are clean.
+- 592 integration tests, the schedule and room tests and 66 schedule tests of the window pass on the merge with main; this pull request's own checks run the rest. Clippy, the formatting and the translation check are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
