@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1158**, which stands on #1156 and #1145. The diff here includes their commits until they merge.
+**Depends on #1158**, which stands on #1156. The diff here includes their commits until they merge.
 
 ## In short
 
@@ -27,12 +27,12 @@ Any picture can also be turned and cropped, by dragging it or by typing the angl
 
 ## Limits
 
-- A build from before this one refuses to open a file with a picture in a section, saying which picture and view. A turned or cropped picture in a plan or on a sheet opens there square and whole, and is listed as left out.
+- The file format's number is 30, which #1156 takes for pictures on sheets. A build that reads up to 29 says the file is newer than it can read.
 - In a PDF/A-1 file, which allows nothing see-through, a picture behind a section is printed as finely as the section's own shading, not at 300 dpi.
 
 ## Tests
 
-New tests cover a picture behind and in front of a wall, in the section and on a sheet; a section with none drawn as before; a detail's own picture; turning and mirroring about any line; a turned picture stopping at its view's frame; cropping and showing whole again; and, in the window, pasting, dragging, cropping and turning by hand. The long test runs are still going.
+New tests cover a picture behind and in front of a wall, in the section and on a sheet; a section with none drawn as before; a detail's own picture; turning and mirroring about any line; a turned picture stopping at its view's frame; cropping and showing whole again; and, in the window, pasting, dragging, cropping and turning by hand. On today's main (5c49f45e) these pass on Linux with the engine's tests of pictures, PDFs, sheets, sections and snapping, and Clippy and the translations check are clean. The full runs are this pull request's own checks.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
