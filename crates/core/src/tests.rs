@@ -7774,7 +7774,8 @@ fn a_file_of_the_family_editors_unreleased_formats_past_this_one_up_to_32_is_ref
     // and a fitting contract's host and radius; 39 a run type's system and insulation, a pipe's slope arrow and a tray segment's rungs.
     // 40 irrigation pipes, a run following the ground, drip lines, and the irrigation sprinkler and valve categories.
     // 41 pictures without a level: on sheets and in sections.
-    assert_eq!(FORMAT, 41);
+    // 41 is pictures', another change's; 42 is ceilings that slope: an older version would open one as level.
+    assert_eq!(FORMAT, 42);
     let mut s = Session::new();
     house(&mut s);
     let v = serde_json::to_value(&*s.model).unwrap();
