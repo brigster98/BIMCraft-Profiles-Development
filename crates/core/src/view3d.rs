@@ -1509,9 +1509,15 @@ fn corner_normal_values(tris: &[Tri]) -> Vec<Option<[P3; 3]>> {
 }
 
 /// The stretches of the line from `p` along unit `u` that lie over `ring`, as distances from `p`:
-/// where it crosses the ring's edges, paired off, in and out.
+/// where it crosses the ring's edges, paired off, in and out. A line along an edge doesn't cross the ring there, on whichever
+/// side of the edge arithmetic leaves it: [`seam_cuts`] has what two pieces share.
 pub(crate) fn crossings(ring: &[P2], p: P2, u: P2) -> Vec<(f64, f64)> {
-    // ponytail: a line through a corner it only touches unpairs the rest; nudge it if slabs show gaps.
+    if ring.iter().any(|q| u.cross(*q - p).abs() < ON_LINE) {
+        // Over the ring a hair to its one side and a hair to its other.
+        let (one, other) = (crossings_beside(ring, p, u, 1.0), crossings_beside(ring, p, u, -1.0));
+        let both = one.iter().flat_map(|(a, b)| other.iter().map(move |(c, d)| (a.max(*c), b.min(*d))));
+        return both.filter(|(from, to)| to > from).collect();
+    }
     let mut cross: Vec<f64> = geom::ring_edges(ring)
         .filter_map(|(a, b)| {
             let (e, den) = (b - a, u.cross(b - a));
@@ -1521,6 +1527,24 @@ pub(crate) fn crossings(ring: &[P2], p: P2, u: P2) -> Vec<(f64, f64)> {
     cross.sort_by(f64::total_cmp);
     cross.as_chunks::<2>().0.iter().map(|[s0, s1]| (*s0, *s1)).collect()
 }
+
+/// [`crossings`] with the corners on the line taken to be on its `side` (1 its left, -1 its right), so they pair off.
+fn crossings_beside(ring: &[P2], p: P2, u: P2, side: f64) -> Vec<(f64, f64)> {
+    let off = |q: P2| Some(u.cross(q - p)).filter(|d| d.abs() >= ON_LINE).unwrap_or(0.0);
+    let left = |d: f64| if d == 0.0 { side > 0.0 } else { d > 0.0 };
+    let mut cross: Vec<f64> = geom::ring_edges(ring)
+        .filter_map(|(a, b)| {
+            let (da, db) = (off(a), off(b));
+            let (sa, sb) = ((a - p).dot(u), (b - p).dot(u));
+            (left(da) != left(db)).then(|| sa + (sb - sa) * (da / (da - db)))
+        })
+        .collect();
+    cross.sort_by(f64::total_cmp);
+    cross.as_chunks::<2>().0.iter().map(|[s0, s1]| (*s0, *s1)).collect()
+}
+
+/// How near a line a corner is on it, mm: over what turning and rounding leave, under the micron a point is kept to.
+const ON_LINE: f64 = 1e-6;
 
 /// What the plane up the line from `p` along unit `u`, `len` long, cuts of one element's `solids` where it runs along the face
 /// two of them share, one to each side of it: a gable roof cut right on its ridge. Neither is crossed there
@@ -10454,6 +10478,27 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A line is over a ring only where the ring lies to both sides of it: not along an edge, on whichever side of it arithmetic
+    /// leaves the line, and through a corner without losing count.
+    #[test]
+    fn a_line_along_an_edge_crosses_nothing_there_and_one_through_a_corner_pairs_off() {
+        let u = P2(1.0, 0.0);
+        let square = [P2(0.0, 0.0), P2(10.0, 0.0), P2(10.0, 10.0), P2(0.0, 10.0)];
+        for (y0, y1) in [(0.0, 0.0), (1e-9, 1e-9), (-1e-9, -1e-9), (1e-9, -1e-9), (-1e-9, 1e-9)] {
+            let tilted = P2(20.0, y1 - y0).unit();
+            for at in [0.0, 10.0] {
+                assert_eq!(crossings(&square, P2(-5.0, at + y0), tilted), [], "at {at}, off by {y0} and {y1}");
+            }
+        }
+        // An L, along its inner edge: only the part it has on both sides.
+        let l = [P2(0.0, 0.0), P2(20.0, 0.0), P2(20.0, 10.0), P2(10.0, 10.0), P2(10.0, 20.0), P2(0.0, 20.0)];
+        assert_eq!(crossings(&l, P2(-5.0, 10.0), u), [(5.0, 15.0)]);
+        // A diamond through its corners, and one it only touches.
+        let diamond = [P2(0.0, 0.0), P2(5.0, -5.0), P2(10.0, 0.0), P2(5.0, 5.0)];
+        assert_eq!(crossings(&diamond, P2(-5.0, 0.0), u), [(5.0, 15.0)]);
+        assert_eq!(crossings(&diamond, P2(-5.0, 5.0), u), []);
+    }
 
     /// The 3D view's elements box `a` to `b` takes, going through every triangle and line: what [`Scene::in_box`] must find.
     fn boxed_by_every_triangle(s: &Scene, cam: &Camera, a: P2, b: P2, crossing: bool, look: &Look) -> BTreeSet<Id> {

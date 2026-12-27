@@ -5758,7 +5758,8 @@ fn a_section_a_hair_off_a_ridge_cuts_the_roof_once() {
         d.owners.iter().zip(&d.parts).filter(|(o, p)| **o == Some(id) && **p == crate::render::Part::Cut).count()
     };
     // Square to the axes, and turned, where arithmetic leaves the line through the ridge's ends a hair inside one slope.
-    for turn in [0f64, 27.0, 45.0, 63.0] {
+    // The last four are turns a roof cut right on its ridge came out in two pieces at, on Linux; Windows had one of the first four.
+    for turn in [0f64, 27.0, 45.0, 63.0, 3.33, 29.59, 53.51, 45.000000000000014] {
         let (sin, cos) = turn.to_radians().sin_cos();
         let at = |x: f64, y: f64| [x * cos - y * sin, x * sin + y * cos];
         let mut s = Session::new();

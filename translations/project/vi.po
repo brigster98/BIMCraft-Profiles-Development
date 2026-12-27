@@ -646,7 +646,7 @@ msgstr "Van cổng"
 
 #: crates/core/src/family.rs:5456
 #: crates/core/src/model.rs:6765
-#: crates/core/src/view3d.rs:3942
+#: crates/core/src/view3d.rs:3966
 msgid "Glass"
 msgstr "Kính"
 
