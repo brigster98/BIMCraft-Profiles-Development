@@ -10,7 +10,7 @@ The payoff is a commercial stair that can be drawn, listed and dimensioned witho
 
 ![A steel pan stair with channel stringers that carry on round its landing](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/steel-pan-stairs/steel-pan-from-above.png)
 
-**This is a draft.** The tests of each part pass. Still to come on this branch: the full test suites, and the window's buttons and rows for numbers, strips and dimensions, which are commands today.
+**This is a draft.** The tests of each part pass. Still to come: a full run of the test suites on the last commit.
 
 ## Steel pan stairs
 
@@ -35,6 +35,7 @@ The meshes are kept with the other shaped treads, so turning the camera makes no
 - Once a project's stairs are numbered, a new stair gets the next number as it is placed, and so does a copy, an array's stair or one in a second instance of a group.
 - Stair Schedule is in New Schedule's ready-made list. Its category has a row for each storey of each stair, and picking a row picks the stair.
 - Every schedule now sorts a number after words by its value: Stair 2 before Stair 10, D-2 before D-10.
+- Number Stairs is in the Circulation panel's list and in the Tools palette.
 
 ## Contrast strips
 
@@ -44,6 +45,7 @@ The meshes are kept with the other shaped treads, so turning the camera makes no
 - It goes on straight flights, winders, spirals and landings, and stops at closed stringers.
 - Plans draw its two lines. 3D gives it its material. IFC writes it as a covering of the stair with that material.
 - The strips are kept with the other parts of a stair, so turning the camera makes none again.
+- Type Properties has a Contrast Strip group: the width, and once there is one, the setback, the material and a tick box for the first and last step only.
 
 ## Dimensions that count the steps
 
@@ -53,6 +55,7 @@ The meshes are kept with the other shaped treads, so turning the camera makes no
 - The headroom is measured where it is least, and the dimension follows that place.
 - `steps` on a dimension reads the count and the size of each step as well as the length. Where the steps aren't all one size it reads the length alone.
 - `stair_dimensions` places them all in a plan, a section or an elevation. Asked twice, it places nothing twice. A plan gets the flights of the stair's own storey, whatever levels are drawn between.
+- Dimension Stair is on the ribbon and in the right-click menu when one stair is selected, in a plan, a section or an elevation. A dimension's Properties have a Show Steps tick box where there are steps to count.
 - A riser size rounded to a sixteenth, so that the count times it isn't the total shown, is marked ±.
 - A count too long for its flight breaks onto two lines, then three. The three lines stand level beside a riser count, so it stays by its flight at 1:100.
 
