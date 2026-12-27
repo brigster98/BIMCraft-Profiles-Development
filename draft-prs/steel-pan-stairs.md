@@ -54,7 +54,7 @@ The meshes are kept with the other shaped treads, so turning the camera makes no
 - A stair's flights can be dimensioned by name: foot, head, first and last riser, and the clear sides between closed stringers. The names hold when risers are added or taken away. Sections and elevations can measure them too.
 - The headroom is measured where it is least, and the dimension follows that place.
 - `steps` on a dimension reads the count and the size of each step as well as the length. Where the steps aren't all one size it reads the length alone.
-- `stair_dimensions` places them all in a plan, a section or an elevation. Asked twice, it places nothing twice. A plan gets the flights of the stair's own storey, whatever levels are drawn between.
+- `stair_dimensions` places them all in a plan, a section or an elevation. Asked twice, it places nothing twice. A plan gets the flights of the stair's own storey, whatever levels are drawn between. A section or an elevation gets only the flights it shows.
 - Dimension Stair is on the ribbon and in the right-click menu when one stair is selected, in a plan, a section or an elevation. A dimension's Properties have a Show Steps tick box where there are steps to count.
 - A riser size rounded to a sixteenth, so that the count times it isn't the total shown, is marked ±.
 - A count too long for its flight breaks onto two lines, then three. The three lines stand level beside a riser count, so it stays by its flight at 1:100.
