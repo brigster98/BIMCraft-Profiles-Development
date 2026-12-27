@@ -2,7 +2,7 @@
 
 _Draft: it works; the long tests are still running. It is the third of three._
 
-**Depends on #NEWEL**, which stands on #1209. The diff here includes their commits until they merge.
+**Depends on #1213**, which stands on #1209. The diff here includes their commits until they merge.
 
 ## In short
 
@@ -12,12 +12,21 @@ This PR keeps each change with its place: the tread or landing it is on, and how
 
 The payoff: a railing can follow its type nearly everywhere and still have the two or three exceptions real stairs have, and those exceptions survive later edits.
 
+## Pictures
+
+![Two railings of one type: the upper one as its type lays it out, the lower one with a post moved, a post added and a baluster left out](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/rail-by-hand.png)
+
+Above, a railing as its type lays it out. Below, the same railing with one post moved, one added and a baluster left out.
+
 ## What changes
 
 - **Changes stay put.** A part changed by hand is found by what it is on and how far along that. If nothing is there any more, the change waits and comes back when the part does.
 - **`railing_part`** also takes `move` (a post stands that far along from where its type has it) and `add` (one more post at the point nearest to where you say). Leaving a post out now gives its bay to its neighbours.
 - **`railing_junction`** joins one landing apart from its type: how the rails cross it, and by which fittings. Every other landing stays as it was.
 - **In the window**: Add Post Here in the right-click menu of a selected railing, in plan and in 3D; Moved Along the Railing in a picked post's Properties; and a Landings list in the railing's Properties.
+- **Posts keep clear.** Two posts can't be put in one place, and none past the railing's ends.
+- **A line redrawn or turned round** keeps each change where it stood.
+- **`forget_waiting`** lets go of the changes whose part is gone; the command's reply lists them.
 - **A host taken off a railing** takes the changes made on it along, so they never land on another.
 
 ## Kept between redraws
@@ -30,7 +39,7 @@ The file format goes to 50. Each change in an older file is given the place of t
 
 ## Tests
 
-The tests cover a change staying put as the spacing halves and comes back, one waiting while its part is gone, posts moved, taken out, added and put back, one landing of two joined apart, older files, and the menu and Properties.
+The tests cover a change staying put as the spacing halves and comes back, one waiting while its part is gone, posts moved, taken out, added and put back, one landing of two joined apart, posts kept apart, a line redrawn and turned round, older files, and the menu and Properties.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
