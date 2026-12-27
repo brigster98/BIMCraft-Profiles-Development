@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft: the last long test runs aren't finished.**
+**Draft until this pull request's own checks pass.**
 
 ## In short
 
