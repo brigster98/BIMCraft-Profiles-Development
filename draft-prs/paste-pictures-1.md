@@ -20,9 +20,10 @@ Several pictures don't slow a drawing down: each is sent to the graphics card on
 - **Opening a project again** keeps a placed picture at its full size, up to 4,096 px a side, where it came back at 1,024 at most.
 - **Copying a picture between a plan and a sheet** keeps its size on paper.
 - **Less work for each picture**: a drawing no longer carries its pixels, only which part of which picture lies where. The window draws that from one texture kept through pans, zooms and edits, at up to 2,048 px a side until a view zooms in on it, and a plan with a picture behind it keeps its lines on the graphics card as other plans do. A PDF holds the picture itself, up to 300 dpi, in grey where the print is grey.
+- **The export window's preview** shows placed pictures from that same texture, and in grey where the print is grey.
 - A picture placed nowhere any more leaves the project with the delete that let it go.
 
-The file format's number goes to 30. A build that reads up to 29 can't take a picture on a sheet, so it says the file is newer than it can read. Files saved before open as they did.
+The file format's number goes to 41. A build that reads up to 40 can't take a picture on a sheet, so it says the file is newer than it can read. Files saved before open as they did.
 
 Not yet: a ceiling plan takes no pictures, and a picture on a sheet is resized in Properties, its corner grips coming next.
 
@@ -32,7 +33,7 @@ Next, each in its own pull request: dropping a file in from the desktop and copy
 
 New tests cover the sheet, the plan, order, saving, copying between the two, the PDF, undo, what is refused, and in the window where a paste lands, what a mixed clipboard gives, and that a picture is uploaded once through a pan, a zoom, an edit and a second view.
 
-On today's main (5c49f45e) the new tests and the window's tests of pictures, the clipboard and schedule cells pass on Linux, and Clippy and the translations check are clean. The full runs are this pull request's own checks; they all passed before main was merged in.
+On today's main (e81377e0) the new tests and the window's tests of pictures, the clipboard and schedule cells pass on Linux, and Clippy and the translations check are clean. The full runs are this pull request's own checks; they all passed before main was merged in.
 
 Reading in a 12-megapixel phone photo takes about a quarter of a second, once, when it is pasted.
 
