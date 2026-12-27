@@ -28,9 +28,7 @@ The same wall, 4 m high at one end and 2 m at the other, mirrored. The original 
 
 - `wall_sweep_tests::a_mirrored_walls_profile_is_the_mirror_image_of_it`: the copy's corners in 3D are the mirror image of the original's, the hole included, and a wall mirrored twice is the wall it was. On main the same steps leave the copy sloping the same way as the original.
 
-525 core tests on sheets, title blocks, walls, profiles, mirroring and flipping pass with it. `cargo fmt --check` passes. **Still running:** the full test suites of the core and the desktop, on this branch.
-
-It also carries #1122's one commit, so the checks can run.
+Before main was merged in, the full workspace test suite passed with this fix and a few of my other small ones applied together (9,071 tests, and all of the every-command sweep), but for one desktop test, `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which fails on main too. On the new main, 837 core tests on walls, profiles, mirroring and flipping pass, with `cargo fmt --check` and the core's clippy.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
