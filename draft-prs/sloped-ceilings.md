@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft: the full test runs on this version aren't finished.**
-
 ## In short
 
 A ceiling today is one level sheet. A vaulted living room or a tray over a bedroom can't be drawn as a ceiling at all.
@@ -36,7 +34,7 @@ It is one ceiling, not several fitted together: change a slope and the ridges, t
 
 ## Tests
 
-New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the new main, 315 engine tests around ceilings, imports, roofs, hosting and patterns (121 of them around ceilings, spot elevations and imports run again on the latest version) and 199 window tests around slopes, ceilings and properties pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems before the last merge of main. The full suites are still to run.
+New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the new main, 315 engine tests around ceilings, imports, roofs, hosting and patterns (121 of them around ceilings, spot elevations and imports run again on the latest version) and 199 window tests around slopes, ceilings and properties pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems before the last merge of main. On this pull request's own checks every job passed except Linux, where GitHub's machine was lost partway with no test named.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
