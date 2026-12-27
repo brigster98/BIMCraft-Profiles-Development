@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1156**, which stands on #1145. The diff here includes their commits until they merge.
+**Depends on #1156.** The diff here includes its commits until it merges.
 
 ## In short
 
@@ -27,7 +27,7 @@ Placing pictures gets easier too. The right-click menu brings one to the front o
 
 New tests cover where dropped files land and how they are spaced, a drop with the pointer off the window, a file that can't be read, a drop where no picture goes, a picture copied out and pasted back, the two menu items, a picture beside the building in a print and on a sheet, and a corner dragged on a sheet.
 
-Every check of this pull request passes at ff6d2233: the full tests on Linux, Windows and macOS, Clippy and the translations. The files dropped and the clipboard are tested through the window's own events; a round trip through the Windows clipboard has not been tried by hand yet.
+On today's main (5c49f45e) the new tests and the window's tests of pictures and the clipboard pass on Linux, and Clippy and the translations check are clean. The full runs are this pull request's own checks; they all passed before main was merged in. The files dropped and the clipboard are tested through the window's own events; a round trip through the Windows clipboard has not been tried by hand yet.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
