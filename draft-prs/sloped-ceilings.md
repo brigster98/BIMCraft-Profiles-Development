@@ -26,7 +26,8 @@ It is one ceiling, not several fitted together: change a slope and the ridges, t
 
 ## Good to know
 
-- The file format goes to 31, since an older version would show these ceilings level. 30 is #1156's; an older file needs no change.
+- The file format goes to 42, since an older version would show these ceilings level. 41 is #1156's; an older file needs no change.
+- A pipe or duct routed through the ceiling void stays over the highest point of a sloped ceiling.
 - A ceiling that follows a room's walls has to be disconnected from them before it can slope.
 - Where a sloping wall has a jog: for a chimney breast, leave its own edge upright. For a bay, draw the ceiling straight across and give the bay its own ceiling. A single slope over a room with a bay works as it is, level in the bay.
 - A tile grid isn't drawn on a sloped ceiling, and its properties say so; a material's pattern is drawn. Walls don't trim to a sloped ceiling.
@@ -34,7 +35,7 @@ It is one ceiling, not several fitted together: change a slope and the ridges, t
 
 ## Tests
 
-New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the new main, 315 engine tests around ceilings, imports, roofs, hosting and patterns (121 of them around ceilings, spot elevations and imports run again on the latest version) and 199 window tests around slopes, ceilings and properties pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems before the last merge of main. On this pull request's own checks every job passed except Linux, where GitHub's machine was lost partway with no test named.
+New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the newest main, 422 engine tests around ceilings, imports, routing, stairs, revisions and formats and 228 window tests around slopes, ceilings and properties pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems on an earlier version, before main was merged in. The full suites are left to this pull request's own checks.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
