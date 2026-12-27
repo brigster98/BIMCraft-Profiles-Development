@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft until this pull request's own checks pass.**
-
 ## In short
 
 You can already model a dormer from ordinary walls and an ordinary roof. What you can't do is open the main roof under it: only the built-in one-click dormer makes a hole, and that hole never moves again.
@@ -40,7 +38,7 @@ The cut remembers what it was made from. Move a wall, change a pitch or slide th
 
 - 24 tests of the cut in the engine and 9 in the window, by clicks in a plan and the 3D view. They pass, and Clippy is clean.
 - The full suites pass (engine 6,086, its separate test files 581, window 3,872, the rest 755) but for one window test, `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which failed on main before this branch too, on the same machine. One engine test failed in the full run because of the new format number; it is corrected in the last commit and passes there. The separate files and the rest ran on that commit, the engine and window suites on the one before it, which differs only in that test.
-- The sweep of bad input over every command (`hostile_params_never_panic_or_break_the_model`) is too slow to finish on that machine, so it is left to CI; run for the dormer commands alone, with its own bad dormer cuts, it passes.
+- The sweep of bad input over every command (`hostile_params_never_panic_or_break_the_model`) is too slow to finish on that machine, but passed in this pull request's own checks. There, Linux and Core without LAZ lost their machines partway, with no test named; the rest passed.
 - An IFC export with a cut opens in IfcOpenShell without a message, the roof short by exactly the hole.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
