@@ -26,10 +26,9 @@ egui = { workspace = true }
 resvg = { version = "0.45.1", default-features = false }
 eframe = { workspace = true }
 egui-winit = { workspace = true }
+# The clipboard: a picture, and the HTML a word processor puts there, which egui does not hand over (`notes.rs`).
 arboard = { workspace = true }
 softbuffer = { workspace = true }
-# The HTML a word processor puts on the clipboard, which egui doesn't hand over (`notes.rs`); egui-winit's own, MIT OR Apache-2.0.
-arboard = { version = "3.7", default-features = false }
 pollster = "1"
 rayon = { workspace = true }
 bytemuck = { version = "1", features = ["derive"] }
