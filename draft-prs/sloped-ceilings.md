@@ -20,7 +20,7 @@ It is one ceiling, not several fitted together: change a slope and the ridges, t
 
 ## What changed
 
-- **Edit Slopes**, on a selected ceiling's tab, opens the ceiling plan. Click an edge to slope it, click it again to make it upright. The options bar has the slope, Slope All Edges, Make Level, Flat Top At and the peak height.
+- **Edit Slopes**, on a selected ceiling's tab and its right-click menu, opens the ceiling plan. Click an edge to slope it, click it again to make it upright. The options bar has the slope, Slope All Edges, Make Level, Flat Top At and the peak height. Finish or Esc leaves it.
 - `ceiling` and `modify` take `slopes` (one number for every edge, or one for each) and `flat_at` (the height over the level where the slopes stop). `edit_boundary` takes a slope on each line. The ceiling's height is its underside at the sloped edges.
 - Ridges, hips and valleys are drawn in the ceiling plan. Sections, 3D views, areas, volumes, spot elevations, things hung from the ceiling and IFC export all use the real slopes, and a sloped ceiling in an IFC file comes in with its slopes.
 - The solving is the roofs' own. The shape is kept, so turning the camera or moving a level never works it out again.
@@ -35,7 +35,7 @@ It is one ceiling, not several fitted together: change a slope and the ridges, t
 
 ## Tests
 
-New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the new main, 315 engine tests around ceilings, imports, roofs, hosting and patterns and 98 window tests pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems before the last merge of main. The full suites are still to run.
+New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the new main, 315 engine tests around ceilings, imports, roofs, hosting and patterns and 160 window tests around slopes, ceilings and menus pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems before the last merge of main. The full suites are still to run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
