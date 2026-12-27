@@ -1,5 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
-# Schedules on the sheet: groups with totals, long schedules split, shared headings, duplicates
+
+**Depends on #1159**, which stands on #1154. The diff here includes their commits until they merge.
 
 ## In short
 
@@ -7,7 +8,9 @@ A schedule today is one flat list with one total at the end. A door schedule by 
 
 With this, each sort field can have a heading over its group and a line of totals under it. A long schedule stands in blocks side by side, and what doesn't fit goes on on the next sheet, by itself, as rows come and go. Columns can share a heading ("Size" over Width and Height), and a schedule can be duplicated.
 
-It stands on the zoom PR (#1159), so it shows that one's changes until it lands.
+![Doors grouped by level, with a heading and totals for each, and Size over Width and Height](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-on-the-sheet/groups.png)
+
+![The same schedule on a sheet, in two blocks side by side](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-on-the-sheet/split.png)
 
 ## What changes
 
