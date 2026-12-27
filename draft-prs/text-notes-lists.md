@@ -2,9 +2,9 @@
 
 ## In short
 
-Every drawing set has a sheet of general notes: numbered lines, lettered sub-items, a few columns, often kept in Word. Today a text note is one plain block, so the numbers are typed by hand, each column is a separate note, and a paste from Word loses its lists and bold.
+Every drawing set has a sheet of general notes: numbered lines, lettered sub-items, a few columns, often kept in Word. Today a text note is one plain block, so the numbers are typed by hand, each column is a separate note, and a paste from Word loses its lists and bold. Changing a word on every sheet means opening every note, and nothing catches a misspelling before the set goes out.
 
-This makes a text note hold all of it. Items number themselves, the text runs in columns and on into another note or the next sheet, and a paste from Word keeps its lists, indents and bold.
+This makes a text note hold all of it. Items number themselves, the text runs in columns and on into another note or the next sheet, and a paste from Word keeps its lists, indents and bold. Words can be found and replaced across the whole project, and its spelling checked.
 
 The payoff is that adding a note in the middle takes one line of typing: every number after it moves on and the columns and sheets fill again on their own.
 
@@ -12,7 +12,7 @@ The payoff is that adding a note in the middle takes one line of typing: every n
 
 ![The List menu while a note is written](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/text-notes/list-menu.png)
 
-**This is a draft, and more is coming on it.** Everything under "What changes" works and its own tests pass. Still to be added here: find and replace across the project, an ALL CAPS setting on the text type, and spell check. The full test suites run once those are in. The paste hasn't been tried with Word itself yet, only with text in the form Word writes.
+**This is a draft until the full test suites have passed.** Everything below works and the tests around it pass. The paste hasn't been tried with Word itself yet, only with text in the form Word writes.
 
 ## What changes
 
@@ -22,7 +22,10 @@ The payoff is that adding a note in the middle takes one line of typing: every n
 - **Spacing.** Line Spacing and Paragraph Spacing on a text type, and on a note that differs from its type. A type's spacing also applies to the tags and labels lettered in it.
 - **Continue in Another Note.** Select a note, press the button and click where the rest goes, on the same sheet or the next. It stays one text: the caret goes from note to note, a numbered item that doesn't fit goes over whole, and the type and spacing are the same in all. Selecting one frames them all, with arrows for their order. Join with Previous Note, or deleting one, gives its text back to the others.
 - **Paste.** Lists and their levels, starting numbers, indents, bold, italic, underline and tables come in from Word, Google Docs, LibreOffice and browsers. Numbers typed as text are read too, when they are a list. Ctrl+Shift+V pastes the text alone.
-- **Commands.** `text`, `text_type` and `modify` take the same things; `text` also takes `continues` (a note's id) and `html`.
+- **Find/Replace**, on Annotate beside Text. It looks in notes, text typed at dimensions, note blocks and tables, room names and sheet names, in the whole project, this view or the selection. What it finds is listed as you type; a click on a row opens the sheet or view and selects the text. Replace does one, Replace All the rest, as one undo step. The window stays beside the drawing.
+- **Spelling**, beside it. It lists the words not in the dictionary, with suggestions, and Change, Change All, Ignore and Add to Dictionary, which keeps the word in the project. The dictionary is English, American in projects of feet or inches and either spelling in others, and knows about 420 words of building (soffit, muntin, wainscot). Words in capitals are checked too; short ones like GWB and TYP are left alone.
+- **All Caps** on a text type: its notes, tags and labels are drawn in capitals, and the text stays as it was typed.
+- **Commands.** `text`, `text_type` and `modify` take the same things; `text` also takes `continues` (a note's id) and `html`. New: `find_replace`, `check_spelling` and `spelling_words`.
 - A note can hold 30,000 characters (it was 4,000), enough for a full sheet of notes.
 
 Numbers are worked out and never stored in the text. A note that uses none of this is laid out as before.
@@ -33,8 +36,11 @@ File format 52: an older build can't show these notes and would lose part of the
 
 One new direct dependency, `arboard` (MIT or Apache-2.0), which the window already uses through egui: egui hands over a paste as plain text only.
 
+The dictionary is made from SCOWL's word lists, whose licence allows it with its notice, which is in `NOTICE`; the packed list adds about 300 KB to the program. It uses no spelling library, since the one looked at first (`spellbook`) is MPL-2.0.
+
 ## Not done
 
+- Spelling in other languages, and marking words as they are typed.
 - Keeping a heading with the lines under it at the foot of a column.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
