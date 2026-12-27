@@ -16,7 +16,7 @@ The payoff is that adding a note in the middle takes one line of typing: every n
 
 ## What changes
 
-- **Lists.** While a note is written, List on the Options Bar makes the paragraph a bullet, 1. 2. 3., A. B. C., a. b. c., I. II. III. or i. ii. iii. Enter starts the next item, Tab and Shift+Tab change the level, and Enter on an empty item ends the list. Numbering can start at 1 or carry on from the list before.
+- **Lists.** While a note is written, List on the Options Bar makes the paragraph a bullet, 1. 2. 3., A. B. C., a. b. c., I. II. III. or i. ii. iii. Enter starts the next item, Tab and Shift+Tab change the level (1., then a., then i.), and Enter on an empty item ends the list. Numbering can start at 1 or carry on from the list before.
 - **Hanging indent.** Hanging, beside the list: the lines after a paragraph's first start further in, and its first tab lands there too, so a list of abbreviations lines up.
 - **Width and columns.** A selected note has a grip on its side for its width and, in columns, one at its foot for their height. Left alone, the columns are balanced. Column Width, Columns, Column Gap and Column Height are in Properties too.
 - **Spacing.** Line Spacing and Paragraph Spacing on a text type, and on a note that differs from its type. A type's spacing also applies to the tags and labels lettered in it.
