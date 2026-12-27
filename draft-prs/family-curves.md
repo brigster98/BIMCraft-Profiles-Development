@@ -20,12 +20,13 @@ They resize with the family: an oval held to its four planes fills them in every
 - **Edit Lines** is new: it sketches the selected symbolic lines again, together, with handles and Trim/Extend. A line that isn't moved keeps its formulas.
 - The status bar asks for each shape's next point, in the words the project's own line tools use.
 - For scripts and agents: `radii`, `angle` and `span`, or `control` and `knots`, or `fit` and its tangents, on a line of a sketch or in a symbol's `curve` in the `family` command. Each number may be a formula. A leg of a sweep's path drawn on a plane of its own takes them as well.
+- A sweep along an ellipse or a spline ends square to the curve, as one along an arc does.
 
 The curves are cut into chords where arcs are, more for a finer view, and kept with the family's other solids. Turning the camera builds nothing. Curves the size of a moulding build too. Paint on a small curve or arc now covers all of it: the piece beside a corner could take the paint of the line it met there.
 
 ## File format
 
-New fields of format 29, the one main has now. An earlier build of 29 refuses a file that has these curves. A file without them is unchanged.
+New fields of format 40, the one main has now. A build of main without this PR refuses a file that has these curves, tried with nine files, one for each place a curve can be. A file without them is unchanged.
 
 ## Screenshots
 
@@ -51,12 +52,12 @@ Its sketch, dark theme:
 Run on Linux:
 
 - Clippy on Rust 1.101 and the catalog check: clean.
-- Engine: 6,083 passed, none failed.
-- Window: 3,876 passed. One fails there on main too, as that machine has no graphics card: `the_card_draws_a_section_box_s_caps…`.
-- The other crates: 755 passed, none failed, and the Rune front end passes its 1,263.
-- 20 slow engine tests, among them the sweep of bad input over every command, are left to the checks here.
+- Engine: 6,406 passed, none failed.
+- Window: 3,972 passed. One fails there on main too, as that machine has no graphics card: `the_card_draws_a_section_box_s_caps…`.
+- The other crates: 757 passed, none failed, and the Rune front end passes its 1,270.
+- 23 slow engine tests, among them the sweep of bad input over every command, are left to the checks here.
 
-39 engine tests and 14 window tests are new.
+40 engine tests and 14 window tests are new.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
