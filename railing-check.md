@@ -2,13 +2,19 @@
 
 _Draft: it works; the long tests are still running._
 
-**Depends on #RAMPS.** The diff here includes its commits until it merges.
+**Depends on #1220.** The diff here includes its commits until it merges.
 
 ## In short
 
 The building code data has the heights of guards and handrails, and nothing reads them. A 20 in rail with 16 in gaps passes, and so does a mezzanine with no railing at all.
 
 Each railing is now checked the way stairs and doors are, and says what to change. One window lists what no railing can say of itself: the edges people could fall from, and the stairs and ramps missing a guard or a handrail.
+
+## Pictures
+
+![The Check Guards window over a floor plan, listing the edges, the stair and the railing that fall short](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/rail-check-guards.png)
+
+Check Guards on an upper floor. One edge is picked, and the plan shows it. The stretch where the stair comes up isn't listed.
 
 ## What changes
 
