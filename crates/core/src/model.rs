@@ -598,6 +598,9 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// or a spline (`control` and `knots`, or `fit` and its end tangents), and a dimension may measure to the ends of an ellipse's
 /// axes (`q0` to `q270`); a family's symbol may be such a curve (`Symbol.curve`). An earlier build of 40 refuses them; a file
 /// without them needs no step.
+///
+/// 40 also: a graphic schedule may show a piece of wall round each opening (`GraphicSchedule::wall_around`); a build without
+/// it leaves the value out, says so, and draws the openings bare.
 pub const FORMAT: u32 = 40;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
