@@ -1,0 +1,24 @@
+<!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+## In short
+
+Wall: Reveal cuts a groove into a wall. Its large icon draws the groove in light blue and white, so it can read as a strip stuck onto the wall, much like the Wall: Sweep icon beside it.
+
+This PR darkens the inside of the groove, so it reads as cut in. It also turns two red error messages into plain notes, for moments when nothing has gone wrong: a second click on the same spot, and starting the tool in a floor plan.
+
+## What it does
+
+- **The icon:** the same drawing with three fills changed. The back and the end of the groove are dark, and its lower face is light blue. The small icon is unchanged.
+- **A second click on the same spot:** the tool stays on after a click, so a double click tries to cut the same groove twice. It still cuts only one. The message is now a note, "This wall already has this reveal at" and the height, instead of a red error.
+- **Starting it in a plan:** the tool places in a 3D view, a section or an elevation. Starting it in another view now says so as a note, with "Open one to go on." A click in such a view is still refused in red.
+
+![The Wall: Sweep and Wall: Reveal icons before and after, light and dark](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/wall-reveals/reveal-icon.png)
+
+## Tests
+
+- The reveal tool's tests cover both notes. They and the icon tests pass (20), and clippy on the desktop crate and the translation check are clean.
+- The full desktop suite is still running on this branch. One GPU test, `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, has failed on the software renderer used here. It fails there without this change too.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01L6rqF8HFxxBDg4UMNsF4hC
