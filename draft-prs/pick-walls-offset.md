@@ -18,7 +18,8 @@ It also makes the Offset field usable in feet and inches. The space bar flips th
 - 7 of the 8 new window tests fail on main without the change; the other one guards what already worked. With it all 81 sketch tests pass.
 - Tried by hand in the window on a house in feet and inches.
 - Format, lint (Rust 1.100) and the translation check are clean.
-- Full suites: 6,063 engine tests and 3,871 window tests pass. One window test fails, the section box caps on a graphics card, which fails on this machine without the change too. Not run here: the long bad-input sweep over every command (no command or parameter changed).
+- Full suites, before #1202 was merged: 6,063 engine tests and 3,871 window tests pass. One window test fails, the section box caps on a graphics card, which fails on this machine without the change too. Not run here: the long bad-input sweep over every command (no command or parameter changed).
+- Run again after merging main with #1202: the 11 engine tests on picked walls and 830 window tests around sketching, drawing, walls and floors pass, with the same one failure; format, lint and the translation check are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
