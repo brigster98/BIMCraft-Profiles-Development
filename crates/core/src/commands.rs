@@ -30200,12 +30200,8 @@ fn duplicate_view(s: &mut Session, p: &Value) -> R {
     };
     // With detailing, what is annotated in the source itself (not in its parent) is copied into the new view, its own pictures too.
     let own = |e: &Element| m.annotation_plan(e) == Some(source) || matches!(e, Element::Image(im) if im.view == Some(source));
-    let notes: Vec<(Guid, Element)> = m
-        .elements
-        .with_guids()
-        .filter(|(_, _, e)| mode == "detailing" && own(e))
-        .map(|(_, g, e)| (g, e.clone()))
-        .collect();
+    let notes: Vec<(Guid, Element)> =
+        m.elements.with_guids().filter(|(_, _, e)| mode == "detailing" && own(e)).map(|(_, g, e)| (g, e.clone())).collect();
     let cloud = |e: &Element| matches!(e, Element::DetailLine(l) if l.cloud.is_some());
     let clouds: BTreeSet<Guid> = notes.iter().filter(|(_, e)| cloud(e)).map(|(g, _)| *g).collect();
     let m = s.model_mut();
