@@ -39,6 +39,7 @@ Time per frame in Modify Sub Elements, on Linux with software drawing, on a made
 
 - The plan of a ground this large takes about 90 ms a frame even in plain Modify. That is a separate, known problem in the plan's drawing, and this PR doesn't touch it.
 - Redrawing the 3D view after an edit on that survey still takes about half a second.
+- Add Point and Add Split Line still search the whole ground for a point to snap to at each move of the cursor. This wasn't timed; the same kept picks could serve them in a later change.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
