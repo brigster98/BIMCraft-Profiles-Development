@@ -3488,6 +3488,22 @@ fn hostile_params_never_panic_or_break_the_model() {
         json!({"id": scope, "crop_visible": "x"}),
         json!({"id": on_box, "crop_visible": false}),
     ];
+    // A dormer cut's walls, faces, offsets and edges, in a model with no dormer to cut and one with two roofs that meet.
+    let roof = |s: &mut Session, p: Value| s.execute("roof", &p).ok().and_then(|r| r["id"].as_u64());
+    let (host, over) = (
+        roof(&mut base, json!({"boundary": [[50000, 0], [62000, 0], [62000, 8000], [50000, 8000]], "slope": 45, "gables": [1, 3]})),
+        roof(&mut base, json!({"boundary": [[54700, 700], [57300, 700], [57300, 5000], [54700, 5000]], "slope": 30, "offset": 2000})),
+    );
+    let front = base.execute("wall", &json!({"points": [[55000, 1000], [57000, 1000]]})).map_or(Value::Null, |r| r["ids"][0].clone());
+    let cuts = [
+        json!({"roof": host, "dormer": over, "walls": [front]}),
+        json!({"roof": host, "dormer": host, "walls": [front]}),
+        json!({"roof": host, "dormer": over, "walls": [{"wall": front, "offset": 1e300}]}),
+        json!({"roof": host, "dormer": over, "walls": [{"wall": front, "face": "location"}], "edges": [0, 0]}),
+        json!({"roof": host, "dormer": over, "walls": [front, front, host], "edges": [u64::MAX]}),
+        json!({"roof": over, "dormer": host, "walls": [front], "edges": [{"edge": 0, "offset": -1e300}]}),
+        json!({"id": host, "walls": vec![front.clone(); 1000]}),
+    ];
     // A distribution board with a circuit of a luminaire, and a second luminaire and an outlet out of it, which the circuit payloads
     // name: made after the views, so that no id the other payloads use moves.
     let place = |s: &mut Session, family: &str| {
@@ -3599,6 +3615,7 @@ fn hostile_params_never_panic_or_break_the_model() {
         .chain(grips)
         .chain(plots)
         .chain(scopes)
+        .chain(cuts)
         .chain(marks)
         .chain(circuits)
         .chain(face_paints)
@@ -7777,7 +7794,8 @@ fn a_file_of_a_format_past_this_one_is_refused_as_newer() {
     // 41 is pictures', another change's; 42 is ceilings that slope: an older version would open one as level.
     // 41 and 42 are other changes' (pictures pasted on sheets, sloped ceilings). 43 is schedules standing in blocks that go on on other
     // sheets.
-    assert_eq!(FORMAT, 43);
+    // 44 is dormer cuts'; 41 to 43 are other changes', on their way.
+    assert_eq!(FORMAT, 44);
     let mut s = Session::new();
     house(&mut s);
     let v = serde_json::to_value(&*s.model).unwrap();
