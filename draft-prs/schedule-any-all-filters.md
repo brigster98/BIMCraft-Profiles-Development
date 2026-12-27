@@ -23,7 +23,7 @@ A view's filter still holds every one of its rules, and refuses a group with a m
 
 ## File format
 
-`match` and `group` are written only where they are used. FORMAT stays main's 29, which no release has yet: an earlier build of 29 leaves them out, says so, and lists what matches every filter. If a release comes with 29 before this does, the number should go up.
+`match` and `group` are written only where they are used. FORMAT stays main's 40: a build of 40 without them leaves them out, says so, and lists what matches every filter. If a release comes with 29 before this does, the number should go up.
 
 ## Tests
 
