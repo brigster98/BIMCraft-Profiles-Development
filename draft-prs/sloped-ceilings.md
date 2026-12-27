@@ -35,7 +35,7 @@ It is one ceiling, not several fitted together: change a slope and the ridges, t
 
 ## Tests
 
-New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the newest main, 422 engine tests around ceilings, imports, routing, stairs, revisions and formats and 228 window tests around slopes, ceilings and properties pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems on an earlier version, before main was merged in. The full suites are left to this pull request's own checks.
+New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the newest main, 422 engine tests around ceilings, imports, routing, stairs, revisions and formats and 228 window tests around slopes, ceilings and properties pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems on an earlier version, before main was merged in. The full CI passed on every Linux and Windows job at 1622c4c9, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52145076631). It shows red because its macOS jobs never started, for want of a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
