@@ -147,7 +147,24 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo build --manifest-path crates/plugin/tests/sample-plugin/Cargo.toml --target wasm32-unknown-unknown --release
 
+      # Linux runs the core's unit tests first, on their own (see `core-no-laz` for why), and then everything else. The last step is
+      # the core's integration tests and doc tests, which `--exclude` leaves out with its unit tests.
+      - name: Test (the core)
+        if: runner.os == 'Linux'
+        run: cargo test -p bimcraft-core --lib --no-fail-fast ${{ matrix.test_flags }} ${{ env.SLOW_TESTS }}
+
+      - name: Test (the rest)
+        if: runner.os == 'Linux' && !cancelled()
+        run: cargo test --workspace --exclude bimcraft-core --no-fail-fast ${{ matrix.test_flags }}
+
+      - name: Test (the core, from outside)
+        if: runner.os == 'Linux' && !cancelled()
+        run: |
+          cargo test -p bimcraft-core --test '*' --no-fail-fast ${{ matrix.test_flags }}
+          cargo test -p bimcraft-core --doc ${{ matrix.test_flags }}
+
       - name: Test
+        if: runner.os != 'Linux'
         run: cargo test ${{ matrix.scope }} --no-fail-fast ${{ matrix.test_flags }} ${{ matrix.skip && env.SLOW_TESTS || '' }}
 
       - uses: actions/upload-artifact@v4
@@ -219,6 +236,8 @@ jobs:
 
   # The core builds and reads point clouds without LAZ, whose crate is Apache-2.0 only. Its own job: the tests are a second build of the
   # core's, which took 17 to 19 minutes of the Linux job's time (the cache is the matrix job's, as in `sweeps`).
+  # `--lib` first, then the rest: the core's unit tests took 13 to 14 GB to build on 2026-12-27 and the core itself 8 GB, and one
+  # `cargo test` builds the two side by side, more than the runner's 16 GB. GitHub then loses the runner, with no test named.
   core-no-laz:
     name: Core without LAZ
     runs-on: ubuntu-22.04
@@ -241,7 +260,9 @@ jobs:
         run: cargo clippy -p bimcraft-core --no-default-features --all-targets -- -D warnings
 
       - name: Test
-        run: cargo test --config ci/fast-build.toml -p bimcraft-core --no-default-features cloud
+        run: |
+          cargo test --config ci/fast-build.toml -p bimcraft-core --no-default-features --lib cloud
+          cargo test --config ci/fast-build.toml -p bimcraft-core --no-default-features --test '*' cloud
 
   # What CLAUDE.md asks after touching ifc.rs: IfcOpenShell validates what BIMCraft writes, with the EXPRESS rules, and builds every
   # product's shape. The sample house, and ci/ifc-coverage.txt for what the sample doesn't reach (structure, runs, masses, phases).
