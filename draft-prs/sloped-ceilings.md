@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Draft: the long test runs aren't finished.** It also carries #1122's one commit, so the checks can run.
+**Draft: the full test runs on this version aren't finished.**
 
 ## In short
 
@@ -28,14 +28,14 @@ It is one ceiling, not several fitted together: change a slope and the ridges, t
 
 ## Good to know
 
-- The file format goes to 29, since an older version would show these ceilings level. 23 to 28 are used by other open branches.
+- The file format goes to 31, since an older version would show these ceilings level. 30 is #1156's; an older file needs no change.
 - A ceiling that follows a room's walls has to be disconnected from them before it can slope.
 - A tile grid isn't drawn on a sloped ceiling, and walls don't trim to one.
-- When it meets #1072 (ceiling tiles) or #1155 (room finish areas), both touch the same places and need a small join.
+- When it meets #1155 (room finish areas), the ceiling finish needs a small join to count along the slope.
 
 ## Tests
 
-New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. The new ones and the 118 engine and 27 window tests nearest to it pass, and a file exported with each shape comes back in with the same slopes. The IFC export passes IfcOpenShell's checks with no problems. The full suites are still to run.
+New engine and window tests cover each shape, openings, undo, mirrored and edited boundaries, areas checked by hand, and the kept shapes. On the new main, 315 engine tests around ceilings, imports, roofs, hosting and patterns and 98 window tests pass, and a file exported with each shape comes back in with the same slopes. The IFC export passed IfcOpenShell's checks with no problems before the last merge of main. The full suites are still to run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
