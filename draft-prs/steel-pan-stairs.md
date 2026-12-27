@@ -47,6 +47,8 @@ The meshes are kept with the other shaped treads, so turning the camera makes no
 
 ## Dimensions that count the steps
 
+![Three storeys at 1/8 in to the foot, each count level beside its flight](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/steel-pan-stairs/dimensions-three-storeys.png)
+
 - A stair's flights can be dimensioned by name: foot, head, first and last riser, and the clear sides between closed stringers. The names hold when risers are added or taken away. Sections and elevations can measure them too.
 - The headroom is measured where it is least, and the dimension follows that place.
 - `steps` on a dimension reads the count and the size of each step as well as the length. Where the steps aren't all one size it reads the length alone.
