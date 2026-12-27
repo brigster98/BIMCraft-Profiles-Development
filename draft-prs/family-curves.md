@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #844 and #939** (both are merged in here, with #1122's one commit so the checks can run).
-
 ## In short
 
 A solid in the Family Editor is drawn as an outline of lines and arcs. An oval window, an elliptical arch or a scrolled bracket has to be faked with many small arcs, and those come apart when the family changes size.
@@ -13,21 +11,21 @@ They resize with the family: an oval held to its four planes fills them in every
 ## What it does
 
 - **Spline**, **Spline Through Points**, **Ellipse** and **Partial Ellipse** join the Draw buttons of every form's sketch: extrusions, blends, revolves, sweeps and their voids. Enter or a double click ends a spline; its first point again closes it.
-- Profile families take them too, so a crown or a handrail can have a true curve.
+- Profile families take them too, so a crown or a handrail can have a true curve. Convert Lines takes them to symbolic lines and back.
 - Align, dimensions and locks reach an ellipse's centre and the four ends of its axes, and a spline's two ends. A spline's inner points take no dimension.
 - Part of an ellipse keeps its angles, so half of one keeps its springing points level. A type that asks otherwise is refused, with a message saying why.
 - **Handles.** A finished oval, arch or scroll shows handles on the curve: an ellipse at the ends of its axes, a spline at its points. In a sketch, dragging an arch's end widens it and the jamb goes with it.
 - **Trim/Extend** works on ellipses and splines, in form sketches, floor sketches and detail lines. Part of an ellipse extends round its ellipse, a spline straight on. A whole ellipse has no end to trim, and the message says so.
-- **On top of #844's line tool:** Line and Symbolic Line get the same four shapes in their Draw panel, and there is no second way to draw them. The curves go into groups and arrays, are snapped to and offset as lines are, and can outline a filled region.
+- **Line and Symbolic Line** get the same four shapes in their Draw panel, in plans and in elevations. Model Line stays with straight shapes. The curves go into groups and arrays, are snapped to and offset as lines are, and can outline a filled region.
 - **Edit Lines** is new: it sketches the selected symbolic lines again, together, with handles and Trim/Extend. A line that isn't moved keeps its formulas.
 - The status bar asks for each shape's next point, in the words the project's own line tools use.
-- For scripts and agents: `radii`, `angle` and `span`, or `control` and `knots`, or `fit` and its tangents, on a line of a sketch or in a symbol's `curve` in the `family` command. Each number may be a formula.
+- For scripts and agents: `radii`, `angle` and `span`, or `control` and `knots`, or `fit` and its tangents, on a line of a sketch or in a symbol's `curve` in the `family` command. Each number may be a formula. A leg of a sweep's path drawn on a plane of its own takes them as well.
 
-The curves are cut into chords where arcs are, more for a finer view, and kept with the family's other solids. Turning the camera builds nothing. Curves the size of a moulding build too, and so do arcs under about 5 mm in radius, which a sketch used to refuse.
+The curves are cut into chords where arcs are, more for a finer view, and kept with the family's other solids. Turning the camera builds nothing. Curves the size of a moulding build too. Paint on a small curve or arc now covers all of it: the piece beside a corner could take the paint of the line it met there.
 
 ## File format
 
-New fields of format 24, which hasn't been released. A file without these curves is unchanged.
+New fields of format 29, the one main has now. An earlier build of 29 refuses a file that has these curves. A file without them is unchanged.
 
 ## Screenshots
 
@@ -53,12 +51,12 @@ Its sketch, dark theme:
 Run on Linux:
 
 - Clippy on Rust 1.101 and the catalog check: clean.
-- Engine: 4,960 passed, none failed.
-- Window: 3,190 passed. One fails there on main too, as that machine has no graphics card: `the_card_draws_a_section_box_s_caps…`.
-- The other crates: 737 passed, none failed, and the Rune front end builds.
-- 17 slow engine tests, among them the sweep of bad input over every command, are left to the checks here.
+- Engine: 6,083 passed, none failed.
+- Window: 3,876 passed. One fails there on main too, as that machine has no graphics card: `the_card_draws_a_section_box_s_caps…`.
+- The other crates: 755 passed, none failed, and the Rune front end passes its 1,263.
+- 20 slow engine tests, among them the sweep of bad input over every command, are left to the checks here.
 
-36 engine tests and 13 window tests are new.
+39 engine tests and 14 window tests are new.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
