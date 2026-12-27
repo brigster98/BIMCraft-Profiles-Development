@@ -32,14 +32,15 @@ The cut remembers what it was made from. Move a wall, change a pitch or slide th
 ## Good to know
 
 - The hole is worked out once when something it is made of changes, and kept. Turning the camera or editing elsewhere never works it out again, and a test holds that.
-- The file format goes to 32, because an older version can't read a file that holds a cut; it says the file is newer. (30, 31 and 32 are also used by #1156, #1174 and #1205, so this one moves to 33 in a coming commit.) Older files open as before.
+- The file format goes to 33, because an older version can't read a file that holds a cut; it says the file is newer. (30, 31 and 32 are used by #1156, #1174 and #1205.) Older files open as before.
 - A plan breaks the eave where a wall dormer cuts through it. It draws no hole inside a roof, as it draws no roof opening.
 - A cut can't be put in a group. Deleting a cheek wall opens that side of the hole, and a wall dormer moved up the roof keeps its notch out to the eave.
 
 ## Tests
 
 - 24 tests of the cut in the engine and 9 in the window, by clicks in a plan and the 3D view. They pass, and Clippy is clean.
-- The full suites ran on the commit before the last: every test that has finished passes but one, `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which failed on main before this branch too, on the same machine. The sweep of bad input over every command and six tower tests are still running there.
+- The full suites pass (engine 6,086, its separate test files 581, window 3,872, the rest 755) but for one window test, `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which failed on main before this branch too, on the same machine. One engine test failed in the full run because of the new format number; it is corrected in the last commit and passes there. The separate files and the rest ran on that commit, the engine and window suites on the one before it, which differs only in that test.
+- The sweep of bad input over every command (`hostile_params_never_panic_or_break_the_model`) is too slow to finish on that machine, so it is left to CI.
 - An IFC export with a cut opens in IfcOpenShell without a message, the roof short by exactly the hole.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
