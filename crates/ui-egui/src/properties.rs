@@ -186,6 +186,8 @@ fn relevant(e: &Value, key: &str) -> bool {
         (_, "top_offset") => !e["top_level"].is_null(),
         // Opening Area is for a family that cuts its host, or a door's or a window's rectangle.
         (_, "values.Opening Area") => !e["values"]["Opening Area"].is_null(),
+        // A picture has no paper to be a scale of, as a PDF's page has.
+        (_, "scale") if e["category"] == "image" => !e["paper"].is_null(),
         // An extrusion roof takes its pitch from its profile, not the footprint's slope.
         (_, "slope" | "rafter_cut" | "fascia_depth") => e["extrusion"].is_null(),
         // A floor's joists run some way only once it's framed.
@@ -928,6 +930,7 @@ fn rows(category: &str) -> &'static [Row] {
             ("Dimensions", "height", "Height", Length),
             ("Dimensions", "paper", msg!("Paper Size"), Shown),
             ("Dimensions", "scale", msg!("Scale (1 : n)"), Number),
+            ("Dimensions", "angle", "Rotation", Angle),
             ("Graphics", "front", msg!("Draw in Front of Model"), Flag),
             ("Graphics", "snaps", msg!("Snap to Its Lines"), Flag),
             ("Other", "at", msg!("Position"), Point),
@@ -4869,8 +4872,10 @@ impl BimApp {
             _ => false,
         });
         let mut groups: Vec<&'static str> = Vec::new();
+        // An image on a sheet or in a section has no level, the one constraint an image has.
+        let no_level = first["category"] == "image" && first["level"].is_null();
         for (g, ..) in rows {
-            if !groups.contains(g) {
+            if !groups.contains(g) && !(no_level && *g == "Constraints") {
                 groups.push(g);
             }
         }
@@ -4929,6 +4934,12 @@ impl BimApp {
                     if ids.len() == 1 && !relevant(&first, key) {
                         continue;
                     }
+                    // On a sheet and in a drafting view there is no model to be in front of.
+                    let on_paper = first["category"] == "image"
+                        && key == "front"
+                        && id_of(&first["view"])
+                            .is_some_and(|v| matches!(model.elements.get(v), Some(Element::Sheet(_) | Element::DraftingView(_))));
+                    let label = if on_paper { msg!("Draw in Front of Lines") } else { label };
                     // A sub-division's offset is its own, and so is what a hedge or a planting area stands over its ground.
                     let own_offset = matches!(first["category"].as_str(), Some("toposolid" | "hedge" | "plantingarea"));
                     let kind = match kind {

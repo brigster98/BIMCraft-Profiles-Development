@@ -85,6 +85,8 @@ pub(crate) enum Action {
     ExcludeMember,
     RestoreExcluded,
     Delete,
+    /// The pictures selected shown whole again.
+    ResetCrop,
     /// The linked CAD drawings selected, read again from their files.
     ReloadCad,
     /// The camera selected in a plan: open its 3D view.
@@ -98,7 +100,8 @@ pub(crate) enum Action {
     /// The selected elements pinned where they are, or unpinned.
     Pin,
     Unpin,
-    /// Revit's Arrange: the selected detail elements up or down their view's draw order (`arrange`).
+    /// Revit's Arrange: the selected detail elements up or down their view's draw order (`arrange`). To the front and to the
+    /// back also for pictures: drawn over their view's lines, or under them.
     BringToFront,
     BringForward,
     SendToBack,
@@ -160,6 +163,7 @@ impl Action {
             Action::ExcludeMember => msg!("Exclude"),
             Action::RestoreExcluded => msg!("Restore All Excluded"),
             Action::Delete => "Delete",
+            Action::ResetCrop => msg!("Reset Crop"),
             Action::ReloadCad => msg!("Reload CAD"),
             Action::OpenView => msg!("Open Camera View"),
             Action::WorkPlane => msg!("Set Work Plane…"),
@@ -424,6 +428,15 @@ impl BimApp {
                     _ => None,
                 })
                 .collect();
+            let front: Vec<bool> = self.pictures_selected().map(|(_, im)| im.front).collect();
+            if !front.is_empty() {
+                let mut items =
+                    vec![Item::new(Action::BringToFront, front.contains(&false)), Item::new(Action::SendToBack, front.contains(&true))];
+                if self.pictures_selected().any(|(_, im)| im.crop.is_some()) {
+                    items.push(Item::new(Action::ResetCrop, true));
+                }
+                groups.push(items);
+            }
             if !self.linked_cads().is_empty() {
                 groups.push(vec![Item::new(Action::ReloadCad, true)]);
             }
@@ -467,7 +480,10 @@ impl BimApp {
             }
         }
         // The clipboard: the selection to it, and it pasted here (by hand, else to the same place).
-        if matches!(self.sheet, Sheet::Plan(_) | Sheet::Ceiling(_) | Sheet::Section(_) | Sheet::Paper(_) | Sheet::View3D) {
+        if matches!(
+            self.sheet,
+            Sheet::Plan(_) | Sheet::Ceiling(_) | Sheet::Section(_) | Sheet::Drafting(_) | Sheet::Paper(_) | Sheet::View3D
+        ) {
             groups.push(vec![
                 Item::new(Action::Cut, some),
                 Item::new(Action::CopyToClipboard, some),
@@ -510,7 +526,10 @@ impl BimApp {
             Action::Cancel => self.escape(),
             Action::Cut => self.clip_request = Some(crate::clipboard::Request::Cut),
             Action::CopyToClipboard => self.clip_request = Some(crate::clipboard::Request::Copy),
-            Action::Paste => self.clip_request = Some(crate::clipboard::Request::Paste),
+            Action::Paste => {
+                self.paste_point = self.menu_at;
+                self.clip_request = Some(crate::clipboard::Request::Paste);
+            }
             Action::Finish => self.finish_open_shape(),
             Action::FinishPick => self.finish_pattern_lines(),
             Action::SnapFrom => self.start_snap_from(),
@@ -553,6 +572,7 @@ impl BimApp {
             Action::PickNewHost => self.start_rehost(),
             Action::WorkPlane => self.open_work_plane(),
             Action::SelectAlongGrid => self.select_along_grid(),
+            Action::ResetCrop => self.uncrop_pictures(),
             Action::ReloadCad => {
                 for cad in self.linked_cads() {
                     self.run("reload_cad", serde_json::json!({"cad": cad}));
@@ -567,9 +587,11 @@ impl BimApp {
             Action::AllowJoin => self.set_joins(true),
             Action::RemoveContourLabels => self.remove_contour_labels(),
             Action::Pin => self.set_pinned(true),
-            Action::BringToFront => self.arrange("front"),
+            Action::BringToFront if self.arrangeable() => self.arrange("front"),
+            Action::BringToFront => self.order_pictures(true),
             Action::BringForward => self.arrange("forward"),
-            Action::SendToBack => self.arrange("back"),
+            Action::SendToBack if self.arrangeable() => self.arrange("back"),
+            Action::SendToBack => self.order_pictures(false),
             Action::SendBackward => self.arrange("backward"),
             Action::Unpin => self.set_pinned(false),
             Action::EditDimensionReferences => self.start_dimension_refs_edit(),
@@ -679,6 +701,9 @@ impl BimApp {
 
     /// The menu on a view's `response`, doing what's chosen from it.
     pub(crate) fn context_menu(&mut self, response: &Response) {
+        if response.secondary_clicked() {
+            self.menu_at = response.interact_pointer_pos().or_else(|| response.ctx.pointer_latest_pos());
+        }
         let groups = self.context_items();
         let lists = self.menu_lists();
         let mut chosen = None;
