@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1145.** The diff here includes its commits until it merges.
-
 ## In short
 
 Today a screenshot or a photo you have just copied can't go straight into a drawing. You save it to a file, insert the file into a plan, and a sheet takes no picture at all.
@@ -24,7 +22,7 @@ Several pictures don't slow a drawing down: each is sent to the graphics card on
 - **Less work for each picture**: a drawing no longer carries its pixels, only which part of which picture lies where. The window draws that from one texture kept through pans, zooms and edits, at up to 2,048 px a side until a view zooms in on it, and a plan with a picture behind it keeps its lines on the graphics card as other plans do. A PDF holds the picture itself, up to 300 dpi, in grey where the print is grey.
 - A picture placed nowhere any more leaves the project with the delete that let it go.
 
-The file format's number stays the one the schedule pull requests take (25), so this lands with them. A build of that row without this one can't open a project that has a picture on a sheet. Should the row be released first, this takes a number of its own.
+The file format's number goes to 30. A build that reads up to 29 can't take a picture on a sheet, so it says the file is newer than it can read. Files saved before open as they did.
 
 Not yet: a ceiling plan takes no pictures, and a picture on a sheet is resized in Properties, its corner grips coming next.
 
@@ -34,7 +32,7 @@ Next, each in its own pull request: dropping a file in from the desktop and copy
 
 New tests cover the sheet, the plan, order, saving, copying between the two, the PDF, undo, what is refused, and in the window where a paste lands, what a mixed clipboard gives, and that a picture is uploaded once through a pan, a zoom, an edit and a second view.
 
-On Linux the window's 3,196 tests pass but one, which draws a section box's caps on a graphics card and fails on that machine without this change too. Of the engine's 5,017, 18 are timings run by hand and 4,998 pass there; the last, the slow sweep that gives every command hostile values, passes in this pull request's own checks. Clippy and the translations check are clean.
+On today's main (5c49f45e) the new tests and the window's tests of pictures, the clipboard and schedule cells pass on Linux, and Clippy and the translations check are clean. The full runs are this pull request's own checks; they all passed before main was merged in.
 
 Reading in a 12-megapixel phone photo takes about a quarter of a second, once, when it is pasted.
 
