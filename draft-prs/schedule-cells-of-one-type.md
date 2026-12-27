@@ -14,7 +14,7 @@ Now every row that was refused says so, with the same reason.
 ## Tests
 
 - Two doors of one type given a width of 200 m: both are refused with one reason, and another cell in the same edit is still written.
-- Clippy 1.101 on the core, the catalogs and the new test pass here; the rest is left to the checks.
+- On this branch merged with main of 27 December (e81377e0): Clippy 1.101 on the whole workspace, format, the catalogs, all 17 tests of typing in cells and 30 other schedule tests pass; the rest is left to the checks.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
