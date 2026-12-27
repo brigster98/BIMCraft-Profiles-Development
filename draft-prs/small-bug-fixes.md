@@ -1,5 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
+_Draft: finished; a full run of the test suites is still to come._
+
 ## In short
 
 Five bugs, each reported on its own and each fixed in a commit of its own:
@@ -37,3 +39,7 @@ Each bug was repeated on main at e81377e0 first.
 All of these fail on main and pass here. One more, on symbols and tables in Duplicate with Detailing, passes on both and keeps it so.
 
 2,308 core tests around the changes pass locally on Linux, with `cargo fmt --check`, the core's clippy and the catalog check.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01L6rqF68dWHg6HDRHjkH64J
