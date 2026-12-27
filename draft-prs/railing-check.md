@@ -14,11 +14,11 @@ Each railing is now checked the way stairs and doors are, and says what to chang
 
 ![The Check Guards window over a floor plan, listing the edges, the stair and the railing that fall short](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/rail-check-guards.png)
 
-Check Guards on an upper floor. One edge is picked, and the plan shows it. The stretch where the stair comes up isn't listed.
+Check Guards on an upper floor. One edge is picked, and the plan lights it. The stretch where the stair comes up isn't listed.
 
 ## What changes
 
-- Check Guards, on the Manage tab beside Building Codes, lists what is missing or outside the rules. A click opens the plan there, with the place in the middle. It looks again when the model changes, and never for a turned view.
+- Check Guards, on the Manage tab under Inquiry, lists what is missing or outside the rules. A click opens the plan there and lights the edge, clear of the window. It looks again when the model changes, and never for a turned view.
 - Railings have a Building Code line, as stairs, ramps, doors and rooms do: the guard's height and openings, the handrail's height, grip, space from the wall, how far it runs on, and how it ends.
 - The command under it, `guard_check`, lists the edges of floors and openings over a deep drop with nothing along them. The drop is looked for up to 36 in out from the edge, so a narrow ledge doesn't hide one. A wall high enough counts as a guard; a lower one is listed with its height. Roofs are looked at when asked.
 - It also lists the stairs and ramps short of a guard on an open side, of a handrail on a side, or of handrails up the middle.
