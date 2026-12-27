@@ -12,9 +12,9 @@ The payoff: the two usual house railings, over the post and post to post, come f
 
 ## Pictures
 
-![A handrail over the posts, with a gooseneck at the landing and a round cap on the starting newel](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/rail-raised-caps.png)
+![A handrail over the posts, with a gooseneck at the landing and a round cap over the newel](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/rail-raised-caps-2.png)
 
-Over the posts: level over the landing, a gooseneck down to the lower flight, a round cap on the starting newel.
+Over the posts: level over the landing under a round cap on the newel, then a gooseneck down to the lower flight.
 
 ![The cap over the starting newel](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/rail-cap.png)
 
