@@ -23,8 +23,9 @@ Projects saved before open as they were: no soffit moves on opening, and the fil
 - 27 engine tests and 20 window tests on soffits pass, new ones among them for the height under a flat and a sloped soffit, for following a raised roof and a moved level, and for undo.
 - Tried by hand in the window on a house in feet and inches.
 - Format, lint (Rust 1.100) and the translation check are clean.
-- Full suites: 6,066 engine tests and 3,867 window tests pass. One window test fails, the section box caps on a graphics card, which fails on this machine without the change too. The bad-input sweep was run on the ten commands this touches (soffit, roof, roof_by_face, level, level_type, type, delete_type, rename_type, move, offset) and passes.
-- `crates/ui-rune` passes clippy with the change.
+- Full suites, before #1202 was merged: 6,066 engine tests and 3,867 window tests pass. One window test fails, the section box caps on a graphics card, which fails on this machine without the change too. The bad-input sweep was run on the ten commands this touches (soffit, roof, roof_by_face, level, level_type, type, delete_type, rename_type, move, offset) and passes.
+- `crates/ui-rune` passes clippy with the change (checked before that merge).
+- Run again after merging main with #1202: 710 engine tests around soffits, roofs, fascias, gutters, levels and sections and 498 window tests around sketching and roofs pass; format, lint and the translation check are clean.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
