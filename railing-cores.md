@@ -25,12 +25,12 @@ The top floor: the guard closes the opening, and the handrail ends with the stai
 ## What changes
 
 - `railing` on a multistorey stair makes one railing on the side of the well and one for each storey on the side people cross.
-- A stair made a storey taller gets a railing on the new storey. One made shorter keeps the railings above for when they are wanted again, and draws none of them.
+- A stair made a storey taller gets a railing on the new storey. One made shorter loses the railings above, and an undo brings them back.
 - `close_top` takes the guard round the opening at the top floor. It is on for a multistorey stair, and a check box in the railing's Properties.
 - Each floor's plan shows the railing in the storeys it sees, as it shows the stair.
 - `stair_storeys`, which makes a multistorey stair a stair for each storey, gives each its own railings.
 - Brackets, caps and posts find the rail over them at their own height, so nothing on one floor is fitted to a rail on another.
-- File format 51, the same as the pull requests under this one.
+- File format 54. An older build would draw each storey's railing up the whole stair, so it says the file is newer. Older files open unchanged.
 - What is kept between redraws is unchanged: the railing's shape is made again only when it, its type or its stair changes.
 
 ## Checked

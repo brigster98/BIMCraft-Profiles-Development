@@ -26,7 +26,7 @@ A ramp made with its railings: a handrail and a curb on the open side, a handrai
 - `ramp` and `stair` take `railings: {type, wall_type, …}`, the settings `railing` takes. `railings: true` is as before.
 - A panel may be welded wires in place of a sheet (`mesh`: how thick, and how far apart each way). Edit Railing has it under the panel's Shape.
 - 3D views and IFC show each wire; a plan shows the sheet they stand in. The wires are kept with the railing's other pieces, so turning a 3D view makes none of them again.
-- File format 51, the same as the pull requests under this one.
+- File format 55. An older build would draw a solid sheet in place of the wires, so it says the file is newer. Older files open unchanged.
 
 ## Checked
 

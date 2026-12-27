@@ -27,7 +27,7 @@ Round a gap of 6 in between two flights, in one piece.
 - A handrail runs on past its stair (`run_on`): level at the top, at the stair's slope at the foot, then into its wall, back to the guard's last post, or down to the floor.
 - The numbers come from a new Handrails section of the building code data, each with its source and marked unchecked. They are copied into the railing type, where a project changes them.
 - The inside handrail goes round a tight well in one piece, at its own height.
-- File format 51, the same as the pull request under this one.
+- File format 53. An older build would end a handrail at the last riser and lose one up the middle, so it says the file is newer. Older files open unchanged.
 - Drawing a railing never reads the building code, and a railing is still only made again when it, its type or a host changes.
 
 ## Checked
