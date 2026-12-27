@@ -23,7 +23,7 @@ A view's filter still holds every one of its rules, and refuses a group with a m
 
 ## File format
 
-`match` and `group` are written only where they are used. FORMAT stays main's 40: a build of 40 without them leaves them out, says so, and lists what matches every filter. If a release comes with 29 before this does, the number should go up.
+`match` and `group` are written only where they are used. FORMAT stays main's 40: a build of 40 without them leaves them out, says so, and lists what matches every filter.
 
 ## Tests
 
@@ -31,7 +31,7 @@ A view's filter still holds every one of its rules, and refuses a group with a m
 - Through the command: doors by mark, level and width, joined each way; rows after an edit; the file read back; values refused.
 - In the window: + Or beside a filter, the list above them, and a cell's filter under "any".
 
-Run here on this branch merged with main of 27 December (5c49f45e): Clippy 1.101 on the whole workspace, the catalogs, and 107 schedule and filter window tests. Before that merge, the engine's 692 schedule, filter, parameter, steel and command tests and the whole window suite passed, but for one window test that fails on the software graphics card used, with or without this change (`the_card_draws_a_section_box_s_caps…`). The rest of the engine's tests and the bad-input sweep are left to the checks here.
+Run here on this branch merged with main of 27 December (e81377e0): Clippy 1.101 on the whole workspace, the catalogs, and 110 schedule and filter window tests. Before that merge, the engine's 692 schedule, filter, parameter, steel and command tests and the whole window suite passed, but for one window test that fails on the software graphics card used, with or without this change (`the_card_draws_a_section_box_s_caps…`). The rest of the engine's tests and the bad-input sweep are left to the checks here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
