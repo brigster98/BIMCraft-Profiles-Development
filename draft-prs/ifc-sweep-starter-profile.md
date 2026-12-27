@@ -19,9 +19,9 @@ A wall sweep comes back from IFC as solids in a family named after its profile. 
 ## Tests
 
 - `ifc_sweep_tests::a_sweep_of_a_starter_profile_comes_back_beside_the_profile`: exported and opened, the profile is still a profile, the sweep is there beside it, and the project passes its check. Without the fix the same steps are refused.
-- By hand, on main as it is now (5c49f45e): a whole house exports to IFC, and main then refuses to open that IFC. With this PR it opens, with the same number of walls, doors, windows, roofs, stairs, railings and rooms.
+- By hand, on main at 5c49f45e: a whole house exports to IFC, and main then refuses to open that IFC. With this PR it opens, with the same number of walls, doors, windows, roofs, stairs, railings and rooms.
 
-Before main was merged in, the full test suites passed on Linux, Windows and macOS in this PR's checks. On the new main, 361 core tests on IFC export and import pass locally, with `cargo fmt --check` and the core's clippy.
+Before main was merged in, the full test suites passed on Linux, Windows and macOS in this PR's checks. With main at e81377e0 merged in, 458 core tests on IFC export and import pass locally, with `cargo fmt --check` and the core's clippy.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
