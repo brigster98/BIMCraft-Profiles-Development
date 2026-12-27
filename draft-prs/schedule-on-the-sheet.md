@@ -23,7 +23,9 @@ With this, each sort field can have a heading over its group and a line of total
 
 Headings and totals are kept beside a table's rows, never among them, so typing in cells, checks and comparisons read the same rows as before. They are made and kept with the table: an edit makes again only the rows it reaches. Only a split's settings are stored; which rows a block holds is worked out as the sheet is drawn.
 
-FORMAT is 32: a build without split schedules would print the whole schedule on every sheet it goes on to, and couldn't open a file with two parts on one sheet. 30 and 31 are taken by #1156 and #1174. An older file opens as it is. Every file this build saves is format 32, with a split schedule or without, so an older build refuses all of them as newer: worth knowing when trying it beside another build.
+FORMAT is 43: a build without split schedules would print the whole schedule on every sheet it goes on to, and couldn't open a file with two parts on one sheet. 41 and 42 are taken by #1156 and #1174. An older file opens as it is. Every file this build saves is format 43, with a split schedule or without, so an older build refuses all of them as newer: worth knowing when trying it beside another build.
+
+A graphic schedule shows drawings, not rows, so it isn't split.
 
 A block never ends on a group's heading or starts on its totals. A continuation that nothing is left for prints nothing, and the window says so.
 
@@ -33,7 +35,7 @@ A block never ends on a group's heading or starts on its totals. A continuation 
 
 ## Tests
 
-`crates/core/tests/schedule_groups.rs`, `crates/core/tests/schedule_split.rs`, the sheet's layout in `sheet.rs`, and the window's clicks in `schedgroups.rs`. Clippy and the window's schedule, area and sheet tests pass; the engine's full run passed but for one test, which took every format before the current one for one from before the revisions list; it now stops at the format that added the list.
+`crates/core/tests/schedule_groups.rs`, `crates/core/tests/schedule_split.rs`, the sheet's layout in `sheet.rs`, and the window's clicks in `schedgroups.rs`. On this branch merged with main of 27 December (e81377e0): Clippy 1.101 on the whole workspace, format and the translation check are clean; the engine's 6,396 tests, its 604 in `crates/core/tests` and 548 of the window's schedule, sheet, area, filter and table tests pass. The long bad-input sweep is left to the checks here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
