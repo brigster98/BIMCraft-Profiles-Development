@@ -28,12 +28,13 @@ eframe = { workspace = true }
 egui-winit = { workspace = true }
 arboard = { workspace = true }
 softbuffer = { workspace = true }
+# The HTML a word processor puts on the clipboard, which egui doesn't hand over (`notes.rs`); egui-winit's own, MIT OR Apache-2.0.
+arboard = { version = "3.7", default-features = false }
 pollster = "1"
 rayon = { workspace = true }
 bytemuck = { version = "1", features = ["derive"] }
 rfd = { workspace = true }
 sys-locale = { workspace = true }
-unicode-general-category = "1"
 
 # The 3D mouse (`spacemouse.rs`), read from its HID reports through hidapi's own Windows backend: pure Rust, MIT.
 [target.'cfg(windows)'.dependencies]
