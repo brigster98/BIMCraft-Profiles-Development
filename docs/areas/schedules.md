@@ -381,6 +381,9 @@ headings and what it adds shown before it is made. What it makes is a schedule l
   column. A parameter dictionary the project has loaded isn't read; a note says to import from it first.
 - Room Areas adds up the rooms, inside their walls. It is less than a building's square footage.
 
+- Stair Schedule is of category `stairstorey`, a row for each storey a stair climbs (`Row` of `schedule/rows.rs`): its number, the
+  level it leaves and the one it reaches, its width, risers and treads. Its rows come in the order of the numbers.
+
 ### Room finish quantities
 
 Room Finish Quantities lists each room's four finishes, each with how much of it the room takes; Floor, Base, Wall and Ceiling
