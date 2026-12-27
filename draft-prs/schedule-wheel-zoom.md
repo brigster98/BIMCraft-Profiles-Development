@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1154, and through it on #1145 and the schedule pull requests under it.** The diff here includes their commits until they merge; only the last commit is new.
+**Depends on #1154.** The diff here includes its commits until it merges; what is new here is the zoom, in `schedgrid.rs`.
 
 ## In short
 
@@ -18,7 +18,7 @@ Now it zooms from anywhere over the schedule, the headings and the empty space b
 ## Tests
 
 - A new window test turns a real wheel with Ctrl held over a row, the headings, the empty space and Properties, and checks the zoom and that the row under the pointer stayed there.
-- Clippy on 1.101 and the translation check are clean. The whole window suite: 3,183 pass and 1 fails, `the_card_draws_a_section_box_s_caps…`, which also fails on main on that machine, as it has no graphics card.
+- On this branch merged with main of 27 December (5c49f45e): Clippy on 1.101 and the translation check are clean, and 108 schedule and filter window tests pass. Before that merge the whole window suite passed but for `the_card_draws_a_section_box_s_caps…`, which also fails on main on that machine, as it has no graphics card.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
