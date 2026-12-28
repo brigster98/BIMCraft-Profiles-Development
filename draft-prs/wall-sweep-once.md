@@ -23,7 +23,7 @@ The payoff is that trim lengths in schedules match the trim you see, and one Und
 
 Run here: the core's 194 tests around sweeps, fascias, reveals and mitres, and the desktop's 121 around sweeps, fascias, reveals, profile alignment and the 3D tools. All pass. `cargo fmt --check` and `cargo i18n check` are clean, and so is Clippy (Rust 1.101, whole workspace).
 
-The full CI passed on every Linux and Windows job at 6f4bf1dd, before main at cd72e63d was merged in, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52169493911). It doesn't show green because one of its macOS jobs never started, for want of a machine; the other passed.
+The full CI passed on every Linux and Windows job at 1de3b5fb, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52357776273). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
