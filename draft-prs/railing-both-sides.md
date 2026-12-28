@@ -1,8 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
-**Depends on #HANDRAILS.** The diff here includes its commits until it merges.
+**Depends on #1217.** The diff here includes its commits until it merges.
 
 ## In short
 
@@ -33,7 +31,8 @@ Round a gap of 6 in between two flights, in one piece.
 ## Checked
 
 - New tests: the open side and the wall side of one stair, a 2 m wide stair, both ends of a handrail against the code's numbers, each way of ending, and wells of 0, 150 and 300 mm.
-- The long test suites are still running.
+-
+- The full CI passed on every Linux and Windows job at 6f59f66b, #1221's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238365431). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
