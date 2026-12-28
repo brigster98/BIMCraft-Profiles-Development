@@ -10,6 +10,10 @@ The refusals didn't help either. In a plan it said to open a drafting view, whic
 
 Now the button is grey outside a drafting view, and hovering over it says what it draws and how to make a drafting view. It is also called Type Elevation, because it places one elevation and not a legend.
 
+![Top, in a plan: the button is grey and its tip says how to make a drafting view. Bottom, in a drafting view: the button works.](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/type-elevation/new-button-ribbon.png)
+
+Top: in a plan. Bottom: in a drafting view.
+
 ## What changes
 
 - The button is grey in every view but a drafting view, on the ribbon and in the Tools palette. Edit Tools can still pick it.
