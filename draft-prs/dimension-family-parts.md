@@ -1,8 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
-Depends on #1230.
+**Depends on #1230.** The diff here includes its commits until it merges.
 
 ## In short
 
@@ -37,7 +35,9 @@ It works in plans, sections and elevations. The dimension follows the family as 
 
 ## Checked
 
-Tests go with each change. The tests round it pass: 407 in the engine and 549 in the window, sections and elevations included. One graphics test (a section box's caps) fails here, as it does on main without this. The parts, the label and the note were looked at in light and dark. Clippy 1.101 and the translation check are clean. The full run is still to come.
+Tests go with each change. The tests round it pass: 407 in the engine and 549 in the window, sections and elevations included. One graphics test (a section box's caps) fails here, as it does on main without this. The parts, the label and the note were looked at in light and dark. Clippy 1.101 and the translation check are clean.
+
+The full CI passed on every Linux and Windows job at 2044ffd2, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52310992463). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
