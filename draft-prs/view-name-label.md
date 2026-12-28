@@ -12,6 +12,8 @@ It is one working aid, so one box in Settings turns it on or off for all of them
 
 ![The corner of the canvas: a plan's name in its small label, an elevation's before in large drawing lettering, and an elevation's and a section's after in the plan's label](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/view-name-label/before-after.png)
 
+The "before" strip was taken on a screen with a larger display scale, so everything in it is bigger.
+
 ## What changes
 
 - **The window letters a section's name itself.** `SectionOverlay::draw`, the drawing a window paints of a section or an elevation, leaves the name out, and `section_view` letters it with `BimApp::corner_name`, as a plan's canvas does. It clears the view control bar where that floats over the corner.
