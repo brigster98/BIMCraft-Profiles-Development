@@ -23,6 +23,7 @@ The "before" strip was taken on a screen with a larger display scale, so everyth
 ## Not in it
 
 - 3D views, drafting views, sheets and schedules show no name in the corner, as before.
+- A section shown as another view's underlay no longer carries its name. Rune's section view, which isn't shipped, shows none until it letters one itself.
 
 ## Tests
 
