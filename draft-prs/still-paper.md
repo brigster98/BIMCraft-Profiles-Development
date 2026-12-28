@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
-
 ## In short
 
 Place a plan on a sheet and lay out the notes and titles around it. Then draw one wall past the plan's edge, and the whole plan slides sideways on the paper, because a view stands on its sheet by the middle of its frame and the frame just grew on one side.
@@ -29,9 +27,11 @@ A cropped section or elevation is framed by its crop alone, as #1161 made it, so
 
 - `tests/view_still.rs`: what is drawn keeps its place on the paper as walls are drawn past the edge and crops dragged, in plans, sections and drafting views, turned ones too.
 - `tests/view_boxes.rs`: every box carried on is held to one asked afresh, after a long row of edits, and an edit inside a building asks no view.
-- The core's own tests round sheets, sections, views, revisions and schedules pass on main cd72e63d (785 of them; one slow picture test of sections had not finished). The whole core suite is left to CI. Format, Clippy 1.100 and the translation check are clean.
+- The core's own tests round sheets, sections, views, revisions and schedules pass on main cd72e63d (785 of them; one slow picture test of sections had not finished). Format, Clippy 1.100 and the translation check are clean.
 
 There is no new command, no file format change and no new wording in the interface.
+
+The full CI passed on every Linux and Windows job at ec4429e6, #1249's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52374039430). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
