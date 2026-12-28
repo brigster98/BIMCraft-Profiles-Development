@@ -34,7 +34,7 @@ The meshes are kept with the other shaped treads, so turning the camera makes no
 - The number is the stair's Mark, so tags and schedules read it already.
 - Once a project's stairs are numbered, a new stair gets the next number as it is placed, and so does a copy, an array's stair or one in a second instance of a group.
 - Stair Schedule is in New Schedule's ready-made list. Its category has a row for each storey of each stair, and picking a row picks the stair.
-- Every schedule now sorts the numbers in a mark by value: Stair 2 before Stair 10, and D-2, D-2b, D-3, D-10.
+- Every schedule now sorts the numbers in a mark or a type's name by value: Stair 2 before Stair 10; D-2, D-2b, D-3, D-10; Fixed 600 x 900 before Fixed 1200 x 1500. Schedules people already have may list some rows in this new order.
 - Number Stairs is in the Circulation panel's list and in the Tools palette.
 
 ## Contrast strips
