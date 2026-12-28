@@ -18,7 +18,7 @@ With this the selected dimension's number has a grip, and it snaps as it is drag
 
 ## What changes
 
-- **A grip on each number** of the selected dimension, at the end of the number farther from the witness lines. A drag of the number itself works as before.
+- **A small square grip on each number** of the selected dimension, at the end of the number farther from the witness lines. A drag of the number itself works as before.
 - **What it snaps to**, within the same distance as the other alignment guides:
   - the row it stands in along its dimension line;
   - the middle of its segment;
@@ -26,12 +26,13 @@ With this the selected dimension's number has a grip, and it snaps as it is drag
   - the rows and columns of other moved numbers that read the same way, up to 100 mm away on paper.
 - **In plans, sections and elevations** alike.
 - **While it is dragged** the number keeps the size and direction it is drawn at, and nothing of the old one is left behind. It used to shrink, and one reading up the page turned level.
+- **Esc while dragging** puts the number back. Before, letting go still moved it.
 - **It goes with the alignment guides' setting:** with them off, a number moves freely.
 - What a number can snap to is found once, as the drag begins, so moving the mouse rebuilds nothing. The file format doesn't change.
 
 ## Checked
 
-The engine's tests round dimensions and file formats pass (207), and so do the window's round dimensions, sections, annotations and the canvas (282; one graphics-card test fails here, as it does on main on this machine). New ones cover each snap, a narrow number's own place, putting a number back by its grip, a press that moves nothing, the grip when zoomed in, and a section. Clippy, formatting and the translation check are clean. Looked at in light and dark, in a plan and a section. Not tried by hand yet; the full suite is still to run.
+The engine's tests round dimensions and file formats pass (207), and so do the window's round dimensions, sections, annotations and the canvas (282; one graphics-card test fails here, as it does on main on this machine). New ones cover each snap, a narrow number's own place, putting a number back by its grip, a press that moves nothing, the grip when zoomed in, the grip beside EQ, Esc, and a section. Clippy, formatting and the translation check are clean. Looked at in light and dark, in a plan and a section. Tried by hand in a plan, a section and an elevation, before Esc and the square grip were added. The full suite is still to run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
