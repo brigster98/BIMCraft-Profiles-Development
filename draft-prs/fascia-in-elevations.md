@@ -8,8 +8,6 @@ With this change these tools work in sections and elevations just as they do in 
 
 It also puts where every tool works in one place, so the status bar, a click and the tool kept in hand when another view is opened always agree, and the next tool to need this gets it without being wired into each view by hand.
 
-*Draft: the engine's long tests are still running.*
-
 ![Fascia in an elevation: the eave under the pointer lights along its whole length](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/fascia-in-elevations/fascia-lit-rev-light.png)
 
 ![A placed gutter picked in an elevation, dark theme](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/fascia-in-elevations/gutter-picked-bimcraft-dark.png)
@@ -34,6 +32,8 @@ No change to the file format.
 
 - Clicks in the elevations of a made-up house for each tool, the lit edge and the result checked, with an eave end on, eaves behind the viewer and turned away from inside a section, and two wings where the nearer eave wins. The same roof drawn clockwise and a courtyard's own eaves give the same answers.
 - Every tool tried in every kind of view: its prompt and its click say what the table says.
+
+The full CI passed on every Linux and Windows job at b236b570, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52292244034). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
