@@ -30,20 +30,20 @@ On the title, which a drag moves alone, the two weights swap.
 - **The same width at any zoom.** Three screen points, however far in or out the sheet is.
 - **The title.** A thin box goes round a view's title in the same colour. With the pointer on the title itself the title takes the border and the view the thin line, since a drag there moves the title alone.
 - **Notes, tags and other annotation** on the paper light as ink, as they do in a plan. Nothing changes for them.
-- **No work while the pointer moves.** The frames are worked out once with the sheet's drawing and kept beside it, so hovering asks the model nothing and redraws no view.
+- **Zoomed in past its edges.** Where a lit view covers the whole pane, the border runs along the inside of the pane, so a selected view still says it is selected.
+- **No work while the pointer moves, and none added to a redraw.** The sheet's drawing now lists each view's frame and title box (`Drawing::frames`, `sheet::Frame`), taken from the framing it makes anyway, so no view is framed a second time. Hovering asks the model nothing.
+- **Dragging asks nothing either.** The frame that follows a dragged view, a dragged title's box and Rotate's turning frames read the kept frames. They asked the core for a fresh framing every frame of the drag before, which for an elevation of a big model is a wait.
 
-Only `crates/ui-egui/src/paper.rs` changes; the core and the canvas are as they were. The colours are `lit_pal`'s hover and accent, so they follow whatever the paper's palette is.
-
-## Known limit
-
-Zoomed in until the view's edges are off screen, there is no border to see.
+The core gains `sheet::Frame` and the `frames` list on a drawing; the rest is `crates/ui-egui/src/paper.rs`. The colours are `lit_pal`'s hover and accent, so they follow whatever the paper's palette is.
 
 ## Tests
 
 - `a_view_on_a_sheet_under_the_pointer_keeps_its_colours_inside_a_border`: pixels of the window for a plan and a schedule. Nothing inside the frame changes on hover or selection, and the border is there in the right colour.
+- A turned view's border turns with it; a table keeps its colours inside its border; one view under the pointer and another selected have a border each; a selected view zoomed past its edges has its border along the pane.
 - `the_frames_are_worked_out_with_the_drawing_and_not_as_the_pointer_moves`.
+- Core: `a_sheets_drawing_lists_each_views_frame_and_title_box` (the listed frames equal `sheet::corners` and `sheet::title_bounds`, for a turned view and a table).
 - `sheet_border_shots` (ignored) writes the pictures above.
-- Run so far: `cargo fmt --check`, clippy on the desktop crate, and the desktop's 63 sheet tests. The whole desktop suite is running.
+- Run so far: `cargo fmt --check`, the core's viewport title tests and the desktop's 68 sheet tests. The whole suites are running.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
