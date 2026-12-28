@@ -1,0 +1,35 @@
+<!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+_Draft: it works; it hasn't been tried on a real screen yet, and which tools get the crosshair is still being settled._
+
+## In short
+
+Today the pointer over a view is the same arrow whatever tool is in hand, so the only way to know which tool is ready is to look back at the ribbon or the status bar.
+
+With this change the pointer says it. Most tools keep the system's arrow and show their own small icon beside it. Tools where that icon would only repeat what is being drawn (Section, Level, Grid, Detail Line and the like) show a crosshair with a dot at the point that clicks. Tools that cut (Split, a wall sweep's Modify Returns) show a small craft knife whose tip is the point that clicks.
+
+Every tool is named in one list, so a new tool cannot be added without saying which pointer it shows.
+
+## What changes
+
+- **One list.** `cursor::of` in `crates/ui-egui/src/cursor.rs` names every `Tool` with no catch-all: `Symbol(icon)`, `Cross`, `Knife`, or `Plain` for Modify. A new tool does not compile until it is added.
+- **Arrow and symbol.** The arrow stays the system's own. The symbol is the tool's 16 point button icon, drawn below and right of the pointer in the view's ink with a rim of the view's ground, so it reads over a drawing in light and dark.
+- **Crosshair and knife.** Both are drawn in code (`cursor/image.rs`, black with a white rim) and handed to the system as real cursors through egui's `set_cursor_image`, so they move with the hand and look the same on every system. Each is drawn once per screen scale and kept. Where a window cannot take a picture, the system's crosshair stands in.
+- **Modify Returns** used to hide the pointer and paint a knife of its own a frame behind; it now uses the shared knife.
+- **Views covered.** Plans, ceiling plans, the 3D view, sections and elevations, drafting views and sheets. Over a grip, a flip arrow or anything else that sets a cursor of its own, that cursor stays and no symbol is drawn.
+- **Setting.** File > Settings > User Interface > Pointer turns the symbols off. It is on by default and kept in `settings.json`.
+- Nothing of a view is rebuilt for the pointer: the symbol is a few lines on a layer over the view.
+
+Not in this PR: the Family Editor's views, which hold their tools apart from `Tool`.
+
+## Tests
+
+- New window tests (`tests/cursor.rs`) for Modify, a tool with a symbol, the crosshair, the knife, leaving the view, the setting, the 3D view, tiled views and the start page; and tests of the two pictures (the dot at the hot spot, the gap, the knife's lean, nothing touching the picture's edge).
+- The desktop crate's tests: 3,958 pass at the commit before the last; the 73 pointer and wall sweep tests were run again after it. 12 fail on this machine for want of a graphics adapter ("No adapter found"), with or without the change.
+- Format and lint (Rust 1.100, `-D warnings`, whole workspace) are clean; the translation catalogs are refreshed.
+- **Not yet tried on a real screen.** The pictures as system cursors have not been looked at on Windows, macOS, X11 or Wayland. On Windows, X11 and Wayland they are drawn at the screen's scale. macOS sizes a cursor in points from one picture, so on a Retina screen both pictures will be soft. Worth watching on a real screen: flicker at the window's edge.
+- Not run: the engine's suite (the change is in the desktop crate only) and `crates/ui-rune`.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01L6rqF9G7JALex3vRTAxHs6
