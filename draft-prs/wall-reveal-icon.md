@@ -17,7 +17,7 @@ This PR darkens the inside of the groove, so it reads as cut in. It also turns t
 ## Tests
 
 - The reveal tool's tests cover both notes. They and the icon tests pass (20), and clippy on the desktop crate and the translation check are clean.
-- The full desktop suite is still running on this branch. One GPU test, `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, has failed on the software renderer used here. It fails there without this change too.
+- The full CI passed on every Linux and Windows job at 25f02916, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52161258446). It shows red because its macOS jobs never started, for want of a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
