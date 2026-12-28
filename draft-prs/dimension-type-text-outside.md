@@ -1,0 +1,32 @@
+<!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+
+_Draft: it works; the long tests are still running._
+
+## In short
+
+When a dimension is too narrow for its number, the number moves out past the witness line. That can be turned off, but only one dimension at a time.
+
+With this it is also a setting of the dimension type, so a whole project can be set once. One dimension can still differ from its type.
+
+![Type Properties with the new row, and the same drawing with the type's setting on and off](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/dimension-text/type-outside-light.png)
+
+<details><summary>In the dark theme</summary>
+
+![The same in the dark theme](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/dimension-text/type-outside-dark.png)
+
+</details>
+
+## What changes
+
+- **Type Properties** has Move Narrow Text Outside, under Text Offset. So have a custom standard's dimension type and the `dimension_type` command (`auto_text_outside`).
+- **A dimension follows its type.** Its own tick in Properties shows what it does now. Ticked differently from the type, it keeps that whatever the type is set to later. Ticked the same as the type, it follows the type again.
+- **Older files open as they were.** Their types move narrow numbers out, and a dimension that had it turned off keeps it off.
+- **The file format goes to 58.** An older build would drop the type's setting and move the numbers back out, so it says the file is newer instead.
+
+## Checked
+
+The engine's tests round dimensions, file formats, headings and standards pass (225), and so do the window's round dimensions and standards. New ones cover the type turned off and on, one dimension that differs, going back to the type, saving and opening, and the row in Type Properties. Formatting and the translation check are clean. Looked at in light and dark. The full suite is still to run.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01L6rqF9THzwg3t767GbRUUB
