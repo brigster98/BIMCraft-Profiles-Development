@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works and the window's tests pass; the full test run is still going, and it has not been tried by hand yet._
-
 ## In short
 
 The box in the corner of the views that says "Note" or "Error" stays until someone clicks its X or another message takes its place. Press Tab over a line and "Chain: 4 lines — Tab: select the chain, Shift+Tab: previous" is still there minutes later, long after the chain is gone. An error such as "Pictures go in floor plans…: open one, then paste." sits over the drawing the same way.
@@ -27,7 +25,9 @@ The payoff is a corner of the drawing that is clear again without a click, and a
 
 In `tests/chain.rs` and `status.rs`: the chain note goes with the chain and stays while it is lit; another message stays when the chain goes; an error and a note leave while the work goes on; a message waits with nobody there and under the pointer; a failed save stays; the clock's times, the long frame, a new message starting again.
 
-`cargo fmt --check` and Clippy on `bimcraft-ui-egui` pass. The crate's suite at 9fc8b6faf on Linux: 3,957 pass; the 12 that fail need a graphics adapter the machine lacks ("No adapter found"), the same 12 as on main. The core and the other crates are untouched and were not run.
+`cargo fmt --check` and Clippy on `bimcraft-ui-egui` pass. The crate's suite at 9fc8b6faf on Linux: 3,957 pass; the 12 that fail need a graphics adapter the machine lacks ("No adapter found"), the same 12 as on main.
+
+The full CI passed on every Linux and Windows job at 078954d1, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238405309). It doesn't show green because its macOS jobs were cancelled, most for want of a machine. It has not been tried by hand yet.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
