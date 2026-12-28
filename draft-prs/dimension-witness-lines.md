@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
 ## In short
 
 Dimensioning to a wall is a fight today. A wall has many lines close together, and whichever is nearest the pointer wins, whatever Prefer says. Once a dimension has picked up the wrong face, it is hard to get rid of it: nothing shows which lines the dimension has, and clicking near one usually adds another.
@@ -45,7 +43,9 @@ The string that follows the pointer after the first pick.
 
 ## Checked
 
-Tests go with each change: picking with each Prefer, Tab, both grips, the click, the menu, and the gaps through copies, edits, undo and a file. The tests round dimensions pass in the engine and the window, Clippy 1.101 and the catalogs are clean, and the pictures were looked at in light and dark. The full run is still going.
+Tests go with each change: picking with each Prefer, Tab, both grips, the click, the menu, and the gaps through copies, edits, undo and a file. The tests round dimensions pass in the engine and the window, Clippy 1.101 and the catalogs are clean, and the pictures were looked at in light and dark.
+
+The full CI passed on every Linux and Windows job at 2044ffd2, #1243's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52310992463). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
