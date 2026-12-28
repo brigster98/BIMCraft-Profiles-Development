@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; it hasn't been tried on a real screen yet, and which tools get the crosshair is still being settled._
+_Draft: it works and has been seen on a real Windows screen; macOS and Linux have not been tried, and which tools get the crosshair is still being settled._
 
 ## In short
 
@@ -31,7 +31,7 @@ Not in this PR: the Family Editor's views, which hold their tools apart from `To
 - New window tests (`tests/cursor.rs`) for Modify, a tool with a symbol, the crosshair, the knife, leaving the view, the setting, the 3D view, tiled views and the start page; and tests of the two pictures (the dot at the hot spot, the gap, the knife's lean, nothing touching the picture's edge).
 - The desktop crate's tests: 3,958 pass at the commit before the last; the 73 pointer and wall sweep tests were run again after it. 12 fail on this machine for want of a graphics adapter ("No adapter found"), with or without the change.
 - Format and lint (Rust 1.100, `-D warnings`, whole workspace) are clean; the translation catalogs are refreshed.
-- **Not yet tried on a real screen.** The pictures as system cursors have not been looked at on Windows, macOS, X11 or Wayland. On Windows, X11 and Wayland they are drawn at the screen's scale. macOS sizes a cursor in points from one picture, so on a Retina screen both pictures will be soft. Worth watching on a real screen: flicker at the window's edge.
+- **Seen on a real screen on Windows only.** The pictures as system cursors were looked at by hand in a Windows build and looked right; they have not been looked at on macOS, X11 or Wayland. On Windows, X11 and Wayland they are drawn at the screen's scale. macOS sizes a cursor in points from one picture, so on a Retina screen both pictures will be soft. Worth watching there: flicker at the window's edge.
 - Not run: the engine's suite (the change is in the desktop crate only) and `crates/ui-rune`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
