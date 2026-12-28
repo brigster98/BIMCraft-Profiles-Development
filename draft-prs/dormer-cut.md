@@ -37,9 +37,10 @@ The cut remembers what it was made from. Move a wall, change a pitch or slide th
 ## Tests
 
 - 24 tests of the cut in the engine and 9 in the window, by clicks in a plan and the 3D view. They pass, and Clippy is clean.
-- After merging main with #1202: 2,472 engine tests (dormers, roofs, framing, sketches, IFC, file formats and what is near them) and 347 window tests (dormers, roofs, sketches, the canvas) pass, none fail, and Clippy is clean. The full suites are left to CI on this merge.
+- After merging main with #1202: 2,472 engine tests (dormers, roofs, framing, sketches, IFC, file formats and what is near them) and 347 window tests (dormers, roofs, sketches, the canvas) pass, none fail, and Clippy is clean.
 - The full suites ran before that merge (engine 6,086, its separate test files 581, window 3,872, the rest 755). One window test failed, `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which failed on main before this branch too, on the same machine.
 - The sweep of bad input over every command (`hostile_params_never_panic_or_break_the_model`) is too slow to finish on that machine, but passed in this pull request's own checks before that merge. There, Linux and Core without LAZ lost their machines partway, with no test named; the rest passed.
+- The full CI passed on every Linux and Windows job at 8c130404, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52188440942). It doesn't show green because its macOS jobs were cancelled, for want of a machine.
 - An IFC export with a cut opens in IfcOpenShell without a message, the roof short by exactly the hole.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
