@@ -36,7 +36,7 @@ Each bug was repeated on main at e81377e0 first.
 
 All of these fail on main and pass here. One more, on symbols and tables in Duplicate with Detailing, passes on both and keeps it so.
 
-2,308 core tests around the changes pass locally on Linux, with `cargo fmt --check`, the core's clippy and the catalog check.
+With main at cd72e63d merged in, 854 core tests around the changes pass locally on Linux, with `cargo fmt --check`, the core's clippy and the catalog check.
 
 The full CI passed on every Linux and Windows job at 67c37e5c, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52145948969). It shows red because its macOS jobs never started, for want of a machine.
 
