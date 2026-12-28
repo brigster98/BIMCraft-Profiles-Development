@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
 **Depends on #1214.** The diff here includes its commits until it merges.
 
 ## In short
@@ -32,7 +30,8 @@ The bracket off a wall.
 ## Checked
 
 - New tests for brackets off posts and off a wall, on level runs and up a stair, flipped, edited by hand and in IFC, and for each setting that is refused.
-- The railing, stair and revision tests. The long test suites are still running.
+- The railing, stair and revision tests.
+- The full CI passed on every Linux and Windows job at 6f59f66b, #1221's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238365431). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
