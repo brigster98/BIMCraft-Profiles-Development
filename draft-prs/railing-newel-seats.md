@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running. It is the second of three._
-
 **Depends on #1209.** The diff here includes its commits until it merges.
 
 ## In short
@@ -41,6 +39,8 @@ The file format goes to 49. A railing in an older file keeps its newel on the tr
 ## Tests
 
 The tests cover both seats, the drop and its limits, both ways of growing, and an older file opening as it was drawn. The stair and railing tests pass.
+
+The full CI passed on every Linux and Windows job at 6f59f66b, #1221's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238365431). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
