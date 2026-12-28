@@ -34,7 +34,6 @@ The top floor: the guard closes the opening, and the handrail ends with the stai
 ## Checked
 
 - New tests: a core of three storeys, its railing climbing without a fall, the turns at the floors, the closed top, every floor's plan, a storey too low for its flights, a storey more, two fewer, and the storeys made stairs of their own.
--
 - The full CI passed on every Linux and Windows job at 6f59f66b, #1221's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238365431). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
