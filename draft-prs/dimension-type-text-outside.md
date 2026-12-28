@@ -25,7 +25,7 @@ With this it is also a setting of the dimension type, so a whole project can be 
 
 ## Checked
 
-The engine's tests round dimensions, file formats, headings and standards pass (225), and so do the window's round dimensions and standards. New ones cover the type turned off and on, one dimension that differs, going back to the type, saving and opening, and the row in Type Properties. Formatting and the translation check are clean. Looked at in light and dark. The full suite is still to run.
+The engine's tests round dimensions, file formats, headings and standards pass (225), and so do the window's round dimensions and standards. New ones cover the type turned off and on, one dimension that differs, going back to the type, saving and opening, and the row in Type Properties. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full suite is still to run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
