@@ -4674,9 +4674,10 @@ impl BimApp {
             if picked {
                 (self.pattern_picked, self.status) = (None, Status::default());
             } else if !self.cancel_tag_grip() && !self.cancel_pattern_pick() && !self.cancel_underlay_edit() {
-                // Find/Replace and Spelling stand beside the drawing: a tool in hand is put down before they close.
-                if matches!(self.tool, Tool::Modify) && (self.find_replace.is_some() || self.spelling.is_some()) {
-                    (self.find_replace, self.spelling) = (None, None);
+                // Find/Replace, Spelling and Check Guards stand beside the drawing: a tool in hand is put down before they close.
+                let beside = self.find_replace.is_some() || self.spelling.is_some() || self.guard_check.is_some();
+                if matches!(self.tool, Tool::Modify) && beside {
+                    (self.find_replace, self.spelling, self.guard_check) = (None, None, None);
                 } else {
                     self.escape();
                 }
