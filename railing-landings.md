@@ -39,7 +39,7 @@ A cap is one shape for a rail and size, kept until a family changes, and every p
 
 ## Files
 
-The file format goes to 45. An older build would refuse a project with a raised rail, a value it doesn't know, so it says the file is newer. An older file needs no change.
+The file format goes to 48. An older build would refuse a project with a raised rail, a value it doesn't know, so it says the file is newer. An older file needs no change.
 
 ## Tests
 
