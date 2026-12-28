@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-# Fascia, gutter and downspout in sections and elevations
-
 ## In short
 
 Today a fascia, a gutter or a downspout can only be placed in the 3D view. In an elevation, where a roof's eave is plainest to see, the buttons turn on but nothing lights, and a click answers with an error that names the wrong kind of view.
