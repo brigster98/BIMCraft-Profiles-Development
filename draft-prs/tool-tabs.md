@@ -38,6 +38,10 @@ A few placing tools get choices they lacked, after the Modify panels, which stay
 - `cargo fmt --check`, clippy on Rust 1.100 and `cargo i18n check`: clean.
 - The whole desktop suite: 4,058 passed, 50 ignored, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software graphics driver with no card, where it fails on `main` too. The engine is unchanged.
 
+The full CI ran in our fork. Every Linux and Windows job passed at 2c6a91fd ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52287500326)) but the core on Windows, which hit its 2 hour limit with no test failed. That job passed at 41b1d8bf, #1258's commit on top of this one ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52357308746)).
+
+The red check here, Windows (the rest), is one test: `gpu::tests::a_software_card_is_one_test_s_until_its_thread_ends_and_a_real_one_is_shared`, which timed out. It times out now and then on other branches too, and passed in the fork on this same commit.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01L6rqF8ieSYfB2DjMgKAkBd
