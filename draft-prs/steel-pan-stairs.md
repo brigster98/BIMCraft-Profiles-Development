@@ -10,7 +10,7 @@ The payoff is a commercial stair that can be drawn, listed and dimensioned witho
 
 ![A steel pan stair with channel stringers that carry on round its landing](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/steel-pan-stairs/steel-pan-from-above.png)
 
-**This is a draft.** The tests of each part pass. Still to come: a full run of the test suites on the last commit.
+The full CI passed on every Linux and Windows job at 94b0c1d0, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238842724). It doesn't show green because its macOS jobs never got a machine.
 
 ## Steel pan stairs
 
