@@ -27,6 +27,8 @@ The string that follows the pointer after the first pick.
 ## What changes
 
 - **Prefer wins.** However near another of the wall's lines is, a click takes the one Prefer names. Tab goes on to every other line across the wall, nearest first, and the first press already moves. It is the same in sections and elevations, where a wall's top or bottom right under the pointer is taken as it is.
+- **The line itself turns blue.** What a click would take lights up as it is drawn, in its own place and as thick as it shows, with no strip on top of it. The lines already picked, and those an edited dimension has, light the same way. Where nothing is drawn, as at a wall's centre, a thin blue line stands there instead. Sections and elevations keep a short mark by the pointer.
+- **Doors and windows.** Tab reaches the centre and both sides from near any of them.
 - **Prefer starts on Faces of core**, is remembered between starts, and is in the Options Bar while a dimension is selected or its references are edited too.
 - **A dimension string follows the pointer.** After the first pick, a half-toned string runs from it to the pointer, with its length. Over something it can measure to, it shows the dimension that click would make. It is painted over the drawing, which isn't drawn again as the pointer moves. In plans, sections and elevations.
 - **Edit Dimension References.** Every line and point the dimension has is lit. A click on one takes it out, and Tab reaches them too. The dimension's numbers and padlocks step aside meanwhile, so they don't take the click, and the dimension is shown as it is so far. Finish and Cancel stand in the Options Bar.
