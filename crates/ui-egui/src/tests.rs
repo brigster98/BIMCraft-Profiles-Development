@@ -8437,6 +8437,7 @@ mod control;
 mod coordinates;
 mod coordination;
 mod cowork;
+mod cursor;
 mod curtain;
 mod curtain_shapes;
 mod detail_items;
