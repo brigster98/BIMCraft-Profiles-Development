@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works and has been read; the long tests are still running. It is the first of three; next are what a newel stands on, and hand edits that stay with their place on the stair._
-
 ## In short
 
 Today every rail of a railing does the same thing at a landing, and every rail runs on over the posts. A handrail that stays high over a landing post, drops down a gooseneck and swells into a round cap over each newel can't be drawn, and neither can the plain kind, where each rail ends in the post.
@@ -44,6 +42,8 @@ The file format goes to 48. An older build would refuse a project with a raised 
 ## Tests
 
 The tests cover the level crossing, the drop, the curved and the mitred bends, rails that end in posts, caps at ends and corners and none along a flight, refusals with what to do, and narrow wells. The railing tests pass.
+
+The full CI passed on every Linux and Windows job at 6f59f66b, #1221's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238365431). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
