@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
-
 ## In short
 
 Annotate > Text > Graphic Legend draws the front of one door or window type. It only works in a drafting view, but the button could be started anywhere, and then every click was refused.
@@ -27,8 +25,10 @@ It draws exactly what it drew before.
 
 - A new window test checks that the button is grey in a plan, that its tip says how to make a drafting view, and that a click in the 3D view and in a section no longer sends the user to a plan.
 - On main cd72e63d, 179 nearby window tests pass (annotation, drafting views, ribbon, Find, languages), and format, Clippy on the window's crate and the translation check are clean. Before that merge, on main e81377e0, all 3,961 window tests passed.
-- The core tests weren't run here: the only change there is the command's title.
+- The core's only change is the command's title.
 - Looked at on the ribbon, dark and light, and in the Tools palette, dark.
+
+The full CI passed on every Linux and Windows job at bcebde81, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52287839695). It doesn't show green because its macOS jobs were cancelled, most for want of a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
