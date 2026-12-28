@@ -36,7 +36,7 @@ A few placing tools get choices they lacked, after the Modify panels, which stay
 
 - `tests/tool_tabs.rs`, 14 tests: a tool with nothing of its own leaves the tab and is named on the Options Bar; a wall, a sketch and a selection keep their tabs; each new panel, in a wide and a narrow window and down the Tools palette; Pick Lines for a plane, a grid and a separation line; Tag on Placement on and off.
 - `cargo fmt --check`, clippy on Rust 1.100 and `cargo i18n check`: clean.
-- The whole desktop suite is still running on this tip; on the same change over the previous main it was 3,973 passed, 46 ignored, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software graphics driver with no card, where it fails on `main` too.
+- The whole desktop suite: 4,058 passed, 50 ignored, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software graphics driver with no card, where it fails on `main` too. The engine is unchanged.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
