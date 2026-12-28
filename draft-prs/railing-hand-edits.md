@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running. It is the third of three._
-
 **Depends on #1213**, which stands on #1209. The diff here includes their commits until they merge.
 
 ## In short
@@ -40,6 +38,8 @@ The file format goes to 50. Each change in an older file is given the place of t
 ## Tests
 
 The tests cover a change staying put as the spacing halves and comes back, one waiting while its part is gone, posts moved, taken out, added and put back, one landing of two joined apart, posts kept apart, a line redrawn and turned round, older files, and the menu and Properties.
+
+The full CI passed on every Linux and Windows job at 6f59f66b, #1221's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238365431). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
