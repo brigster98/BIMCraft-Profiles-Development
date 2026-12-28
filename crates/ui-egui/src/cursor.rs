@@ -139,6 +139,8 @@ pub(crate) fn of(tool: &Tool) -> Cursor {
         Tool::Room => S(Icon::Room),
         Tool::Area => S(Icon::Area),
         Tool::Dormer => S(Icon::Dormer),
+        Tool::DormerCut => S(Icon::DormerCut),
+        Tool::CeilingSlopes(_) => S(Icon::DefineSlope),
         Tool::DetailGroup => S(Icon::DetailGroup),
         Tool::ModelGroup => S(Icon::ModelGroup),
         Tool::RepeatingDetail(_) => S(Icon::RepeatingDetail),
