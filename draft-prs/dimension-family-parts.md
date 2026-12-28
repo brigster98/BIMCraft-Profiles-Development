@@ -24,7 +24,6 @@ It works in plans, sections and elevations. The dimension follows the family as 
 - **A fix of its own: a family's parts keep who they are.** Paint and cuts name a form the way a dimension does. A list of forms, planes or sketch lines given again without ids was matched by place, so with the first form deleted, the second took its identity. It is matched by what each one says now, so a painted face stays on its form when the form moves past another.
 - The `dimension` command takes the same parts as `face`: `{"named": "left"}`, `{"plane": GUID}` or `{"solid": …}`.
 - What a family offers is worked out once for each shape and kept, so moving the pointer builds nothing.
-- In a section or an elevation, a door's side or a wall's corner is taken from just outside its line too, with another wall behind it.
 - The status line says that Tab steps into a door, a window or a component.
 - File format 57. An older file's dimension to a plane with a side's name is held by that name from then on.
 
