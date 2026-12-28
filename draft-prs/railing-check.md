@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
 **Depends on #1220.** The diff here includes its commits until it merges.
 
 ## In short
@@ -34,7 +32,8 @@ Check Guards on an upper floor. One edge is picked, and the plan lights it. The 
 ## Checked
 
 - New tests: each rule on a railing just inside and just outside it, the ready-made railings against the IBC, a mezzanine with an opening, a shaft, two floors side by side, and stairs and ramps short of something.
-- The long test suites are still running.
+-
+- The full CI passed on every Linux and Windows job at 6f59f66b, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52238365431). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
