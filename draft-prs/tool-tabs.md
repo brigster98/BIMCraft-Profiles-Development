@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
-
 ## In short
 
 Starting almost any tool switches the ribbon to a green "Modify | Place …" tab. For most tools that tab shows nothing but the Modify tab's ordinary panels, so the ribbon you were working on is swapped away for nothing: after placing a text note you click back to Annotate for the next one.
