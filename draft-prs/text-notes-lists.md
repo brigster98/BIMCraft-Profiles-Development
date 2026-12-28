@@ -12,7 +12,9 @@ The payoff is that adding a note in the middle takes one line of typing: every n
 
 ![The List menu while a note is written](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/text-notes/list-menu.png)
 
-**This is a draft until the full test suites have passed.** Everything below works and the tests around it pass. The paste hasn't been tried with Word itself yet, only with text in the form Word writes.
+The full CI passed on every Linux and Windows job at cb82a688, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52201678230). It doesn't show green because its macOS jobs were cancelled, for want of a machine.
+
+The paste hasn't been tried with Word itself yet, only with text in the form Word writes.
 
 ## What changes
 
