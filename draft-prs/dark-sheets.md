@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
-
 ## In short
 
 Today a sheet is white in every theme. That is right for checking what prints, but in a dark window a full white page is a bright rectangle to work on for hours.
@@ -38,6 +36,8 @@ The sheet's drawing is not made again when the look changes: only its pictures a
 ## Checks
 
 On main cd72e63d: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo i18n check` pass. The `dark_sheets` tests and 243 sheet, paper, export and schedule tests of the desktop pass. The core is untouched.
+
+The full CI passed on every Linux and Windows job at 24d91032, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52295677834). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
