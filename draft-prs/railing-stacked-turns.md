@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
 ## In short
 
 A spiral stair that turns more than once round, or a stair whose third flight stands over its first, has two steps one above the other. A railing up such a stair looked for the step under it, found the lower one every time, and fell back down a whole turn, with balusters a storey tall.
@@ -24,7 +22,8 @@ A spiral of a turn and a half. Left, before: the railing falls back a whole turn
 ## Checked
 
 - A new test: a spiral of one and a half turns, and three flights back and forth, each with a railing down both sides.
-- The railing, stair and spiral tests. The long test suites are still running.
+- The railing, stair and spiral tests. All of this pull request's own checks have passed.
+- The full CI, the core on Windows included, passed on every Linux and Windows job in our fork at 3ebe719d, which holds this change together with our other railing work, before main at cd72e63d: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52202693130). It doesn't show green because its macOS jobs never started, for want of a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
