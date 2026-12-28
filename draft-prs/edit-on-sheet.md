@@ -1,8 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on STILL_PR** (views stay still on the paper). The diff here includes its commits until it merges.
-
-_Draft: it works; the full test run is still going._
+**Depends on #1248** (views stay still on the paper). The diff here includes its commits until it merges.
 
 ## In short
 
@@ -41,10 +39,12 @@ A placed schedule also keeps its top left corner as it grows, where it grew from
 ## Tests
 
 - `tests/edit_on_sheet.rs` in the window: going in and out, drawing, picking, scales, undo, tabs, the right-click menu and typing in cells. `tests/schedule_on_sheet.rs` in the core: where the cells stand, and the corner that stays.
-- On main cd72e63d, 261 window tests round sheets, sections, drafting views, schedules and pictures pass; the one that fails (the graphics card's section box caps) needs a graphics card. The whole window suite passed the same way before that merge (3,985), and is left to CI since. Format, Clippy 1.100 and the translation check are clean.
+- On main cd72e63d, 261 window tests round sheets, sections, drafting views, schedules and pictures pass; the one that fails (the graphics card's section box caps) needs a graphics card. The whole window suite passed the same way before that merge (3,985). Format, Clippy 1.100 and the translation check are clean.
 - Tried by hand in the real window before main's last merge: plans, sections, elevations and schedule cells. Not tried by hand: a toposolid's points and a railing's hosts while on a sheet, and photo, tick and list cells.
 
 The new wording is in English in every language until it is translated. The file format doesn't change.
+
+The full CI passed on every Linux and Windows job at ec4429e6, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52374039430). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
