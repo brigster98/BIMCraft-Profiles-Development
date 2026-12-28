@@ -10,6 +10,10 @@ With this change the pointer says it. Most tools keep the system's arrow and sho
 
 Every tool is named in one list, so a new tool cannot be added without saying which pointer it shows.
 
+![The arrow with the symbols of Wall, Door, Move and Copy beside it, the dotted crosshair and the craft knife](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/tool-pointers/pointers.png)
+
+Design drawings of the pointers, enlarged and at real size, not screen captures.
+
 ## What changes
 
 - **One list.** `cursor::of` in `crates/ui-egui/src/cursor.rs` names every `Tool` with no catch-all: `Symbol(icon)`, `Cross`, `Knife`, or `Plain` for Modify. A new tool does not compile until it is added.
