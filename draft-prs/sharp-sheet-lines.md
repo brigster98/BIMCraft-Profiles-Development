@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
+_Draft: it works, and the full test run has passed._
 
 ## In short
 
@@ -31,4 +31,10 @@ Drawing a sheet, picture against lines, release build: a whole house's elevation
 
 New tests check that a gable and a wall in front of it lie on the model to a hundredth of a pixel, that a strip thinner than a pixel gets no teeth, that the screen's lines are the PDF's, that a busy view keeps its picture and says so, that a scan stays in a picture of its own, and, in the window, that the sheet's drawing is the same one after a zoom, a pan and a hover.
 
-On today's main (cd72e63d) the engine's tests of traced edges, sheets, scans, tables and crops pass (240, and 35 in the separate files nearby), the window's of sheets and pictures too (75), and Clippy 1.101, formatting and the translations check are clean. Before main was merged in, the engine's whole suite passed (6,392), and so did the window's but for the graphics card's section box caps, which fails here on a software driver and which this doesn't touch. The full runs are this pull request's own checks.
+On today's main (cd72e63d) the engine's tests of traced edges, sheets, scans, tables and crops pass (240, and 35 in the separate files nearby), the window's of sheets and pictures too (75), and Clippy 1.101, formatting and the translations check are clean. Before main was merged in, the engine's whole suite passed (6,392), and so did the window's but for the graphics card's section box caps, which fails here on a software driver and which this doesn't touch.
+
+The full CI passed on every Linux and Windows job at 77074cf7, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52293936093). It doesn't show green because its macOS jobs never got a machine.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01L6rqF5qmEqFMGSTLjJhibs
