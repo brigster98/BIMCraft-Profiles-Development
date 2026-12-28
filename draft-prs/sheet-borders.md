@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
 ## In short
 
 On a sheet, a view under the pointer turns blue all over today. Every line takes the hover colour, and every filled shape takes one pale tint, the view's white ground with them. So the solid shapes in the view vanish into the ground: elevation and section arrows, the level mark's triangle, the grey of the inner walls.
@@ -43,7 +41,7 @@ The core gains `sheet::Frame` and the `frames` list on a drawing; the rest is `c
 - `the_frames_are_worked_out_with_the_drawing_and_not_as_the_pointer_moves`.
 - Core: `a_sheets_drawing_lists_each_views_frame_and_title_box` (the listed frames equal `sheet::corners` and `sheet::title_bounds`, for a turned view and a table).
 - `sheet_border_shots` (ignored) writes the pictures above.
-- Run so far: `cargo fmt --check`, the core's viewport title tests and the desktop's 68 sheet tests. The whole suites are running.
+- The full CI passed on every Linux and Windows job at e5d578bf, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52240854442). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
