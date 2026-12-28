@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and the full test run has passed._
-
 ## In short
 
 Place an elevation on a sheet, zoom in, and the roof's slope breaks into steps. What a section or an elevation shows beyond its cut was a stored picture there, stretched as you zoom, while everything else on the sheet was lines.
