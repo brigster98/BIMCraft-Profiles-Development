@@ -32,12 +32,12 @@ The sheet's drawing is not made again when the look changes: only its pictures a
 
 - `style::sheets_dark`, `canvas::sheet_paper`, `Place::dark` / `Place::white`: what a sheet's paper and ink are on screen.
 - `paper::for_dark`: a picture's pixels for dark paper.
-- `tests/dark_sheets.rs`: six tests, and `dark_sheet_shots` for pictures in both layouts.
+- `tests/dark_sheets.rs`: five tests, and `dark_sheet_shots` for pictures in both layouts.
 - `docs/areas/desktop.md`: the write-up.
 
 ## Checks
 
-On main cd72e63d: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo i18n check` pass. The six `dark_sheets` tests and 243 sheet, paper, export and schedule tests of the desktop pass. The core is untouched.
+On main cd72e63d: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo i18n check` pass. The `dark_sheets` tests and 243 sheet, paper, export and schedule tests of the desktop pass. The core is untouched.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
