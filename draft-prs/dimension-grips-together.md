@@ -24,7 +24,7 @@ With this, both work the same way. A click on a grip goes through every line of 
 - **On a temporary dimension.** A grip dragged onto a wall took the line nearest the pointer. Now it takes the one Prefer names, wherever the pointer is over the wall. Prefer is on the Options Bar while a wall is selected. The wall's own drawn line turns blue, in place of a strip beside it.
 - **Prefer and #1196's memory.** Each keeps its own job: Prefer decides what a drag takes, and the line last picked still decides where the next selected wall's dimensions open.
 - Where two lines of a wall lie in one place, such as a core's face on the centre line, it goes by the name Prefer gives.
-- **With a second view open**, a click on a selected wall's grip or number in the active view is still the grip's. It used to pick the wall behind it.
+- **With a second view open**, a click on a selected wall's grip or number in the active view is still the grip's. It used to pick the wall behind it. Only the active view shows the temporary dimensions now; before, a number clicked there couldn't be typed over, because the other view took the keyboard.
 - Doors and windows keep their order on a placed dimension: centre, then the two sides.
 - No change to the file format. Moving the pointer builds nothing.
 
@@ -35,7 +35,7 @@ With this, both work the same way. A click on a grip goes through every line of 
 
 ## Checked
 
-The window's tests round dimensions, grips, Tab, walls, settings and docked views pass (629), and so do the engine's round dimensions (64). New ones cover a wall's lines in order, Tab on a placed grip, a temporary grip dragged by Prefer, a drag right after a click, and a second view open. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full suite is still to run.
+The window's tests round dimensions, grips, Tab, walls, sketches and docked views pass (727), and so do the engine's round dimensions (64). New ones cover a wall's lines in order, Tab on a placed grip, a temporary grip dragged by Prefer, a drag right after a click, and a second view open. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full suite is still to run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
