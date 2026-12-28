@@ -23,6 +23,8 @@ With this, both work the same way. A click on a grip goes through every line of 
 - **On a placed dimension.** A click on the grip used to go through a wall's centre, faces and core faces. Now it goes through all its lines, side to side and round again, as #1196's does. With the pointer on the grip, Tab shows and names the line a click will take; the dimension stays as it is until the click. The line is named while the grip is dragged too: the grips go with it, and only that line turns blue, not the whole wall.
 - **On a temporary dimension.** A grip dragged onto a wall took the line nearest the pointer. Now it takes the one Prefer names, wherever the pointer is over the wall. Prefer is on the Options Bar while a wall is selected. The wall's own drawn line turns blue, in place of a strip beside it.
 - **Prefer and #1196's memory.** Each keeps its own job: Prefer decides what a drag takes, and the line last picked still decides where the next selected wall's dimensions open.
+- Where two lines of a wall lie in one place, such as a core's face on the centre line, it goes by the name Prefer gives.
+- **With a second view open**, a click on a selected wall's grip or number in the active view is still the grip's. It used to pick the wall behind it.
 - Doors and windows keep their order on a placed dimension: centre, then the two sides.
 - No change to the file format. Moving the pointer builds nothing.
 
@@ -30,11 +32,10 @@ With this, both work the same way. A click on a grip goes through every line of 
 
 - The grip that sets a witness line's gap, and Delete Witness Line, stay with placed dimensions: a temporary one has no gap to keep, and always has two ends.
 - The end on the selected wall itself, and the ends of its length, still go to the line nearest the pointer: they can't leave their wall.
-- Where two lines of a wall lie in one place, a temporary dimension calls it by the centre line's name, as in #1196.
 
 ## Checked
 
-The window's tests round dimensions, grips, Tab, walls and settings pass (596, and 110 of them again after the last change), and so do the engine's round dimensions (62). Four are new or say more than they did: a wall's lines in order for a placed dimension, Tab on its grip, a temporary grip dragged by Prefer in the engine, and the same in the window. Clippy, formatting and the translation check are clean. Looked at in light and dark. The full suite is still to run.
+The window's tests round dimensions, grips, Tab, walls, settings and docked views pass (629), and so do the engine's round dimensions (64). New ones cover a wall's lines in order, Tab on a placed grip, a temporary grip dragged by Prefer, a drag right after a click, and a second view open. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full suite is still to run.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
