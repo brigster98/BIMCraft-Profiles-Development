@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_The full CI is still running in our fork ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52435358174)): 6 of its 12 Linux and Windows jobs have passed so far, and none has failed. Nobody has tried it by hand on a real trackpad yet; a try is welcome._
+_Nobody has tried it by hand on a real trackpad yet; a try is welcome. The full CI passed on every Linux and Windows job at 3835bc81, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52435358174). It doesn't show green because one macOS job never got a machine; the other, which builds and tests the desktop, passed._
 
 ## In short
 
