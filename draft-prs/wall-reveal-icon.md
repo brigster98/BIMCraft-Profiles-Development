@@ -17,7 +17,7 @@ This PR darkens the inside of the groove, so it reads as cut in. It also turns t
 ## Tests
 
 - The reveal tool's tests cover both notes. They and the icon tests pass (20), and clippy on the desktop crate and the translation check are clean.
-- The full CI passed on every Linux and Windows job at 25f02916, before main at cd72e63d was merged in, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52161258446). It shows red because its macOS jobs never started, for want of a machine.
+- The CI passed on every other Linux and Windows job at 6a220b8b, run in our fork; the core on Windows was cut off at its 2 hour limit after its main suite had passed (6,498 tests): [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52397603284). Before main at cd72e63d was merged in, every Linux and Windows job passed, that one included, at 25f02916: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52161258446).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
