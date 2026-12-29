@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_The grip strip and the worded Framing button are new in the last commits, and [a full run on them](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1269) is going in our fork. The version before them (a0f89e39) passed every Linux and Windows job on the new main (#1279): [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52484215825)._
+_The full CI passed on every Linux and Windows job on the new main (#1279) at aef49b91, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52529434447). It doesn't show green because its macOS jobs never got a machine._
 
 ## In short
 
