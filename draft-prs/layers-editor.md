@@ -32,7 +32,7 @@ The payoff: you can read a type's build-up at a glance and see a mistake (a laye
 
 ## Tests
 
-`crates/ui-egui/src/tests/layer_editor.rs` (10 tests): the sides' names for a wall and a floor, arrows and cross, insert between rows, dragging a row, total and core following what is typed, millimetres beside feet and inches, Framed on Structure rows only, the drawing beside the table, and the drawing's scale. Two older tests press Up and Down, the buttons' new names.
+`crates/ui-egui/src/tests/layer_editor.rs` (16 tests): the sides' names for a wall and a floor, arrows and cross, insert between rows, dragging a row, total and core following what is typed, millimetres beside feet and inches, Framed on Structure rows only, the drawing beside the table, and the drawing's scale. Two older tests press Up and Down, the buttons' new names.
 
 The desktop's suite passed before the last commit: 4,045 tests, with 12 more that need a graphics adapter the build machine lacks. On the last commit the 277 nearby tests pass. Lint is clean for the desktop crate. The whole workspace's tests are still to run on CI.
 
