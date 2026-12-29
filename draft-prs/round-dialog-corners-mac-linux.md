@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: the full test run is still going. Seen running on Linux (Wayland and X11) with a software graphics driver. Not compiled for macOS and not seen on a Mac; not seen with a real graphics card._
+_The full CI is still running in our fork ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52428430230)): 11 of its 12 Linux and Windows jobs have passed so far, and none has failed. Seen running on Linux (Wayland and X11) with a software graphics driver. Nobody has seen it on a Mac or with a real graphics card yet; a look there is welcome._
 
 **Depends on #1265.** The diff here includes its commit until it merges.
 
@@ -26,7 +26,7 @@ Seen here, on a Linux machine with no screen, the app drawing through Mesa's sof
 - Wayland (weston, and sway for the main window): Settings opens in its own window, round in Floating with the desktop showing through the corners, square in Compact. Pictures below.
 - X11 (Xvfb): Settings opens in its own window and is square in both layouts, as intended.
 
-Not seen, and someone should look before this leaves draft:
+Not seen yet, and worth a look before merging:
 
 - **macOS**: not compiled and not run. To check: the corners are round and clean, the window's shadow follows the round shape, and the main window looks and moves as before.
 - **A real Wayland desktop with a real graphics card** (GNOME or KDE): the corners, and that the main window is as quick as before with the see-through surface.
