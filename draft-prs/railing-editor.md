@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Frailing-editor) are still running in our fork. The desktop's railing tests, the engine's test of the sample stair and lint pass._
-
 **Depends on #1278.** The diff here includes its commits until it merges.
 
 ## In short
@@ -37,6 +35,8 @@ The payoff: every change shows at once where it matters (a handrail's run-on at 
 ## Tests
 
 `crates/ui-egui/src/tests/railing.rs`: the drawings are kept until the type being made changes; a click on a part in a drawing picks it; the section is Full until Detail is picked and the choice is kept; a start newel is listed as a post; the older tests of adding parts, handrails and spacing press the new buttons. `railingtype/drawn.rs`: the plain stretch, and a click picking the smallest shape under it. `railings/sample.rs`: a type tried on a stair with a landing.
+
+The full CI passed on every Linux and Windows job at 1bb7536e, on the new main (#1279), run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52559651969). It doesn't show green because its macOS jobs never got a machine; one point cloud test ran out of steps on Linux and passed when run again.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
