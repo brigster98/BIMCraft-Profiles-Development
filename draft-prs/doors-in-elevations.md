@@ -18,7 +18,7 @@ Components that go on a face can be placed on a wall there too, with Place on Fa
 
 ## What changes
 
-- **Door and Window** take a wall that faces the view. On a wall seen end on, or one the section cuts across, a click places nothing and says why.
+- **Door and Window** take a wall that faces the view. On a wall seen end on, or one the section cuts across, a click places nothing and says why. The same goes for a click far off every wall, in the 3D view too; one just off the wall still places it.
 - **A window's height**: its middle follows the cursor. Near its type's usual sill above the story, or near the head or sill of another door or window, it takes that height exactly. The other one can be in the same wall or in another wall the view shows, but not behind one. Otherwise its sill is a round number (10 mm, or a whole inch in feet and inches, finer zoomed in). Snaps Off turns all of that off. It never leaves the wall.
 - **A door** stands on the story under the cursor, or on the one the wall starts on where the wall is too low above it.
 - **Place on Face** puts a work plane-based family on the face under the cursor. Other components still go in a plan or the 3D view, since they stand on what is under them; for a family that could go on a face, a click says to choose Place on Face.
