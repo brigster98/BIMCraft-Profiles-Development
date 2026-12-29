@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and the long tests are still running._
-
 ## In short
 
 A railing type has one post, used all along it. If the newel at the foot of a stair should be bigger than the rest, today only its family can differ, not its size, height or material.
@@ -36,6 +34,8 @@ A second post in Edit Railing, with tick boxes for where it stands.
 ## Checked
 
 - New tests: a second post at the start, at corners, at landings and at the end, on the level and on a stair with a landing; one at the start with no other posts; two kinds too close together; posts added, moved and taken out by hand; what is refused; and the window.
+
+The full CI passed on every Linux and Windows job at 396f03a6, on the new main (#1279), run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52517658819). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
