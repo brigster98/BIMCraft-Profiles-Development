@@ -16,10 +16,12 @@ Now the ends drag in sections and elevations too, where you see how far along th
 
 ## What changes
 
-- **Dragging an end** in a section or an elevation moves it to where the cursor is along the wall, on a curved wall as well. An end shows its grip only on a wall that faces the view.
+- **Dragging an end** in a section or an elevation moves it to where the cursor is along the wall, on a curved wall as well. An end shows its grip only on a wall that faces the view. Esc during the drag puts it back, in the 3D view as well.
 - **Add/Remove Walls** in a plan lights the face the sweep would run along, or lights it in the error color where a click would take the sweep off.
+- **Add/Remove Walls** in a section, an elevation or the 3D view lights the sweep itself before the click, the same two ways. Where the sweep would go on the side of the wall a section or an elevation doesn't see, the click changes nothing and says so.
 - **Modify Returns** in a plan marks the end nearest the cursor and turns it back into the wall, or cuts it straight.
 - **Add/Remove Segments** of a fascia in a plan lights the roof's edge under the cursor, whether or not the plan draws the roof.
+- A plan no longer shows the wall's own end grips and length while a sweep on it is picked.
 - In every view, a click of Add/Remove Walls on empty space no longer acts on the wall the cursor passed last. It says to click a wall.
 
 A new sweep or fascia still isn't placed in a plan, which doesn't say how high it goes.
