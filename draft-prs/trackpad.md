@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works. It still needs a try by hand on a real trackpad._
+_The full CI is still running in our fork ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52435358174)): 6 of its 12 Linux and Windows jobs have passed so far, and none has failed. Nobody has tried it by hand on a real trackpad yet; a try is welcome._
 
 ## In short
 
