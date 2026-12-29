@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going, and it hasn't been tried by hand on a real trackpad yet._
+_Draft: it works. It still needs a try by hand on a real trackpad._
 
 ## In short
 
