@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
 ## In short
 
 A dimension's number can be dragged to a place of its own, but nothing shows that, and it stops exactly where the mouse does. Lining several numbers up is done by eye.
@@ -32,7 +30,7 @@ With this the selected dimension's number has a grip, and it snaps as it is drag
 
 ## Checked
 
-The engine's tests round dimensions and file formats pass (207), and so do the window's round dimensions, sections, annotations and the canvas (282; one graphics-card test fails here, as it does on main on this machine). New ones cover each snap, a narrow number's own place, putting a number back by its grip, a press that moves nothing, the grip when zoomed in, the grip beside EQ, Esc, and a section. Clippy, formatting and the translation check are clean. Looked at in light and dark, in a plan and a section. Tried by hand in a plan, a section and an elevation, before Esc and the square grip were added. The full suite is still to run.
+The engine's tests round dimensions and file formats pass (207), and so do the window's round dimensions, sections, annotations and the canvas (282; one graphics-card test fails here, as it does on main on this machine). New ones cover each snap, a narrow number's own place, putting a number back by its grip, a press that moves nothing, the grip when zoomed in, the grip beside EQ, Esc, and a section. Clippy, formatting and the translation check are clean. Looked at in light and dark, in a plan and a section. Tried by hand in plans, a ceiling plan, a section and an elevation, with straight, angular and radial dimensions. The full CI passed on every Linux and Windows job at 696319d8, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52402397045). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
