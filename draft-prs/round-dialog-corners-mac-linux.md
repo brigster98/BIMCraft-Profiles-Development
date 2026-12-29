@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Seen running on Linux (Wayland and X11) with a software graphics driver. Nobody has seen it on a Mac or with a real graphics card yet; a look there is welcome. The full CI passed on every Linux and Windows job at 5290450b, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52428430230). It doesn't show green because the macOS job that builds the desktop never got a machine; the macOS core job passed._
+_Seen running on Linux (Wayland and X11) with a software graphics driver. Nobody has seen it on a Mac or with a real graphics card yet; a look there is welcome. The full CI passed on every Linux and Windows job on the new main (#1279), run in our fork with #1258, #1265, #1268, #1269 and #1271 together (f7dc95da here), the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52484215825). It shows red only for its macOS jobs: one never got a machine, and the other failed one shortcut test of #1272, since corrected; its other 4,215 desktop tests passed._
 
 **Depends on #1265.** The diff here includes its commit until it merges.
 
@@ -28,7 +28,7 @@ Seen here, on a Linux machine with no screen, the app drawing through Mesa's sof
 
 Not seen yet, and worth a look before merging:
 
-- **macOS**: not compiled and not run. To check: the corners are round and clean, the window's shadow follows the round shape, and the main window looks and moves as before.
+- **macOS**: it compiles and its tests pass, but nobody has looked at it. To check: the corners are round and clean, the window's shadow follows the round shape, and the main window looks and moves as before.
 - **A real Wayland desktop with a real graphics card** (GNOME or KDE): the corners, and that the main window is as quick as before with the see-through surface.
 - Floating views and floating palettes are not changed here; only dialogs.
 
