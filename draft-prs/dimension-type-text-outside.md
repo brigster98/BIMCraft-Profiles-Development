@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the long tests are still running._
-
 ## In short
 
 When a dimension is too narrow for its number, the number moves out past the witness line. That can be turned off, but only one dimension at a time.
@@ -25,7 +23,7 @@ With this it is also a setting of the dimension type, so a whole project can be 
 
 ## Checked
 
-The engine's tests round dimensions, file formats, headings and standards pass (225), and so do the window's round dimensions and standards. New ones cover the type turned off and on, one dimension that differs, going back to the type, saving and opening, and the row in Type Properties. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full suite is still to run.
+The engine's tests round dimensions, file formats, headings and standards pass (225), and so do the window's round dimensions and standards. New ones cover the type turned off and on, one dimension that differs, going back to the type, saving and opening, and the row in Type Properties. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full CI passed on every Linux and Windows job at 26e31278, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52399614062). It doesn't show green because one macOS job was cut off at its two hours, with no failed test, and the other never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
