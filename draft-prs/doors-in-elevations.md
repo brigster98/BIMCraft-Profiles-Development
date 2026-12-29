@@ -1,6 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_The full CI is still running in our fork on #1267's last commit, which holds all of this one, ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926)): 9 of its 12 Linux and Windows jobs have passed so far, and none has failed._
 
 **Depends on #1241.** The diff here includes its commits until it merges.
 
@@ -34,7 +33,7 @@ Attach, Join Roofs and Paint in elevations, and dragging a sweep's ends there, a
 
 ## Checks
 
-New tests place doors, windows and a face family in an elevation and in a section, and try the heights in the core. The nearby window and engine tests, Clippy and the translation check pass.
+New tests place doors, windows and a face family in an elevation and in a section, and try the heights in the core. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job at 2dc3d959, #1267's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926). It doesn't show green because one macOS job never got a machine; the other passed.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
