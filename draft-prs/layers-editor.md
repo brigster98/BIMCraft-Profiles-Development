@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
+_The full CI is still running in our fork ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52442867598)): 2 of its 12 Linux and Windows jobs have passed so far, and none has failed._
 
 **Depends on #1228** (material priorities), whose Priority column it keeps. The diff here includes its commits until it merges.
 
@@ -34,7 +34,7 @@ The payoff: you can read a type's build-up at a glance and see a mistake (a laye
 
 `crates/ui-egui/src/tests/layer_editor.rs` (16 tests): the sides' names for a wall and a floor, arrows and cross, insert between rows, dragging a row, total and core following what is typed, millimetres beside feet and inches, Framed on Structure rows only, the drawing beside the table, and the drawing's scale. Two older tests press Up and Down, the buttons' new names.
 
-The desktop's suite passed before the last commit: 4,045 tests, with 12 more that need a graphics adapter the build machine lacks. On the last commit the 277 nearby tests pass. Lint is clean for the desktop crate. The whole workspace's tests are still to run on CI.
+The desktop's suite passed before the last commit: 4,045 tests, with 12 more that need a graphics adapter the build machine lacks. On the last commit the 277 nearby tests pass. Lint is clean for the desktop crate.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
