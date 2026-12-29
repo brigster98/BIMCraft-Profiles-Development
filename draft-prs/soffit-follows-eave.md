@@ -26,6 +26,7 @@ Projects saved before open as they were: no soffit moves on opening, and the fil
 - Full suites, before #1202 was merged: 6,066 engine tests and 3,867 window tests pass. One window test fails, the section box caps on a graphics card, which fails on this machine without the change too. The bad-input sweep was run on the ten commands this touches (soffit, roof, roof_by_face, level, level_type, type, delete_type, rename_type, move, offset) and passes.
 - `crates/ui-rune` passes clippy with the change (checked before that merge).
 - Run again after merging main with #1202: 710 engine tests around soffits, roofs, fascias, gutters, levels and sections and 498 window tests around sketching and roofs pass; format, lint and the translation check are clean.
+- The CI passed on every other Linux and Windows job at 51a377ec, run in our fork; the core on Windows was cut off at its 2 hour limit after its main suite had passed (6,501 tests): [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52397603469).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
