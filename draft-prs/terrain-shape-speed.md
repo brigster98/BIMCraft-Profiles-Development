@@ -33,7 +33,7 @@ Time per frame in Modify Sub Elements, on Linux with software drawing, on a made
 
 - New: picks on a made-up survey match a search of every point, and the kept marks and picks are worked out again after an edit.
 - The tests around shape editing and ground pass: 325 for the window and 367 for the engine. Clippy is clean.
-- The full CI passed on every Linux and Windows job at 3171ead9, before main at cd72e63d was merged in, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52159615116). Not tried on a real graphics card.
+- The CI passed on every other Linux and Windows job at 6d8956a4, run in our fork; the core on Windows was cut off at its 2 hour limit after its main suite had passed (6,499 tests): [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52357776359). Before main at cd72e63d was merged in, every Linux and Windows job passed, that one included, at 3171ead9: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52159615116). Not tried on a real graphics card.
 
 ## Limits
 
