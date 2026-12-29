@@ -31,7 +31,7 @@ The payoff: you can read a type's build-up at a glance and see a mistake (a laye
 
 ## Tests
 
-`crates/ui-egui/src/tests/layer_editor.rs` (16 tests): the sides' names for a wall and a floor, the cross and no arrows, the Material column's room, the worded Framing button, insert between rows, dragging a row, total and core following what is typed, millimetres beside feet and inches, Framed on Structure rows only, the drawing beside the table, and the drawing's scale. An older test of reordering drags the handle.
+`crates/ui-egui/src/tests/layer_editor.rs` (18 tests): the sides' names for a wall and a floor, the cross and no arrows, the Material column's room, the worded Framing button, insert between rows, dragging a row, total and core following what is typed, millimetres beside feet and inches, Framed on Structure rows only, the drawing beside the table, and the drawing's scale. An older test of reordering drags the handle.
 
 On the last change, 346 nearby desktop tests pass. Lint is clean for the desktop crate.
 
