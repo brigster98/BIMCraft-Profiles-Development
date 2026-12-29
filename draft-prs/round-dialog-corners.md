@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Nobody has seen the round corners on Windows 11 yet; a look there is welcome. The full CI passed on every Linux and Windows job at d99ad35d, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52417102514). One macOS job passed too; the other never got a machine, so the run doesn't show green._
+_Nobody has seen the round corners on Windows 11 yet; a look there is welcome. The full CI passed on every Linux and Windows job on the new main (#1279), run in our fork with #1258, #1265, #1268, #1269 and #1271 together (d99ad35d here), the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52484215825). It shows red only for its macOS jobs: one never got a machine, and the other failed one shortcut test of #1272, since corrected; its other 4,215 desktop tests passed._
 
 ## In short
 
