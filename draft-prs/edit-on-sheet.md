@@ -44,7 +44,7 @@ A placed schedule also keeps its top left corner as it grows, where it grew from
 
 The new wording is in English in every language until it is translated. The file format doesn't change.
 
-The full CI passed on every Linux and Windows job at ec4429e6, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52374039430). It doesn't show green because its macOS jobs never got a machine.
+The full CI passed on every Linux and Windows job on the new main (#1279) at 6933bcd6, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52490796456). It doesn't show green because its macOS jobs never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
