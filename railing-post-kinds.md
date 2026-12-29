@@ -1,28 +1,28 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
-<!-- branch: claude/railing-post-kinds ; PR #1278 ; title: Railings: more than one kind of post, such as a bigger starting newel -->
+<!-- branch: claude/railing-post-kinds ; PR #1278 ; title: Railings: more than one post in a type, each standing where you tick it -->
 
 _Draft: it works, and the long tests are still running._
 
 ## In short
 
-A railing type has one kind of post. A colonial stair often starts with a bigger newel than the ones at its landings and its head, and today only its family can differ, not its size, height or material.
+A railing type has one post, used all along it. If the newel at the foot of a stair should be bigger than the rest, today only its family can differ, not its size, height or material.
 
-A type can now have more kinds of post, each with places of its own: the start, the end, the landings or the corners. The usual post stands everywhere else, so existing railings don't change.
+You can now add more posts to a type and tick where each one stands: the start, the end, the landings or the corners. They are all ordinary posts. The first one stands everywhere that isn't ticked for another, so existing railings don't change.
 
 ## Pictures
 
-![A stair with a landing, its starting newel wider and taller than the others](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/post-kinds.png)
+![A stair with a landing, the newel at its foot wider and taller than the others](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/post-kinds.png)
 
-One railing, two kinds of post: the starting newel is bigger than the three others.
+One railing type with two posts. The bigger one is ticked to stand at the start, and the other stands everywhere else.
 
-![Edit Railing with a second kind of post picked, and boxes for where it stands](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/post-kinds-window.png)
+![Edit Railing with Post 2 picked, and tick boxes for where it stands](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/stairs/post-kinds-window.png)
 
-A second post in Edit Railing, with where it stands.
+A second post in Edit Railing, with tick boxes for where it stands.
 
 ## What changes
 
 - A post in a railing type may have `stands`: any of `start`, `end`, `landings` and `corners`. It stands only there, with its own shape, size, family, height and material. Without `stands` it is the usual post, and a type has one at most.
-- In Edit Railing, + Post adds a second kind once there is a usual post. It starts as a copy of that one, at the foot of the stairs, and boxes say where it stands.
+- In Edit Railing, + Post adds another post, named Post 2, Post 3 and so on. It begins as a copy of the first, ticked for the first place no other post has, and the boxes move it.
 - Balusters and panels are spaced from each newel's own face, and the newel on the floor keeps its back to the first riser whatever its size.
 - Where two kinds would run into each other, one stays: the one at the start or the end of the railing.
 - A post taken out or moved by hand stays that way when another kind takes its place.
@@ -36,7 +36,7 @@ A second post in Edit Railing, with where it stands.
 
 ## Checked
 
-- New tests: a bigger newel at the start, at corners, at landings and at the end, on the level and on a stair with a landing; a starting newel with no other posts; two kinds too close together; posts added, moved and taken out by hand; what is refused; and the window.
+- New tests: a second post at the start, at corners, at landings and at the end, on the level and on a stair with a landing; one at the start with no other posts; two kinds too close together; posts added, moved and taken out by hand; what is refused; and the window.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
