@@ -2,8 +2,6 @@
 
 _Draft: it works, and the long tests are still running._
 
-**Depends on #1221.** The diff here includes its commits until it merges. This one's own change is its last two commits.
-
 ## In short
 
 A railing type has one kind of post. A colonial stair often starts with a bigger newel than the ones at its landings and its head, and today only its family can differ, not its size, height or material.
@@ -29,7 +27,7 @@ A second post in Edit Railing, with where it stands.
 - A post taken out or moved by hand stays that way when another kind takes its place.
 - A post added by hand is the usual kind unless another is named.
 - What each railing builds is kept as before, so turning the view builds nothing again.
-- File format 59. An older build refuses a type with two kinds of post, so it says the file is newer. Older files need no change.
+- File format 60. An older build refuses a type with two kinds of post, so it says the file is newer. Older files need no change.
 
 ## Not in it
 
