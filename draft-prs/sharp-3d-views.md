@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
-
 **Depends on #1245.** The diff here includes its commits until it merges.
 
 ## In short
@@ -46,7 +44,8 @@ So a hidden line view takes about two to three times as long the first time, and
 - New engine tests compare the lines with the picture they replace, pixel by pixel: for both styles, parallel, through a camera and in a section box, they differ by under 0.5% either way.
 - Others check that an edit of the sheet draws no 3D view again and one of the model does, that a sheet over its limit falls back to a picture, and that a PNG and a PDF keep theirs.
 - A window test opens a sheet with each style and checks it is lines.
-- Formatting, clippy, the translation check and the window's sheet tests pass. So do 972 engine tests (the 3D view, sheets, sections, tables, exports), none failing; five slow ones with random edits did not finish here and are left to the full CI run.
+- Formatting, clippy, the translation check and the window's sheet tests pass. So do 977 engine tests (the 3D view, sheets, sections, tables, exports), none failing.
+- The full CI passed on every Linux and Windows job at 422ca2c8, run in our fork, the core on Windows and the random edits of a section included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52413304107). It doesn't show green because its macOS jobs never got a machine.
 - Looked at in the light and dark looks, and dark with a light canvas.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
