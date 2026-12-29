@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Nobody has tried it by hand on a real trackpad yet; a try is welcome. The full CI passed on every Linux and Windows job at 3835bc81, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52435358174). It doesn't show green because one macOS job never got a machine; the other, which builds and tests the desktop, passed._
+_Nobody has tried it by hand on a real trackpad yet; a try is welcome. The full CI passed on every Linux and Windows job on the new main (#1279), run in our fork with #1258, #1265, #1268, #1269 and #1271 together (874f8114 here), the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52484215825). It shows red only for its macOS jobs: one never got a machine, and the other failed one shortcut test of #1272, since corrected; its other 4,215 desktop tests passed._
 
 ## In short
 
