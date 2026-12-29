@@ -2,7 +2,7 @@
 
 _Draft: it works, and the long tests are still running._
 
-**Depends on #1221.** The diff here includes its commits until it merges. This one's own change is its last commit.
+**Depends on #1221.** The diff here includes its commits until it merges. This one's own change is its last two commits.
 
 ## In short
 
@@ -26,6 +26,7 @@ A second post in Edit Railing, with where it stands.
 - In Edit Railing, + Post adds a second kind once there is a usual post. It starts as a copy of that one, at the foot of the stairs, and boxes say where it stands.
 - Balusters and panels are spaced from each newel's own face, and the newel on the floor keeps its back to the first riser whatever its size.
 - Where two kinds would run into each other, one stays: the one at the start or the end of the railing.
+- A post taken out or moved by hand stays that way when another kind takes its place.
 - A post added by hand is the usual kind unless another is named.
 - What each railing builds is kept as before, so turning the view builds nothing again.
 - File format 59. An older build refuses a type with two kinds of post, so it says the file is newer. Older files need no change.
@@ -36,7 +37,7 @@ A second post in Edit Railing, with where it stands.
 
 ## Checked
 
-- New tests: a bigger newel at the start, at corners, at landings and at the end, on the level and on a stair with a landing; a starting newel with no other posts; two kinds too close together; posts added by hand; what is refused; and the window.
+- New tests: a bigger newel at the start, at corners, at landings and at the end, on the level and on a stair with a landing; a starting newel with no other posts; two kinds too close together; posts added, moved and taken out by hand; what is refused; and the window.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
