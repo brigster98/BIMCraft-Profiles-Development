@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_The full CI is still running in our fork ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52428430230)): 11 of its 12 Linux and Windows jobs have passed so far, and none has failed. Seen running on Linux (Wayland and X11) with a software graphics driver. Nobody has seen it on a Mac or with a real graphics card yet; a look there is welcome._
+_Seen running on Linux (Wayland and X11) with a software graphics driver. Nobody has seen it on a Mac or with a real graphics card yet; a look there is welcome. The full CI passed on every Linux and Windows job at 5290450b, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52428430230). It doesn't show green because the macOS job that builds the desktop never got a machine; the macOS core job passed._
 
 **Depends on #1265.** The diff here includes its commit until it merges.
 
