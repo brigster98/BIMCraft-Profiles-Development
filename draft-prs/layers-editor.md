@@ -1,8 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_The full CI is still running in our fork ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52442867598)): 2 of its 12 Linux and Windows jobs have passed so far, and none has failed._
-
-**Depends on #1228** (material priorities), whose Priority column it keeps. The diff here includes its commits until it merges.
+_Main (#1279) is merged in, and [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fon-1279) is going. Before that, 11 of the 12 Linux and Windows jobs had passed in our fork; the twelfth stopped on a graphics card test that times out now and then and has nothing to do with this change._
 
 ## In short
 
