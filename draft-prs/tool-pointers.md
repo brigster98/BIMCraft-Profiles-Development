@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Seen on a real Windows screen; macOS and Linux have not been tried. Which tools get the crosshair is still open: it is one list, easy to change._
+_Seen on a real Windows screen; nobody has tried the pointers on macOS or Linux yet, and a look there is welcome._
 
 ## In short
 
