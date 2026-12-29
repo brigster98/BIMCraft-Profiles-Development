@@ -33,7 +33,7 @@ With this, both work the same way. A click on a grip goes through every line of 
 
 ## Checked
 
-The window's tests round dimensions, grips, Tab, walls, sketches and docked views pass (727), and so do the engine's round dimensions (64). New ones cover a wall's lines in order, Tab on a placed grip, a temporary grip dragged by Prefer, a drag right after a click, and a second view open. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full CI passed on every Linux and Windows job at 9a4b86c0, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52356773877). It doesn't show green because its macOS jobs didn't finish. Main (#1279) has been merged in since; [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1255) is going.
+The window's tests round dimensions, grips, Tab, walls, sketches and docked views pass (727), and so do the engine's round dimensions (64). New ones cover a wall's lines in order, Tab on a placed grip, a temporary grip dragged by Prefer, a drag right after a click, and a second view open. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full CI passed on every Linux and Windows job on the new main (#1279) at f8925874, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52502113650). It doesn't show green because its macOS jobs never got a machine; one graphics-card test timed out on Windows and passed when run again.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
