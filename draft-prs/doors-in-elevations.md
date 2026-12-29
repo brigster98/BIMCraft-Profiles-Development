@@ -31,7 +31,7 @@ Attach, Join Roofs and Paint in elevations, and dragging a sweep's ends there, a
 
 ## Checks
 
-New tests place doors, windows and a face family in an elevation and in a section, and try the heights in the core. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job at 2dc3d959, #1267's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926). It doesn't show green because one macOS job never got a machine; the other passed. Main (#1279) has been merged in since; [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1267) is going.
+New tests place doors, windows and a face family in an elevation and in a section, and try the heights in the core. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job on the new main (#1279) at 396ad4a1, #1267's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52487830679). It doesn't show green because its macOS jobs didn't all get a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
