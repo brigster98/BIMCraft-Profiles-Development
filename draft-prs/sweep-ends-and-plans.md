@@ -31,7 +31,7 @@ The tools go through the same entry as in the 3D view and in elevations (`orbit/
 
 ## Checks
 
-New tests drag an end in an elevation, and see that one seen from behind or end on has no grip; run a sweep onto a wall and off it, return an end, and add and take off a fascia's edge in a plan. The core's are for a line across a straight and a curved face, the plan's lines and its camera. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job at 2dc3d959, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926). It doesn't show green because one macOS job never got a machine; the other passed.
+New tests drag an end in an elevation, and see that one seen from behind or end on has no grip; run a sweep onto a wall and off it, return an end, and add and take off a fascia's edge in a plan. The core's are for a line across a straight and a curved face, the plan's lines and its camera. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job at 2dc3d959, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926). It doesn't show green because one macOS job never got a machine; the other passed. Main (#1279) has been merged in since; [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1267) is going.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
