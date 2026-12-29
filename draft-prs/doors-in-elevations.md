@@ -1,8 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
 
-**Depends on #1241.** The diff here includes its commits until it merges.
-
 ## In short
 
 Today a door or a window can be placed in a plan or in the 3D view. In an elevation, where you set how high windows sit and line up their heads, the tool says to go somewhere else.
@@ -33,7 +31,7 @@ Attach, Join Roofs and Paint in elevations, and dragging a sweep's ends there, a
 
 ## Checks
 
-New tests place doors, windows and a face family in an elevation and in a section, and try the heights in the core. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job at 2dc3d959, #1267's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926). It doesn't show green because one macOS job never got a machine; the other passed.
+New tests place doors, windows and a face family in an elevation and in a section, and try the heights in the core. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job at 2dc3d959, #1267's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926). It doesn't show green because one macOS job never got a machine; the other passed. Main (#1279) has been merged in since; [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1267) is going.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
