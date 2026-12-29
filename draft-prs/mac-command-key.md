@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Not compiled for macOS and not seen on a Mac yet; a look there is welcome. The rewriting itself is tested on Linux. The full CI passed on every Linux and Windows job at 8ae8e4d9, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432654166). It doesn't show green because its macOS jobs never got a machine._
+_It compiles on macOS, where an earlier run of the desktop tests failed one shortcut test, since corrected and not run on a Mac again. Not seen on a Mac yet; a look there is welcome. The full CI passed on every Linux and Windows job on the new main (#1279) at 3a73472b, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52504149600). It doesn't show green because its macOS jobs never got a machine._
 
 ## In short
 
