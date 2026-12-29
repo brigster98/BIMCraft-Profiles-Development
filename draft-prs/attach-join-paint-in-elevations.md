@@ -1,7 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
 
-**Depends on #1263.** The diff here includes its commits, and those of #1241 under it, until they merge.
+**Depends on #1263.** The diff here includes its commits until it merges.
 
 ## In short
 
@@ -30,7 +30,7 @@ Dragging a sweep's ends in elevations comes next.
 
 ## Checks
 
-New tests attach a wall, join a roof and paint and unpaint a wall and a component in an elevation, paint the inside of a wall from a section, find no face on a cut, and click faster than the view draws. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job at 2dc3d959, #1267's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926). It doesn't show green because one macOS job never got a machine; the other passed.
+New tests attach a wall, join a roof and paint and unpaint a wall and a component in an elevation, paint the inside of a wall from a section, find no face on a cut, and click faster than the view draws. The nearby window and engine tests, Clippy and the translation check pass. The full CI passed on every Linux and Windows job at 2dc3d959, #1267's last commit, which holds all of this one, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926). It doesn't show green because one macOS job never got a machine; the other passed. Main (#1279) has been merged in since; [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1267) is going.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
