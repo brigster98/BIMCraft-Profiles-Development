@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1246.** The diff here includes its commits until it merges.
-
 ## In short
 
 While a floor, a roof or another outline is being sketched, the only sign of it is the green tab's name. Look away, or open another tab, and nothing says the model is waiting for Finish or Cancel; clicks then do something other than expected.
@@ -29,7 +27,7 @@ It covers the modes that have to be finished or cancelled: a sketch, a toposolid
 - `cargo fmt --check` and clippy on Rust 1.100: clean.
 - The whole desktop suite: 4,062 passed, 1 failed: `the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, on a software graphics driver with no card, where it fails on `main` too. (`a_software_card_is_one_test_s_until_its_thread_ends_and_a_real_one_is_shared` failed once while another build ran beside it and passes alone.)
 
-The full CI passed on every Linux and Windows job at af5b7bcd, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52377601080). It doesn't show green because its macOS jobs never got a machine.
+The full CI passed on every Linux and Windows job at af5b7bcd, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52377601080). It doesn't show green because one of its macOS jobs never got a machine; the other passed. Main (#1279) has been merged in since; [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fon-1279) is going.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
