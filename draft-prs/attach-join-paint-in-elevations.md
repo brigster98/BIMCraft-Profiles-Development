@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
+_The full CI is still running in our fork on #1267's last commit, which holds all of this one, ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926)): 9 of its 12 Linux and Windows jobs have passed so far, and none has failed._
 
 **Depends on #1263.** The diff here includes its commits, and those of #1241 under it, until they merge.
 
@@ -31,7 +31,7 @@ Dragging a sweep's ends in elevations comes next.
 
 ## Checks
 
-New tests attach a wall, join a roof and paint and unpaint a wall and a component in an elevation, paint the inside of a wall from a section, find no face on a cut, and click faster than the view draws. The nearby window and engine tests, Clippy and the translation check pass. The long tests are still running.
+New tests attach a wall, join a roof and paint and unpaint a wall and a component in an elevation, paint the inside of a wall from a section, find no face on a cut, and click faster than the view draws. The nearby window and engine tests, Clippy and the translation check pass.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
