@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-**Depends on #1230 and #1196.** The diff here includes their commits until they merge.
+**Depends on #1196.** The diff here includes its commits until it merges.
 
 ## In short
 
@@ -33,7 +33,7 @@ With this, both work the same way. A click on a grip goes through every line of 
 
 ## Checked
 
-The window's tests round dimensions, grips, Tab, walls, sketches and docked views pass (727), and so do the engine's round dimensions (64). New ones cover a wall's lines in order, Tab on a placed grip, a temporary grip dragged by Prefer, a drag right after a click, and a second view open. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full CI passed on every Linux and Windows job at 9a4b86c0, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52356773877). It doesn't show green because its macOS jobs didn't finish.
+The window's tests round dimensions, grips, Tab, walls, sketches and docked views pass (727), and so do the engine's round dimensions (64). New ones cover a wall's lines in order, Tab on a placed grip, a temporary grip dragged by Prefer, a drag right after a click, and a second view open. Clippy, formatting and the translation check are clean. Tried by hand, and looked at in light and dark. The full CI passed on every Linux and Windows job at 9a4b86c0, run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52356773877). It doesn't show green because its macOS jobs didn't finish. Main (#1279) has been merged in since; [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1255) is going.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
