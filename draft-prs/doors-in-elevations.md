@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works; the full test run is still going._
+_The full CI is still running in our fork on #1267's last commit, which holds all of this one, ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432717926)): 9 of its 12 Linux and Windows jobs have passed so far, and none has failed._
 
 **Depends on #1241.** The diff here includes its commits until it merges.
 
@@ -30,11 +30,11 @@ The 3D view's own hover and click for Door and Window are gone: they moved to th
 
 ## Not in this PR
 
-Attach, Join Roofs and Paint in elevations, and dragging a sweep's ends there, come next.
+Attach, Join Roofs and Paint in elevations, and dragging a sweep's ends there, are in #1266 and #1267.
 
 ## Checks
 
-New tests place doors, windows and a face family in an elevation and in a section, and try the heights in the core. The nearby window and engine tests, Clippy and the translation check pass. The long tests are still running.
+New tests place doors, windows and a face family in an elevation and in a section, and try the heights in the core. The nearby window and engine tests, Clippy and the translation check pass.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
