@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: not compiled for macOS and not seen on a Mac. The rewriting itself is tested on Linux._
+_The full CI is still running in our fork ([the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52432654166)): 10 of its 12 Linux and Windows jobs have passed so far, and none has failed. Not compiled for macOS here and not seen on a Mac yet; a look there is welcome. The rewriting itself is tested on Linux._
 
 ## In short
 
