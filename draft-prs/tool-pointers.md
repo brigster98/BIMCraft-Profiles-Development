@@ -32,7 +32,7 @@ Not in this PR: the Family Editor's views, which hold their tools apart from `To
 - The desktop crate's tests: 3,958 pass at the commit before the last; the 73 pointer and wall sweep tests were run again after it. 12 fail on this machine for want of a graphics adapter ("No adapter found"), with or without the change.
 - Format and lint (Rust 1.100, `-D warnings`, whole workspace) are clean; the translation catalogs are refreshed.
 - **Seen on a real screen on Windows only.** The pictures as system cursors were looked at by hand in a Windows build and looked right; they have not been looked at on macOS, X11 or Wayland. On Windows, X11 and Wayland they are drawn at the screen's scale. macOS sizes a cursor in points from one picture, so on a Retina screen both pictures will be soft. Worth watching there: flicker at the window's edge.
-- The full CI ran in our fork at 53418f71: 11 of the 12 Linux and Windows jobs passed. The core on Windows was cut off at the old two hour limit, with no failed test; this PR changes only the desktop crate. [The runs](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/?query=branch%3AIPedrax-Test%2Ftool-pointers).
+- The full CI ran in our fork at 53418f71: 11 of the 12 Linux and Windows jobs passed. The core on Windows was cut off at the old two hour limit, with no failed test; this PR changes only the desktop crate. Main (#1279) has been merged in since; [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1235) is going. [The runs](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/?query=branch%3AIPedrax-Test%2Ftool-pointers).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
