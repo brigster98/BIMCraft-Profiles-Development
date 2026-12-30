@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fissues-1230) are running in our fork, on this and three other small fixes together._
-
 Fixes #1259.
 
 ## In short
@@ -26,6 +24,8 @@ In the 3D view the camera follows the same number, so the building keeps its siz
 - The 3D view made wider than 4096 pixels and back: the picture fills the view pixel for pixel, and the model's corner stays where it was.
 
 Turning the camera rebuilds nothing more than before.
+
+Every Linux and Windows job of the full CI passes in our fork, run on #1315, #1316, #1317 and #1318 together: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52696976465).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
