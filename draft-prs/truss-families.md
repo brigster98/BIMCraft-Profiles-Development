@@ -1,6 +1,8 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft, stacked on #1336: it works, and the long tests are still running._
+_Draft: it works, and the long tests are still running._
+
+**Depends on #1336.** The diff here includes its commits until it merges.
 
 ## In short
 
