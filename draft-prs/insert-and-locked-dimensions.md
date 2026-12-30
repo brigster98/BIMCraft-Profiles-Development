@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52668717454) are still running in our fork._
-
 ## In short
 
 Two bugs that damage a project without saying so, and a smaller one with the same cause as the second.
@@ -40,7 +38,7 @@ A wall moved towards its locked partner by more than the locked length still lea
 
 Eleven new tests: three in `revision_tests.rs` and eight in `dimension_edit_tests.rs`. They cover deleting, moving, adding, mirroring and copying, and saving and opening again. All three bugs were repeated by commands on main (7744d2a3) first, and are gone here.
 
-The full CI on every Linux and Windows job is running in our fork: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52668717454).
+Every Linux and Windows job of the full CI passes in our fork: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52668717454). Its two macOS jobs never started, because GitHub had no machine free, and that is why the run shows as failed. macOS is untested here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
