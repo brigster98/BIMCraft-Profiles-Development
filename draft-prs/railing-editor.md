@@ -36,7 +36,7 @@ The payoff: every change shows at once where it matters (a handrail's run-on at 
 
 `crates/ui-egui/src/tests/railing.rs`: the drawings are kept until the type being made changes; a click on a part in a drawing picks it; the section is Full until Detail is picked and the choice is kept; a start newel is listed as a post; the older tests of adding parts, handrails and spacing press the new buttons. `railingtype/drawn.rs`: the plain stretch, and a click picking the smallest shape under it. `railings/sample.rs`: a type tried on a stair with a landing.
 
-Main has since taken in #1296, merged here at 347aeab9, with [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Frailing-editor) going in our fork. The full CI passed on every Linux and Windows job before that merge, at 1bb7536e: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52559651969).
+The full CI passed on every Linux and Windows job on the new main (#1296) at 347aeab9, run in our fork, and the desktop's tests passed on macOS too: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52658437601).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
