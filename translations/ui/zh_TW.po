@@ -2278,7 +2278,7 @@ msgstr ""
 msgid "Aligned to Selected Views"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:3948
+#: crates/ui-egui/src/orbit.rs:3949
 msgid "Aligned to wall"
 msgstr "已與鄰牆對齊"
 
@@ -4820,7 +4820,7 @@ msgid "Building"
 msgstr ""
 
 #: crates/ui-egui/src/editor/document.rs:3896
-#: crates/ui-egui/src/orbit.rs:2911
+#: crates/ui-egui/src/orbit.rs:2912
 msgid "Building 3D view…"
 msgstr ""
 
@@ -9262,7 +9262,7 @@ msgid "Cost"
 msgstr ""
 
 #: crates/ui-egui/src/editor/document.rs:3900
-#: crates/ui-egui/src/orbit.rs:2915
+#: crates/ui-egui/src/orbit.rs:2916
 msgid "Could not fit the 3D view: {}"
 msgstr ""
 
@@ -10824,7 +10824,7 @@ msgstr ""
 msgid "Department"
 msgstr ""
 
-#: crates/core/src/commands.rs:30435
+#: crates/core/src/commands.rs:30437
 msgid "Dependent"
 msgstr "相關"
 
@@ -10957,7 +10957,7 @@ msgstr "分離頂部/底部"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr ""
 
-#: crates/core/src/commands.rs:30027
+#: crates/core/src/commands.rs:30029
 #: crates/ui-egui/src/draw.rs:954
 #: crates/ui-egui/src/editor/document.rs:1020
 #: crates/ui-egui/src/editor/document.rs:1711
@@ -11538,7 +11538,7 @@ msgid "Done."
 msgstr ""
 
 #: crates/core/src/commands.rs:802
-#: crates/core/src/commands.rs:24800
+#: crates/core/src/commands.rs:24802
 #: crates/core/src/table.rs:1207
 #: crates/core/src/tag_types.rs:906
 #: crates/ui-egui/src/curtain.rs:719
@@ -11701,7 +11701,7 @@ msgstr ""
 msgid "Downward"
 msgstr ""
 
-#: crates/core/src/commands.rs:30098
+#: crates/core/src/commands.rs:30100
 #: crates/ui-egui/src/fillpatterns.rs:593
 msgid "Drafting"
 msgstr "繪圖"
@@ -16176,9 +16176,9 @@ msgstr ""
 msgid "Grand totals"
 msgstr ""
 
-#: crates/core/src/commands.rs:24664
-#: crates/core/src/commands.rs:24689
-#: crates/core/src/commands.rs:24692
+#: crates/core/src/commands.rs:24666
+#: crates/core/src/commands.rs:24691
+#: crates/core/src/commands.rs:24694
 #: crates/core/src/table.rs:584
 msgid "Graphic"
 msgstr ""
@@ -16200,7 +16200,7 @@ msgid "Graphic Overrides"
 msgstr "圖形替換"
 
 #: crates/core/src/commands.rs:3307
-#: crates/core/src/commands.rs:24801
+#: crates/core/src/commands.rs:24803
 #: crates/ui-egui/src/browser.rs:2577
 #: crates/ui-egui/src/lib.rs:9281
 #: crates/ui-egui/src/table_edit.rs:433
@@ -17133,7 +17133,7 @@ msgid "Home"
 msgstr "主頁"
 
 #: crates/ui-egui/src/footer.rs:409
-#: crates/ui-egui/src/orbit.rs:4654
+#: crates/ui-egui/src/orbit.rs:4655
 msgid "Home View"
 msgstr "主視圖"
 
@@ -20692,7 +20692,7 @@ msgid "Loaded. Nothing imported yet."
 msgstr ""
 
 #: crates/ui-egui/src/editor/document.rs:4170
-#: crates/ui-egui/src/orbit.rs:3305
+#: crates/ui-egui/src/orbit.rs:3306
 msgid "Loading 3D view onto the card…"
 msgstr ""
 
@@ -26142,7 +26142,7 @@ msgstr ""
 msgid "Paste: click where the copies go; Esc cancels."
 msgstr ""
 
-#: crates/core/src/commands.rs:17316
+#: crates/core/src/commands.rs:17318
 msgid "Pasted picture"
 msgstr "貼上的圖片"
 
@@ -26574,7 +26574,7 @@ msgstr ""
 msgid "Pick a corner, an edge or a face of the model to dimension."
 msgstr "請拾取模型的角點、邊或面以進行尺寸標注。"
 
-#: crates/ui-egui/src/orbit.rs:4371
+#: crates/ui-egui/src/orbit.rs:4372
 msgid "Pick a corner, an edge or a face of the model to measure."
 msgstr ""
 
@@ -26583,7 +26583,7 @@ msgid "Pick a curved wall or an arc."
 msgstr "拾取一面弧形牆或一段圓弧。"
 
 #: crates/ui-egui/src/orbit/by_camera.rs:212
-#: crates/ui-egui/src/orbit.rs:4298
+#: crates/ui-egui/src/orbit.rs:4299
 msgid "Pick a face of a wall, a floor, a ceiling or a roof to place it on."
 msgstr "選取牆、樓板、天花板或屋頂的一個面以將其放置在上面。"
 
@@ -28752,7 +28752,7 @@ msgid "Properties over the Project Browser on the left, every panel and tool sho
 msgstr ""
 
 #: crates/core/src/commands.rs:1288
-#: crates/core/src/commands.rs:18045
+#: crates/core/src/commands.rs:18047
 #: crates/core/src/tag_types.rs:921
 #: crates/ui-egui/src/site/toposolid.rs:120
 msgid "Property Line"
@@ -39807,7 +39807,7 @@ msgid "Topology: {} ({} triangles)"
 msgstr ""
 
 #: crates/core/src/commands.rs:1345
-#: crates/core/src/commands.rs:18325
+#: crates/core/src/commands.rs:18327
 #: crates/core/src/site/graded.rs:100
 #: crates/core/src/site/import.rs:425
 #: crates/core/src/site/split.rs:396
@@ -40935,7 +40935,7 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr "解鎖對齊"
 
-#: crates/core/src/commands.rs:31060
+#: crates/core/src/commands.rs:31062
 msgid "Unnamed"
 msgstr "未命名"
 
@@ -42021,7 +42021,7 @@ msgstr ""
 msgid "Wall clearance"
 msgstr "牆體淨距"
 
-#: crates/ui-egui/src/orbit.rs:3947
+#: crates/ui-egui/src/orbit.rs:3948
 msgid "Wall clearance {}"
 msgstr "牆體淨距 {}"
 
@@ -42779,7 +42779,7 @@ msgid "Winders:"
 msgstr ""
 
 #: crates/core/src/commands.rs:820
-#: crates/core/src/commands.rs:24800
+#: crates/core/src/commands.rs:24802
 #: crates/core/src/table.rs:1207
 #: crates/core/src/tag_types.rs:907
 #: crates/ui-egui/src/curtain.rs:719
@@ -43410,7 +43410,7 @@ msgstr ""
 #: crates/ui-egui/src/canvas.rs:5588
 #: crates/ui-egui/src/editor/document.rs:2427
 #: crates/ui-egui/src/footer.rs:418
-#: crates/ui-egui/src/orbit.rs:4657
+#: crates/ui-egui/src/orbit.rs:4658
 #: crates/ui-egui/src/view_house.rs:1010
 #: crates/ui-rune/src/ui/family/window.rs:147
 #: crates/ui-rune/src/ui/topbar.rs:98
@@ -43919,11 +43919,11 @@ msgstr ""
 msgid "click on the curtain wall"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:4483
+#: crates/ui-egui/src/orbit.rs:4484
 msgid "click on the floor's top"
 msgstr "請在樓板的頂面上單擊"
 
-#: crates/ui-egui/src/orbit.rs:4343
+#: crates/ui-egui/src/orbit.rs:4344
 msgid "click on the work plane, where the view doesn't run along it"
 msgstr ""
 
@@ -45880,7 +45880,7 @@ msgstr ""
 
 #: crates/ui-egui/src/canvas.rs:11177
 #: crates/ui-egui/src/orbit/gutters.rs:161
-#: crates/ui-egui/src/orbit.rs:4019
+#: crates/ui-egui/src/orbit.rs:4020
 #: crates/ui-egui/src/route_draw.rs:151
 msgid "{} of {} {}"
 msgstr "{}：{} {}"
