@@ -35,7 +35,7 @@ A second post in Edit Railing, with tick boxes for where it stands.
 
 - New tests: a second post at the start, at corners, at landings and at the end, on the level and on a stair with a landing; one at the start with no other posts; two kinds too close together; posts added, moved and taken out by hand; what is refused; and the window.
 
-Main has since taken in #1296, merged here at da4aa068, with [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1278) going in our fork. The full CI passed on every Linux and Windows job before that merge, at 396f03a6: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52517658819).
+The full CI passed on every Linux and Windows job on the new main (#1296) at da4aa068, run in our fork, and the desktop's tests passed on macOS too: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52657054269). It doesn't show green because one macOS job never got a machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
