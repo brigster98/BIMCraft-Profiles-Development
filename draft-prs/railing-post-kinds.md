@@ -25,7 +25,7 @@ A second post in Edit Railing, with tick boxes for where it stands.
 - A post taken out or moved by hand stays that way when another kind takes its place.
 - A post added by hand is the usual kind unless another is named.
 - What each railing builds is kept as before, so turning the view builds nothing again.
-- File format 60. An older build refuses a type with two kinds of post, so it says the file is newer. Older files need no change.
+- File format 62. An older build refuses a type with two kinds of post, so it says the file is newer. Older files need no change.
 
 ## Not in it
 
@@ -35,7 +35,7 @@ A second post in Edit Railing, with tick boxes for where it stands.
 
 - New tests: a second post at the start, at corners, at landings and at the end, on the level and on a stair with a landing; one at the start with no other posts; two kinds too close together; posts added, moved and taken out by hand; what is refused; and the window.
 
-The full CI passed on every Linux and Windows job at 396f03a6, on the new main (#1279), run in our fork, the core on Windows included: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52517658819). It doesn't show green because its macOS jobs never got a machine.
+Main has since taken in #1296, merged here at da4aa068, with [a full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1278) going in our fork. The full CI passed on every Linux and Windows job before that merge, at 396f03a6: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52517658819).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
