@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fissues-1230) are running in our fork, on this and three other small fixes together._
-
 For #1244.
 
 ## In short
@@ -25,6 +23,8 @@ The setting is the person's own, kept with the window's settings and not in the 
 - All six location lines, on walls with an off-centre core.
 - A grid and an overlapping wall are measured as before.
 - The box in the window changes the wall that is selected, and the settings file keeps it.
+
+Every Linux and Windows job of the full CI passes in our fork, run on #1315, #1316, #1317 and #1318 together: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52696976465).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
