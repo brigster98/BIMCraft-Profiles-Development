@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fschedule-window) are still running in our fork._
+_Draft until #1306 is in. [The full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52659436914) passed in our fork on Linux and Windows, all but one point cloud test that runs out of time now and then and that #1296 has since changed on main._
 
 **Depends on #1306.** The diff here includes its commits until it merges, and it conflicts with main until #1306 has the new main; we'll follow it then.
 
@@ -15,6 +15,10 @@ Every change is still one `schedule` or `schedule_style` command, applied as it 
 ![Fields: the schedule's columns in one list, the picked column's settings beside it](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-window/2-fields-door.png)
 
 ![Adding fields: ticked in a list that can be searched](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-window/2b-fields-door-adding.png)
+
+![Filter: the filters, then what the schedule lists](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-window/3-filter.png)
+
+![Sorting/Grouping: a sort in two lines](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-window/4-sorting.png)
 
 ![Appearance on one page, every text zone in one table](https://raw.githubusercontent.com/brigster98/BIMCraft-Profiles-Development/pr-assets/schedule-window/5-appearance.png)
 
@@ -41,7 +45,6 @@ Every change is still one `schedule` or `schedule_style` command, applied as it 
 - `tests/schedule_window.rs`: the four tabs and Formatting's number opening Fields; a field ticked in and out, with the search; a column taken out by its cross; a column dragged by its grip to another place, and let go where it stood; a tick put back bringing its column back with its heading.
 - Tests that drove the old controls now drive the new ones (`tests.rs`, `tests/schedfields.rs`, `tests/schedstyle.rs`).
 - `cargo fmt --check`, clippy with `-D warnings` on the desktop crate and `cargo i18n check`: clean.
-- The whole desktop suite: 4,217 pass on the commit before the last one. One fails, `gpu::tests::the_card_draws_a_section_box_s_caps_as_the_processor_does_and_drops_them_when_asked`, which needs a graphics card the machine it ran on does not have. The last commit (wording, the followed style said, a tick put back) ran the 135 schedule tests, all passing; the whole suite was not run again on it.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
