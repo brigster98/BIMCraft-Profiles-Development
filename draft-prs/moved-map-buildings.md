@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52675484533) are still running in our fork._
-
 ## In short
 
 Buildings imported from OpenStreetMap often need to be moved or turned to fit the site. Two things went wrong after that.
@@ -31,7 +29,7 @@ Both bugs were repeated by commands on #1274 and #1276 first.
 
 With the related tests around them (masses, shells, imports), all pass locally on Linux.
 
-The full CI on every Linux and Windows job is running in our fork: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52675484533).
+Every Linux and Windows job of the full CI passes in our fork: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52676674423). Its two macOS jobs never started, because GitHub had no machine free, and that is why the run shows as failed. macOS is untested here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
