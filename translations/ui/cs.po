@@ -131,7 +131,7 @@ msgstr ""
 msgid ", {} deleted"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1377
+#: crates/ui-egui/src/settings.rs:1386
 msgid "0 for any port that is free; an open port moves to a new one"
 msgstr "0 pro libovolný volný port; otevřený port se přesune na nový"
 
@@ -151,7 +151,7 @@ msgstr "0.0.0.0 naslouchá na každé adrese tohoto počítače. Zvenčí této 
 msgid "0: 32 mm"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1381
+#: crates/ui-egui/src/settings.rs:1390
 #: crates/ui-rune/src/ui/control.rs:60
 msgid "0: any free port"
 msgstr "0: libovolný volný port"
@@ -355,12 +355,12 @@ msgstr ""
 msgid "3D models (OBJ, glTF)"
 msgstr "3D modely (OBJ, glTF)"
 
-#: crates/ui-egui/src/settings.rs:1154
-#: crates/ui-egui/src/settings.rs:1204
+#: crates/ui-egui/src/settings.rs:1163
+#: crates/ui-egui/src/settings.rs:1213
 msgid "3D view"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1165
+#: crates/ui-egui/src/settings.rs:1174
 msgid "3D view resolution"
 msgstr "Rozlišení 3D pohledu"
 
@@ -1025,7 +1025,7 @@ msgstr ""
 msgid "A photo needs a column of its own: Insert Photo Column in a heading's menu adds one."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1188
+#: crates/ui-egui/src/settings.rs:1197
 msgid "A pinch zooms in every view, and so does a mouse wheel."
 msgstr ""
 
@@ -2103,12 +2103,12 @@ msgstr ""
 msgid "Agents"
 msgstr "Agenti"
 
-#: crates/ui-egui/src/settings.rs:1393
+#: crates/ui-egui/src/settings.rs:1402
 #: crates/ui-rune/src/ui/control.rs:72
 msgid "Agents connected: {}"
 msgstr "Připojení agenti: {}"
 
-#: crates/ui-egui/src/settings.rs:1402
+#: crates/ui-egui/src/settings.rs:1411
 #: crates/ui-rune/src/ui/control.rs:82
 msgid "Agents may only read this project."
 msgstr "Agenti mohou tento projekt pouze číst."
@@ -2281,7 +2281,7 @@ msgstr "Zarovnaná kóta (DI): vyberte rovnoběžné líce stěn, konce stěn, d
 msgid "Aligned Dimension in 3D"
 msgstr "Zarovnaná kóta ve 3D"
 
-#: crates/ui-egui/src/orbit.rs:2854
+#: crates/ui-egui/src/orbit.rs:2839
 msgid "Aligned dimension: {}"
 msgstr "Zarovnaná kóta: {}"
 
@@ -2330,7 +2330,7 @@ msgstr ""
 msgid "Aligned to Selected Views"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:4181
+#: crates/ui-egui/src/orbit.rs:4166
 msgid "Aligned to wall"
 msgstr ""
 
@@ -2456,7 +2456,7 @@ msgstr ""
 msgid "Allow Join"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1396
+#: crates/ui-egui/src/settings.rs:1405
 #: crates/ui-rune/src/ui/control.rs:76
 msgid "Allow agents to edit this project"
 msgstr "Povolit agentům upravovat tento projekt"
@@ -2950,7 +2950,7 @@ msgstr ""
 msgid "Annotation pen {}"
 msgstr "Pero poznámek {}"
 
-#: crates/ui-egui/src/orbit.rs:2808
+#: crates/ui-egui/src/orbit.rs:2793
 msgid "Annotation symbols go on a sheet or a flat view: open one from the Project Browser."
 msgstr ""
 
@@ -3343,7 +3343,7 @@ msgstr ""
 msgid "Area on the slope"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:1240
+#: crates/ui-egui/src/orbit.rs:1237
 msgid "Area {}"
 msgstr ""
 
@@ -3787,7 +3787,7 @@ msgstr "Autor"
 #: crates/ui-egui/src/curtain.rs:1075
 #: crates/ui-egui/src/export/mod.rs:834
 #: crates/ui-egui/src/lib.rs:11070
-#: crates/ui-egui/src/settings.rs:1291
+#: crates/ui-egui/src/settings.rs:1300
 #: crates/ui-egui/src/site/surface.rs:335
 msgid "Auto"
 msgstr "Auto"
@@ -3835,8 +3835,8 @@ msgstr ""
 #: crates/ui-egui/src/sectiontypes.rs:55
 #: crates/ui-egui/src/sectiontypes.rs:56
 #: crates/ui-egui/src/sectiontypes.rs:57
-#: crates/ui-egui/src/settings.rs:1108
-#: crates/ui-egui/src/settings.rs:1131
+#: crates/ui-egui/src/settings.rs:1117
+#: crates/ui-egui/src/settings.rs:1140
 #: crates/ui-egui/src/site/stormwater.rs:282
 #: crates/ui-rune/src/discipline/framing_system.rs:318
 #: crates/ui-rune/src/discipline/framing_system.rs:320
@@ -3844,7 +3844,7 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1123
+#: crates/ui-egui/src/settings.rs:1132
 msgid "Automatic follows the monitor on a graphics card, and without one leaves half the processor to other applications. A lower limit leaves them more"
 msgstr ""
 
@@ -3860,7 +3860,7 @@ msgstr ""
 msgid "Autosave"
 msgstr "Automatické ukládání"
 
-#: crates/ui-egui/src/settings.rs:1325
+#: crates/ui-egui/src/settings.rs:1334
 msgid "Autosave in the background"
 msgstr "Automaticky ukládat na pozadí"
 
@@ -4108,7 +4108,7 @@ msgstr "Mřížky na pozadí"
 msgid "Background Pattern"
 msgstr "Vzor pozadí"
 
-#: crates/ui-egui/src/settings.rs:1311
+#: crates/ui-egui/src/settings.rs:1320
 msgid "Background of the 3D view"
 msgstr "Pozadí 3D pohledu"
 
@@ -4389,11 +4389,11 @@ msgstr "Odhýbané pruty"
 msgid "Beside"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1263
+#: crates/ui-egui/src/settings.rs:1272
 msgid "Beside Each Project"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1255
+#: crates/ui-egui/src/settings.rs:1264
 msgid "Beside each project"
 msgstr ""
 
@@ -4940,7 +4940,7 @@ msgid "Building"
 msgstr ""
 
 #: crates/ui-egui/src/editor/document.rs:3896
-#: crates/ui-egui/src/orbit.rs:3126
+#: crates/ui-egui/src/orbit.rs:3111
 msgid "Building 3D view…"
 msgstr ""
 
@@ -5776,7 +5776,7 @@ msgstr ""
 msgid "Capture Placement: the adaptive instances selected in the project give their points as the test placement"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1103
+#: crates/ui-egui/src/settings.rs:1112
 msgid "Card: {}"
 msgstr "Karta: {}"
 
@@ -6662,7 +6662,7 @@ msgstr ""
 msgid "Choose..."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1259
+#: crates/ui-egui/src/settings.rs:1268
 msgid "Choose…"
 msgstr ""
 
@@ -8624,7 +8624,7 @@ msgid "Combine: what was made, taken down and shown in this phase goes to the ne
 msgstr "Sloučit: prvky vytvořené, demolované a zobrazené v této fázi přejdou do sousední fáze a tato fáze bude odstraněna"
 
 #: crates/ui-egui/src/browser.rs:657
-#: crates/ui-egui/src/settings.rs:1421
+#: crates/ui-egui/src/settings.rs:1430
 msgid "Coming in a later version"
 msgstr "Bude k dispozici v novější verzi"
 
@@ -8734,7 +8734,7 @@ msgid "Component places a family nested in this one: load one first (Load Family
 msgstr ""
 
 #: crates/ui-egui/src/lib.rs:8369
-#: crates/ui-egui/src/settings.rs:1351
+#: crates/ui-egui/src/settings.rs:1360
 msgid "Compressed save"
 msgstr ""
 
@@ -9117,7 +9117,7 @@ msgstr ""
 msgid "Control"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1364
+#: crates/ui-egui/src/settings.rs:1373
 msgid "Control port"
 msgstr "Řídicí port"
 
@@ -9506,7 +9506,7 @@ msgid "Cost"
 msgstr ""
 
 #: crates/ui-egui/src/editor/document.rs:3900
-#: crates/ui-egui/src/orbit.rs:3130
+#: crates/ui-egui/src/orbit.rs:3115
 msgid "Could not fit the 3D view: {}"
 msgstr ""
 
@@ -11325,7 +11325,7 @@ msgstr ""
 msgid "Detail elements only ({})"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2814
+#: crates/ui-egui/src/orbit.rs:2799
 msgid "Detail items go in a plan, a section, an elevation or a callout: open one from the Project Browser."
 msgstr ""
 
@@ -12223,7 +12223,7 @@ msgstr ""
 msgid "Draw sheets dark where the canvas is dark. On screen only: what is printed or exported stays white"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1097
+#: crates/ui-egui/src/settings.rs:1106
 msgid "Draw the 3D view on the graphics card"
 msgstr "Vykreslovat 3D pohled na grafické kartě"
 
@@ -12268,7 +12268,7 @@ msgid "Draw the top, on the plane at the blend's Second End; then Finish Edit Mo
 msgstr ""
 
 #: crates/ui-egui/src/properties.rs:982
-#: crates/ui-egui/src/settings.rs:1136
+#: crates/ui-egui/src/settings.rs:1145
 #: crates/ui-egui/src/site/flat.rs:452
 #: crates/ui-egui/src/site/toposolid.rs:439
 #: crates/ui-rune/src/props/table.rs:421
@@ -12536,7 +12536,7 @@ msgstr ""
 msgid "Each element's column on paper"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1156
+#: crates/ui-egui/src/settings.rs:1165
 msgid "Each face of the box shows what it cuts in its cut pattern. Off, the faces are left hollow and moving the box is faster"
 msgstr ""
 
@@ -13215,7 +13215,7 @@ msgstr "Upravit {}"
 msgid "Editable"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1395
+#: crates/ui-egui/src/settings.rs:1404
 msgid "Editing"
 msgstr "Úpravy"
 
@@ -13477,7 +13477,7 @@ msgstr "Povolit řez v pohledech"
 msgid "Enable automatic updates"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1058
+#: crates/ui-egui/src/settings.rs:1067
 msgid "Enable colored tabs"
 msgstr ""
 
@@ -14429,7 +14429,7 @@ msgstr ""
 msgid "Fascias"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1098
+#: crates/ui-egui/src/settings.rs:1107
 msgid "Faster for large models. If the card fails, the 3D view is drawn on the processor"
 msgstr "Rychlejší pro velké modely. Při selhání grafické karty se 3D pohled vykresluje procesorem"
 
@@ -14637,7 +14637,7 @@ msgstr "Vzory výplně byly exportovány do {}"
 msgid "Fill the view"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1155
+#: crates/ui-egui/src/settings.rs:1164
 msgid "Fill what the section box cuts"
 msgstr ""
 
@@ -15671,7 +15671,7 @@ msgstr "Sbalit"
 msgid "Folder"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1341
+#: crates/ui-egui/src/settings.rs:1350
 msgid "Folder for new projects"
 msgstr "Složka pro nové projekty"
 
@@ -15961,11 +15961,11 @@ msgstr ""
 msgid "Frame Width"
 msgstr "Šířka rámu"
 
-#: crates/ui-egui/src/settings.rs:1106
+#: crates/ui-egui/src/settings.rs:1115
 msgid "Frame rate"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1112
+#: crates/ui-egui/src/settings.rs:1121
 msgid "Frame rate limit"
 msgstr ""
 
@@ -16293,8 +16293,8 @@ msgstr "Zmrazená"
 
 #: crates/ui-egui/src/railingtype.rs:1376
 #: crates/ui-egui/src/railingtype.rs:1380
-#: crates/ui-egui/src/settings.rs:1167
-#: crates/ui-egui/src/settings.rs:1168
+#: crates/ui-egui/src/settings.rs:1176
+#: crates/ui-egui/src/settings.rs:1177
 msgid "Full"
 msgstr "Úplný"
 
@@ -16675,8 +16675,8 @@ msgstr ""
 msgid "Graphics"
 msgstr "Grafika"
 
-#: crates/ui-egui/src/settings.rs:1095
-#: crates/ui-egui/src/settings.rs:1132
+#: crates/ui-egui/src/settings.rs:1104
+#: crates/ui-egui/src/settings.rs:1141
 msgid "Graphics card"
 msgstr "Grafická karta"
 
@@ -16851,7 +16851,7 @@ msgid "Group Like Columns"
 msgstr ""
 
 #: crates/ui-egui/src/lib.rs:2675
-#: crates/ui-egui/src/settings.rs:1073
+#: crates/ui-egui/src/settings.rs:1082
 msgid "Group Tabs"
 msgstr ""
 
@@ -17011,7 +17011,7 @@ msgstr "Vlasová čára"
 msgid "Hairlines"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1168
+#: crates/ui-egui/src/settings.rs:1177
 msgid "Half"
 msgstr "Polovina"
 
@@ -17399,7 +17399,7 @@ msgstr "Držené kótami"
 msgid "Held sides are skipped: they take no finish in this phase."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1216
+#: crates/ui-egui/src/settings.rs:1225
 msgid "Held with the primary button it turns the 3D view, round the point under the cursor: the way to orbit with a trackpad or a Mac's mouse, which have no middle button. Off leaves the primary button to the view's tools."
 msgstr ""
 
@@ -17549,7 +17549,7 @@ msgstr ""
 msgid "High Vegetation"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1224
+#: crates/ui-egui/src/settings.rs:1233
 msgid "High contrast colour"
 msgstr "Barva vysokého kontrastu"
 
@@ -17569,7 +17569,7 @@ msgstr ""
 msgid "Highlight in Model: show the selected elements in a view of the model"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1309
+#: crates/ui-egui/src/settings.rs:1318
 msgid "Highlight what's under the cursor"
 msgstr "Zvýraznit prvek pod kurzorem"
 
@@ -17583,7 +17583,7 @@ msgid "Home"
 msgstr "Domů"
 
 #: crates/ui-egui/src/footer.rs:409
-#: crates/ui-egui/src/orbit.rs:4908
+#: crates/ui-egui/src/orbit.rs:4893
 msgid "Home View"
 msgstr "Výchozí pohled"
 
@@ -17901,7 +17901,7 @@ msgstr ""
 msgid "How many phases and wires each system has (the line conductors and the neutral), the voltages it supplies, and how it is earthed."
 msgstr "Kolik fází a vodičů každá soustava má (fázové vodiče a střední vodič), jaká napětí dodává a jak je uzemněna."
 
-#: crates/ui-egui/src/settings.rs:1250
+#: crates/ui-egui/src/settings.rs:1259
 msgid "How many points of indexed scans the 3D view draws once it stands still. Auto: 10 million, on the graphics card or the processor"
 msgstr ""
 
@@ -18948,7 +18948,7 @@ msgstr ""
 msgid "Interface only — no project catalog yet; drawings stay in English"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1048
+#: crates/ui-egui/src/settings.rs:1057
 msgid "Interface scale"
 msgstr "Měřítko rozhraní"
 
@@ -19695,7 +19695,7 @@ msgstr ""
 msgid "Keep the project's"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1074
+#: crates/ui-egui/src/settings.rs:1083
 msgid "Keep the tabs of the same project next to each other; new tabs open within their project's group"
 msgstr ""
 
@@ -20495,11 +20495,11 @@ msgstr "Objektiv:"
 msgid "Let In"
 msgstr "Pustit dovnitř"
 
-#: crates/ui-egui/src/settings.rs:1405
+#: crates/ui-egui/src/settings.rs:1414
 msgid "Let agents move my view"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1369
+#: crates/ui-egui/src/settings.rs:1378
 #: crates/ui-rune/src/ui/control.rs:64
 msgid "Let agents work on this project"
 msgstr "Nechat agenty pracovat na tomto projektu"
@@ -21039,7 +21039,7 @@ msgstr ""
 msgid "Listen on:"
 msgstr "Naslouchat na:"
 
-#: crates/ui-egui/src/settings.rs:1386
+#: crates/ui-egui/src/settings.rs:1395
 #: crates/ui-rune/src/ui/control.rs:41
 msgid "Listening on 127.0.0.1, port {}: agents connect with bimcraft-cli mcp --connect {}"
 msgstr "Naslouchá na 127.0.0.1, port {}: agenti se připojují příkazem bimcraft-cli mcp --connect {}"
@@ -21265,7 +21265,7 @@ msgid "Loaded. Nothing imported yet."
 msgstr ""
 
 #: crates/ui-egui/src/editor/document.rs:4176
-#: crates/ui-egui/src/orbit.rs:3530
+#: crates/ui-egui/src/orbit.rs:3515
 msgid "Loading 3D view onto the card…"
 msgstr ""
 
@@ -22205,6 +22205,10 @@ msgstr "Změřit"
 
 #: crates/ui-egui/src/lib.rs:8938
 msgid "Measure (ME): click two points; their length and angle read beside the ruler between them. In the 3D view, any two points of the model, whatever the work plane"
+msgstr ""
+
+#: crates/ui-egui/src/settings.rs:1046
+msgid "Measure a selected wall from its location line"
 msgstr ""
 
 #: crates/ui-egui/src/site/limits.rs:413
@@ -24056,7 +24060,7 @@ msgstr ""
 msgid "No annotation family is loaded: make one with File > New > Family > Generic Annotation, or load one."
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:1242
+#: crates/ui-egui/src/orbit.rs:1239
 msgid "No area: its points aren't in one plane"
 msgstr ""
 
@@ -24185,7 +24189,7 @@ msgstr ""
 msgid "No graphics card found: drawing in software, frame rate limited"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1128
+#: crates/ui-egui/src/settings.rs:1137
 msgid "No graphics card found: the window is drawn in software, on the processor ({})"
 msgstr ""
 
@@ -25401,7 +25405,7 @@ msgstr ""
 msgid "Off unless ticked. The plant's Latin name is sent to Wikipedia, and to DuckDuckGo where Wikipedia has no picture."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1397
+#: crates/ui-egui/src/settings.rs:1406
 msgid "Off, agents only read the project: they inspect it, read its schedules, render its views and export it to new files (its sheets to PDF among them), and whatever they ask that would change it, undo it, replace it or save over its file is refused"
 msgstr "Vypnuto, agenti projekt pouze čtou: prohlížejí jej, čtou jeho výkazy, vykreslují jeho pohledy a exportují jej do nových souborů (mimo jiné jeho výkresy do PDF); cokoli, co by jej změnilo, vrátilo zpět, nahradilo nebo přepsalo jeho soubor, je odmítnuto"
 
@@ -25413,7 +25417,7 @@ msgstr "Vypnuto, hosté se jen dívají: vidí projekt a ostatní a nic nemění
 msgid "Off: a point with nothing to snap to follows the cursor exactly. On: it rounds to the step below."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1389
+#: crates/ui-egui/src/settings.rs:1398
 #: crates/ui-rune/src/ui/control.rs:43
 msgid "Off: no agent can reach this window"
 msgstr "Vypnuto: žádný agent se k tomuto oknu nedostane"
@@ -25624,7 +25628,7 @@ msgstr ""
 msgid "On the first and last step of each flight"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1406
+#: crates/ui-egui/src/settings.rs:1415
 msgid "On, an agent can open a view, go to what it works on and select it, so you can watch. It waits while you draw, drag or sketch, and changes nothing in the project"
 msgstr ""
 
@@ -25919,7 +25923,7 @@ msgstr ""
 msgid "Open the default 3D view"
 msgstr "Otevřít výchozí 3D pohled"
 
-#: crates/ui-egui/src/settings.rs:1052
+#: crates/ui-egui/src/settings.rs:1061
 msgid "Open the last project at startup"
 msgstr "Při spuštění otevřít poslední projekt"
 
@@ -26011,7 +26015,7 @@ msgstr ""
 msgid "Opens"
 msgstr "Otevírání"
 
-#: crates/ui-egui/src/settings.rs:1367
+#: crates/ui-egui/src/settings.rs:1376
 msgid "Opens the control port now and whenever BIMCraft starts: an agent connects with bimcraft-cli mcp --connect. Only this machine can reach it, and only with the token in bridge.json beside your favorites"
 msgstr "Otevře řídicí port hned a při každém spuštění aplikace BIMCraft: agent se připojí příkazem bimcraft-cli mcp --connect. Dostupný je jen z tohoto počítače a pouze s tokenem v souboru bridge.json vedle vašich oblíbených položek"
 
@@ -26072,7 +26076,7 @@ msgstr ""
 msgid "Orbit the 3D view"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1207
+#: crates/ui-egui/src/settings.rs:1216
 msgid "Orbit with the primary button and"
 msgstr ""
 
@@ -26463,11 +26467,11 @@ msgstr "Pomalovat (PT): nanést materiál a jeho texturu na plochu, na kterou kl
 msgid "Paint (PT): lay a material, and its texture, over the face you click in the 3D view, a section or an elevation"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2738
+#: crates/ui-egui/src/orbit.rs:2723
 msgid "Painted with {}."
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2741
+#: crates/ui-egui/src/orbit.rs:2726
 msgid "Painted with {}. It has no surface pattern, which is all this view shows of a material: a 3D view shows its color."
 msgstr ""
 
@@ -27251,11 +27255,11 @@ msgstr ""
 msgid "Pick a column first: click its heading, or a cell of it"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2859
+#: crates/ui-egui/src/orbit.rs:2844
 msgid "Pick a corner, an edge or a face of the model to dimension."
 msgstr "Vyberte roh, hranu nebo plochu modelu pro vytvoření kóty."
 
-#: crates/ui-egui/src/orbit.rs:4625
+#: crates/ui-egui/src/orbit.rs:4610
 msgid "Pick a corner, an edge or a face of the model to measure."
 msgstr ""
 
@@ -27264,7 +27268,7 @@ msgid "Pick a curved wall or an arc."
 msgstr "Vyberte zakřivenou stěnu nebo oblouk."
 
 #: crates/ui-egui/src/orbit/by_camera.rs:212
-#: crates/ui-egui/src/orbit.rs:4549
+#: crates/ui-egui/src/orbit.rs:4534
 #: crates/ui-egui/src/rehost.rs:20
 msgid "Pick a face of a wall, a floor, a ceiling or a roof to place it on."
 msgstr "Vyberte plochu stěny, podlahy, podhledu nebo střechy, na kterou se má umístit."
@@ -27621,7 +27625,7 @@ msgstr "Vyberte čáry náčrtu (výběrovým rámečkem i více najednou); taž
 msgid "Pick text files or pictures, or drop them here"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1066
+#: crates/ui-egui/src/settings.rs:1075
 msgid "Pick the colours assigned in order to the open projects' and families' tabs"
 msgstr ""
 
@@ -28024,12 +28028,12 @@ msgid "Place Centre"
 msgstr "Umístit střed"
 
 #: crates/ui-egui/src/lib.rs:3824
-#: crates/ui-egui/src/orbit.rs:2877
+#: crates/ui-egui/src/orbit.rs:2862
 msgid "Place Column"
 msgstr "Umístit sloup"
 
 #: crates/ui-egui/src/lib.rs:3828
-#: crates/ui-egui/src/orbit.rs:2879
+#: crates/ui-egui/src/orbit.rs:2864
 msgid "Place Component"
 msgstr "Umístit komponentu"
 
@@ -28264,7 +28268,7 @@ msgid "Place Voice Outlet"
 msgstr "Umístit telefonní zásuvku"
 
 #: crates/ui-egui/src/lib.rs:3767
-#: crates/ui-egui/src/orbit.rs:2876
+#: crates/ui-egui/src/orbit.rs:2861
 msgid "Place Wall"
 msgstr "Umístit stěnu"
 
@@ -28424,8 +28428,8 @@ msgstr ""
 msgid "Placing {}: click where it stands."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1313
-#: crates/ui-egui/src/settings.rs:1314
+#: crates/ui-egui/src/settings.rs:1322
+#: crates/ui-egui/src/settings.rs:1323
 msgid "Plain"
 msgstr "Jednobarevné"
 
@@ -28730,11 +28734,11 @@ msgstr ""
 msgid "Point cloud index"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1254
+#: crates/ui-egui/src/settings.rs:1263
 msgid "Point cloud index folder"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1235
+#: crates/ui-egui/src/settings.rs:1244
 msgid "Point cloud memory"
 msgstr ""
 
@@ -28808,7 +28812,7 @@ msgstr "Body"
 msgid "Points closer than Simplify within to the surface the others make are left out."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1246
+#: crates/ui-egui/src/settings.rs:1255
 msgid "Points drawn in 3D"
 msgstr ""
 
@@ -28857,7 +28861,7 @@ msgstr "Porcelán"
 msgid "Porch"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1373
+#: crates/ui-egui/src/settings.rs:1382
 #: crates/ui-rune/src/ui/control.rs:50
 msgid "Port"
 msgstr "Port"
@@ -29146,7 +29150,7 @@ msgstr ""
 msgid "Problems: {}"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1133
+#: crates/ui-egui/src/settings.rs:1142
 msgid "Processor"
 msgstr ""
 
@@ -30114,7 +30118,7 @@ msgstr "Obnovit automatické uložení…"
 msgid "Recover opens the backup as unsaved work. Discard deletes it. Postpone keeps it for later without replacing it."
 msgstr "Volba Obnovit otevře zálohu jako neuloženou práci. Volba Zahodit ji smaže. Volba Odložit ji ponechá na později bez nahrazení."
 
-#: crates/ui-egui/src/settings.rs:1337
+#: crates/ui-egui/src/settings.rs:1346
 msgid "Recovery copies are kept beside saved projects; untitled projects use the temporary folder."
 msgstr "Záchranné kopie se ukládají vedle uložených projektů; nepojmenované projekty používají dočasnou složku."
 
@@ -30233,7 +30237,7 @@ msgstr "Znovu {} kroků"
 msgid "Redraw region…"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1171
+#: crates/ui-egui/src/settings.rs:1180
 msgid "Redraw views in the background"
 msgstr "Překreslovat pohledy na pozadí"
 
@@ -30882,7 +30886,7 @@ msgstr "Rekonstrukce: kterou fázi prací tento pohled zobrazuje: všechno, co s
 msgid "Rentable"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1053
+#: crates/ui-egui/src/settings.rs:1062
 msgid "Reopen the views that were open"
 msgstr "Znovu otevřít dříve otevřené pohledy"
 
@@ -31063,7 +31067,7 @@ msgstr ""
 msgid "Reset Canvas"
 msgstr "Obnovit kreslicí plochu"
 
-#: crates/ui-egui/src/settings.rs:1228
+#: crates/ui-egui/src/settings.rs:1237
 msgid "Reset Colour"
 msgstr "Obnovit barvu"
 
@@ -32581,11 +32585,11 @@ msgstr "Uložit předvolbu"
 msgid "Save Report"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1330
+#: crates/ui-egui/src/settings.rs:1339
 msgid "Save a recovery copy every"
 msgstr "Ukládat záchrannou kopii každých"
 
-#: crates/ui-egui/src/settings.rs:1352
+#: crates/ui-egui/src/settings.rs:1361
 msgid "Save and Save As write the project zipped: the file is several times smaller. Either kind opens as before, and an uncompressed project stays readable as text."
 msgstr ""
 
@@ -32690,7 +32694,7 @@ msgstr ""
 msgid "Saved, with {} keynotes others synced into the file meanwhile."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1320
+#: crates/ui-egui/src/settings.rs:1329
 msgid "Saving"
 msgstr ""
 
@@ -33676,7 +33680,7 @@ msgstr ""
 msgid "Selection Box: {3D} can't be drawn."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1306
+#: crates/ui-egui/src/settings.rs:1315
 msgid "Selection colour"
 msgstr "Barva výběru"
 
@@ -34325,7 +34329,7 @@ msgstr ""
 msgid "Show refused"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1051
+#: crates/ui-egui/src/settings.rs:1060
 msgid "Show shortcut keys in tooltips"
 msgstr "Zobrazovat klávesové zkratky v popisech tlačítek"
 
@@ -34769,7 +34773,7 @@ msgid "Skipping version {}: only a newer one is offered."
 msgstr ""
 
 #: crates/ui-egui/src/properties.rs:2341
-#: crates/ui-egui/src/settings.rs:1314
+#: crates/ui-egui/src/settings.rs:1323
 msgid "Sky"
 msgstr "Obloha"
 
@@ -34890,7 +34894,7 @@ msgstr ""
 msgid "Smooth Shading"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1170
+#: crates/ui-egui/src/settings.rs:1179
 msgid "Smooth lines (anti-aliasing)"
 msgstr "Vyhladit čáry (anti-aliasing)"
 
@@ -36795,7 +36799,7 @@ msgstr ""
 msgid "Tab"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1065
+#: crates/ui-egui/src/settings.rs:1074
 msgid "Tab Colors…"
 msgstr ""
 
@@ -36854,7 +36858,7 @@ msgstr ""
 
 #: crates/ui-egui/src/archicad.rs:253
 #: crates/ui-egui/src/presets.rs:502
-#: crates/ui-egui/src/settings.rs:1055
+#: crates/ui-egui/src/settings.rs:1064
 msgid "Tabs"
 msgstr ""
 
@@ -37570,7 +37574,7 @@ msgstr ""
 msgid "That would close a loop of joins, each cutting the next: {}. Join these two the other way round, or unjoin one of the loop first."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1101
+#: crates/ui-egui/src/settings.rs:1110
 msgid "The 3D view is drawn on the processor: {}"
 msgstr "3D pohled je vykreslován procesorem: {}"
 
@@ -38506,7 +38510,7 @@ msgstr ""
 msgid "The page, the colours and the format's own settings"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2736
+#: crates/ui-egui/src/orbit.rs:2721
 msgid "The paint is off that face."
 msgstr ""
 
@@ -39058,7 +39062,7 @@ msgstr ""
 msgid "The section box is a 3D view's: open one first."
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2722
+#: crates/ui-egui/src/orbit.rs:2707
 msgid "The section cuts it there, and a cut has no face to paint: click a face it shows beyond the line."
 msgstr ""
 
@@ -39277,6 +39281,10 @@ msgstr ""
 msgid "The template {} isn't there any more; it was taken off the list."
 msgstr "Šablona {} už neexistuje; byla odebrána ze seznamu."
 
+#: crates/ui-egui/src/settings.rs:1047
+msgid "The temporary dimensions across a selected wall open from its location line to the next wall's. Off, they open between the faces, or where their ends were last put"
+msgstr ""
+
 #: crates/ui-egui/src/notes.rs:504
 msgid "The text goes on in {}"
 msgstr ""
@@ -39370,7 +39378,7 @@ msgstr "Rovinu náčrtu vidíte z boku: otočte pohled, abyste na ní mohli vyb�
 msgid "The view isn't made yet: try again in a moment."
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2841
+#: crates/ui-egui/src/orbit.rs:2826
 msgid "The view runs along the dimension: turn it to place its line."
 msgstr "Pohled směřuje podél kóty: otočte jej, abyste mohli umístit její čáru."
 
@@ -39927,12 +39935,12 @@ msgstr ""
 msgid "This computer is out of memory and is using its disk instead ({} swapped): BIMCraft and other programs will be slow until memory is freed. Close other programs or views you don't need."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1088
+#: crates/ui-egui/src/settings.rs:1097
 #: crates/ui-egui/src/start.rs:567
 msgid "This copy doesn't look for updates."
 msgstr "Tato instalace nevyhledává aktualizace."
 
-#: crates/ui-egui/src/settings.rs:1102
+#: crates/ui-egui/src/settings.rs:1111
 msgid "This copy has no graphics card it can draw the 3D view on"
 msgstr "Tato instalace nemá grafickou kartu, na které by bylo možné vykreslit 3D pohled"
 
@@ -40137,7 +40145,7 @@ msgstr ""
 msgid "This stair meets every rule of the project's building code."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1196
+#: crates/ui-egui/src/settings.rs:1205
 msgid "This system can't tell a trackpad from a mouse wheel, so two fingers zoom here."
 msgstr ""
 
@@ -40254,7 +40262,7 @@ msgstr ""
 msgid "This window hosts no session"
 msgstr "Toto okno nehostuje žádnou relaci"
 
-#: crates/ui-egui/src/settings.rs:1152
+#: crates/ui-egui/src/settings.rs:1161
 msgid "This window is drawn on the processor: {}"
 msgstr ""
 
@@ -40440,7 +40448,7 @@ msgstr ""
 msgid "Time"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1059
+#: crates/ui-egui/src/settings.rs:1068
 msgid "Tint the tabs of open projects and families with up to 10 colours, assigned in the order they were opened"
 msgstr ""
 
@@ -40831,7 +40839,7 @@ msgstr ""
 msgid "Total selected items: {}"
 msgstr "Celkem vybraných položek: {}"
 
-#: crates/ui-egui/src/orbit.rs:1233
+#: crates/ui-egui/src/orbit.rs:1230
 #: crates/ui-egui/src/properties.rs:8568
 msgid "Total {}"
 msgstr ""
@@ -40861,7 +40869,7 @@ msgstr ""
 msgid "Trace projected edges of sections and elevations placed on sheets"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1178
+#: crates/ui-egui/src/settings.rs:1187
 msgid "Trackpad"
 msgstr ""
 
@@ -41177,7 +41185,7 @@ msgstr ""
 msgid "Two area types are called {}."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1181
+#: crates/ui-egui/src/settings.rs:1190
 msgid "Two fingers on a trackpad"
 msgstr ""
 
@@ -41658,7 +41666,7 @@ msgstr "Historie kroků zpět"
 msgid "Undo brings it back."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1161
+#: crates/ui-egui/src/settings.rs:1170
 msgid "Undo steps kept"
 msgstr "Počet uchovávaných kroků zpět"
 
@@ -42440,7 +42448,7 @@ msgstr ""
 #: crates/ui-egui/src/archicad.rs:64
 #: crates/ui-egui/src/editor/document.rs:816
 #: crates/ui-egui/src/lib.rs:2830
-#: crates/ui-egui/src/settings.rs:1404
+#: crates/ui-egui/src/settings.rs:1413
 #: crates/ui-egui/src/underlay.rs:375
 #: crates/ui-rune/src/discipline/underlayset.rs:137
 #: crates/ui-rune/src/discipline/underlayset.rs:167
@@ -43028,7 +43036,7 @@ msgstr ""
 msgid "Wall clearance"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:4180
+#: crates/ui-egui/src/orbit.rs:4165
 msgid "Wall clearance {}"
 msgstr ""
 
@@ -43241,7 +43249,7 @@ msgstr ""
 msgid "What Changed"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1227
+#: crates/ui-egui/src/settings.rs:1236
 msgid "What High Contrast Point Clouds, on the view control bar, draws a view's scans in"
 msgstr "Čím volba Vysoký kontrast mračen bodů na ovládacím panelu zobrazení vykresluje skeny pohledu"
 
@@ -43282,7 +43290,7 @@ msgstr "Čím se kreslí čáry detailu: pero, barva a vzor čáry."
 msgid "What do you work on?"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1147
+#: crates/ui-egui/src/settings.rs:1156
 msgid "What draws the window. Automatic draws on the processor where the machine has no graphics card, which is much faster there than drawing through a software graphics driver. Takes effect when BIMCraft starts again"
 msgstr ""
 
@@ -43378,7 +43386,7 @@ msgstr ""
 msgid "What the plans on its sheet show"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1238
+#: crates/ui-egui/src/settings.rs:1247
 msgid "What the points read of scans' indexes may take while views draw them. Auto takes a share of the memory that's free"
 msgstr ""
 
@@ -43525,7 +43533,7 @@ msgstr ""
 msgid "Where a note, dimension, tag, spot elevation, section or elevation mark, detail group or repeating detail is placed"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1257
+#: crates/ui-egui/src/settings.rs:1266
 msgid "Where a scan's index (every point of it) is kept, and where a project copied without its indexes looks for them"
 msgstr ""
 
@@ -43964,7 +43972,7 @@ msgstr "Vodiče"
 msgid "Wires welded to each other, in place of a sheet"
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1190
+#: crates/ui-egui/src/settings.rs:1199
 msgid "With Pan, hold Shift to orbit a 3D view with two fingers. Alt (Option on a Mac) and a drag pan every view."
 msgstr ""
 
@@ -44443,7 +44451,7 @@ msgstr ""
 #: crates/ui-egui/src/canvas.rs:5614
 #: crates/ui-egui/src/editor/document.rs:2427
 #: crates/ui-egui/src/footer.rs:418
-#: crates/ui-egui/src/orbit.rs:4911
+#: crates/ui-egui/src/orbit.rs:4896
 #: crates/ui-egui/src/view_house.rs:1010
 #: crates/ui-rune/src/ui/family/window.rs:147
 #: crates/ui-rune/src/ui/topbar.rs:98
@@ -44942,7 +44950,7 @@ msgid "circle"
 msgstr "kružnice"
 
 #: crates/ui-egui/src/clipboard.rs:622
-#: crates/ui-egui/src/section.rs:1225
+#: crates/ui-egui/src/section.rs:1226
 msgid "click a level line"
 msgstr ""
 
@@ -44962,11 +44970,11 @@ msgstr ""
 msgid "click on the curtain wall"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:4737
+#: crates/ui-egui/src/orbit.rs:4722
 msgid "click on the floor's top"
 msgstr "klikněte na horní líc podlahy"
 
-#: crates/ui-egui/src/orbit.rs:4597
+#: crates/ui-egui/src/orbit.rs:4582
 msgid "click on the work plane, where the view doesn't run along it"
 msgstr ""
 
@@ -45910,7 +45918,7 @@ msgstr "zatím neexistuje žádná skupina detailů: vyberte čáry detailu a zv
 #: crates/ui-egui/src/editor/paint.rs:49
 #: crates/ui-egui/src/editor/paint.rs:51
 #: crates/ui-egui/src/editor/paint.rs:54
-#: crates/ui-egui/src/orbit.rs:2705
+#: crates/ui-egui/src/orbit.rs:2690
 msgid "there's no face to paint there"
 msgstr "zde není žádná plocha k aplikaci barvy"
 
@@ -46490,7 +46498,7 @@ msgstr ""
 msgid "{} framed as {}: {} members."
 msgstr ""
 
-#: crates/ui-egui/src/settings.rs:1109
+#: crates/ui-egui/src/settings.rs:1118
 msgid "{} frames a second"
 msgstr ""
 
@@ -46968,7 +46976,7 @@ msgstr ""
 
 #: crates/ui-egui/src/canvas.rs:11210
 #: crates/ui-egui/src/orbit/gutters.rs:161
-#: crates/ui-egui/src/orbit.rs:4252
+#: crates/ui-egui/src/orbit.rs:4237
 #: crates/ui-egui/src/route_draw.rs:151
 msgid "{} of {} {}"
 msgstr "{}: {} {}"
@@ -47719,11 +47727,11 @@ msgstr ""
 msgid "{}: how far over the level it is measured from"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2891
+#: crates/ui-egui/src/orbit.rs:2876
 msgid "{}: in the 3D view it stands on a level face (the top of a floor, a flat roof or a level) or on a toposolid: point at one"
 msgstr ""
 
-#: crates/ui-egui/src/orbit.rs:2886
+#: crates/ui-egui/src/orbit.rs:2871
 msgid "{}: in the 3D view its points go on a level face (the top of a floor, a column, a flat roof or a level): point at one"
 msgstr "{}: ve 3D pohledu se body umisťují na vodorovnou plochu (horní líc podlahy, sloupu, ploché střechy nebo podlaží): ukažte na některou"
 
@@ -47907,7 +47915,7 @@ msgid "‹ Back"
 msgstr "‹ Zpět"
 
 #: crates/ui-egui/src/lib.rs:8370
-#: crates/ui-egui/src/settings.rs:1356
+#: crates/ui-egui/src/settings.rs:1365
 msgid "⚠ A compressed project is much smaller, but saving and opening it take longer."
 msgstr ""
 
