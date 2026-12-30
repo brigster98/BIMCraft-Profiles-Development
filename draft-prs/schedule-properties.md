@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft until #1306 is in. [The full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52659436914) passed in our fork on Linux and Windows, all but one point cloud test that runs out of time now and then and that #1296 has since changed on main._
+_[The full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52659436914) passed in our fork on Linux and Windows, all but one point cloud test that runs out of time now and then and that #1296 has since changed on main._
 
 **Depends on #1306.** The diff here includes its commits until it merges, and it conflicts with main until #1306 has the new main; we'll follow it then.
 
