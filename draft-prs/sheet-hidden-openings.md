@@ -23,7 +23,7 @@ One thing came along with that. A section's drawing letters its own name in the 
 
 Seen by hand in a picture of the sheet before and after. No change in the file format.
 
-Every Linux and Windows job of the full CI passes in our fork, run on #1315, #1316, #1317 and #1318 together: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52696976465).
+Every Linux and Windows job of the full CI passes in our fork, run on #1315, #1316, #1317 and #1318 together: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52738430278). Its two macOS jobs were cancelled, so macOS is untested here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
