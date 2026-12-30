@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_The first part of this pull request, the sides named and the layers drawn to scale, went into main with #1296. This is what was left: a small change to the same table. [A full run on it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fpr-1269) is going in our fork._
+_The first part of this pull request, the sides named and the layers drawn to scale, went into main with #1296. This is what was left: a small change to the same table. The full CI passed on every Linux and Windows job on the new main at 37e79dbd, run in our fork: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52651570603). It doesn't show green because its macOS jobs never got a machine._
 
 ## In short
 
