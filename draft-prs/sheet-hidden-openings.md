@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fissues-1230) are running in our fork, on this and three other small fixes together._
-
 Fixes #1310.
 
 ## In short
@@ -24,6 +22,8 @@ One thing came along with that. A section's drawing letters its own name in the 
 - A section on a sheet has its name once.
 
 Seen by hand in a picture of the sheet before and after. No change in the file format.
+
+Every Linux and Windows job of the full CI passes in our fork, run on #1315, #1316, #1317 and #1318 together: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52696976465).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
