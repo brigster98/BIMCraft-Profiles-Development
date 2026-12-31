@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and the long tests are still running._
-
 **Depends on #1336 and #1345.** The diff here includes their commits until they merge.
 
 ## In short
@@ -35,6 +33,8 @@ How it works is in [structure and MEP](docs/areas/structure-and-mep.md#trusses).
 ## Tests
 
 Rows along walls and to a given length on either side, gable and hip roofs, shapes shared and kept after an edit, places with no room, split by number and by shape, copied, turned and mirrored, the callout, the schedule, refused values and IFC. In the window: laying a row, the preview, typing the spacing and splitting from the menu.
+
+Every Linux and Windows job passed in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Ftruss-layout) of this commit in our fork.
 
 ## Pictures
 
