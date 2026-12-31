@@ -1,12 +1,10 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fwood-trusses) are running in our fork._
-
 ## In short
 
 BIMCraft can frame a roof with rafters, but there is no truss. This PR adds the first one: click one wall, then the other, and a wood truss stands between them with its top right under the roof. Change the roof and the truss changes with it.
 
-It is the ground for a **truss template in the Family Editor**, which comes next. The roof gives a truss its outline, and a truss family will say how its webs go. Until then four common layouts are built in, and they turn into four ready-made families that anyone can open and change.
+It is the ground for a **truss template in the Family Editor**, which comes next, in #1345. The roof gives a truss its outline, and a truss family will say how its webs go. Until then four common layouts are built in, and they turn into four ready-made families that anyone can open and change.
 
 It decides nothing about steel, and it is for drawing and scheduling only. No loads, plates or design values are in it: the engineer and the truss's maker design it.
 
@@ -34,7 +32,7 @@ How it works is in [structure and MEP](docs/areas/structure-and-mep.md#trusses).
 
 New tests cover the outline under each roof shape (gables, hips and their peaks, single slopes, flats, gambrels, a truss along a ridge), the four layouts, plies, bearing on walls, overhangs, copies and roof edits, plans at each detail level, sections, 3D, schedules, IFC, saving and reading, and refused values, plus the tool, Properties and Edit Type in the window. These pass, as do the related existing tests of the engine and the window.
 
-**Still running: the long full test suites.** This stays a draft until they pass.
+Every Linux and Windows job passed in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52841919626) of this commit in our fork.
 
 ## Pictures
 
