@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and the long tests are still running._
-
 **Depends on #1336.** The diff here includes its commits until it merges.
 
 ## In short
@@ -30,13 +28,15 @@ The file format goes to 77. A truss type from a file of 76 takes the ready-made 
 
 A truss family gives the webs only. A family that draws the whole truss, chords included, and is stretched to fit is another way to do it. Which one steel needs is still to be settled, so in the engine what depends on the answer is kept to `family/truss.rs` (what a family says) and `truss/layout.rs` (how it is laid). The editor's side, the `webs` parameter and what files save would follow it too. A family with chords of its own would most likely add them beside `webs`, so files made now would still open.
 
-Scissor and attic trusses, whose bottom chord isn't one straight line, and trusses laid across a roof at a spacing are not in this PR.
+Scissor and attic trusses, whose bottom chord isn't one straight line, and trusses laid across a roof at a spacing (#1366) are not in this PR.
 
 How it works is in [families](docs/areas/families.md#truss-families) and [structure and MEP](docs/areas/structure-and-mep.md#trusses).
 
 ## Tests
 
 The four old layouts are laid beside the four families on many outlines and must agree wherever the roof has a peak. Others cover a family of one's own, refused values, files of format 76, and in the window drawing, dragging, typing, repeating, loading and editing.
+
+Every Linux and Windows job passed in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52894334496) of this commit in our fork.
 
 ## Pictures
 
