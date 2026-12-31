@@ -1827,11 +1827,11 @@ pub fn outlines(icon: Icon, compact: bool) -> Vec<Outline> {
             }
         }
         Icon::Fixture => {
-            // A washbasin with a curved bowl, tap and connected pedestal.
-            g.line(&[(4.0, 10.0), (20.0, 10.0)]);
-            g.line(&[(12.0, 10.0), (12.0, 5.0), (16.0, 5.0), (16.0, 7.0)]);
-            g.line(&[(10.0, 16.0), (10.0, 20.0), (14.0, 20.0), (14.0, 16.0)]);
-            g.cubic([(4.0, 10.0), (4.0, 18.0), (20.0, 18.0), (20.0, 10.0)]);
+            // A toilet from its side: the cistern, and the bowl on its foot.
+            g.closed(&[(3.5, 3.5), (9.0, 3.5), (9.0, 12.0), (3.5, 12.0)]);
+            g.line(&[(9.0, 12.0), (20.5, 12.0)]);
+            g.cubic([(20.5, 12.0), (20.5, 15.5), (18.5, 17.5), (15.0, 17.8)]);
+            g.line(&[(15.0, 17.8), (15.0, 20.5), (7.5, 20.5), (7.5, 17.0), (6.3, 12.0)]);
         }
         Icon::Fitting => {
             // A flanged pipe elbow with a smooth bend and consistent bore.
@@ -2309,14 +2309,17 @@ pub fn outlines(icon: Icon, compact: bool) -> Vec<Outline> {
             g.line(&[(14.7, 10.8), (18.6, 14.7)]);
         }
         Icon::Sprinkler => {
-            // A head popped up from the ground, throwing to both sides.
-            g.line(&[(3.0, 20.0), (21.0, 20.0)]);
-            g.closed(&[(10.4, 20.0), (10.4, 12.0), (13.6, 12.0), (13.6, 20.0)]);
-            g.line(&[(10.0, 10.0), (6.5, 6.2), (3.0, 7.6)]);
-            g.line(&[(14.0, 10.0), (17.5, 6.2), (21.0, 7.6)]);
+            // A head popped up from the ground, throwing an arc to each side, with drops falling when there is room.
+            g.line(&[(3.0, 20.5), (21.0, 20.5)]);
+            g.line(&[(10.4, 20.5), (10.4, 14.5)]);
+            g.line(&[(13.6, 20.5), (13.6, 14.5)]);
+            g.closed(&[(8.7, 11.5), (15.3, 11.5), (15.3, 14.5), (8.7, 14.5)]);
+            g.cubic([(9.5, 8.5), (8.0, 2.5), (4.5, 2.0), (3.0, 8.0)]);
+            g.cubic([(14.5, 8.5), (16.0, 2.5), (19.5, 2.0), (21.0, 8.0)]);
             if !compact {
-                g.line(&[(11.0, 9.0), (9.4, 3.6)]);
-                g.line(&[(13.0, 9.0), (14.6, 3.6)]);
+                g.line(&[(3.0, 11.5), (3.0, 13.0)]);
+                g.line(&[(21.0, 11.5), (21.0, 13.0)]);
+                g.line(&[(12.0, 5.0), (12.0, 6.5)]);
             }
         }
         Icon::PlantingArea => {
