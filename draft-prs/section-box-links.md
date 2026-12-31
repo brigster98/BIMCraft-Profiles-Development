@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions?query=branch%3AIPedrax-Test%2Fsection-box-links) are running in our fork._
-
 Fixes #1207.
 
 ## In short
@@ -28,7 +26,7 @@ The box is worked out from the model the views already draw, which is kept betwe
 - Orient to a plan and to a section with a link beside the project, with the plan's own cut plane kept.
 - Linked 3D View on the highest level beside a taller link.
 
-Each fails on main. Seen by hand in a picture of the 3D view before and after. No change in the file format.
+Each fails on main. Every Linux and Windows job passed in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52822894943) of #1315, #1316, #1317, #1318 and #1331 together in our fork, on the current main. Seen by hand in a picture of the 3D view before and after. No change in the file format.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
