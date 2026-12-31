@@ -14,7 +14,7 @@ One callout says what the row is, such as (15) T1 TRUSSES @ 24" O.C. The count i
 
 ## What it does
 
-- **Lay Out** on the Options Bar: Along the Walls (what it starts with), At a Spacing (a third click says how far) or One Truss. The spacing starts at 24" or 600 mm, and the row shows before the last click. The last truss stands at the end of the row, however little is left for it.
+- **Lay Out** on the Options Bar: Along the Walls (what it starts with), At a Spacing (a third click says how far) or One Truss. The spacing starts at 24" or 600 mm, and the row shows before the last click. The last truss stands at the end of the row, so its gap can be smaller than the spacing but never larger.
 - **Properties** has the number of trusses, the spacing and the length of the row. All of it can be changed later.
 - **Framing Callout** takes a row of trusses as it takes joists. Its count leaves out places where the roof has no room for a truss, and a note on the row names those.
 - **Split Off This Truss** and **Split Where the Shape Changes**, on the right-click menu, part a row, for a girder or a gable truss of its own type. One undo puts it back.
