@@ -28,7 +28,7 @@ Eleven kinds of stair, each extended by 40, 150 and 900 mm: the foot is exactly 
 
 Kept as other stair solids are, so turning the camera rebuilds nothing.
 
-Every Linux and Windows job of the full CI passes in our fork, run on #1315, #1316, #1317 and #1318 together: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52738430278). Its two macOS jobs were cancelled, so macOS is untested here.
+Every Linux and Windows job passed in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52822894943) of #1315, #1316, #1317, #1318 and #1331 together in our fork, on the current main.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
