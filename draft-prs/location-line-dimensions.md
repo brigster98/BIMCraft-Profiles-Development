@@ -24,7 +24,7 @@ The setting is the person's own, kept with the window's settings and not in the 
 - A grid and an overlapping wall are measured as before.
 - The box in the window changes the wall that is selected, and the settings file keeps it.
 
-Every Linux and Windows job of the full CI passes in our fork, run on #1315, #1316, #1317 and #1318 together: [the run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52738430278). Its two macOS jobs were cancelled, so macOS is untested here.
+Every Linux and Windows job passed in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/52822894943) of #1315, #1316, #1317, #1318 and #1331 together in our fork, on the current main.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
