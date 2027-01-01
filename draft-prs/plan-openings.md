@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works. Speed figures from a release build are still to come (whole plans, redraws after an edit, heavy storeys)._
+_Draft: it works. [The full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53192969591) of the last commit are still running in our fork._
 
 ## In short
 
@@ -31,13 +31,31 @@ This changes `render.rs` and `render/again.rs`, as #1428 does. Whichever goes in
 
 ## Speed
 
-A plan drawn again after an edit keeps the gaps of the walls it doesn't redraw, and matches the plan drawn whole (tested, pixel for pixel). Drawing a whole furnished floor from nothing takes about 0.4 s both on main and here (core at opt-level 1).
+Release builds, `draw_near_kept` at 2400 x 1600. Each figure is the middle of three rounds' medians (nine whole draws and eighteen redraws a round), with the slowest single draw in brackets, in ms. The rounds alternated main and this PR.
+
+| | main | this PR |
+| --- | --- | --- |
+| Six furnished rooms, with openings, whole | 1.8 (2.8) | 1.8 (2.7) |
+| after a door moves | 2.1 (2.9) | 2.1 (3.1) |
+| 480 rooms, 4,320 components, no openings, whole | 122 (137) | 103 (164) |
+| after a chair moves | 18 (23) | 15 (25) |
+| The same with 960 doors, 480 windows, 480 colored rooms, whole | 141 (176) | 149 (194) |
+| after a chair moves | 64 (76) | 67 (102) |
+| after a door moves | 68 (82) | 66 (103) |
+| after a wall moves | 63 (84) | 67 (102) |
+| Its area plan, which is always drawn whole | 136 (197) | 161 (197) |
+
+The machine is a shared one and the rounds differ from each other by up to a third, so small differences here are noise. The area plan's is probably part noise and part real: it draws about 9% more primitives, the gaps a click finds and the colors over the sills.
+
+600 components with 240 of them imported meshes of 20,000 triangles, in two rounds: 10.5 and 11.1 ms on main, 11.5 and 10.4 ms here. After a mesh moves: 4.8 and 5.1 ms, 5.2 and 4.9 ms.
+
+A plan drawn again after an edit keeps the gaps of the walls it doesn't redraw, and matches the plan drawn whole (tested, pixel for pixel).
 
 ## Tests
 
 `crates/core/tests/plan_gaps.rs`: flooring and colors through doorways and windows, room colors measured at wall centers, compound layers at each detail level, doors in curved walls, replaced doors and windows, edits that change a colored room far from its windows, and picking in a gap. Two older tests change with the behavior: a door's gap now shows the floor's color, and a room's color is also laid over a window's sill.
 
-In [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53155951270) in our fork, every Linux job passed. On Windows the core tests reached the job's time limit with 6,756 of 7,151 done and none failed, and the rest passed. macOS is untested, because no machine was free.
+[A full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53192969591) of the last commit, a speed change, is still going in our fork. In [the run before it](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53155951270) every Linux job passed. On Windows the core tests reached the job's time limit with 6,756 of 7,151 done and none failed, and the rest passed. macOS is untested, because no machine was free.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
