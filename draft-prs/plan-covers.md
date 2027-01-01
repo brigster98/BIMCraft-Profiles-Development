@@ -61,7 +61,7 @@ Before this round the three whole draws took 167, 127 and 144 ms. What is left i
 
 `plan_cover_tests.rs`: that a plan with nothing under anything works out no covers, counters, holes, glass, see-through overrides, things over the cut plane, a chair under a table placed in either order, detail lines, sinks, symbols, solid fills, platforms, stairs, low walls, and edits that move or remove a cover. Two older tests change with the behaviour: a floor's hole under a solid grate is hidden by the grate, and a floor whose edge is under the walls isn't seen from the storey over it.
 
-The full run for the newest commit is going in our fork.
+Every Linux and Windows job passes in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53182702259) in our fork; macOS's core job got no machine.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
