@@ -1,4 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
+_Draft: it works. It goes in after #1341 and #1396, and will be fitted to them and measured again once they are in._
+
 Fixes #1427.
 
 ## In short
@@ -31,22 +33,35 @@ Nothing is stored, so the file format doesn't change.
 
 ## Speed
 
-Covers are found by place, and a thing's outline is worked out only when something lies under it. A plan drawn again after an edit redoes only what changed, and remembers what was wholly hidden so that it comes back when its cover moves.
+A plan first asks, of boxes alone, what has something lower under it, and works out an outline only for that. What a family's shape covers is kept with the shape from draw to draw, and a plan drawn again after an edit redoes only what changed.
 
-Drawing a whole plan from nothing, with the core at opt-level 1:
+Release build, Linux, 4 cores, `main` and this branch run in turn three times, in ms: the middle median, and the slowest of all runs in brackets.
 
-| | main | this PR |
-| --- | --- | --- |
-| The sample house | 0.028 s | 0.030 s |
-| A storey of the sample tower | 0.075 s | 0.088 s |
-| A furnished house, main floor | 0.92 s | 1.06 s |
-| The same house, upper floor | 0.93 s | 0.98 s |
+| | | main | this PR |
+| --- | --- | --- | --- |
+| A storey of 4,320 pieces of furniture, chairs under tables, on boards | whole | 101.6 (115) | 133.8 (156) |
+| | after a chair moves | 13.1 (19) | 12.9 (19) |
+| | after a table moves | 13.0 (15) | 12.8 (17) |
+| | after a wall moves | 15.1 (17) | 15.0 (20) |
+| As much furniture, nothing under anything | whole | 96.3 (108) | 102.7 (129) |
+| | after a chair moves | 12.3 (17) | 12.6 (19) |
+| | after a table moves | 11.7 (13) | 12.4 (17) |
+| | after a wall moves | 15.0 (19) | 15.6 (20) |
+| 360 pieces and 240 imported meshes of 20,000 triangles | whole | 9.0 (10) | 33.1 (36) |
+| | after a chair moves | 3.6 (5) | 4.6 (5) |
+| | after a table moves | 3.6 (5) | 4.6 (5) |
+| | after a wall moves | 4.7 (6) | 9.9 (11) |
+| | after a mesh moves | 4.0 (5) | 5.1 (6) |
+
+Before this round the three whole draws took 167, 127 and 144 ms. What is left is finding where each line goes under an outline, which a mesh has many sides of.
+
+`cargo run --release -p bimcraft-core --example plan_covers` measures it.
 
 ## Tests
 
-`plan_cover_tests.rs`: counters, holes, glass, see-through overrides, things over the cut plane, a chair under a table placed in either order, detail lines, sinks, symbols, solid fills, platforms, stairs, low walls, and edits that move or remove a cover. Two older tests change with the behaviour: a floor's hole under a solid grate is hidden by the grate, and a floor whose edge is under the walls isn't seen from the storey over it.
+`plan_cover_tests.rs`: that a plan with nothing under anything works out no covers, counters, holes, glass, see-through overrides, things over the cut plane, a chair under a table placed in either order, detail lines, sinks, symbols, solid fills, platforms, stairs, low walls, and edits that move or remove a cover. Two older tests change with the behaviour: a floor's hole under a solid grate is hidden by the grate, and a floor whose edge is under the walls isn't seen from the storey over it.
 
-Every Linux and Windows job passed in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53064078055) in our fork; only a docs line has changed since.
+The full run for the newest commit is going in our fork.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
