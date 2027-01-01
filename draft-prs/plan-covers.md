@@ -1,7 +1,7 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 _Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53064078055) are still running in our fork._
 
-Fixes #ISSUE.
+Fixes #1427.
 
 ## In short
 
@@ -25,7 +25,9 @@ Plans read cleanly without a masking region in every family.
 
 Linked models take part the same way.
 
-Limits: a floor doesn't hide the ground under it, as before (a table or a bench does), and a thing that is wholly covered can't be picked in that plan.
+This meets #1341 and #1396, which choose whether concealed edges are left out or drawn dashed, and both change `under_roofs.rs`. They were here first, so this one goes in after them and is fitted to them: their switch decides how a concealed edge is drawn, this PR adds what conceals.
+
+Limits: a floor doesn't hide the ground under it, as before (a table or a bench does), and a thing that is wholly covered can't be picked in that plan. A CAD drawing under a solid-filled floor shows inside the furniture on that floor, where the fill is cut out (see #1407 for CAD under floors).
 
 Nothing is stored, so the file format doesn't change.
 
