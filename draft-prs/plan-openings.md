@@ -1,6 +1,6 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53155951270) are still running in our fork._
+_Draft: it works. Speed figures from a release build are still to come (whole plans, redraws after an edit, heavy storeys)._
 
 ## In short
 
@@ -37,7 +37,7 @@ A plan drawn again after an edit keeps the gaps of the walls it doesn't redraw, 
 
 `crates/core/tests/plan_gaps.rs`: flooring and colors through doorways and windows, room colors measured at wall centers, compound layers at each detail level, doors in curved walls, replaced doors and windows, edits that change a colored room far from its windows, and picking in a gap. Two older tests change with the behavior: a door's gap now shows the floor's color, and a room's color is also laid over a window's sill.
 
-[A full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53155951270) of this version is still going in our fork. The one before it, ahead of the last fixes, [passed every Linux job](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53082636023). On Windows its core tests reached the job's time limit with 7,039 of 7,151 done and none failed, and the rest passed. macOS is untested so far, because no machine was free.
+In [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53155951270) in our fork, every Linux job passed. On Windows the core tests reached the job's time limit with 6,756 of 7,151 done and none failed, and the rest passed. macOS is untested, because no machine was free.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
