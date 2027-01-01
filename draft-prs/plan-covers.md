@@ -1,6 +1,4 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
-_Draft: it works, and [the full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53064078055) are still running in our fork._
-
 Fixes #1427.
 
 ## In short
@@ -47,6 +45,8 @@ Drawing a whole plan from nothing, with the core at opt-level 1:
 ## Tests
 
 `plan_cover_tests.rs`: counters, holes, glass, see-through overrides, things over the cut plane, a chair under a table placed in either order, detail lines, sinks, symbols, solid fills, platforms, stairs, low walls, and edits that move or remove a cover. Two older tests change with the behaviour: a floor's hole under a solid grate is hidden by the grate, and a floor whose edge is under the walls isn't seen from the storey over it.
+
+Every Linux and Windows job passed in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53064078055) in our fork; only a docs line has changed since.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
