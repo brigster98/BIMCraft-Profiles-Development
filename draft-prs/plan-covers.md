@@ -25,7 +25,7 @@ Plans read cleanly without a masking region in every family.
 
 Linked models take part the same way.
 
-It builds on #1341: a concealed edge is left out or drawn dashed by the view's Discipline and Show Hidden Lines, whatever conceals it, and `hidden_line_tests.rs` passes as it is. A surface's pattern is not an edge, so it is never dashed. With #1439, a floor the view sees through hides nothing, and shows the drawing under it. #1396 (the hidden lines' style) still changes `under_roofs.rs`; joining the two is a few lines, whichever goes in first.
+It builds on #1341: a concealed edge is left out or drawn dashed by the view's Discipline and Show Hidden Lines, whatever conceals it, and `hidden_line_tests.rs` passes as it is. A surface's pattern is not an edge, so it is never dashed. With #1439, a floor the view sees through hides nothing, and shows the drawing under it. #1396 (the hidden lines' style) still changes `under_roofs.rs`; joining the two is small, whichever goes in first: concealed stretches are already kept apart here, and take its style.
 
 Limits: a floor doesn't hide the ground under it, as before (a table or a bench does), and a thing that is wholly covered can't be picked in that plan.
 
@@ -39,22 +39,22 @@ Release build, Linux, 4 cores, `main` at 404de135 and this branch run in turn th
 
 | | | main | this PR |
 | --- | --- | --- | --- |
-| A storey of 4,320 pieces of furniture, chairs under tables, on boards | whole | 540 (861) | 138 (187) |
-| | after a chair moves | 28.4 (37) | 24.6 (32) |
-| | after a table moves | 28.5 (39) | 23.8 (28) |
-| | after a wall moves | 29.6 (38) | 27.3 (35) |
-| As much furniture, nothing under anything | whole | 73.0 (86) | 89.5 (105) |
-| | after a chair moves | 16.9 (21) | 20.0 (27) |
-| | after a table moves | 17.5 (26) | 22.3 (35) |
-| | after a wall moves | 23.3 (29) | 25.6 (37) |
-| 360 pieces and 240 imported meshes of 20,000 triangles | whole | 130 (164) | 50.2 (56) |
-| | after a chair moves | 6.8 (10) | 7.6 (11) |
-| | after a table moves | 6.7 (9) | 7.9 (10) |
-| | after a wall moves | 10.2 (13) | 16.4 (20) |
-| | after a mesh moves | 8.2 (10) | 8.8 (12) |
-| One room | whole | 0.93 (1.6) | 1.39 (1.8) |
+| A storey of 4,320 pieces of furniture, chairs under tables, on boards | whole | 468 (694) | 114 (193) |
+| | after a chair moves | 21.1 (38) | 19.4 (41) |
+| | after a table moves | 21.8 (38) | 19.5 (36) |
+| | after a wall moves | 24.2 (32) | 20.3 (40) |
+| As much furniture, nothing under anything | whole | 59.1 (76) | 60.9 (66) |
+| | after a chair moves | 15.4 (19) | 15.9 (19) |
+| | after a table moves | 15.0 (16) | 15.4 (18) |
+| | after a wall moves | 18.2 (20) | 18.4 (22) |
+| 360 pieces and 240 imported meshes of 20,000 triangles | whole | 116 (134) | 40.7 (46) |
+| | after a chair moves | 5.6 (8) | 6.1 (8) |
+| | after a table moves | 5.6 (8) | 6.5 (8) |
+| | after a wall moves | 8.4 (11) | 14.4 (17) |
+| | after a mesh moves | 6.9 (10) | 7.3 (11) |
+| One room | whole | 0.86 (1.6) | 1.13 (1.7) |
 
-The crowded plans draw faster than `main` because its floors now go through this PR's search too: `main` compares a line with every edge of each floor and roof it may be under. A plan with nothing under anything takes about 17 ms more for 4,320 pieces. Moving a wall among meshes takes about 6 ms more: finding where each line goes under an outline, which a mesh has many sides of.
+The crowded plans draw faster than `main` because its floors now go through this PR's search too: `main` compares a line with every edge of each floor and roof it may be under. With nothing under anything the cost is that of asking, about 2 ms for 4,320 pieces. Moving a wall among meshes takes 6 ms more: finding where each line goes under an outline, which a mesh has many sides of.
 
 `cargo run --release -p bimcraft-core --example plan_covers` measures it.
 
@@ -62,7 +62,7 @@ The crowded plans draw faster than `main` because its floors now go through this
 
 `plan_cover_tests.rs`: that a plan with nothing under anything works out no covers, counters, holes, glass, see-through overrides, things over the cut plane, a chair under a table placed in either order, detail lines, sinks, symbols, solid fills, platforms, stairs, low walls, edits that move or remove a cover, a concealed chair drawn dashed when the view shows hidden lines, and a beam that hides at Fine and not as one line at Coarse. `cad_tests.rs`: a CAD drawing under a solid floor stays hidden under what stands on that floor. Two older tests change with the behaviour: a floor's hole under a solid grate is hidden by the grate, and a floor whose edge is under the walls isn't seen from the storey over it.
 
-[A full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53317679830) is going in our fork on 2fe11bfaa; the 774 tests closest to plans pass locally.
+[A full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53322689793) is going in our fork on b9919e0c9; the tests closest to plans pass locally.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
