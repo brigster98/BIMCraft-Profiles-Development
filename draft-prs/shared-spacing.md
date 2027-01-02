@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works. The full tests are still running in our fork._
-
 ## In short
 
 A system of beams and a row of trusses both stand members side by side at a spacing, and each had its own code for it. With this PR both use one function, which gives the positions as plain numbers between two limits.
@@ -30,6 +28,8 @@ Each side keeps what is its own:
 New tests cover fixed centres from the start, the end and the middle, equal spaces under a maximum, and spans that are empty, endless or vast.
 
 I also compared the old and the new code on 1.5 million random rows of trusses and 3 million random bays of beams, in millimetres and in feet. Every position was the same.
+
+Every Linux and Windows job passes in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53312129859) in our fork.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
