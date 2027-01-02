@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works. [The full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53250703489) are still running in our fork._
-
 ## In short
 
 Today the `family` command, which scripts and AI agents use, can delete a family that the project still needs. It only looks for placed elements. So it deletes the title block that a sheet type uses, or a chair that a saved group holds when no copy of the group is placed. That group can't be placed afterward.
@@ -22,7 +20,7 @@ This goes with #1488, which does the same for styles and types. Neither needs th
 
 One new test in `delete_type_tests.rs`: a sheet type's title block, and a member of a group with no copy placed. Main deletes both.
 
-The full test suites are still running.
+[The full CI run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53250703489) on our fork passed: all 12 Linux and Windows jobs, and macOS except its core job, which was cut off at its two-hour limit with no result.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
