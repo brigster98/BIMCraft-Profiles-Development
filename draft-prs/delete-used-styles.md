@@ -1,7 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
 
-_Draft: it works. [The full tests](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53242403259) are still running in our fork._
-
 ## In short
 
 Today you can delete a filled region type that a family's symbol is filled with. Nothing warns you, and the symbols you placed disappear from the drawing. A line style goes the same way. The Asset Manager already refuses both and says who uses them, but the fill and line dialogs don't.
@@ -26,7 +24,7 @@ The file format doesn't change.
 
 Three new tests in `delete_type_tests.rs`: a family's symbol, a 3D dimension and a view's graphics, and a standard's own copy. The first two fail without the fix.
 
-Clippy for the core crate is clean, and 408 related core tests passed before the last of that run was stopped. The full test suites are still running.
+The full CI run on our fork passed: all 12 Linux and Windows jobs, and macOS except its core job, which was cut off at the two-hour limit with no result.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
