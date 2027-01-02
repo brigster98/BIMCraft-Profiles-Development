@@ -1,5 +1,5 @@
 <!-- claude-projects-attribution: {"github_login":"brigster98"} -->
-_Draft: it works, and is merged with `main` at 404de135 (#1341, #1406, #1439). Full tests are running on it._
+_Draft: it works, and is merged with `main` at 404de135 (#1341, #1406, #1439). Every Linux and Windows job passes._
 
 Fixes #1427.
 
@@ -62,7 +62,7 @@ The crowded plans draw faster than `main` because its floors now go through this
 
 `plan_cover_tests.rs`: that a plan with nothing under anything works out no covers, counters, holes, glass, see-through overrides, things over the cut plane, a chair under a table placed in either order, detail lines, sinks, symbols, solid fills, platforms, stairs, low walls, edits that move or remove a cover, a concealed chair drawn dashed when the view shows hidden lines, and a beam that hides at Fine and not as one line at Coarse. `cad_tests.rs`: a CAD drawing under a solid floor stays hidden under what stands on that floor. Two older tests change with the behaviour: a floor's hole under a solid grate is hidden by the grate, and a floor whose edge is under the walls isn't seen from the storey over it.
 
-[A full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53322689793) is going in our fork on b9919e0c9; the tests closest to plans pass locally.
+Every Linux and Windows job passes in [a full run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53322689793) in our fork on b9919e0c9. Its two macOS jobs never got a machine, so macOS is untried at this commit.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
