@@ -20,7 +20,7 @@ This goes with #1488, which does the same for styles and types. Neither needs th
 
 One new test in `delete_type_tests.rs`: a sheet type's title block, and a member of a group with no copy placed. Main deletes both.
 
-[The full CI run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53250703489) on our fork passed: all 12 Linux and Windows jobs, and macOS except its core job, which was cut off at its two-hour limit with no result.
+[The full CI run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53311596972) on our fork, with main 404de135 merged in, passed all 12 Linux and Windows jobs. macOS passed too, except its core job, which was cut off with no result.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
