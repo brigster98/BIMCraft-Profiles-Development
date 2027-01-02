@@ -16,6 +16,8 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
+mod hunt_monkey;
+mod hunt_probe;
 mod parameter_precision;
 
 use crate::context::Action;
