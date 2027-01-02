@@ -24,7 +24,7 @@ The file format doesn't change.
 
 Three new tests in `delete_type_tests.rs`: a family's symbol, a 3D dimension and a view's graphics, and a standard's own copy. The first two fail without the fix.
 
-The full CI run on our fork passed: all 12 Linux and Windows jobs, and macOS except its core job, which was cut off at the two-hour limit with no result.
+[The full CI run](https://github.com/brigster98/BIMCraft-Profiles-Development/actions/runs/53312700572) on our fork, with main 404de135 merged in, passed all 12 Linux and Windows jobs. The two macOS jobs got cut off with no result.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
